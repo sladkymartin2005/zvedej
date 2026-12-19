@@ -7,3 +7,7 @@ verify_jwt = false
 # volá ji databáze (pg_net) bez přihlášení uživatele; obsah bere jen z fronty
 [functions.web-push]
 verify_jwt = false
+
+# veřejný formulář DSA – bez přihlášení, ochranu dělá CAPTCHA (Turnstile) uvnitř funkce
+[functions.submit-report]
+verify_jwt = false
