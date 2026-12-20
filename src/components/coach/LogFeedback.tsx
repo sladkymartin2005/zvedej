@@ -76,8 +76,9 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
         small ? small.blob : a.file,
       );
       setVideos((l) => [...l, v]);
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? '');
+      notify(msg ? `${t('common.error')} (${msg})` : t('common.error'));
     } finally {
       setUploading(false);
     }
