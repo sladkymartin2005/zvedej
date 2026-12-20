@@ -10,7 +10,7 @@ import { FONTS, radius, rounded } from '../../lib/theme';
 import type { TrainingVideo, WorkoutComment } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Avatar, Button, Card, Row, T } from '../ui';
+import { Avatar, Button, Card, Row, T, WEB_ONE_ROW, webNoOutline } from '../ui';
 
 const MAX_MB = 80;
 
@@ -68,7 +68,12 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
       const small = await compressVideo(a.uri, { originalSize: a.fileSize ?? null });
       const size = small?.size ?? a.fileSize;
       if (size && size > MAX_MB * 1024 * 1024) return notify(t('ch.tooBig', { mb: MAX_MB }));
-      const v = await api.uploadTrainingVideo(athleteId, logId, small?.uri ?? a.uri, small?.mimeType ?? a.mimeType ?? 'video/mp4');
+      const v = await api.uploadTrainingVideo(
+        athleteId,
+        logId,
+        small?.uri ?? a.uri,
+        small?.mimeType ?? a.mimeType ?? 'video/mp4',
+      );
       setVideos((l) => [...l, v]);
     } catch {
       notify(t('common.error'));
@@ -158,7 +163,12 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                     </T>
                     {c.authorId !== athleteId && (
                       <View
-                        style={{ backgroundColor: colors.primarySoft, ...rounded(radius.xs), paddingHorizontal: 6, paddingVertical: 1 }}
+                        style={{
+                          backgroundColor: colors.primarySoft,
+                          ...rounded(radius.xs),
+                          paddingHorizontal: 6,
+                          paddingVertical: 1,
+                        }}
                       >
                         <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold, fontSize: 12 }}>
                           {t('coach.coachBadge')}
@@ -205,20 +215,25 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
             placeholderTextColor={colors.textMuted}
             multiline
             maxLength={1000}
-            style={{
-              flex: 1,
-              minHeight: 44,
-              maxHeight: 120,
-              ...rounded(radius.md),
-              borderWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.bg,
-              color: colors.text,
-              paddingHorizontal: 14,
-              paddingTop: 11,
-              paddingBottom: 11,
-              fontSize: 16,
-            }}
+            // na webu má víceřádkové pole jinak výšku dvou řádků
+            {...WEB_ONE_ROW}
+            style={[
+              {
+                flex: 1,
+                minHeight: 44,
+                maxHeight: 120,
+                ...rounded(radius.md),
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.bg,
+                color: colors.text,
+                paddingHorizontal: 14,
+                paddingTop: 11,
+                paddingBottom: 11,
+                fontSize: 16,
+              },
+              webNoOutline,
+            ]}
           />
           <Pressable
             accessibilityRole="button"

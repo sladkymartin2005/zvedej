@@ -4,7 +4,7 @@ import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { CalendarPicker } from '../components/CalendarPicker';
-import { Banner, Button, Card, Chip, Field, Header, IconButton, Row, Screen, T } from '../components/ui';
+import { Banner, Button, Card, Chip, Field, Header, IconButton, Row, Screen, T, webNoOutline } from '../components/ui';
 import { exerciseName } from '../data/exercises';
 import { addDays, formatDate, toISODate, todayISO } from '../lib/date';
 import { notify, toast } from '../lib/dialog';
@@ -113,18 +113,21 @@ export default function QuickLogScreen() {
             autoFocus
             placeholder={t('ql.placeholder')}
             placeholderTextColor={colors.textMuted}
-            style={{
-              minHeight: 150,
-              ...rounded(radius.md),
-              borderWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-              color: colors.text,
-              padding: 14,
-              fontSize: 17,
-              lineHeight: 25,
-              textAlignVertical: 'top',
-            }}
+            style={[
+              {
+                minHeight: 150,
+                ...rounded(radius.md),
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+                color: colors.text,
+                padding: 14,
+                fontSize: 17,
+                lineHeight: 25,
+                textAlignVertical: 'top',
+              },
+              webNoOutline,
+            ]}
           />
           <T v="caption" muted>
             {t('ql.help')}

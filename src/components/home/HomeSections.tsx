@@ -47,9 +47,7 @@ export function CompetitionsSection() {
   const today = todayISO();
   const upcoming = useMemo(
     () =>
-      feed.items
-        .filter((i) => (i.endDate ?? i.date ?? '') >= today)
-        .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
+      feed.items.filter((i) => (i.endDate ?? i.date ?? '') >= today).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
     [feed.items, today],
   );
   // mistrovství ČR zůstává v řadě podle data, jen je zvýrazněné; když je dál, přidá se na konec
@@ -77,8 +75,9 @@ export function CompetitionsSection() {
           horizontal
           showsHorizontalScrollIndicator={false}
           // karty dojedou až k okraji displeje, první začíná zarovnaná s nadpisem
-          style={{ marginHorizontal: -20 }}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 16, gap: 12 }}
+          style={{ marginHorizontal: -20, marginBottom: -14 }}
+          // spodní odsazení je větší kvůli stínu karet (jinak ho posuvník usekne rovnou hranou)
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 30, gap: 12 }}
           decelerationRate="fast"
           snapToInterval={172}
           snapToAlignment="start"
@@ -161,15 +160,43 @@ function Ribbon({ label }: { label: string }) {
 
 /** Složky se vším ostatním (2 × 2). */
 export function FoldersSection() {
-  const { t, colors } = useSettings();
-  const light = colors.bg === '#FFFFFF';
+  const { t, colors, isDark } = useSettings();
+  const light = !isDark;
   const items: { icon: IconName; title: string; sub: string; bg: string; fg: string; go: () => void }[] = [
-    { icon: 'newspaper-outline', title: t('csv.news'), sub: t('home.newsSub'), bg: light ? '#EEF3F9' : colors.surface, fg: colors.primaryText, go: () => router.push('/news') },
-    { icon: 'podium-outline', title: t('csv.results'), sub: t('home.resultsSub'), bg: light ? '#EDF7F0' : colors.surface, fg: colors.successText, go: () => router.push('/results') },
+    {
+      icon: 'newspaper-outline',
+      title: t('csv.news'),
+      sub: t('home.newsSub'),
+      bg: light ? colors.surfaceAlt : colors.surface,
+      fg: colors.primaryText,
+      go: () => router.push('/news'),
+    },
+    {
+      icon: 'podium-outline',
+      title: t('csv.results'),
+      sub: t('home.resultsSub'),
+      bg: light ? colors.surfaceAlt : colors.surface,
+      fg: colors.primaryText,
+      go: () => router.push('/results'),
+    },
   ];
   const wides: { icon: IconName; title: string; sub: string; bg: string; fg: string; go: () => void }[] = [
-    { icon: 'document-text-outline', title: t('docs.title'), sub: t('docs.sub'), bg: light ? '#F3F1EC' : colors.surface, fg: light ? '#6B5A3A' : colors.textMuted, go: () => router.push('/documents') },
-    { icon: 'play-circle-outline', title: t('tab.challenge'), sub: t('home.voteSub'), bg: light ? '#FDF0F0' : colors.surface, fg: colors.accentText, go: () => router.navigate('/challenge') },
+    {
+      icon: 'document-text-outline',
+      title: t('docs.title'),
+      sub: t('docs.sub'),
+      bg: colors.surface,
+      fg: colors.textMuted,
+      go: () => router.push('/documents'),
+    },
+    {
+      icon: 'play-circle-outline',
+      title: t('tab.challenge'),
+      sub: t('home.voteSub'),
+      bg: light ? '#FDF0F0' : colors.surface,
+      fg: colors.accentText,
+      go: () => router.navigate('/challenge'),
+    },
   ];
   const tileBg = light ? 'rgba(255,255,255,0.75)' : colors.surfaceAlt;
   return (
@@ -177,7 +204,13 @@ export function FoldersSection() {
       <SectionTitle title={t('home.more')} />
       <View style={styles.grid}>
         {items.map((f) => (
-          <PressScale key={f.title} onPress={f.go} accessibilityLabel={f.title} scaleTo={0.97} style={[styles.folder, { backgroundColor: f.bg }]}>
+          <PressScale
+            key={f.title}
+            onPress={f.go}
+            accessibilityLabel={f.title}
+            scaleTo={0.97}
+            style={[styles.folder, { backgroundColor: f.bg }]}
+          >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={[styles.folderIcon, { backgroundColor: tileBg }]}>
                 <Ionicons name={f.icon} size={21} color={f.fg} />
@@ -196,7 +229,13 @@ export function FoldersSection() {
         ))}
       </View>
       {wides.map((w) => (
-        <PressScale key={w.title} onPress={w.go} accessibilityLabel={w.title} scaleTo={0.98} style={[styles.wide, { backgroundColor: w.bg }]}>
+        <PressScale
+          key={w.title}
+          onPress={w.go}
+          accessibilityLabel={w.title}
+          scaleTo={0.98}
+          style={[styles.wide, { backgroundColor: w.bg }]}
+        >
           <View style={[styles.folderIcon, { backgroundColor: tileBg }]}>
             <Ionicons name={w.icon} size={21} color={w.fg} />
           </View>
@@ -219,7 +258,14 @@ const styles = StyleSheet.create({
   secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 36, marginBottom: 14 },
   comp: { width: 160, ...rounded(radius.lg), padding: 14, borderWidth: StyleSheet.hairlineWidth },
   day: { fontFamily: FONTS.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 7, paddingVertical: 2 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: radius.pill,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
   dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: '#FFF' },
   badgeText: { color: '#FFF', fontFamily: FONTS.bold, fontSize: 11 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },

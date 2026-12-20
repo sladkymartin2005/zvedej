@@ -7,11 +7,9 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, IconButton, Row, T } from '../ui';
 
-const ORANGE = '#E07A00';
-
 /** V tréninku: při nízké připravenosti nabídne ubrat váhy o 5 %. */
 export function FormBanner() {
-  const { t, tap } = useSettings();
+  const { t, tap, colors } = useSettings();
   const training = useTraining();
   const a = training.active;
   if (!a || a.formAdjusted !== undefined) return null;
@@ -25,14 +23,14 @@ export function FormBanner() {
       style={{
         ...rounded(radius.lg),
         borderWidth: 1.5,
-        borderColor: ORANGE,
+        borderColor: colors.warning,
         padding: 14,
         gap: 10,
-        backgroundColor: 'rgba(224,122,0,0.08)',
+        backgroundColor: 'rgba(179,95,0,0.08)',
       }}
     >
       <Row gap={10} style={{ alignItems: 'flex-start' }}>
-        <Ionicons name="battery-half" size={22} color={ORANGE} />
+        <Ionicons name="battery-half" size={22} color={colors.warning} />
         <View style={{ flex: 1, gap: 2 }}>
           <T style={{ fontFamily: FONTS.bold }}>{t('sug.lowTitle', { n: score })}</T>
           <T v="small" muted>
@@ -50,7 +48,7 @@ export function FormBanner() {
         small
         icon="trending-down"
         title={t('sug.lowApply', { pct: DOWN_PCT })}
-        style={{ backgroundColor: ORANGE }}
+        style={{ backgroundColor: colors.warning }}
         onPress={() => {
           tap('success');
           training.updateActive((w) => ({

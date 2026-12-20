@@ -139,7 +139,7 @@ function SearchResults({ q }: { q: string }) {
                   .filter(Boolean)
                   .join(' · ')}
                 onPress={() => router.push(`/user/${item.id}`)}
-                right={<Avatar uri={item.avatarUrl} name={`${item.firstName} ${item.lastName}`} size={40} />}
+                left={<Avatar uri={item.avatarUrl} name={`${item.firstName} ${item.lastName}`} size={40} />}
               />
             )}
           />

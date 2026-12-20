@@ -119,7 +119,7 @@ export default function ClubScreen() {
                 key={m.id}
                 title={`${m.firstName} ${m.lastName}`}
                 subtitle={m.weightCategory ? formatCategory(m.weightCategory) : undefined}
-                right={<Avatar uri={m.avatarUrl} name={`${m.firstName} ${m.lastName}`} size={36} />}
+                left={<Avatar uri={m.avatarUrl} name={`${m.firstName} ${m.lastName}`} size={36} />}
                 onPress={() => router.push(`/user/${m.id}`)}
               />
             ))}

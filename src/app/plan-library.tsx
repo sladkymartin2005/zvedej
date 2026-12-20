@@ -9,7 +9,7 @@ import { exerciseName } from '../data/exercises';
 import { TEMPLATES, type PlanTemplate, type TemplateGoal, type TemplateLevel } from '../data/templates';
 import { confirm, toast } from '../lib/dialog';
 import type { TKey } from '../lib/i18n';
-import { FONTS, radius, rounded } from '../lib/theme';
+import { FLAG, FONTS, lightPalette, radius, rounded } from '../lib/theme';
 import { activePlan, dayLabel } from '../lib/training';
 import { formatNumber } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
@@ -17,8 +17,12 @@ import { useTraining } from '../providers/TrainingProvider';
 
 type Filter = 'all' | TemplateLevel | TemplateGoal;
 
-// tmavší odstíny, aby byl bílý text na štítku čitelný (kontrast ≥ 4,5 : 1)
-const LEVEL_COLOR: Record<TemplateLevel, string> = { beginner: '#1F7A3A', intermediate: '#B35F00', advanced: '#D7141A' };
+// tmavší odstíny z palety, aby byl bílý text na štítku čitelný v obou režimech (kontrast ≥ 4,5 : 1)
+const LEVEL_COLOR: Record<TemplateLevel, string> = {
+  beginner: lightPalette.successText,
+  intermediate: lightPalette.warning,
+  advanced: FLAG.red,
+};
 const GOAL_ICON: Record<TemplateGoal, React.ComponentProps<typeof Ionicons>['name']> = {
   technique: 'school',
   general: 'barbell',

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { ReportSheet, type ReportTarget } from '../../components/safety/ReportSheet';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
-import { Avatar, Banner, Header, IconButton, Row, Screen, T } from '../../components/ui';
+import { Avatar, Banner, Header, IconButton, Row, Screen, T, WEB_ONE_ROW, webNoOutline } from '../../components/ui';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
@@ -298,20 +298,25 @@ function ChatScreenInner() {
               placeholderTextColor={colors.textMuted}
               multiline
               maxLength={1000}
-              style={{
-                flex: 1,
-                maxHeight: 110,
-                minHeight: 44,
-                borderRadius: radius.pill,
-                borderWidth: 1,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-                color: colors.text,
-                paddingHorizontal: 16,
-                paddingTop: 11,
-                paddingBottom: 11,
-                fontSize: 16,
-              }}
+              // na webu má víceřádkové pole jinak výšku dvou řádků
+              {...WEB_ONE_ROW}
+              style={[
+                {
+                  flex: 1,
+                  maxHeight: 110,
+                  minHeight: 44,
+                  borderRadius: radius.pill,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                  color: colors.text,
+                  paddingHorizontal: 16,
+                  paddingTop: 11,
+                  paddingBottom: 11,
+                  fontSize: 16,
+                },
+                webNoOutline,
+              ]}
             />
             <Pressable
               accessibilityRole="button"
