@@ -194,6 +194,8 @@ const cs = {
   'ch.tooLong': 'Video je moc dlouhé (max. {s} s).',
   'ch.tooBig': 'Video je moc velké (max. {mb} MB).',
   'ch.quota': 'Dnes už jsi nahrál hodně videí. Zkus to zítra.',
+  'ch.compressFailed':
+    'Video se nepodařilo zmenšit, a v plné kvalitě by se ostatním nepřehrálo. Natoč ho prosím v 1080p a 30 fps (Nastavení › Fotoaparát › Záznam videa). Důvod: {why}',
   'ch.reels': 'Videa',
   'ch.ranking': 'Pořadí',
   'ch.winners': 'Síň vítězů',
@@ -1306,6 +1308,8 @@ const en: Dict = {
   'ch.tooLong': 'Video is too long (max {s} s).',
   'ch.tooBig': 'Video is too big (max {mb} MB).',
   'ch.quota': "You've uploaded a lot of videos today. Try again tomorrow.",
+  'ch.compressFailed':
+    "The video couldn't be compressed, and at full quality others wouldn't be able to play it. Please record it in 1080p at 30 fps (Settings › Camera › Record Video). Reason: {why}",
   'ch.reels': 'Videos',
   'ch.ranking': 'Ranking',
   'ch.winners': 'Hall of fame',
@@ -2412,6 +2416,8 @@ const sk: Dict = {
   'ch.tooLong': 'Video je príliš dlhé (max. {s} s).',
   'ch.tooBig': 'Video je príliš veľké (max. {mb} MB).',
   'ch.quota': 'Dnes si už nahral veľa videí. Skús to zajtra.',
+  'ch.compressFailed':
+    'Video sa nepodarilo zmenšiť a v plnej kvalite by sa ostatným neprehralo. Nahraj ho prosím v 1080p a 30 fps (Nastavenia › Fotoaparát › Záznam videa). Dôvod: {why}',
   'ch.reels': 'Videá',
   'ch.ranking': 'Poradie',
   'ch.winners': 'Sieň víťazov',
