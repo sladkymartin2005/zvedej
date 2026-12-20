@@ -14,7 +14,7 @@ export function canCompressVideo() {
 
 export async function compressVideo(
   _uri: string,
-  _opts?: { onProgress?: (p: number) => void; originalSize?: number | null },
+  _opts?: { onProgress?: (p: number) => void; originalSize?: number | null; requireAudio?: boolean },
 ): Promise<CompressedVideo | null> {
   return null;
 }
