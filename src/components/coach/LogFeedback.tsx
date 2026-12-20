@@ -73,6 +73,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
         logId,
         small?.uri ?? a.uri,
         small?.mimeType ?? a.mimeType ?? 'video/mp4',
+        small ? small.blob : a.file,
       );
       setVideos((l) => [...l, v]);
     } catch {

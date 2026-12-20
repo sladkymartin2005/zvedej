@@ -51,6 +51,8 @@ export interface UploadVideoInput {
   mimeType: string;
   caption: string;
   thumbnailUri?: string | null;
+  /** web: vybraný nebo zmenšený soubor – čte se přímo, bez fetch(blob:) (v Safari na iPhonu selhává) */
+  file?: Blob | null;
   onProgress?: (p: number) => void;
 }
 
@@ -212,7 +214,7 @@ export interface Backend {
   /** nepřečtené komentáře: klíč `${athleteId}:${logId}` → počet */
   unreadComments(): Promise<Record<string, number>>;
   listTrainingVideos(athleteId: string, logId: string): Promise<TrainingVideo[]>;
-  uploadTrainingVideo(athleteId: string, logId: string, uri: string, mimeType: string): Promise<TrainingVideo>;
+  uploadTrainingVideo(athleteId: string, logId: string, uri: string, mimeType: string, file?: Blob | null): Promise<TrainingVideo>;
   deleteTrainingVideo(video: TrainingVideo): Promise<void>;
 
   // souhlas rodičů, podmínky, odvolání

@@ -180,6 +180,16 @@ async function readAsArrayBuffer(uri: string) {
   return await res.arrayBuffer();
 }
 
+/** Obsah videa k nahrání. Na webu se posílá rovnou soubor (Blob) – načíst celé video do paměti
+ *  nebo ho číst přes fetch(blob:) v Safari na iPhonu končí chybou „Load failed“. */
+async function readVideo(uri: string, file?: Blob | null): Promise<Blob | ArrayBuffer> {
+  if (file) return file;
+  if (Platform.OS === 'web') return (await fetch(uri)).blob();
+  return readAsArrayBuffer(uri);
+}
+
+const sizeOf = (b: Blob | ArrayBuffer) => (b instanceof ArrayBuffer ? b.byteLength : b.size);
+
 function extFromMime(mime: string, fallback: string) {
   const m = mime.split(';')[0].trim().split('/')[1];
   if (!m) return fallback;
@@ -210,7 +220,7 @@ export function createSupabaseBackend(): Backend {
   }
 
   /** Nahrání do Supabase Storage (dokud není zapnuté R2). */
-  async function uploadVideoToStorage(userId: string, input: UploadVideoInput, body: ArrayBuffer) {
+  async function uploadVideoToStorage(userId: string, input: UploadVideoInput, body: Blob | ArrayBuffer) {
     const month = currentMonthKey();
     const ext = extFromMime(input.mimeType, 'mp4');
     const base = `${userId}/${month}-${Date.now()}`;
@@ -469,13 +479,13 @@ export function createSupabaseBackend(): Backend {
     },
     async uploadVideo(userId, input: UploadVideoInput) {
       input.onProgress?.(0.05);
-      const body = await readAsArrayBuffer(input.uri);
-      const thumb = input.thumbnailUri ? await readAsArrayBuffer(input.thumbnailUri).catch(() => null) : null;
+      const body = await readVideo(input.uri, input.file);
+      const thumb = input.thumbnailUri ? await readVideo(input.thumbnailUri).catch(() => null) : null;
       const up = await r2.prepareUpload({
         kind: 'challenge',
         mimeType: input.mimeType,
-        size: body.byteLength,
-        thumbSize: thumb?.byteLength || null,
+        size: sizeOf(body),
+        thumbSize: thumb ? sizeOf(thumb) || null : null,
       });
       if (!up) return uploadVideoToStorage(userId, input, body);
       // Cloudflare R2
@@ -1110,9 +1120,9 @@ export function createSupabaseBackend(): Backend {
         }),
       );
     },
-    async uploadTrainingVideo(athleteId, logId, uri, mimeType) {
-      const body = await readAsArrayBuffer(uri);
-      const up = await r2.prepareUpload({ kind: 'training', mimeType, size: body.byteLength, logId });
+    async uploadTrainingVideo(athleteId, logId, uri, mimeType, file) {
+      const body = await readVideo(uri, file);
+      const up = await r2.prepareUpload({ kind: 'training', mimeType, size: sizeOf(body), logId });
       if (up) {
         // Cloudflare R2
         await r2.put(up.url, body, mimeType);

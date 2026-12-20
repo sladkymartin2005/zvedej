@@ -5,6 +5,7 @@ export interface CompressedVideo {
   mimeType: string;
   size: number;
   thumbnailUri: string | null;
+  blob?: Blob;
 }
 
 export function canCompressVideo() {
