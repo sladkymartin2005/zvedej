@@ -148,9 +148,11 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
   const on = video ? '#FFFFFF' : colors.primaryText;
   const off = video ? 'rgba(255,255,255,0.62)' : colors.textMuted;
 
-  // kapka: okraje zvlášť, přesah o stejný kus na obě strany (pokryje i „Nastavení“)
-  const L = INSET + state.index * itemW - OVER;
-  const R = INSET + (state.index + 1) * itemW + OVER;
+  // kapka: okraje zvlášť, přesah o stejný kus na obě strany (pokryje i „Nastavení“);
+  // u záložky vedle červeného tlačítka se naopak od tlačítka odsadí, aby se ho nedotkla
+  const centerIndex = state.routes.findIndex((r) => r.name === CENTER);
+  const L = INSET + state.index * itemW + (state.index - 1 === centerIndex ? FAB_GAP : -OVER);
+  const R = INSET + (state.index + 1) * itemW + (state.index + 1 === centerIndex ? -FAB_GAP : OVER);
 
   return (
     <View
@@ -358,6 +360,8 @@ function NativeBlob({
 /** mezera mezi okrajem pilulky a výběrem */
 const PAD = 4;
 const OVER = 6;
+/** odstup kapky od červeného tlačítka uprostřed (px) */
+const FAB_GAP = 6;
 /** vnitřní odsazení lišty po stranách – místo pro přesah zvýraznění u krajních záložek */
 const INSET = OVER + PAD;
 

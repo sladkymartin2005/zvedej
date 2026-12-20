@@ -107,17 +107,16 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           </T>
         ) : null}
 
-        {/* rekordy mezi dvěma silnými linkami */}
-        <View>
-          <View style={[styles.lines, { borderColor: colors.text }]}>
+        {/* rekordy: karta se třemi sloupci (dvojboj zvýrazněný) a pod nimi Sinclair */}
+        <View style={[styles.statsCard, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+          <View style={styles.liftsRow}>
             <Lift label={t('pr.snatch')} value={profile.prSnatch} />
             <View style={[styles.vsep, { backgroundColor: colors.border }]} />
             <Lift label={t('pr.cj')} value={profile.prCleanJerk} />
-            <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-            <Lift label={t('pr.total')} value={total} />
+            <Lift label={t('pr.total')} value={total} highlight />
           </View>
           {sinclair !== null ? (
-            <Row style={styles.sinclairRow}>
+            <Row style={[styles.sinclairRow, { borderTopColor: colors.border }]}>
               <T style={styles.kicker} color={colors.text}>
                 {t('pr.sinclair').toUpperCase()}
               </T>
@@ -187,16 +186,24 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 }
 
 /** číslo rekordu – kurzíva jako na plakátu (zkosením, ať funguje i s vlastním písmem na iOS) */
-function Lift({ label, value }: { label: string; value: number | null | undefined }) {
+function Lift({ label, value, highlight }: { label: string; value: number | null | undefined; highlight?: boolean }) {
   const { settings, colors } = useSettings();
+  const fg = highlight ? colors.primaryText : colors.text;
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 10, gap: 2 }}>
-      <T style={styles.liftValue} color={colors.text}>
-        {value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'}
-      </T>
-      <T style={styles.kickerSmall} muted>
+    <View style={[styles.liftCell, highlight && { backgroundColor: colors.primarySoft }]}>
+      <T style={styles.kickerSmall} color={highlight ? colors.primaryText : colors.textMuted}>
         {label.toUpperCase()}
       </T>
+      <View style={styles.liftValueRow}>
+        <T style={styles.liftValue} color={fg}>
+          {value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'}
+        </T>
+        {value ? (
+          <T style={styles.liftUnit} color={highlight ? colors.primaryText : colors.textMuted}>
+            {settings.unit}
+          </T>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -223,8 +230,8 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
     transform: [{ skewY: SKEW }],
-    // pruh je posunutý o 10 výš než texty (marginTop -2 místo 8, víc místa nahoře v posterBody)
-    marginTop: -2,
+    // odstup od hlavičky, aby zkosený horní roh nenarážel do lišty
+    marginTop: 12,
     marginBottom: 18,
   },
   posterWedge: {
@@ -246,12 +253,15 @@ const styles = StyleSheet.create({
     paddingRight: 16,
     transform: [{ skewY: '3deg' }],
   },
-  posterName: { fontFamily: FONTS.black, fontSize: 30, lineHeight: 31, letterSpacing: -0.8 },
+  posterName: { fontFamily: FONTS.black, fontSize: 30, lineHeight: 37, letterSpacing: -0.8 },
   posterClub: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   posterMeta: { fontFamily: FONTS.bold, fontSize: 11.5, letterSpacing: 1.6 },
   posterAvatar: { borderRadius: 40, borderWidth: 3, borderColor: '#FFF' },
-  lines: { flexDirection: 'row', borderTopWidth: 3, borderBottomWidth: 3 },
-  vsep: { width: StyleSheet.hairlineWidth, marginVertical: 10 },
+  statsCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden' },
+  liftsRow: { flexDirection: 'row' },
+  vsep: { width: StyleSheet.hairlineWidth, marginVertical: 14 },
+  liftCell: { flex: 1, alignItems: 'center', paddingTop: 14, paddingBottom: 12, gap: 4 },
+  liftValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   liftValue: {
     fontFamily: FONTS.black,
     fontSize: 30,
@@ -260,13 +270,20 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     transform: ITALIC,
   },
+  liftUnit: { fontFamily: FONTS.bold, fontSize: 13 },
   kicker: { fontFamily: FONTS.bold, fontSize: 12, letterSpacing: 2 },
   kickerSmall: { fontFamily: FONTS.bold, fontSize: 10.5, letterSpacing: 1.4 },
-  sinclairRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 12 },
+  sinclairRow: {
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   sinclairValue: {
     fontFamily: FONTS.black,
-    fontSize: 40,
-    lineHeight: 46,
+    fontSize: 36,
+    lineHeight: 44,
     letterSpacing: -1.5,
     fontVariant: ['tabular-nums'],
     transform: ITALIC,
