@@ -8,7 +8,7 @@ import { BarbellHalf, SPLASH_BAR } from './Logo';
 
 /**
  * Úvodní obrazovka při načítání. Nahoře velký nápis Zvedej stejně jako logo aplikace
- * (Kanit 800 skloněný, modrá z vlajky); písmena naskočí postupně a pak stojí, neskáčou.
+ * (Kanit 800 skloněný, modrá z vlajky); slovo plynule vyjede a pak stojí.
  * Pod ním činka se třemi červenými kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
  * Když činka leží a aplikace je načtená, nápis odjede nahoru a obrazovka zmizí.
@@ -43,7 +43,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   // výchozí výška pádu (px)
   const drop = Math.round(Math.min(height * 0.22, half * 1.4));
 
-  const [chars] = useState(() => [...WORD].map(() => new Animated.Value(0)));
+  const [word] = useState(() => new Animated.Value(0));
   const [sub] = useState(() => new Animated.Value(0));
   const [lift] = useState(() => new Animated.Value(0));
   const [leave] = useState(() => new Animated.Value(0));
@@ -87,15 +87,12 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
     };
   }, [lift, leave, drop]);
 
-  // písmena naskočí zespodu jedno po druhém, až je načtené písmo
+  // celé slovo plynule vyjede zespodu (bez pružiny a bez skákání po písmenech), až je načtené písmo
   useEffect(() => {
     if (!fontReady) return;
-    Animated.stagger(
-      55,
-      chars.map((v) => Animated.spring(v, { toValue: 1, damping: 14, stiffness: 180, mass: 0.8, useNativeDriver: true })),
-    ).start();
-    Animated.timing(sub, { toValue: 1, duration: 500, delay: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [fontReady, chars, sub]);
+    Animated.timing(word, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(sub, { toValue: 1, duration: 500, delay: 380, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [fontReady, word, sub]);
 
   // kotouče leží přímo na zemi (v kresbě jsou o ~7,8 % výšky odsazené od spodku)
   const restY = half * 0.078;
@@ -111,24 +108,22 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
       <Animated.View
         style={{ paddingTop: topInset + Math.round(height * 0.09), paddingHorizontal: side, transform: [{ translateY: titleLeave }] }}
       >
-        <View style={styles.titleRow} accessible accessibilityRole="header" accessibilityLabel="Zvedej">
-          {[...WORD].map((ch, i) => (
-            <Animated.Text
-              key={i}
-              style={[
-                styles.title,
-                {
-                  fontSize: titleSize,
-                  lineHeight: Math.round(titleSize * 1.12),
-                  color: LOGO_BLUE,
-                  opacity: chars[i],
-                  transform: [{ translateY: chars[i].interpolate({ inputRange: [0, 1], outputRange: [titleSize * 0.5, 0] }) }],
-                },
-              ]}
-            >
-              {ch}
-            </Animated.Text>
-          ))}
+        <View style={styles.titleRow}>
+          <Animated.Text
+            accessibilityRole="header"
+            style={[
+              styles.title,
+              {
+                fontSize: titleSize,
+                lineHeight: Math.round(titleSize * 1.12),
+                color: LOGO_BLUE,
+                opacity: word,
+                transform: [{ translateY: word.interpolate({ inputRange: [0, 1], outputRange: [titleSize * 0.25, 0] }) }],
+              },
+            ]}
+          >
+            {WORD}
+          </Animated.Text>
         </View>
         <Animated.Text
           style={[
