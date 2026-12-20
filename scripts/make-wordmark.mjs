@@ -1,4 +1,4 @@
-// Vygeneruje logo „Zvedej!“ (Kanit 800 skloněný) pro přihlášení, úvod a sdílecí kartu:
+// Vygeneruje logo „Zvedej!“ (Kanit 800 skloněný, vykřičník červený) pro přihlášení, úvod a sdílecí kartu:
 // modrá verze (modrá z vlajky) na světlé pozadí a bílá verze pro tmavý režim a tmavé karty.
 // Spuštění: node scripts/make-wordmark.mjs   (potřebuje Playwright s Chromiem); průhledné okraje ořízne samo (8 px rezerva)
 import { createRequire } from 'node:module';
@@ -16,6 +16,8 @@ const FONT = readFileSync(
 
 /** modrá z vlajky (FLAG.blue v src/lib/theme.ts) */
 const BLUE = '#11457E';
+/** červená z vlajky (FLAG.red) – vykřičník */
+const RED = '#D7141A';
 const PAD = 8;
 
 const page = await (await chromium.launch()).newPage({ viewport: { width: 2400, height: 800 }, deviceScaleFactor: 1 });
@@ -32,13 +34,17 @@ for (const { out, color } of [
   await page.evaluate(() => document.fonts.load('italic 800 400px Kanit'));
   // kreslí do canvasu a ořízne podle skutečných pixelů (u skloněného písma bbox textu nesedí)
   const dataUrl = await page.evaluate(
-    ({ color, PAD }) => {
+    ({ color, PAD, RED }) => {
       const c = document.getElementById('c');
       const ctx = c.getContext('2d');
       ctx.font = 'italic 800 400px Kanit';
       ctx.fillStyle = color;
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText('Zvedej!', 120, 560);
+      ctx.fillText('Zvedej', 120, 560);
+      // vykřičník vždy červený (červená z vlajky)
+      const wordW = ctx.measureText('Zvedej').width;
+      ctx.fillStyle = RED;
+      ctx.fillText('!', 120 + wordW, 560);
       const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
       let x0 = width, y0 = height, x1 = 0, y1 = 0;
       for (let y = 0; y < height; y++)
@@ -57,7 +63,7 @@ for (const { out, color } of [
       o.getContext('2d').drawImage(c, x0 - PAD, y0 - PAD, w, h, 0, 0, w, h);
       return o.toDataURL('image/png');
     },
-    { color, PAD },
+    { color, PAD, RED },
   );
   const buf = Buffer.from(dataUrl.split(',')[1], 'base64');
   writeFileSync(join(root, out), buf);

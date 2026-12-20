@@ -19,7 +19,7 @@ const REST_MS = 1450;
 const BOUNCES = [0.36, 0.1, 0.03, 0.008];
 /** doba pádu z výchozí výšky (ms); ostatní časy podle fyziky t ~ √h */
 const FALL_MS = 760;
-const WORD = 'Zvedej!';
+const WORD = 'Zvedej';
 /** barva nápisu jako logo (scripts/make-wordmark.mjs) */
 const LOGO_BLUE = FLAG.blue;
 const MUTED = '#52627A';
@@ -123,6 +123,8 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
             ]}
           >
             {WORD}
+            {/* vykřičník je v logu vždy červený */}
+            <Text style={{ color: FLAG.red }}>!</Text>
           </Animated.Text>
         </View>
         <Animated.Text
