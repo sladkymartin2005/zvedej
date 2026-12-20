@@ -128,7 +128,13 @@ function UploadScreenInner() {
       setError(
         msg.includes('ONE_PER_MONTH') || msg.includes('duplicate') || msg.includes('23505')
           ? t('ch.onePerMonth')
-          : msg || t('common.error'),
+          : msg === 'too_large'
+            ? t('ch.tooBig', { mb: VIDEO_MAX_MB })
+            : msg === 'quota'
+              ? t('ch.quota')
+              : msg === 'BANNED'
+                ? t('notice.banned')
+                : msg || t('common.error'),
       );
       setProgress(null);
     }

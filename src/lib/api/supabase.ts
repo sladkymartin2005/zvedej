@@ -26,6 +26,7 @@ import type {
 } from '../types';
 import type { Backend, Session, UploadVideoInput, VideoSort } from './types';
 import { fetchFeedCached } from './feeds';
+import { createR2, isR2, trainingRef } from './r2';
 
 type Row = Record<string, any>;
 
@@ -196,6 +197,56 @@ export function createSupabaseBackend(): Backend {
       detectSessionInUrl: Platform.OS === 'web',
     },
   });
+  const r2 = createR2(sb);
+
+  /** Videa v R2 mají místo adresy odkaz r2:… – doplní podepsané adresy k přehrání. */
+  async function withPlayableUrls<T extends { videoUrl: string; thumbnailUrl: string | null }>(list: T[]) {
+    await r2.sign(list.flatMap((v) => [v.videoUrl, v.thumbnailUrl]));
+    for (const v of list) {
+      v.videoUrl = r2.url(v.videoUrl);
+      v.thumbnailUrl = v.thumbnailUrl ? r2.url(v.thumbnailUrl) || null : null;
+    }
+    return list;
+  }
+
+  /** Nahrání do Supabase Storage (dokud není zapnuté R2). */
+  async function uploadVideoToStorage(userId: string, input: UploadVideoInput, body: ArrayBuffer) {
+    const month = currentMonthKey();
+    const ext = extFromMime(input.mimeType, 'mp4');
+    const base = `${userId}/${month}-${Date.now()}`;
+    input.onProgress?.(0.2);
+    const up = await sb.storage
+      .from('challenge-videos')
+      .upload(`${base}.${ext}`, body, { contentType: input.mimeType, upsert: false });
+    if (up.error) throw up.error;
+    input.onProgress?.(0.85);
+    let thumbUrl: string | null = null;
+    if (input.thumbnailUri) {
+      try {
+        const tb = await readAsArrayBuffer(input.thumbnailUri);
+        const tu = await sb.storage.from('challenge-videos').upload(`${base}.jpg`, tb, { contentType: 'image/jpeg' });
+        if (!tu.error) thumbUrl = sb.storage.from('challenge-videos').getPublicUrl(`${base}.jpg`).data.publicUrl;
+      } catch {}
+    }
+    const videoUrl = sb.storage.from('challenge-videos').getPublicUrl(`${base}.${ext}`).data.publicUrl;
+    const { data, error } = await sb
+      .from('challenge_videos')
+      .insert({
+        user_id: userId,
+        storage_path: `${base}.${ext}`,
+        video_url: videoUrl,
+        thumbnail_url: thumbUrl,
+        caption: input.caption.trim() || null,
+      })
+      .select(`*, author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`)
+      .single();
+    if (error) {
+      await sb.storage.from('challenge-videos').remove([`${base}.${ext}`, `${base}.jpg`]);
+      throw error;
+    }
+    input.onProgress?.(1);
+    return mapVideo(data, new Set());
+  }
 
   const toSession = (
     s: { user: { id: string; email?: string | null; is_anonymous?: boolean; user_metadata?: Record<string, unknown> } } | null,
@@ -404,7 +455,7 @@ export function createSupabaseBackend(): Backend {
       const liked = await likedSet((data ?? []).map((r: Row) => r.id));
       const list = (data ?? []).map((r: Row) => mapVideo(r, liked));
       if (sort === 'random') list.sort(() => Math.random() - 0.5);
-      return list;
+      return withPlayableUrls(list);
     },
     async listUserVideos(userId) {
       const { data, error } = await sb
@@ -414,52 +465,59 @@ export function createSupabaseBackend(): Backend {
         .order('month', { ascending: false });
       if (error) throw error;
       const liked = await likedSet((data ?? []).map((r: Row) => r.id));
-      return (data ?? []).map((r: Row) => mapVideo(r, liked));
+      return withPlayableUrls((data ?? []).map((r: Row) => mapVideo(r, liked)));
     },
     async uploadVideo(userId, input: UploadVideoInput) {
-      const month = currentMonthKey();
-      const ext = extFromMime(input.mimeType, 'mp4');
-      const base = `${userId}/${month}-${Date.now()}`;
       input.onProgress?.(0.05);
       const body = await readAsArrayBuffer(input.uri);
+      const thumb = input.thumbnailUri ? await readAsArrayBuffer(input.thumbnailUri).catch(() => null) : null;
+      const up = await r2.prepareUpload({
+        kind: 'challenge',
+        mimeType: input.mimeType,
+        size: body.byteLength,
+        thumbSize: thumb?.byteLength || null,
+      });
+      if (!up) return uploadVideoToStorage(userId, input, body);
+      // Cloudflare R2
       input.onProgress?.(0.2);
-      const up = await sb.storage
-        .from('challenge-videos')
-        .upload(`${base}.${ext}`, body, { contentType: input.mimeType, upsert: false });
-      if (up.error) throw up.error;
+      await r2.put(up.url, body, input.mimeType);
       input.onProgress?.(0.85);
-      let thumbUrl: string | null = null;
-      if (input.thumbnailUri) {
+      let thumbRef: string | null = null;
+      if (thumb && up.thumbUrl && up.thumbRef) {
         try {
-          const tb = await readAsArrayBuffer(input.thumbnailUri);
-          const tu = await sb.storage.from('challenge-videos').upload(`${base}.jpg`, tb, { contentType: 'image/jpeg' });
-          if (!tu.error) thumbUrl = sb.storage.from('challenge-videos').getPublicUrl(`${base}.jpg`).data.publicUrl;
+          await r2.put(up.thumbUrl, thumb, 'image/jpeg');
+          thumbRef = up.thumbRef;
         } catch {}
       }
-      const videoUrl = sb.storage.from('challenge-videos').getPublicUrl(`${base}.${ext}`).data.publicUrl;
       const { data, error } = await sb
         .from('challenge_videos')
         .insert({
           user_id: userId,
-          storage_path: `${base}.${ext}`,
-          video_url: videoUrl,
-          thumbnail_url: thumbUrl,
+          storage_path: up.path,
+          video_url: up.ref,
+          thumbnail_url: thumbRef,
           caption: input.caption.trim() || null,
         })
         .select(`*, author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`)
         .single();
       if (error) {
-        await sb.storage.from('challenge-videos').remove([`${base}.${ext}`, `${base}.jpg`]);
+        await r2.cleanup([up.ref, up.thumbRef]);
         throw error;
       }
       input.onProgress?.(1);
-      return mapVideo(data, new Set());
+      const [v] = await withPlayableUrls([mapVideo(data, new Set())]);
+      return v;
     },
     async deleteVideo(video) {
-      const { data } = await sb.from('challenge_videos').select('storage_path').eq('id', video.id).maybeSingle();
+      const { data } = await sb
+        .from('challenge_videos')
+        .select('storage_path, video_url, thumbnail_url')
+        .eq('id', video.id)
+        .maybeSingle();
       const { error } = await sb.from('challenge_videos').delete().eq('id', video.id);
       if (error) throw error;
-      if (data?.storage_path) {
+      if (isR2(data?.video_url)) await r2.cleanup([data.video_url, data.thumbnail_url]);
+      else if (data?.storage_path) {
         const p = data.storage_path as string;
         await sb.storage.from('challenge-videos').remove([p, p.replace(/\.[^.]+$/, '.jpg')]);
       }
@@ -490,14 +548,16 @@ export function createSupabaseBackend(): Backend {
         .order('month', { ascending: false })
         .limit(36);
       if (error) throw error;
-      return (data ?? []).map((r: Row) => ({
+      return withPlayableUrls(
+        (data ?? []).map((r: Row) => ({
         month: monthKey(r.month),
         videoId: r.video_id,
         likes: r.likes,
         author: mapAuthor(r.author),
         videoUrl: r.video?.video_url ?? '',
         thumbnailUrl: r.video?.thumbnail_url ?? null,
-      }));
+      })),
+      );
     },
 
     async friendsOverview(): Promise<FriendsOverview> {
@@ -772,6 +832,9 @@ export function createSupabaseBackend(): Backend {
       const { data, error } = await sb.rpc('admin_list_reports', { p_status: status === 'open' ? 'open' : null });
       if (error) throw error;
       const reports = (data ?? []).map(mapReport);
+      // videa v R2: správce dostane dočasný odkaz i ke skrytému videu
+      await r2.sign(reports.map((r: ContentReport) => r.videoUrl));
+      for (const r of reports as ContentReport[]) if (isR2(r.videoUrl)) r.videoUrl = r2.url(r.videoUrl) || null;
       // Skrytá videa leží v neveřejném bucketu moderated-videos – správce dostane dočasný odkaz (1 h).
       const prefix = '/object/public/challenge-videos/';
       const hidden = reports.filter((r: ContentReport) => r.videoHidden && r.videoUrl?.includes(prefix));
@@ -1027,26 +1090,47 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       const rows = (data ?? []) as Row[];
       if (!rows.length) return [];
-      const { data: signed } = await sb.storage.from('training-videos').createSignedUrls(
-        rows.map((r) => r.storage_path),
-        60 * 60,
-      );
+      const old = rows.filter((r) => !r.in_r2);
+      const { data: signed } = old.length
+        ? await sb.storage.from('training-videos').createSignedUrls(
+            old.map((r) => r.storage_path),
+            60 * 60,
+          )
+        : { data: [] };
+      const storageUrl = new Map(old.map((r, i) => [r.storage_path as string, signed?.[i]?.signedUrl ?? '']));
+      await r2.sign(rows.filter((r) => r.in_r2).map((r) => trainingRef(r.storage_path)));
       return rows.map(
-        (r, i): TrainingVideo => ({
+        (r): TrainingVideo => ({
           id: r.id,
           athleteId: r.athlete_id,
           logId: r.log_id,
-          url: signed?.[i]?.signedUrl ?? '',
+          url: r.in_r2 ? r2.url(trainingRef(r.storage_path)) : (storageUrl.get(r.storage_path) ?? ''),
           caption: r.caption,
           createdAt: r.created_at,
         }),
       );
     },
     async uploadTrainingVideo(athleteId, logId, uri, mimeType) {
-      const path = `${athleteId}/${logId}-${Date.now()}.${extFromMime(mimeType, 'mp4')}`;
       const body = await readAsArrayBuffer(uri);
-      const up = await sb.storage.from('training-videos').upload(path, body, { contentType: mimeType });
-      if (up.error) throw up.error;
+      const up = await r2.prepareUpload({ kind: 'training', mimeType, size: body.byteLength, logId });
+      if (up) {
+        // Cloudflare R2
+        await r2.put(up.url, body, mimeType);
+        const { data, error } = await sb
+          .from('training_videos')
+          .insert({ athlete_id: athleteId, log_id: logId, storage_path: up.path, in_r2: true })
+          .select('*')
+          .single();
+        if (error) {
+          await r2.cleanup([up.ref]);
+          throw error;
+        }
+        await r2.sign([up.ref]);
+        return { id: data.id, athleteId, logId, url: r2.url(up.ref), caption: null, createdAt: data.created_at };
+      }
+      const path = `${athleteId}/${logId}-${Date.now()}.${extFromMime(mimeType, 'mp4')}`;
+      const st = await sb.storage.from('training-videos').upload(path, body, { contentType: mimeType });
+      if (st.error) throw st.error;
       const { data, error } = await sb
         .from('training_videos')
         .insert({ athlete_id: athleteId, log_id: logId, storage_path: path })
@@ -1060,10 +1144,11 @@ export function createSupabaseBackend(): Backend {
       return { id: data.id, athleteId, logId, url: s1?.signedUrl ?? '', caption: null, createdAt: data.created_at };
     },
     async deleteTrainingVideo(video) {
-      const { data } = await sb.from('training_videos').select('storage_path').eq('id', video.id).maybeSingle();
+      const { data } = await sb.from('training_videos').select('storage_path, in_r2').eq('id', video.id).maybeSingle();
       const { error } = await sb.from('training_videos').delete().eq('id', video.id);
       if (error) throw error;
-      if (data?.storage_path) await sb.storage.from('training-videos').remove([data.storage_path]);
+      if (data?.in_r2) await r2.cleanup([trainingRef(data.storage_path)]);
+      else if (data?.storage_path) await sb.storage.from('training-videos').remove([data.storage_path]);
     },
 
     async requestParentConsent(parentEmail) {
