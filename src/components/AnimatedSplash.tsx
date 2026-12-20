@@ -133,7 +133,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
             { opacity: sub, transform: [{ translateY: sub.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] },
           ]}
         >
-          Zvedej víc, přemýšlej míň.
+          O kilo blíž.
         </Animated.Text>
       </Animated.View>
 
