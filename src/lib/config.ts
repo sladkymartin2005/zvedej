@@ -31,7 +31,8 @@ export const FEEDBACK_EMAIL = process.env.EXPO_PUBLIC_FEEDBACK_EMAIL ?? '';
  * Cloudflare Turnstile (CAPTCHA proti robotům) u registrace, přihlášení, hosta a formuláře DSA.
  * Bez klíče se CAPTCHA nezobrazuje (vývoj, demo). Klíč patří i do Supabase → Authentication → Bot protection.
  */
-export const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+/** Veřejný klíč (site key) není tajný – výchozí hodnota platí pro web i iOS/Android build. */
+export const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAG5MdcFrAtUBf5Wa';
 
 /** Minimální délka nového hesla (stejně nastavit v Supabase → Authentication → Password). Přihlášení starším kratším heslem funguje dál. */
 export const PASSWORD_MIN = 8;
