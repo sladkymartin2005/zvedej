@@ -6,8 +6,12 @@
 //   • znovu viditelné              → soubory zpět do challenge-videos
 //   • skryté déle než 365 dní     → soubory smazat (zásady: záznamy o moderaci nejvýše 1 rok)
 //   • soubory v moderated-videos, ke kterým už není video (smazaný účet / video) → smazat
-// SUPABASE_URL a SUPABASE_SERVICE_ROLE_KEY dodává Supabase automaticky.
+// Videa v Cloudflare R2 (video_url 'r2:…') se nepřesouvají: neveřejná jsou vždy a skryté video
+// edge funkce r2-video nepodepíše nikomu kromě správce. Tady se jim jen nastaví quarantined_at,
+// po 365 dnech se smažou a jednou za hodinu se z R2 uklidí soubory, na které už nic neodkazuje.
+// SUPABASE_URL a SUPABASE_SERVICE_ROLE_KEY dodává Supabase automaticky, R2_* jsou v Secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { r2Config, r2Delete, r2List, R2_PREFIX } from '../_shared/r2.ts';
 
 const PUB = 'challenge-videos';
 const MOD = 'moderated-videos';
@@ -18,7 +22,12 @@ const sb = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABA
   auth: { persistSession: false },
 });
 
-type Row = { id: string; storage_path: string; thumbnail_url: string | null };
+type Row = { id: string; storage_path: string; video_url: string; thumbnail_url: string | null };
+
+const r2 = r2Config((k) => Deno.env.get(k));
+const inR2 = (r: Row) => r.video_url.startsWith(R2_PREFIX);
+const r2Keys = (r: Row) =>
+  [r.video_url, r.thumbnail_url].filter((u): u is string => !!u?.startsWith(R2_PREFIX)).map((u) => u.slice(R2_PREFIX.length));
 
 const thumbOf = (path: string) => path.replace(/\.[A-Za-z0-9]+$/, '') + '.jpg';
 const filesOf = (r: Row) => (r.thumbnail_url ? [r.storage_path, thumbOf(r.storage_path)] : [r.storage_path]);
@@ -60,7 +69,7 @@ Deno.serve(async () => {
   // 1) skrytá → neveřejný bucket
   const { data: toHide, error: e1 } = await sb
     .from('challenge_videos')
-    .select('id, storage_path, thumbnail_url')
+    .select('id, storage_path, video_url, thumbnail_url')
     .eq('hidden', true)
     .is('quarantined_at', null)
     .is('file_purged_at', null)
@@ -70,7 +79,7 @@ Deno.serve(async () => {
     return new Response('error', { status: 500 });
   }
   for (const r of (toHide ?? []) as Row[]) {
-    if (await moveAll(r, PUB, MOD)) {
+    if (inR2(r) || (await moveAll(r, PUB, MOD))) {
       await sb.from('challenge_videos').update({ quarantined_at: now.toISOString() }).eq('id', r.id);
       out.quarantined++;
     } else out.failed++;
@@ -79,13 +88,13 @@ Deno.serve(async () => {
   // 2) znovu viditelná → zpět do veřejného bucketu
   const { data: toShow } = await sb
     .from('challenge_videos')
-    .select('id, storage_path, thumbnail_url')
+    .select('id, storage_path, video_url, thumbnail_url')
     .eq('hidden', false)
     .not('quarantined_at', 'is', null)
     .is('file_purged_at', null)
     .limit(BATCH);
   for (const r of (toShow ?? []) as Row[]) {
-    if (await moveAll(r, MOD, PUB)) {
+    if (inR2(r) || (await moveAll(r, MOD, PUB))) {
       await sb.from('challenge_videos').update({ quarantined_at: null }).eq('id', r.id);
       out.restored++;
     } else out.failed++;
@@ -95,14 +104,18 @@ Deno.serve(async () => {
   const limit = new Date(now.getTime() - RETAIN_DAYS * 86400_000).toISOString();
   const { data: toPurge } = await sb
     .from('challenge_videos')
-    .select('id, storage_path, thumbnail_url')
+    .select('id, storage_path, video_url, thumbnail_url')
     .eq('hidden', true)
     .lt('quarantined_at', limit)
     .is('file_purged_at', null)
     .limit(BATCH);
   for (const r of (toPurge ?? []) as Row[]) {
-    const { error } = await sb.storage.from(MOD).remove(filesOf(r));
-    if (!error) {
+    let ok: boolean;
+    if (inR2(r)) {
+      ok = !!r2;
+      if (r2) for (const k of r2Keys(r)) ok = (await r2Delete(r2, k)) && ok;
+    } else ok = !(await sb.storage.from(MOD).remove(filesOf(r))).error;
+    if (ok) {
       await sb.from('challenge_videos').update({ file_purged_at: now.toISOString() }).eq('id', r.id);
       out.purged++;
     } else out.failed++;
@@ -117,7 +130,7 @@ Deno.serve(async () => {
     if (!files?.length) continue;
     const { data: rows } = await sb
       .from('challenge_videos')
-      .select('id, storage_path, thumbnail_url')
+      .select('id, storage_path, video_url, thumbnail_url')
       .like('storage_path', `${f.name}/%`);
     const known = new Set(((rows ?? []) as Row[]).flatMap(filesOf));
     const gone = files
@@ -129,5 +142,48 @@ Deno.serve(async () => {
     }
   }
 
+  // 5) úklid R2: soubory starší než den, na které neodkazuje žádné video (smazané video / účet, nedokončené nahrání)
+  if (r2) {
+    try {
+      out.orphans += await sweepR2(now);
+    } catch (e) {
+      console.error('r2 sweep', String(e));
+      out.failed++;
+    }
+  }
+
   return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } });
 });
+
+async function sweepR2(now: Date) {
+  if (!r2) return 0;
+  const old = now.getTime() - 86400_000;
+  const objects = [...(await r2List(r2, 'challenge/')), ...(await r2List(r2, 'training/'))].filter(
+    (o) => o.lastModified.getTime() < old,
+  );
+  if (!objects.length) return 0;
+  const used = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb
+      .from('challenge_videos')
+      .select('video_url, thumbnail_url')
+      .like('video_url', `${R2_PREFIX}%`)
+      .range(from, from + 999);
+    if (error) throw error;
+    for (const r of data ?? []) for (const u of [r.video_url, r.thumbnail_url]) if (u) used.add(u.slice(R2_PREFIX.length));
+    if ((data ?? []).length < 1000) break;
+  }
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb
+      .from('training_videos')
+      .select('storage_path')
+      .eq('in_r2', true)
+      .range(from, from + 999);
+    if (error) throw error;
+    for (const r of data ?? []) used.add(`training/${r.storage_path}`);
+    if ((data ?? []).length < 1000) break;
+  }
+  let n = 0;
+  for (const o of objects) if (!used.has(o.key) && n < 500 && (await r2Delete(r2, o.key))) n++;
+  return n;
+}
