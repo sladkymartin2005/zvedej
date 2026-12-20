@@ -6,13 +6,16 @@ import { Platform, ScrollView, View } from 'react-native';
 import { Banner, Button, Card, Field, Header, IconButton, Row, Screen, T } from '../components/ui';
 import { api } from '../lib/api';
 import { VIDEO_MAX_MB, VIDEO_MAX_SECONDS } from '../lib/config';
-import { canCompressVideo, compressVideo, webThumbnail } from '../lib/compressVideo';
+import { canCompressVideo, compressVideo, lastCompressFailure, webThumbnail } from '../lib/compressVideo';
 import { currentMonthKey, formatMonth } from '../lib/date';
 import type { ChallengeTheme } from '../lib/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { GuestGate } from '../components/GuestGate';
 import { radius, rounded } from '../lib/theme';
+
+/** Největší video, které se na webu smí nahrát bez zmenšení (větší má moc vysoký datový tok). */
+const RAW_MAX_MB = 20;
 
 interface Picked {
   uri: string;
@@ -114,6 +117,13 @@ function UploadScreenInner() {
         if (small) {
           file = small;
           thumb = small.thumbnailUri;
+        } else {
+          // nezmenšené velké video (typicky 4K z iPhonu) by se ostatním na mobilu nepřehrálo
+          const why = lastCompressFailure();
+          if (why && (file.size ?? file.blob?.size ?? 0) > RAW_MAX_MB * 1024 * 1024) {
+            setProgress(null);
+            return setError(t('ch.compressFailed', { why }));
+          }
         }
         setProgress(0);
       }

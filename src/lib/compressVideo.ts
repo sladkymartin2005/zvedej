@@ -22,3 +22,7 @@ export async function compressVideo(
 export async function webThumbnail(_uri: string): Promise<string | null> {
   return null;
 }
+
+export function lastCompressFailure(): string | null {
+  return null;
+}

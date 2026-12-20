@@ -16,6 +16,15 @@ const VIDEO_BPS = 2_500_000;
 const AUDIO_BPS = 128_000;
 const SKIP_BELOW = 8 * 1024 * 1024; // malá videa nemá smysl překódovat
 
+// Proč se poslední zmenšení nepovedlo (null = povedlo se, nebo video bylo dost malé) – ukáže se uživateli.
+let lastFailure: string | null = null;
+export const lastCompressFailure = () => lastFailure;
+const fail = (why: string) => {
+  lastFailure = why;
+  return null;
+};
+const mb = (n: number) => (n / 1024 / 1024).toFixed(1) + ' MB';
+
 function pickMime(): string | null {
   const MR = (globalThis as any).MediaRecorder;
   if (!MR?.isTypeSupported) return null;
@@ -96,7 +105,8 @@ export async function compressVideo(
   uri: string,
   opts: { onProgress?: (p: number) => void; originalSize?: number | null } = {},
 ): Promise<CompressedVideo | null> {
-  if (!canCompressVideo()) return null;
+  lastFailure = null;
+  if (!canCompressVideo()) return fail('prohlížeč neumí MediaRecorder/captureStream');
   const mime = pickMime()!;
   // AudioContext vytvořit hned (ještě v obsluze klepnutí), jinak ho iOS nespustí
   const AC = (globalThis as any).AudioContext ?? (globalThis as any).webkitAudioContext;
@@ -110,18 +120,21 @@ export async function compressVideo(
   const v = loadVideo(uri);
   let stopDraw = false;
   try {
-    if (!ac) return null;
+    if (!ac) return fail('zvuk: AudioContext není k dispozici');
     if (ac.state !== 'running') {
       await Promise.race([ac.resume(), new Promise((r) => setTimeout(r, 1000))]);
       // bez běžícího AudioContextu by video přišlo o zvuk → raději nahrát originál
-      if ((ac.state as string) !== 'running') return null;
+      if ((ac.state as string) !== 'running') return fail(`zvuk: AudioContext ${ac.state}`);
     }
     const original = await (await fetch(uri)).blob();
     const origSize = opts.originalSize ?? original.size;
     if (origSize < SKIP_BELOW) return null;
 
-    await ready(v);
-    if (!v.videoWidth || !v.videoHeight || !isFinite(v.duration) || v.duration <= 0) return null;
+    await ready(v).catch((e: Error) => {
+      throw new Error(`načtení videa (${e.message})`);
+    });
+    if (!v.videoWidth || !v.videoHeight || !isFinite(v.duration) || v.duration <= 0)
+      return fail(`rozměry ${v.videoWidth}×${v.videoHeight}, délka ${v.duration}`);
     const { w, h } = fit(v.videoWidth, v.videoHeight);
 
     // náhled
@@ -190,15 +203,19 @@ export async function compressVideo(
     await done;
     clearTimeout(limit);
     stream.getTracks().forEach((t) => t.stop());
-    if (!finished) return null;
+    if (!finished)
+      return fail(
+        `přehrávání skončilo v ${v.currentTime.toFixed(1)}/${v.duration.toFixed(1)} s` +
+          (v.error ? ` (chyba ${v.error.code})` : v.paused ? ' (pozastaveno)' : ''),
+      );
 
     const type = mime.split(';')[0];
     const out = new Blob(chunks, { type });
-    if (!out.size || out.size >= origSize * 0.9) return null;
+    if (!out.size || out.size >= origSize * 0.9) return fail(`výsledek ${mb(out.size)} z ${mb(origSize)}`);
     opts.onProgress?.(1);
     return { uri: URL.createObjectURL(out), mimeType: type, size: out.size, thumbnailUri, blob: out };
-  } catch {
-    return null;
+  } catch (e) {
+    return fail(`${(e as Error)?.message ?? e}`.slice(0, 160));
   } finally {
     stopDraw = true;
     v.pause();

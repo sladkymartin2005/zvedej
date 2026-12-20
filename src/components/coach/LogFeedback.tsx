@@ -4,7 +4,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { api } from '../../lib/api';
-import { canCompressVideo, compressVideo } from '../../lib/compressVideo';
+import { canCompressVideo, compressVideo, lastCompressFailure } from '../../lib/compressVideo';
 import { confirm, notify } from '../../lib/dialog';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import type { TrainingVideo, WorkoutComment } from '../../lib/types';
@@ -67,6 +67,9 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
     try {
       const small = await compressVideo(a.uri, { originalSize: a.fileSize ?? null });
       const size = small?.size ?? a.fileSize;
+      // nezmenšené velké video (typicky 4K z iPhonu) by se trenérovi na mobilu nepřehrálo
+      const why = small ? null : lastCompressFailure();
+      if (why && (size ?? a.file?.size ?? 0) > 20 * 1024 * 1024) return notify(t('ch.compressFailed', { why }));
       if (size && size > MAX_MB * 1024 * 1024) return notify(t('ch.tooBig', { mb: MAX_MB }));
       const v = await api.uploadTrainingVideo(
         athleteId,
