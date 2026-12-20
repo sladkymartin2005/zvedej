@@ -84,6 +84,8 @@ Deno.serve(async (req) => {
     out.put = put.status;
     out.putBody = (await put.text()).slice(0, 300);
     if (put.ok) await r2Delete(cfg, 'selftest/x.mp4');
+    // adresa pro zkoušku nahrání přímo z prohlížeče (5 bajtů, platí 10 min)
+    out.browserPutUrl = await presign(cfg, 'PUT', 'selftest/b.mp4', 600, { 'content-length': '5', 'content-type': 'video/mp4' });
     return json(out);
   }
 
