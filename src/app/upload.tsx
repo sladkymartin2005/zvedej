@@ -68,7 +68,7 @@ function UploadScreenInner() {
       mediaTypes: ['videos'],
       videoMaxDuration: VIDEO_MAX_SECONDS,
       allowsEditing: Platform.OS === 'ios', // iOS umožní video rovnou zkrátit
-      videoExportPreset: ImagePicker.VideoExportPreset.H264_1920x1080,
+      videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
       videoQuality: ImagePicker.UIImagePickerControllerQualityType.High,
     };
     if (camera) {

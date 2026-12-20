@@ -20,7 +20,7 @@ export type FeedKind = keyof typeof CSV_FEEDS;
 
 /** Limity videí pro výzvu Vzpěrač měsíce */
 export const VIDEO_MAX_SECONDS = 60;
-export const VIDEO_MAX_MB = 80;
+export const VIDEO_MAX_MB = 50;
 
 /** veřejná adresa webové aplikace (odkazy pro rodiče, pozvánky) */
 export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://sladkymartin2005.github.io/zvedej/';

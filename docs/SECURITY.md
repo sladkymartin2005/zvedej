@@ -10,7 +10,7 @@ Co aplikace řeší sama a co je potřeba zapnout v Supabase a Cloudflare po zal
 | Upozornění | Klepnutí na upozornění otevře jen vnitřní obrazovku aplikace, nikdy cizí adresu (`src/lib/safePath.ts`). |
 | Webová verze (CSP) | Skripty, styly, písma a service worker jen z vlastní domény; připojení jen k Supabase a Cloudflare Turnstile (`public/index.html`). |
 | Přístup k datům | RLS na všech tabulkách, citlivé údaje v oddělené tabulce, soukromá videa pro trenéra přes podepsané odkazy. |
-| Nahrávání | Velikost a typ souborů hlídá úložiště (fotky 5 MB, videa 80 MB, jen obrázky / videa), soubory jen do vlastní složky, nejvýš 20 videí za 24 hodin (`20261211000000_security.sql`). |
+| Nahrávání | Velikost a typ souborů hlídá úložiště (fotky 5 MB, videa 50 MB (limit bezplatného tarifu Supabase), jen obrázky / videa), soubory jen do vlastní složky, nejvýš 20 videí za 24 hodin (`20261211000000_security.sql`). |
 | Formulář DSA | Nejvýš 30 oznámení za hodinu celkem a 5 z jednoho e-mailu; se zapnutou CAPTCHA se token ověřuje na serveru (edge funkce `submit-report`). |
 | CAPTCHA | Cloudflare Turnstile u registrace, přihlášení, hosta, obnovy hesla a formuláře DSA – zapne se nastavením klíče (viz níže). |
 | Závislosti | `npm audit`: kritická zranitelnost opravena; zbylé střední jsou ve vývojových nástrojích (eslint) a v parseru CSS uvnitř `react-native-svg`, který nezpracovává cizí vstup. |
