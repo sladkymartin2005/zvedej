@@ -75,7 +75,7 @@ export function createR2(sb: SupabaseClient) {
     }
   }
 
-  async function put(url: string, body: ArrayBuffer, mimeType: string) {
+  async function put(url: string, body: Blob | ArrayBuffer, mimeType: string) {
     const res = await fetch(url, { method: 'PUT', headers: { 'content-type': normalizeMime(mimeType) }, body });
     if (!res.ok) throw new Error(`upload failed (${res.status})`);
   }

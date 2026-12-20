@@ -7,6 +7,7 @@ export interface CompressedVideo {
   mimeType: string;
   size: number;
   thumbnailUri: string | null;
+  blob?: Blob;
 }
 
 const MAX_W = 1280;
@@ -195,7 +196,7 @@ export async function compressVideo(
     const out = new Blob(chunks, { type });
     if (!out.size || out.size >= origSize * 0.9) return null;
     opts.onProgress?.(1);
-    return { uri: URL.createObjectURL(out), mimeType: type, size: out.size, thumbnailUri };
+    return { uri: URL.createObjectURL(out), mimeType: type, size: out.size, thumbnailUri, blob: out };
   } catch {
     return null;
   } finally {

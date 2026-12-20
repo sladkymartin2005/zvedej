@@ -19,6 +19,7 @@ interface Picked {
   mimeType: string;
   durationMs: number | null;
   size: number | null;
+  file: Blob | null;
 }
 
 async function makeThumbnail(uri: string) {
@@ -83,6 +84,7 @@ function UploadScreenInner() {
       mimeType: a.mimeType ?? 'video/mp4',
       durationMs: a.duration ?? null,
       size: a.fileSize ?? null,
+      file: a.file ?? null,
     };
     if (p.durationMs && p.durationMs / 1000 > VIDEO_MAX_SECONDS + 1) return setError(t('ch.tooLong', { s: VIDEO_MAX_SECONDS }));
     // na webu se větší video před nahráním zmenší, limit se proto ověří až po zmenšení
@@ -96,7 +98,12 @@ function UploadScreenInner() {
     setProgress(0);
     setError(null);
     try {
-      let file = { uri: picked.uri, mimeType: picked.mimeType, size: picked.size };
+      let file: { uri: string; mimeType: string; size: number | null; blob?: Blob | null } = {
+        uri: picked.uri,
+        mimeType: picked.mimeType,
+        size: picked.size,
+        blob: picked.file,
+      };
       let thumb: string | null = null;
       if (Platform.OS === 'web') {
         // volat hned (bez předchozího await), aby iOS povolil zvuk při zmenšování
@@ -120,6 +127,7 @@ function UploadScreenInner() {
         mimeType: file.mimeType,
         caption,
         thumbnailUri: thumb,
+        file: file.blob,
         onProgress: setProgress,
       });
       router.back();
