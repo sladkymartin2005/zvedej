@@ -269,7 +269,7 @@ function VideoBox({ uri }: { uri: string }) {
   });
   return (
     <View style={{ height: 260, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: '#000' }}>
-      <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls />
+      <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />
     </View>
   );
 }
