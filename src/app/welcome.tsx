@@ -19,12 +19,26 @@ import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
 
-// stejné barvy jako na načítací obrazovce a ikoně aplikace
-const INK = '#0A3666';
-const MUTED = '#52627A';
-const SOFT = '#F2F5FA';
-const LINE = '#DDE3EC';
 const WORDMARK = require('../../assets/images/wordmark.png');
+const WORDMARK_WHITE = require('../../assets/images/wordmark-white.png');
+
+/** Barvy průvodce: ve světlém režimu tmavě modrá jako logo a ikona aplikace, v tmavém barvy tématu. */
+function useWelcomeColors() {
+  const { colors, isDark } = useSettings();
+  return {
+    bg: colors.bg,
+    ink: isDark ? colors.text : '#0A3666',
+    muted: colors.textMuted,
+    soft: isDark ? colors.surface : '#F2F5FA',
+    line: colors.border,
+    selected: isDark ? colors.primarySoft : '#E8EEF7',
+    selectedBorder: isDark ? colors.primaryText : '#0A3666',
+    off: isDark ? colors.textMuted : '#A9B4C4',
+    okBg: isDark ? '#173323' : '#E7F5EC',
+    ok: colors.success,
+    wordmark: isDark ? WORDMARK_WHITE : WORDMARK,
+  };
+}
 const WORDMARK_RATIO = 2111 / 759;
 
 type Step = 'hello' | 'exp' | 'week' | 'goal' | 'coach' | 'maxes' | 'plan' | 'done';
@@ -34,6 +48,7 @@ const MAX_IDS = ['snatch', 'clean_jerk', 'back_squat'] as const;
 /** Úvodní průvodce pro nového uživatele: pár otázek → doporučený plán z knihovny → nabídka prohlídky. */
 export default function Welcome() {
   const { t, settings } = useSettings();
+  const c = useWelcomeColors();
   const training = useTraining();
   const { session } = useAuth();
   const topInset = useTopInset();
@@ -71,7 +86,7 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#FFFFFF' }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.bg }} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View
           style={{
@@ -88,17 +103,17 @@ export default function Welcome() {
           <Row style={{ paddingHorizontal: 16, height: 40 }} gap={12}>
             {idx > 0 && step !== 'done' ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={back} hitSlop={10}>
-                <Ionicons name="chevron-back" size={26} color={INK} />
+                <Ionicons name="chevron-back" size={26} color={c.ink} />
               </Pressable>
             ) : (
               <View style={{ width: 26 }} />
             )}
-            <View style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: LINE, overflow: 'hidden' }}>
+            <View style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: c.line, overflow: 'hidden' }}>
               <View style={{ width: `${(idx / (ORDER.length - 1)) * 100}%`, height: 6, backgroundColor: FLAG.red }} />
             </View>
             {step !== 'done' ? (
               <Pressable accessibilityRole="button" onPress={skip} hitSlop={10}>
-                <T color={MUTED} style={{ fontFamily: FONTS.bold }}>
+                <T color={c.muted} style={{ fontFamily: FONTS.bold }}>
                   {t('wel.skip')}
                 </T>
               </Pressable>
@@ -112,14 +127,14 @@ export default function Welcome() {
               <View style={{ flex: 1, justifyContent: 'center', gap: 16, paddingBottom: 12 }}>
                 {/* stejné logo jako na přihlášení: Zvedej v jednom řádku s červeným kotoučem */}
                 <Image
-                  source={WORDMARK}
+                  source={c.wordmark}
                   accessibilityLabel="Zvedej"
                   style={{ width: 240, height: 240 / WORDMARK_RATIO, alignSelf: 'center', marginBottom: 4 }}
                 />
-                <T color={INK} style={{ fontSize: 30, lineHeight: 36, fontFamily: FONTS.black, textAlign: 'center' }}>
+                <T color={c.ink} style={{ fontSize: 30, lineHeight: 36, fontFamily: FONTS.black, textAlign: 'center' }}>
                   {t('wel.hello')}
                 </T>
-                <T color={MUTED} style={{ textAlign: 'center' }}>
+                <T color={c.muted} style={{ textAlign: 'center' }}>
                   {t('wel.helloSub')}
                 </T>
                 <View style={{ gap: 10, marginTop: 6 }}>
@@ -182,8 +197,8 @@ export default function Welcome() {
                 <Q title={t('wel.maxQ')} sub={t('wel.maxSub')} />
                 {!noMaxes &&
                   MAX_IDS.map((id) => (
-                    <Row key={id} gap={12} style={{ backgroundColor: SOFT, ...rounded(radius.lg), padding: 12 }}>
-                      <T color={INK} style={{ flex: 1, fontFamily: FONTS.bold, fontSize: 17 }}>
+                    <Row key={id} gap={12} style={{ backgroundColor: c.soft, ...rounded(radius.lg), padding: 12 }}>
+                      <T color={c.ink} style={{ flex: 1, fontFamily: FONTS.bold, fontSize: 17 }}>
                         {t(`wel.max.${id}` as TKey)}
                       </T>
                       <Field
@@ -203,20 +218,29 @@ export default function Welcome() {
             {step === 'plan' && (
               <>
                 <Q title={coach ? t('wel.planCoachQ') : t('wel.planQ')} sub={coach ? t('wel.planCoachSub') : undefined} />
-                <View style={{ backgroundColor: SOFT, borderWidth: 1, borderColor: LINE, ...rounded(radius.lg), padding: 18, gap: 8 }}>
+                <View
+                  style={{
+                    backgroundColor: c.soft,
+                    borderWidth: 1,
+                    borderColor: c.line,
+                    ...rounded(radius.lg),
+                    padding: 18,
+                    gap: 8,
+                  }}
+                >
                   <Row gap={8}>
                     <Ionicons name="checkmark-circle" size={18} color={FLAG.red} />
                     <T v="caption" color={FLAG.red} style={{ fontFamily: FONTS.black, letterSpacing: 0.6 }}>
                       {t('wel.recommended').toUpperCase()}
                     </T>
                   </Row>
-                  <T v="h2" color={INK}>
+                  <T v="h2" color={c.ink}>
                     {recBuilt.name}
                   </T>
-                  <T v="small" color={MUTED}>
+                  <T v="small" color={c.muted}>
                     {rec.desc(settings.lang)}
                   </T>
-                  <T v="small" color={MUTED} style={{ fontFamily: FONTS.bold }}>
+                  <T v="small" color={c.muted} style={{ fontFamily: FONTS.bold }}>
                     {t('lib.perWeek', { n: recBuilt.days.length })}
                     {recBuilt.weeks ? ` · ${t('lib.weeks', { n: recBuilt.weeks })}` : ''}
                   </T>
@@ -231,17 +255,17 @@ export default function Welcome() {
                     width: 96,
                     height: 96,
                     borderRadius: 48,
-                    backgroundColor: '#E7F5EC',
+                    backgroundColor: c.okBg,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Ionicons name="checkmark" size={54} color="#2E9E4F" />
+                  <Ionicons name="checkmark" size={54} color={c.ok} />
                 </View>
-                <T color={INK} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, textAlign: 'center' }}>
+                <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, textAlign: 'center' }}>
                   {t('wel.doneTitle')}
                 </T>
-                <T color={MUTED} style={{ textAlign: 'center' }}>
+                <T color={c.muted} style={{ textAlign: 'center' }}>
                   {t('wel.doneSub')}
                 </T>
               </View>
@@ -273,7 +297,10 @@ export default function Welcome() {
                     const current = activePlan(training.data);
                     if (
                       current &&
-                      !(await confirm(t('lib.replaceQ', { name: current.name }), { ok: t('common.yes'), cancel: t('common.cancel') }))
+                      !(await confirm(t('lib.replaceQ', { name: current.name }), {
+                        ok: t('common.yes'),
+                        cancel: t('common.cancel'),
+                      }))
                     )
                       return;
                     createPlanFromTemplate(training, rec.id, settings.lang, true);
@@ -282,20 +309,20 @@ export default function Welcome() {
                 />
                 <Button
                   kind="ghost"
-                  textColor={INK}
+                  textColor={c.ink}
                   title={t('wel.otherPlan')}
                   onPress={async () => {
                     if (session) await AsyncStorage.setItem(welcomeKey(session.userId), '1').catch(() => {});
                     router.replace('/plan-library');
                   }}
                 />
-                <Button kind="ghost" textColor={MUTED} title={t('wel.noPlan')} onPress={next} />
+                <Button kind="ghost" textColor={c.muted} title={t('wel.noPlan')} onPress={next} />
               </>
             )}
             {step === 'done' && (
               <>
                 <Big title={t('wel.tour')} icon="compass" onPress={() => finish(true)} />
-                <Button kind="ghost" textColor={INK} title={t('wel.noTour')} onPress={() => finish(false)} />
+                <Button kind="ghost" textColor={c.ink} title={t('wel.noTour')} onPress={() => finish(false)} />
               </>
             )}
           </View>
@@ -306,21 +333,23 @@ export default function Welcome() {
 }
 
 function Q({ title, sub }: { title: string; sub?: string }) {
+  const c = useWelcomeColors();
   return (
     <View style={{ gap: 6, marginBottom: 6 }}>
-      <T color={INK} style={{ fontSize: 26, lineHeight: 32, fontFamily: FONTS.black }}>
+      <T color={c.ink} style={{ fontSize: 26, lineHeight: 32, fontFamily: FONTS.black }}>
         {title}
       </T>
-      {sub ? <T color={MUTED}>{sub}</T> : null}
+      {sub ? <T color={c.muted}>{sub}</T> : null}
     </View>
   );
 }
 
 function Feature({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }) {
+  const c = useWelcomeColors();
   return (
-    <Row gap={12} style={{ backgroundColor: SOFT, ...rounded(radius.lg), padding: 14 }}>
-      <Ionicons name={icon} size={22} color={INK} />
-      <T color={INK} style={{ flex: 1 }}>
+    <Row gap={12} style={{ backgroundColor: c.soft, ...rounded(radius.lg), padding: 14 }}>
+      <Ionicons name={icon} size={22} color={c.ink} />
+      <T color={c.ink} style={{ flex: 1 }}>
         {text}
       </T>
     </Row>
@@ -328,6 +357,7 @@ function Feature({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>['
 }
 
 function Choice({ on, title, sub, onPress }: { on: boolean; title: string; sub?: string; onPress: () => void }) {
+  const c = useWelcomeColors();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -339,22 +369,22 @@ function Choice({ on, title, sub, onPress }: { on: boolean; title: string; sub?:
         gap: 12,
         ...rounded(radius.lg),
         padding: 16,
-        backgroundColor: on ? '#E8EEF7' : SOFT,
+        backgroundColor: on ? c.selected : c.soft,
         borderWidth: 2,
-        borderColor: on ? INK : SOFT,
+        borderColor: on ? c.selectedBorder : c.soft,
       }}
     >
       <View style={{ flex: 1, gap: 2 }}>
-        <T color={INK} style={{ fontFamily: FONTS.bold, fontSize: 17 }}>
+        <T color={c.ink} style={{ fontFamily: FONTS.bold, fontSize: 17 }}>
           {title}
         </T>
         {sub ? (
-          <T v="small" color={MUTED}>
+          <T v="small" color={c.muted}>
             {sub}
           </T>
         ) : null}
       </View>
-      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? FLAG.red : '#A9B4C4'} />
+      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? FLAG.red : c.off} />
     </Pressable>
   );
 }
