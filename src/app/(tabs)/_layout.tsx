@@ -150,12 +150,12 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
   const on = video ? '#FFFFFF' : colors.primaryText;
   const off = video ? 'rgba(255,255,255,0.62)' : colors.textMuted;
 
-  // kapka: souměrně kolem celé záložky, na obě strany přesah OVER (pokryje i „Nastavení“);
-  // do červeného tlačítka nezasáhne, protože jeho místo je o FAB_SPACE širší než tlačítko
+  // kapka: uvnitř místa záložky, souměrně, u všech záložek stejně široká;
+  // od okraje pilulky i od červeného tlačítka drží odstup (nic nepřesahuje)
   const centerIndex = state.routes.findIndex((r) => r.name === CENTER);
   const start = INSET + state.index * itemW + (centerIndex >= 0 && centerIndex < state.index ? CENTER_W - itemW : 0);
-  const L = start - OVER;
-  const R = start + itemW + OVER;
+  const L = start + SIDE;
+  const R = start + itemW - SIDE;
 
   return (
     <View
@@ -360,17 +360,18 @@ function NativeBlob({
   return <Animated.View pointerEvents="none" style={[styles.blob, { backgroundColor: color, left, right, opacity }]} />;
 }
 
-/** mezera mezi okrajem pilulky a výběrem */
+/** mezera mezi horním/dolním okrajem pilulky a výběrem */
 const PAD = 4;
-const OVER = 6;
+/** vnitřní odsazení lišty po stranách */
+const INSET = 4;
+/** odsazení kapky od kraje místa záložky (od okraje pilulky je tak INSET + SIDE) */
+const SIDE = 2;
 /** průměr červeného tlačítka uprostřed */
 const FAB_SIZE = 60;
-/** volné místo mezi tlačítkem a sousední kapkou (px) */
+/** volné místo mezi tlačítkem a okrajem jeho místa (kapka je od tlačítka FAB_SPACE + SIDE) */
 const FAB_SPACE = 8;
-/** šířka místa pro červené tlačítko: tlačítko + na každé straně přesah kapky a volné místo */
-const CENTER_W = FAB_SIZE + 2 * (OVER + FAB_SPACE);
-/** vnitřní odsazení lišty po stranách – místo pro přesah zvýraznění u krajních záložek */
-const INSET = OVER + PAD;
+/** šířka místa pro červené tlačítko */
+const CENTER_W = FAB_SIZE + 2 * FAB_SPACE;
 
 export default function TabsLayout() {
   // na počítači (široké okno v prohlížeči) je navigace vlevo, na telefonu dole
