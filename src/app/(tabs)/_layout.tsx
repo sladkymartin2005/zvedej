@@ -138,7 +138,9 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
   const video = current === 'challenge';
   const n = state.routes.length;
   const [w, setW] = React.useState(0);
-  const itemW = w > 0 ? (w - 2 * INSET) / n : 0;
+  const hasCenter = state.routes.some((r) => r.name === CENTER);
+  // červené tlačítko má vlastní pevnou šířku s volným místem kolem, ostatní záložky si rozdělí zbytek rovným dílem
+  const itemW = w > 0 ? (w - 2 * INSET - (hasCenter ? CENTER_W : 0)) / (hasCenter ? n - 1 : n) : 0;
   const centerFocused = current === CENTER;
 
   const dark = video || colors.bg !== '#FFFFFF';
@@ -148,17 +150,18 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
   const on = video ? '#FFFFFF' : colors.primaryText;
   const off = video ? 'rgba(255,255,255,0.62)' : colors.textMuted;
 
-  // kapka: okraje zvlášť, přesah o stejný kus na obě strany (pokryje i „Nastavení“);
-  // u záložky vedle červeného tlačítka se naopak od tlačítka odsadí, aby se ho nedotkla
+  // kapka: souměrně kolem celé záložky, na obě strany přesah OVER (pokryje i „Nastavení“);
+  // do červeného tlačítka nezasáhne, protože jeho místo je o FAB_SPACE širší než tlačítko
   const centerIndex = state.routes.findIndex((r) => r.name === CENTER);
-  const L = INSET + state.index * itemW + (state.index - 1 === centerIndex ? FAB_GAP : -OVER);
-  const R = INSET + (state.index + 1) * itemW + (state.index + 1 === centerIndex ? -FAB_GAP : OVER);
+  const start = INSET + state.index * itemW + (centerIndex >= 0 && centerIndex < state.index ? CENTER_W - itemW : 0);
+  const L = start - OVER;
+  const R = start + itemW + OVER;
 
   return (
     <View
       style={{
         backgroundColor: outerBg,
-        paddingHorizontal: 14,
+        paddingHorizontal: 10,
         paddingTop: 22,
         // lišta se nesmí dotýkat spodního okraje displeje: nad domovskou čárou malá mezera,
         // na iPhonech s tlačítkem (bez spodního odsazení) větší
@@ -199,7 +202,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
           if (route.name === CENTER) {
             const label = t('tab.training');
             return (
-              <View key={route.key} style={styles.pillItem}>
+              <View key={route.key} style={styles.centerItem}>
                 <Pressable
                   accessibilityRole="tab"
                   accessibilityLabel={label}
@@ -360,8 +363,12 @@ function NativeBlob({
 /** mezera mezi okrajem pilulky a výběrem */
 const PAD = 4;
 const OVER = 6;
-/** odstup kapky od červeného tlačítka uprostřed (px) */
-const FAB_GAP = 6;
+/** průměr červeného tlačítka uprostřed */
+const FAB_SIZE = 60;
+/** volné místo mezi tlačítkem a sousední kapkou (px) */
+const FAB_SPACE = 8;
+/** šířka místa pro červené tlačítko: tlačítko + na každé straně přesah kapky a volné místo */
+const CENTER_W = FAB_SIZE + 2 * (OVER + FAB_SPACE);
 /** vnitřní odsazení lišty po stranách – místo pro přesah zvýraznění u krajních záložek */
 const INSET = OVER + PAD;
 
@@ -416,11 +423,12 @@ const styles = StyleSheet.create({
   },
   blob: { position: 'absolute', top: PAD, bottom: PAD, borderRadius: radius.pill },
   pillItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  centerItem: { width: CENTER_W, flexShrink: 0, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   // vyčnívá nad lištu; okraj v barvě pozadí ho opticky „vykrojí“ z pilulky
   fab: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
+    borderRadius: FAB_SIZE / 2,
     marginTop: -26,
     backgroundColor: '#D7141A',
     borderWidth: 4,
