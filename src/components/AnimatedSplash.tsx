@@ -1,14 +1,16 @@
-import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
-import { useFonts } from 'expo-font';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
-import { FLAG, FONTS } from '../lib/theme';
+import { FONTS } from '../lib/theme';
 import { BarbellHalf, SPLASH_BAR } from './Logo';
 
+
+const LOGO = require('../../assets/images/wordmark.png');
+/** poměr stran loga (scripts/make-wordmark.mjs) */
+const LOGO_RATIO = 1433 / 381;
 /**
  * Úvodní obrazovka při načítání. Nahoře uprostřed velký nápis Zvedej! stejně jako logo aplikace
- * (Kanit 800 skloněný, modrá z vlajky); slovo plynule vyjede a pak stojí.
+ * (obrázek z scripts/make-wordmark.mjs); logo plynule vyjede a pak stojí.
  * Pod ním činka se třemi červenými kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
  * Když činka leží a aplikace je načtená, nápis odjede nahoru a obrazovka zmizí.
@@ -19,9 +21,6 @@ const REST_MS = 1450;
 const BOUNCES = [0.36, 0.1, 0.03, 0.008];
 /** doba pádu z výchozí výšky (ms); ostatní časy podle fyziky t ~ √h */
 const FALL_MS = 760;
-const WORD = 'Zvedej';
-/** barva nápisu jako logo (scripts/make-wordmark.mjs) */
-const LOGO_BLUE = FLAG.blue;
 const MUTED = '#52627A';
 /** tmavší červená pro podpis dole (klidnější než červená vlajky) */
 const BY_RED = '#A50F15';
@@ -31,11 +30,11 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   const bottomInset = useBottomInset();
   const { width, height } = useWindowDimensions();
   const side = 24;
-  // písmo loga (Kanit 800 skloněný); než se načte, nápis čeká, aby nepřeskočil na jiné písmo
-  const [fontLoaded, fontError] = useFonts({ Kanit_800ExtraBold_Italic });
-  const fontReady = fontLoaded || !!fontError;
-  // nápis přes celou šířku: „Zvedej!“ v Kanitu 800 skloněném ≈ 3,7 em
-  const titleSize = Math.round(Math.min(150, (Math.min(width, 520) - side * 2) / 3.7));
+  // logo je obrázek (stejný jako na přihlášení) – celé se hýbe jako jeden kus, vykřičník se necuká;
+  // animace čeká, až se obrázek načte, aby nenaskočil až v půlce
+  const [logoReady, setLogoReady] = useState(false);
+  const logoW = Math.min(width, 520) - side * 2;
+  const logoH = logoW / LOGO_RATIO;
   // činka jako vždy: dvě poloviny a mezi nimi střed osy (dřív s nápisem uprostřed)
   const mid = Math.max(130, Math.min(196, width - 40 - 140));
   const half = Math.min(130, Math.max(70, (width - 40 - mid) / 2));
@@ -89,10 +88,10 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
 
   // celé slovo plynule vyjede zespodu (bez pružiny a bez skákání po písmenech), až je načtené písmo
   useEffect(() => {
-    if (!fontReady) return;
+    if (!logoReady) return;
     Animated.timing(word, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     Animated.timing(sub, { toValue: 1, duration: 500, delay: 380, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [fontReady, word, sub]);
+  }, [logoReady, word, sub]);
 
   // kotouče leží přímo na zemi (v kresbě jsou o ~7,8 % výšky odsazené od spodku)
   const restY = half * 0.078;
@@ -109,23 +108,20 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
         style={{ paddingTop: topInset + Math.round(height * 0.09), paddingHorizontal: side, transform: [{ translateY: titleLeave }] }}
       >
         <View style={styles.titleRow}>
-          <Animated.Text
+          <Animated.Image
+            source={LOGO}
+            onLoad={() => setLogoReady(true)}
+            onError={() => setLogoReady(true)}
             accessibilityRole="header"
-            style={[
-              styles.title,
-              {
-                fontSize: titleSize,
-                lineHeight: Math.round(titleSize * 1.12),
-                color: LOGO_BLUE,
-                opacity: word,
-                transform: [{ translateY: word.interpolate({ inputRange: [0, 1], outputRange: [titleSize * 0.25, 0] }) }],
-              },
-            ]}
-          >
-            {WORD}
-            {/* vykřičník je v logu vždy červený */}
-            <Text style={{ color: FLAG.red }}>!</Text>
-          </Animated.Text>
+            accessibilityLabel="Zvedej!"
+            resizeMode="contain"
+            style={{
+              width: logoW,
+              height: logoH,
+              opacity: word,
+              transform: [{ translateY: word.interpolate({ inputRange: [0, 1], outputRange: [logoH * 0.25, 0] }) }],
+            }}
+          />
         </View>
         <Animated.Text
           style={[
@@ -165,7 +161,6 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
 const styles = StyleSheet.create({
   root: { zIndex: 100, backgroundColor: '#FFFFFF' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' },
-  title: { fontFamily: 'Kanit_800ExtraBold_Italic', includeFontPadding: false },
   sub: { color: MUTED, fontFamily: FONTS.semi, fontSize: 17, lineHeight: 22, marginTop: 6, textAlign: 'center' },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
