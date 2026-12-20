@@ -136,11 +136,14 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
   const reduce = useReducedMotion();
   const current = state.routes[state.index]?.name;
   const video = current === 'challenge';
-  const n = state.routes.length;
   const [w, setW] = React.useState(0);
+  // záložky s delším popiskem (Nastavení) dostanou víc místa, aby měl text v kapce všude stejný okraj
+  const weights = state.routes.map((r) => (r.name === CENTER ? 0 : (TAB_WEIGHT[r.name] ?? 1)));
+  const weightSum = weights.reduce((a, b) => a + b, 0);
   const hasCenter = state.routes.some((r) => r.name === CENTER);
   // červené tlačítko má vlastní pevnou šířku s volným místem kolem, ostatní záložky si rozdělí zbytek rovným dílem
-  const itemW = w > 0 ? (w - 2 * INSET - (hasCenter ? CENTER_W : 0)) / (hasCenter ? n - 1 : n) : 0;
+  const unitW = w > 0 ? (w - 2 * INSET - (hasCenter ? CENTER_W : 0)) / weightSum : 0;
+  const slotW = (i: number) => (state.routes[i]?.name === CENTER ? CENTER_W : unitW * weights[i]);
   const centerFocused = current === CENTER;
 
   const dark = video || colors.bg !== '#FFFFFF';
@@ -152,8 +155,9 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
 
   // kapka: uvnitř místa záložky, souměrně, u všech záložek stejně široká;
   // od okraje pilulky i od červeného tlačítka drží odstup (nic nepřesahuje)
-  const centerIndex = state.routes.findIndex((r) => r.name === CENTER);
-  const start = INSET + state.index * itemW + (centerIndex >= 0 && centerIndex < state.index ? CENTER_W - itemW : 0);
+  let start = INSET;
+  for (let i = 0; i < state.index; i++) start += slotW(i);
+  const itemW = slotW(state.index);
   const L = start + SIDE;
   const R = start + itemW - SIDE;
 
@@ -255,7 +259,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
               accessibilityLabel={label}
               accessibilityState={{ selected: focused }}
               onPress={onPress}
-              style={styles.pillItem}
+              style={[styles.pillItem, { flex: weights[index] }]}
             >
               <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', gap: 3 }}>
                 <View style={{ height: 26, justifyContent: 'center' }}>{icon}</View>
@@ -368,6 +372,8 @@ const INSET = 4;
 const SIDE = 2;
 /** průměr červeného tlačítka uprostřed */
 const FAB_SIZE = 56;
+/** poměrná šířka záložek (výchozí 1); Nastavení má nejdelší popisek, Svaz stejně kvůli souměrnosti (tlačítko zůstane uprostřed) */
+const TAB_WEIGHT: Record<string, number> = { index: 1.3, settings: 1.3 };
 /** volné místo mezi tlačítkem a okrajem jeho místa (kapka je od tlačítka FAB_SPACE + SIDE) */
 const FAB_SPACE = 4;
 /** šířka místa pro červené tlačítko */
