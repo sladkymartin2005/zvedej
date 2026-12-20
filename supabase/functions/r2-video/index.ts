@@ -31,7 +31,10 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } });
 
 const URL_ = Deno.env.get('SUPABASE_URL') ?? '';
-const ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+// veřejný (anon) klíč projektu – stejný jako v aplikaci; záloha, kdyby proměnná v prostředí chyběla
+const ANON =
+  Deno.env.get('SUPABASE_ANON_KEY') ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhcnB3Zm9vY2FvbHNseGFyZ2VlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MzY4MDEsImV4cCI6MjExMTAxMjgwMX0.fXDn2j_3HEyWP__s5imC8KGXH6lZLKQw3NtOm7H3p1s';
 const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } });
 
 type Parsed = { kind: 'challenge' | 'training'; owner: string; key: string; path: string };
@@ -56,9 +59,13 @@ Deno.serve(async (req) => {
 
   const auth = req.headers.get('authorization') ?? '';
   const user = createClient(URL_, ANON, { global: { headers: { authorization: auth } }, auth: { persistSession: false } });
-  const { data: who } = await user.auth.getUser(auth.replace(/^Bearer\s+/i, ''));
+  // ověření tokenu přes service role (nezávisí na anon klíči v prostředí)
+  const { data: who, error: authErr } = await admin.auth.getUser(auth.replace(/^Bearer\s+/i, ''));
   const me = who?.user?.id;
-  if (!me) return json({ error: 'unauthorized' }, 401);
+  if (!me) {
+    console.error('auth', authErr?.message ?? 'no user');
+    return json({ error: 'unauthorized' }, 401);
+  }
 
   let b: Record<string, unknown>;
   try {
