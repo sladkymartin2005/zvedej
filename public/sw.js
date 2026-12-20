@@ -1,7 +1,7 @@
 /* Zvedej – service worker: aplikace se otevře i bez signálu (posilovna).
  * Stránka: nejdřív síť, bez signálu uložená verze. Soubory aplikace (s otiskem v názvu): z mezipaměti.
  * Požadavky na server (Supabase, feedy) jdou vždy do sítě – tréninky se bez signálu ukládají v aplikaci. */
-const CACHE = 'zvedej-v1';
+const CACHE = 'zvedej-v2';
 const SHELL = ['./', './manifest.json', './logo192.png', './logo512.png', './apple-touch-icon.png'];
 
 // při instalaci uložíme celou aplikaci (seznam vytváří scripts/sw-manifest.mjs při sestavení)

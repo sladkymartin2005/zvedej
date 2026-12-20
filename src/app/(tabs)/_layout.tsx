@@ -46,7 +46,7 @@ function InstaTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       ]}
     >
       {/* na počítači: postranní panel s názvem aplikace nahoře */}
-      {desktop && <Text style={[styles.brand, { color: dark ? '#FFFFFF' : colors.primary }]}>Zvedej</Text>}
+      {desktop && <Text style={[styles.brand, { color: dark ? '#FFFFFF' : colors.primary }]}>Zvedej!</Text>}
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const onPress = () => {

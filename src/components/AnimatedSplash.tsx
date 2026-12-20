@@ -7,7 +7,7 @@ import { FLAG, FONTS } from '../lib/theme';
 import { BarbellHalf, SPLASH_BAR } from './Logo';
 
 /**
- * Úvodní obrazovka při načítání. Nahoře velký nápis Zvedej stejně jako logo aplikace
+ * Úvodní obrazovka při načítání. Nahoře uprostřed velký nápis Zvedej! stejně jako logo aplikace
  * (Kanit 800 skloněný, modrá z vlajky); slovo plynule vyjede a pak stojí.
  * Pod ním činka se třemi červenými kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
@@ -19,7 +19,7 @@ const REST_MS = 1450;
 const BOUNCES = [0.36, 0.1, 0.03, 0.008];
 /** doba pádu z výchozí výšky (ms); ostatní časy podle fyziky t ~ √h */
 const FALL_MS = 760;
-const WORD = 'Zvedej';
+const WORD = 'Zvedej!';
 /** barva nápisu jako logo (scripts/make-wordmark.mjs) */
 const LOGO_BLUE = FLAG.blue;
 const MUTED = '#52627A';
@@ -34,8 +34,8 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   // písmo loga (Kanit 800 skloněný); než se načte, nápis čeká, aby nepřeskočil na jiné písmo
   const [fontLoaded, fontError] = useFonts({ Kanit_800ExtraBold_Italic });
   const fontReady = fontLoaded || !!fontError;
-  // nápis přes celou šířku: „Zvedej“ v Kanitu 800 skloněném ≈ 3,4 em
-  const titleSize = Math.round(Math.min(150, (Math.min(width, 520) - side * 2) / 3.4));
+  // nápis přes celou šířku: „Zvedej!“ v Kanitu 800 skloněném ≈ 3,7 em
+  const titleSize = Math.round(Math.min(150, (Math.min(width, 520) - side * 2) / 3.7));
   // činka jako vždy: dvě poloviny a mezi nimi střed osy (dřív s nápisem uprostřed)
   const mid = Math.max(130, Math.min(196, width - 40 - 140));
   const half = Math.min(130, Math.max(70, (width - 40 - mid) / 2));
@@ -162,9 +162,9 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
 
 const styles = StyleSheet.create({
   root: { zIndex: 100, backgroundColor: '#FFFFFF' },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' },
   title: { fontFamily: 'Kanit_800ExtraBold_Italic', includeFontPadding: false },
-  sub: { color: MUTED, fontFamily: FONTS.semi, fontSize: 17, lineHeight: 22, marginTop: 6, marginLeft: 3 },
+  sub: { color: MUTED, fontFamily: FONTS.semi, fontSize: 17, lineHeight: 22, marginTop: 6, textAlign: 'center' },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
   shadow: { height: 8, borderRadius: 999, backgroundColor: 'rgba(11,27,51,0.08)', marginTop: -2 },

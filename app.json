@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Zvedej",
+    "name": "Zvedej!",
     "slug": "zvedej",
     "scheme": "zvedej",
     "version": "1.0.0",
@@ -27,7 +27,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "Zvedej",
+      "name": "Zvedej!",
       "shortName": "Zvedej",
       "themeColor": "#FFFFFF",
       "backgroundColor": "#FFFFFF",

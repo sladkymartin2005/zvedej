@@ -21,7 +21,7 @@ export const CARD_RATIO = 16 / 9;
 const GOLD = '#F1B100';
 /** bílý nápis Zvedej (Kanit skloněný), generuje scripts/make-wordmark.mjs */
 const LOGO = require('../../../assets/images/wordmark-white.png');
-const LOGO_RATIO = 1324 / 381;
+const LOGO_RATIO = 1433 / 381;
 
 export interface ShareRecord {
   exerciseId: string;

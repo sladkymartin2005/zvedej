@@ -161,7 +161,7 @@ export default function AuthScreen() {
       style={{ width, height: width / WORDMARK_RATIO }}
       resizeMode="contain"
       accessibilityRole="header"
-      accessibilityLabel="Zvedej"
+      accessibilityLabel="Zvedej!"
     />
   );
 
@@ -448,7 +448,7 @@ export default function AuthScreen() {
 const WORDMARK = require('../../assets/images/wordmark.png');
 const WORDMARK_WHITE = require('../../assets/images/wordmark-white.png');
 /** poměr stran obrázku loga (šířka / výška) */
-const WORDMARK_RATIO = 1324 / 381;
+const WORDMARK_RATIO = 1433 / 381;
 
 const styles = StyleSheet.create({
   heroArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 },

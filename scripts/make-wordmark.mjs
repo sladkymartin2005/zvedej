@@ -1,4 +1,4 @@
-// Vygeneruje nápis „Zvedej“ (Kanit 800 skloněný, bez vykřičníku) pro přihlášení, úvod a sdílecí kartu:
+// Vygeneruje logo „Zvedej!“ (Kanit 800 skloněný) pro přihlášení, úvod a sdílecí kartu:
 // modrá verze (modrá z vlajky) na světlé pozadí a bílá verze pro tmavý režim a tmavé karty.
 // Spuštění: node scripts/make-wordmark.mjs   (potřebuje Playwright s Chromiem); průhledné okraje ořízne samo (8 px rezerva)
 import { createRequire } from 'node:module';
@@ -38,7 +38,7 @@ for (const { out, color } of [
       ctx.font = 'italic 800 400px Kanit';
       ctx.fillStyle = color;
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText('Zvedej', 120, 560);
+      ctx.fillText('Zvedej!', 120, 560);
       const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
       let x0 = width, y0 = height, x1 = 0, y1 = 0;
       for (let y = 0; y < height; y++)

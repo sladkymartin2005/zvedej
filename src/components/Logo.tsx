@@ -82,19 +82,24 @@ export function BarbellLogo({ size = 120 }: { size?: number; color?: string; acc
   );
 }
 
-/** Ikona aplikace – činka v modrém čtverci */
+const APP_ICON = require('../../assets/icon.png');
+
+/** Ikona aplikace – bílý čtverec s logem „Zvedej!“ (generuje scripts/make-icons.mjs) */
 export function AppIcon({ size = 96 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Rect x="0" y="0" width="100" height="100" rx="24" fill="#11457E" />
-      <G transform="translate(5 32) scale(0.3)">
-        <BarbellEnd />
-        <Rect x="118" y="56" width="64" height="8" rx="3" fill="#FFFFFF" />
-        <G transform="translate(300 0) scale(-1 1)">
-          <BarbellEnd />
-        </G>
-      </G>
-    </Svg>
+    <Image
+      source={APP_ICON}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.225,
+        borderCurve: 'continuous',
+        borderWidth: 1,
+        borderColor: 'rgba(11,27,51,0.12)',
+      }}
+      contentFit="cover"
+      accessibilityLabel="Zvedej!"
+    />
   );
 }
 

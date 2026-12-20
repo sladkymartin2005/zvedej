@@ -319,8 +319,8 @@ export default function SettingsScreen() {
           {api.mode === 'demo' && <Banner text={t('common.demo')} />}
 
           <View style={{ alignItems: 'center', gap: 6, marginTop: 8 }}>
-            <AppIcon size={56} />
-            <T v="h3">Zvedej</T>
+            <AppIcon size={64} />
+            <T v="h3">Zvedej!</T>
             <T v="small" muted>
               {t('st.version')} {Constants.expoConfig?.version ?? '1.0.0'}
             </T>
