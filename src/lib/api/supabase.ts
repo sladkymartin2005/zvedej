@@ -188,6 +188,18 @@ async function readVideo(uri: string, file?: Blob | null): Promise<Blob | ArrayB
   return readAsArrayBuffer(uri);
 }
 
+/** Chybu doplní o krok nahrávání (čtení / příprava / R2 / uložení), ať je z hlášky v aplikaci vidět, kde to selhalo. */
+async function step<T>(name: string, p: Promise<T>): Promise<T> {
+  try {
+    return await p;
+  } catch (e) {
+    const msg = String((e as Error)?.message ?? e);
+    if (/^(too_large|quota|BANNED|restricted|ONE_PER_MONTH)$/.test(msg) || msg.includes('23505') || msg.includes('duplicate'))
+      throw e;
+    throw new Error(`${name}: ${msg}`);
+  }
+}
+
 const sizeOf = (b: Blob | ArrayBuffer) => (b instanceof ArrayBuffer ? b.byteLength : b.size);
 
 function extFromMime(mime: string, fallback: string) {
@@ -479,18 +491,21 @@ export function createSupabaseBackend(): Backend {
     },
     async uploadVideo(userId, input: UploadVideoInput) {
       input.onProgress?.(0.05);
-      const body = await readVideo(input.uri, input.file);
+      const body = await step('čtení videa', readVideo(input.uri, input.file));
       const thumb = input.thumbnailUri ? await readVideo(input.thumbnailUri).catch(() => null) : null;
-      const up = await r2.prepareUpload({
-        kind: 'challenge',
-        mimeType: input.mimeType,
-        size: sizeOf(body),
-        thumbSize: thumb ? sizeOf(thumb) || null : null,
-      });
-      if (!up) return uploadVideoToStorage(userId, input, body);
+      const up = await step(
+        'příprava',
+        r2.prepareUpload({
+          kind: 'challenge',
+          mimeType: input.mimeType,
+          size: sizeOf(body),
+          thumbSize: thumb ? sizeOf(thumb) || null : null,
+        }),
+      );
+      if (!up) return step('Supabase', uploadVideoToStorage(userId, input, body));
       // Cloudflare R2
       input.onProgress?.(0.2);
-      await r2.put(up.url, body, input.mimeType);
+      await step('R2', r2.put(up.url, body, input.mimeType));
       input.onProgress?.(0.85);
       let thumbRef: string | null = null;
       if (thumb && up.thumbUrl && up.thumbRef) {
@@ -1121,11 +1136,11 @@ export function createSupabaseBackend(): Backend {
       );
     },
     async uploadTrainingVideo(athleteId, logId, uri, mimeType, file) {
-      const body = await readVideo(uri, file);
-      const up = await r2.prepareUpload({ kind: 'training', mimeType, size: sizeOf(body), logId });
+      const body = await step('čtení videa', readVideo(uri, file));
+      const up = await step('příprava', r2.prepareUpload({ kind: 'training', mimeType, size: sizeOf(body), logId }));
       if (up) {
         // Cloudflare R2
-        await r2.put(up.url, body, mimeType);
+        await step('R2', r2.put(up.url, body, mimeType));
         const { data, error } = await sb
           .from('training_videos')
           .insert({ athlete_id: athleteId, log_id: logId, storage_path: up.path, in_r2: true })
@@ -1140,7 +1155,7 @@ export function createSupabaseBackend(): Backend {
       }
       const path = `${athleteId}/${logId}-${Date.now()}.${extFromMime(mimeType, 'mp4')}`;
       const st = await sb.storage.from('training-videos').upload(path, body, { contentType: mimeType });
-      if (st.error) throw st.error;
+      if (st.error) throw new Error(`Supabase: ${st.error.message}`);
       const { data, error } = await sb
         .from('training_videos')
         .insert({ athlete_id: athleteId, log_id: logId, storage_path: path })
