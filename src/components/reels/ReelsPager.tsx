@@ -255,15 +255,31 @@ function ReelVideo({ uri, playing }: { uri: string; playing: boolean }) {
     p.muted = settings.muted;
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  const view = useRef<VideoView>(null);
 
   useEffect(() => {
-    if (playing && settings.autoplay !== false) player.play();
-    else player.pause();
+    if (!(playing && settings.autoplay !== false)) {
+      player.pause();
+      return;
+    }
+    const el = Platform.OS === 'web' ? webVideo(view.current) : null;
+    if (!el) {
+      player.play();
+      return;
+    }
+    // Safari (iPhone) samo nespustí video se zvukem → zkusit znovu ztlumené
+    el.play().catch((e: unknown) => {
+      if ((e as Error)?.name !== 'NotAllowedError' || el.muted) return;
+      player.muted = true;
+      el.play().catch(() => {});
+    });
   }, [playing, player, settings.autoplay]);
 
   return (
     <>
       <VideoView
+        ref={view}
+        playsInline
         player={player}
         style={StyleSheet.absoluteFill}
         contentFit="cover"
@@ -277,6 +293,12 @@ function ReelVideo({ uri, playing }: { uri: string; playing: boolean }) {
       )}
     </>
   );
+}
+
+/** Prvek <video> pod VideoView na webu (expo-video ho dává jako nativeRef). */
+function webVideo(v: VideoView | null): HTMLVideoElement | null {
+  const el = (v as unknown as { nativeRef?: { current?: unknown } } | null)?.nativeRef?.current;
+  return typeof HTMLVideoElement !== 'undefined' && el instanceof HTMLVideoElement ? el : null;
 }
 
 /** ztmavení pod popiskem videa – plynulý náběh, žádná viditelná hrana */
