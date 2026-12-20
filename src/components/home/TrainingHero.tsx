@@ -126,7 +126,7 @@ export function TrainingHero() {
 const styles = StyleSheet.create({
   card: { backgroundColor: FLAG.blue, ...rounded(radius.xl), padding: 22, paddingTop: 20 },
   eyebrow: { color: 'rgba(255,255,255,0.72)', fontSize: 14, fontWeight: '500' },
-  title: { color: '#FFF', fontFamily: FONTS.heading, fontSize: 33, lineHeight: 37, marginTop: 4 },
+  title: { color: '#FFF', fontFamily: FONTS.black, fontSize: 30, lineHeight: 36, letterSpacing: -0.5, marginTop: 4 },
   sub: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21, marginTop: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   chip: { backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },

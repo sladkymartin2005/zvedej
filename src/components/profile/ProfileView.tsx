@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     paddingRight: 16,
     transform: [{ skewY: '3deg' }],
   },
-  posterName: { fontFamily: FONTS.heading, fontSize: 34, lineHeight: 34 },
+  posterName: { fontFamily: FONTS.black, fontSize: 30, lineHeight: 31, letterSpacing: -0.8 },
   posterClub: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   posterMeta: { fontFamily: FONTS.bold, fontSize: 11.5, letterSpacing: 1.6 },
   posterAvatar: { borderRadius: 40, borderWidth: 3, borderColor: '#FFF' },

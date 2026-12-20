@@ -116,18 +116,12 @@ export const darkPalette: Palette = {
   other: '#8B93A0',
 };
 
-/**
- * Písma (obě Google Fonts, licence SIL OFL 1.1 – volně použitelná i v komerční aplikaci):
- * Barlow Semi Condensed pro velké nadpisy, Barlow pro text, čísla a tlačítka.
- */
+/** Písmo Plus Jakarta Sans (zaoblené, dobře čitelné) pro nadpisy, čísla a tlačítka; běžné věty a odstavce mají systémové písmo */
 export const FONTS = {
-  /** velké nadpisy (užší sportovní řez, proto o kousek větší velikost) */
-  heading: 'BarlowSemiCondensed_800ExtraBold',
-  black: 'Barlow_800ExtraBold',
-  bold: 'Barlow_700Bold',
-  semi: 'Barlow_600SemiBold',
-  medium: 'Barlow_500Medium',
-  regular: 'Barlow_400Regular',
+  black: 'PlusJakartaSans_800ExtraBold',
+  bold: 'PlusJakartaSans_700Bold',
+  semi: 'PlusJakartaSans_600SemiBold',
+  medium: 'PlusJakartaSans_500Medium',
   /** písmo loga Zvedej (Kanit 800 skloněný) */
   logo: 'Kanit_800ExtraBold_Italic',
 };
