@@ -421,6 +421,8 @@ export function Field({
   ...props
 }: TextInputProps & { label?: string; hint?: string; style?: StyleProp<ViewStyle>; inputStyle?: StyleProp<TextStyle> }) {
   const { colors } = useSettings();
+  // aktivní pole má modrý rámeček (místo výchozího černého obrysu prohlížeče)
+  const [focused, setFocused] = React.useState(false);
   return (
     <View style={[{ gap: 6 }, style]}>
       {label && (
@@ -431,10 +433,18 @@ export function Field({
       <TextInput
         placeholderTextColor={colors.textMuted}
         {...props}
+        onFocus={(e) => {
+          setFocused(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          props.onBlur?.(e);
+        }}
         style={[
           styles.input,
           webNoOutline,
-          { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border },
+          { color: colors.text, backgroundColor: colors.surface, borderColor: focused ? colors.primary : colors.border },
           props.multiline && { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 },
           inputStyle,
         ]}
@@ -515,18 +525,22 @@ export function Segmented<K extends string>({
   return (
     <View
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }, style]}
+      style={[styles.segment, { backgroundColor: colors.segmentTrack }, style]}
     >
       {itemW > 0 && (
         <Animated.View
           pointerEvents="none"
-          style={[styles.segmentThumb, { width: itemW, backgroundColor: colors.accent, transform: [{ translateX: x }] }]}
+          style={[
+            styles.segmentThumb,
+            { width: itemW, backgroundColor: colors.segmentThumb, transform: [{ translateX: x }] },
+            SEGMENT_SHADOW,
+          ]}
         />
       )}
       {options.map((o, i) => {
         const on = i === index;
         // bez změřené šířky (první snímek) se výběr vykreslí přímo pod položkou
-        const fallback = on && !itemW ? { backgroundColor: colors.accent } : null;
+        const fallback = on && !itemW ? { backgroundColor: colors.segmentThumb } : null;
         return (
           <Pressable
             key={o.key}
@@ -538,10 +552,10 @@ export function Segmented<K extends string>({
             }}
             style={[styles.segmentItem, fallback]}
           >
-            {o.icon && <Ionicons name={o.icon} size={15} color={on ? colors.onPrimary : colors.textMuted} />}
+            {o.icon && <Ionicons name={o.icon} size={15} color={on ? colors.segmentOn : colors.textMuted} />}
             <RNText
               numberOfLines={1}
-              style={{ color: on ? colors.onPrimary : colors.textMuted, fontWeight: '700', fontSize: 13 }}
+              style={{ color: on ? colors.segmentOn : colors.textMuted, fontFamily: FONTS.bold, fontSize: 13 }}
             >
               {o.label}
             </RNText>
@@ -576,17 +590,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
 
 /* ------------------------------ Display ----------------------------- */
 
-function AvatarImage({
-  uri,
-  name,
-  size = 44,
-  ring,
-}: {
-  uri?: string | null;
-  name?: string;
-  size?: number;
-  ring?: boolean;
-}) {
+function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name?: string; size?: number; ring?: boolean }) {
   const { colors } = useSettings();
   const initials = (name ?? '?')
     .split(' ')
@@ -748,8 +752,11 @@ export function ListItem({
   danger,
   right,
   left,
+  wrap,
 }: {
   icon?: IconName;
+  /** dlouhý název (např. prohlášení) se zobrazí celý, bez zkrácení na dva řádky */
+  wrap?: boolean;
   /** vlastní prvek vlevo (např. logo klubu) místo ikony */
   left?: React.ReactNode;
   title: string;
@@ -763,6 +770,8 @@ export function ListItem({
 }) {
   const { colors, tap } = useSettings();
   const color = danger ? colors.danger : colors.text;
+  // u přepínačů jde o vysvětlení nastavení – nezkracuje se
+  const full = wrap || toggle !== undefined;
   const content = (
     <Row style={{ paddingVertical: 12, paddingHorizontal: 14, minHeight: 52 }} gap={12}>
       {left}
@@ -772,11 +781,11 @@ export function ListItem({
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <T color={color} numberOfLines={2} style={{ fontWeight: '600' }}>
+        <T color={color} numberOfLines={full ? undefined : 2} style={{ fontWeight: '600' }}>
           {title}
         </T>
         {subtitle && (
-          <T v="caption" muted numberOfLines={2}>
+          <T v="caption" muted numberOfLines={full ? undefined : 2}>
             {subtitle}
           </T>
         )}
@@ -1066,8 +1075,11 @@ export function Loading({ rows = 3 }: { rows?: number }) {
 /** na webu se při tažení úchytu neoznačuje text */
 const NO_SELECT = (Platform.OS === 'web' ? { userSelect: 'none', cursor: 'grab' } : {}) as ViewStyle;
 
+/** vybraná dlaždice přepínače se jemně zvedá nad podklad (jako systémový přepínač na iPhonu) */
+const SEGMENT_SHADOW: ViewStyle = { boxShadow: '0 1px 3px rgba(11,27,51,0.14), 0 1px 1px rgba(11,27,51,0.06)' };
+
 /** na webu skryje výchozí rámeček prohlížeče u vstupních polí */
-const webNoOutline = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;
+export const webNoOutline = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;
 
 const styles = StyleSheet.create({
   header: {
@@ -1106,7 +1118,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  segment: { flexDirection: 'row', padding: 3, ...rounded(radius.md), borderWidth: StyleSheet.hairlineWidth },
+  segment: { flexDirection: 'row', padding: 3, ...rounded(radius.md) },
   segmentThumb: { position: 'absolute', top: 3, bottom: 3, left: 3, ...rounded(concentric(radius.md, 3)) },
   segmentItem: {
     flex: 1,
@@ -1139,3 +1151,6 @@ const styles = StyleSheet.create({
   grabberArea: { paddingTop: 2, paddingBottom: 12, alignItems: 'center' },
   grabber: { width: 40, height: 5, borderRadius: radius.pill },
 });
+
+/** Víceřádkové pole na webu (textarea) má jinak výchozí výšku dvou řádků; takhle začíná na jednom. */
+export const WEB_ONE_ROW = (Platform.OS === 'web' ? { numberOfLines: 1 } : {}) as { numberOfLines?: number };

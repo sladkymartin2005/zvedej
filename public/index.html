@@ -121,6 +121,22 @@
       textarea {
         font-size: 16px;
       }
+      /* iOS Safari: bez šedého obdélníku při klepnutí (odezvu dává zmáčknutí prvku) */
+      * {
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* podržení tlačítka nebo obrázku neotevře systémovou nabídku a neoznačí text */
+      [role='button'],
+      [role='tab'],
+      [role='link'],
+      [role='switch'],
+      [role='checkbox'],
+      [role='radio'],
+      img {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;

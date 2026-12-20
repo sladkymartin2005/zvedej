@@ -67,8 +67,11 @@ function App() {
     // web / aplikace na ploše: stavový řádek nahoře má barvu pozadí aplikace (ne modrou)
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
+      // systémové prvky prohlížeče (posuvníky, automatické vyplňování) v barvě zvoleného režimu
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      document.documentElement.style.backgroundColor = colors.bg;
     }
-  }, [colors.bg]);
+  }, [colors.bg, isDark]);
 
   const done = useCallback(() => setSplashDone(true), []);
   const signedIn = !!auth.session;

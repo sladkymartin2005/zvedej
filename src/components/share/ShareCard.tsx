@@ -11,6 +11,9 @@ import type { WorkoutLog } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
 import { formatTonnage } from '../training/format';
 
+/** na webu by se `collapsable` propsal do HTML jako neplatný atribut (varování Reactu) */
+const NOT_COLLAPSABLE = Platform.OS === 'web' ? undefined : false;
+
 export type CardRef = React.ComponentRef<typeof View>;
 
 /** Poměr karty 9 : 16 – přesně na Instagram story (1080 × 1920). */
@@ -66,7 +69,7 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
   const date = formatDate(log.date, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <View ref={ref} collapsable={false} style={{ width, height, overflow: 'hidden' }}>
+    <View ref={ref} collapsable={NOT_COLLAPSABLE} style={{ width, height, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: BLUE[600] }} />
       {/* jemné kruhy v pozadí – „kotouče“ */}
       <View

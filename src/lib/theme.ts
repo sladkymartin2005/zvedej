@@ -22,8 +22,14 @@ export interface Palette {
   success: string;
   /** zelená pro drobný text (na světlém pozadí tmavší odstín kvůli čitelnosti) */
   successText: string;
+  /** oranžová pro „pozor“ (nízká připravenost, střední úroveň); bílý text na ní má kontrast 4,6 : 1 */
+  warning: string;
   like: string;
   tabBar: string;
+  /** přepínač sekcí (iOS styl): podklad, vybraná dlaždice a její text */
+  segmentTrack: string;
+  segmentThumb: string;
+  segmentOn: string;
   overlay: string;
   /** barvy typů závodů */
   mcr: string;
@@ -66,12 +72,16 @@ export const lightPalette: Palette = {
   danger: '#D7141A',
   success: '#2E9E4F',
   successText: '#1F7A3A',
+  warning: '#B35F00',
   like: FLAG.red,
   tabBar: '#FFFFFF',
+  segmentTrack: '#EEF1F5',
+  segmentThumb: '#FFFFFF',
+  segmentOn: FLAG.blue,
   overlay: 'rgba(7,20,42,0.55)',
   mcr: FLAG.red,
   liga: FLAG.blue,
-  other: '#6B7A90',
+  other: '#5F6E84',
 };
 
 export const darkPalette: Palette = {
@@ -94,8 +104,12 @@ export const darkPalette: Palette = {
   danger: '#E5484D',
   success: '#3FB561',
   successText: '#4CC46E',
+  warning: '#B35F00',
   like: '#FF5A5F',
   tabBar: '#121720',
+  segmentTrack: '#1F2531',
+  segmentThumb: '#38425A',
+  segmentOn: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.65)',
   mcr: '#D7141A',
   liga: '#8CB8EE',
