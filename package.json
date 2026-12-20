@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/darker-grotesque": "^0.4.2",
-    "@expo-google-fonts/host-grotesk": "^0.4.1",
+    "@expo-google-fonts/barlow": "^0.4.1",
+    "@expo-google-fonts/barlow-semi-condensed": "^0.4.1",
     "@expo-google-fonts/jost": "^0.4.2",
     "@expo-google-fonts/kanit": "^0.4.1",
     "@expo/ui": "~58.1.1",

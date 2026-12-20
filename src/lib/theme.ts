@@ -118,16 +118,16 @@ export const darkPalette: Palette = {
 
 /**
  * Písma (obě Google Fonts, licence SIL OFL 1.1 – volně použitelná i v komerční aplikaci):
- * Darker Grotesque pro velké nadpisy, Host Grotesk pro text, čísla a tlačítka.
+ * Barlow Semi Condensed pro velké nadpisy, Barlow pro text, čísla a tlačítka.
  */
 export const FONTS = {
-  /** velké nadpisy (Darker Grotesque má malou střední výšku – potřebuje asi o čtvrtinu větší velikost) */
-  heading: 'DarkerGrotesque_800ExtraBold',
-  black: 'HostGrotesk_800ExtraBold',
-  bold: 'HostGrotesk_700Bold',
-  semi: 'HostGrotesk_600SemiBold',
-  medium: 'HostGrotesk_500Medium',
-  regular: 'HostGrotesk_400Regular',
+  /** velké nadpisy (užší sportovní řez, proto o kousek větší velikost) */
+  heading: 'BarlowSemiCondensed_800ExtraBold',
+  black: 'Barlow_800ExtraBold',
+  bold: 'Barlow_700Bold',
+  semi: 'Barlow_600SemiBold',
+  medium: 'Barlow_500Medium',
+  regular: 'Barlow_400Regular',
   /** písmo loga Zvedej (Kanit 800 skloněný) */
   logo: 'Kanit_800ExtraBold_Italic',
 };

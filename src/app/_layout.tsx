@@ -5,12 +5,12 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useFonts } from 'expo-font';
-import { HostGrotesk_400Regular } from '@expo-google-fonts/host-grotesk/400Regular';
-import { HostGrotesk_500Medium } from '@expo-google-fonts/host-grotesk/500Medium';
-import { HostGrotesk_600SemiBold } from '@expo-google-fonts/host-grotesk/600SemiBold';
-import { HostGrotesk_700Bold } from '@expo-google-fonts/host-grotesk/700Bold';
-import { HostGrotesk_800ExtraBold } from '@expo-google-fonts/host-grotesk/800ExtraBold';
-import { DarkerGrotesque_800ExtraBold } from '@expo-google-fonts/darker-grotesque/800ExtraBold';
+import { Barlow_400Regular } from '@expo-google-fonts/barlow/400Regular';
+import { Barlow_500Medium } from '@expo-google-fonts/barlow/500Medium';
+import { Barlow_600SemiBold } from '@expo-google-fonts/barlow/600SemiBold';
+import { Barlow_700Bold } from '@expo-google-fonts/barlow/700Bold';
+import { Barlow_800ExtraBold } from '@expo-google-fonts/barlow/800ExtraBold';
+import { BarlowSemiCondensed_800ExtraBold } from '@expo-google-fonts/barlow-semi-condensed/800ExtraBold';
 import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplash } from '../components/AnimatedSplash';
@@ -51,14 +51,14 @@ function App() {
   const { ready, colors, isDark } = useSettings();
   const auth = useAuth();
   const [splashDone, setSplashDone] = useState(false);
-  // písma Host Grotesk (text), Darker Grotesque (nadpisy) a Kanit (logo); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
+  // písma Barlow (text), Barlow Semi Condensed (nadpisy) a Kanit (logo); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
-    HostGrotesk_400Regular,
-    HostGrotesk_500Medium,
-    HostGrotesk_600SemiBold,
-    HostGrotesk_700Bold,
-    HostGrotesk_800ExtraBold,
-    DarkerGrotesque_800ExtraBold,
+    Barlow_400Regular,
+    Barlow_500Medium,
+    Barlow_600SemiBold,
+    Barlow_700Bold,
+    Barlow_800ExtraBold,
+    BarlowSemiCondensed_800ExtraBold,
     Kanit_800ExtraBold_Italic,
   });
   const allReady = ready && auth.ready && (fontsLoaded || !!fontError);

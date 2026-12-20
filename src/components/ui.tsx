@@ -34,8 +34,8 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 type Variant = 'h1' | 'h2' | 'h3' | 'body' | 'small' | 'caption' | 'label';
 
 const VARIANTS: Record<Variant, TextStyle> = {
-  h1: { fontSize: 35, lineHeight: 36, fontFamily: FONTS.heading },
-  h2: { fontSize: 28, lineHeight: 30, fontFamily: FONTS.heading },
+  h1: { fontSize: 31, lineHeight: 34, fontFamily: FONTS.heading },
+  h2: { fontSize: 24, lineHeight: 28, fontFamily: FONTS.heading },
   h3: { fontSize: 17, lineHeight: 22, fontFamily: FONTS.bold, letterSpacing: -0.1 },
   body: { fontSize: 15, lineHeight: 21, fontFamily: FONTS.regular },
   small: { fontSize: 13, lineHeight: 18, fontFamily: FONTS.regular },
@@ -43,7 +43,7 @@ const VARIANTS: Record<Variant, TextStyle> = {
   label: { fontSize: 12, fontFamily: FONTS.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
 };
 
-/** Řez písma Host Grotesk podle tučnosti (fontWeight). */
+/** Řez písma Barlow podle tučnosti (fontWeight). */
 export function fontForWeight(w: TextStyle['fontWeight']): string {
   const n = typeof w === 'number' ? w : w === 'bold' ? 700 : w === 'normal' || !w ? 400 : Number(w) || 400;
   if (n >= 800) return FONTS.black;
@@ -83,7 +83,7 @@ export function T({
 }) {
   const { colors } = useSettings();
   const heading = HEADING.has(v);
-  // tučnost přes fontWeight převede na odpovídající řez Host Grotesk (jinak by prohlížeč tučnost jen napodobil)
+  // tučnost přes fontWeight převede na odpovídající řez Barlow (jinak by prohlížeč tučnost jen napodobil)
   const flat = StyleSheet.flatten(style) as TextStyle | undefined;
   const weightFont: TextStyle | null =
     flat?.fontWeight && !flat.fontFamily ? { fontFamily: fontForWeight(flat.fontWeight), fontWeight: 'normal' } : null;
