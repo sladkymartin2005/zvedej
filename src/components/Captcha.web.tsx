@@ -26,6 +26,9 @@ function loadScript() {
   return loading;
 }
 
+// skript Turnstile stahujeme hned při startu aplikace, ať je ověření hotové dřív, než uživatel vyplní formulář
+if (TURNSTILE_SITE_KEY && typeof window !== 'undefined') loadScript().catch(() => undefined);
+
 /** Ochrana proti robotům (Cloudflare Turnstile) ve webové verzi. Bez klíče se nic nezobrazí. */
 export function Captcha({ onToken }: { onToken: (token: string | null) => void }) {
   const { settings, isDark } = useSettings();
@@ -47,6 +50,8 @@ export function Captcha({ onToken }: { onToken: (token: string | null) => void }
           sitekey: TURNSTILE_SITE_KEY,
           language: settings.lang,
           theme: isDark ? 'dark' : 'light',
+          // políčko se ukáže jen tehdy, když Cloudflare opravdu potřebuje zásah člověka; jinak ověří na pozadí
+          appearance: 'interaction-only',
           callback: (t: string) => cb.current(t),
           'expired-callback': () => cb.current(null),
           'error-callback': () => cb.current(null),
@@ -60,7 +65,7 @@ export function Captcha({ onToken }: { onToken: (token: string | null) => void }
   }, [settings.lang, isDark]);
 
   if (!TURNSTILE_SITE_KEY) return null;
-  return <View ref={box} style={{ minHeight: 65, alignItems: 'center' }} />;
+  return <View ref={box} style={{ alignItems: 'center' }} />;
 }
 
 export const captchaRequired = !!TURNSTILE_SITE_KEY;
