@@ -2,6 +2,7 @@
   "expo": {
     "name": "Zvedej!",
     "slug": "zvedej",
+    "owner": "sladkymartin",
     "scheme": "zvedej",
     "version": "1.0.0",
     "orientation": "portrait",
