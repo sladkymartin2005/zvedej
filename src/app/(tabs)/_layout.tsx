@@ -161,7 +161,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
     <View
       style={{
         backgroundColor: outerBg,
-        paddingHorizontal: 10,
+        paddingHorizontal: 6,
         paddingTop: 22,
         // lišta se nesmí dotýkat spodního okraje displeje: nad domovskou čárou malá mezera,
         // na iPhonech s tlačítkem (bez spodního odsazení) větší
@@ -367,9 +367,9 @@ const INSET = 4;
 /** odsazení kapky od kraje místa záložky (od okraje pilulky je tak INSET + SIDE) */
 const SIDE = 2;
 /** průměr červeného tlačítka uprostřed */
-const FAB_SIZE = 60;
+const FAB_SIZE = 56;
 /** volné místo mezi tlačítkem a okrajem jeho místa (kapka je od tlačítka FAB_SPACE + SIDE) */
-const FAB_SPACE = 8;
+const FAB_SPACE = 4;
 /** šířka místa pro červené tlačítko */
 const CENTER_W = FAB_SIZE + 2 * FAB_SPACE;
 
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillLabel: { fontSize: 11, letterSpacing: 0 },
+  pillLabel: { fontSize: 10.5, letterSpacing: -0.1 },
   side: {
     width: SIDEBAR_WIDTH,
     borderRightWidth: StyleSheet.hairlineWidth,
