@@ -59,7 +59,7 @@ export default function CoachLogScreen() {
             </Row>
           )}
           {log.notes ? (
-            <Card style={{ borderLeftWidth: 4, borderLeftColor: colors.accent }}>
+            <Card>
               <T v="label" muted>
                 {t('tr.workoutNotes')}
               </T>

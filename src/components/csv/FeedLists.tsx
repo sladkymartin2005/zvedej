@@ -17,7 +17,14 @@ function useCategoryStyle() {
   const { colors, t } = useSettings();
   return (c: EventCategory | undefined) => {
     const cat = c ?? 'other';
-    return { color: colors[cat], label: t(`csv.cat.${cat}` as const) };
+    // štítek je jemný (světlý podklad a barevný text), sytá barva zůstává jen na čtverci s datem
+    const soft =
+      cat === 'mcr'
+        ? { bg: colors.accentSoft, fg: colors.accentText }
+        : cat === 'liga'
+          ? { bg: colors.primarySoft, fg: colors.primaryText }
+          : { bg: colors.surfaceAlt, fg: colors.textMuted };
+    return { color: colors[cat], soft, label: t(`csv.cat.${cat}` as const) };
   };
 }
 
@@ -58,7 +65,13 @@ export function CalendarSections() {
         keyExtractor={(i) => i.id}
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.primary} />}
-        ListHeaderComponent={feed.stale && !feed.loading ? <View style={{ marginBottom: 12 }}><SnapshotBanner /></View> : undefined}
+        ListHeaderComponent={
+          feed.stale && !feed.loading ? (
+            <View style={{ marginBottom: 12 }}>
+              <SnapshotBanner />
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={feed.loading ? <Loading /> : <Empty icon="calendar-outline" text={t('csv.empty')} />}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         renderItem={({ item }) => <EventCard item={item} locale={locale} past={tab === 'past'} />}
@@ -110,8 +123,6 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
         flexDirection: 'row',
         gap: 14,
         alignItems: 'center',
-        borderLeftWidth: 4,
-        borderLeftColor: catStyle.color,
         opacity: past ? 0.92 : 1,
       }}
     >
@@ -141,8 +152,8 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
           </Row>
         )}
         <Row gap={6}>
-          <View style={[styles.tag, { backgroundColor: catStyle.color }]}>
-            <T v="caption" color="#FFF" style={{ fontWeight: '700' }}>
+          <View style={[styles.tag, { backgroundColor: catStyle.soft.bg }]}>
+            <T v="caption" color={catStyle.soft.fg} style={{ fontWeight: '700' }}>
               {catStyle.label}
             </T>
           </View>
@@ -169,7 +180,7 @@ export function ResultCard({ item, locale }: { item: ResultItem; locale: string 
   return (
     <Card
       onPress={() => open(item.link)}
-      style={{ flexDirection: 'row', gap: 14, alignItems: 'center', borderLeftWidth: 4, borderLeftColor: color }}
+      style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}
     >
       <View style={[styles.dateBox, { backgroundColor: color }]}>
         <Ionicons name="trophy" size={26} color="#FFF" />
@@ -210,12 +221,14 @@ export function NewsList() {
         }
         renderItem={({ item }) => (
           <Card onPress={() => open(item.link)} style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-            {item.image && <Image
+            {item.image && (
+              <Image
                 source={{ uri: item.image }}
                 style={{ width: '100%', height: 170, backgroundColor: colors.surfaceAlt }}
                 contentFit="cover"
                 transition={200}
-              />}
+              />
+            )}
             <View style={{ padding: 14, gap: 6 }}>
               <T v="caption" color={colors.primaryText} style={{ fontWeight: '700' }}>
                 {formatDate(item.date, locale, { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -223,7 +236,7 @@ export function NewsList() {
               <T v="h3">{item.title}</T>
               {item.excerpt && (
                 <T v="small" muted numberOfLines={4}>
-                  {item.excerpt}
+                  {tidyExcerpt(item.excerpt)}
                 </T>
               )}
               <Row gap={4}>
@@ -244,3 +257,12 @@ const styles = StyleSheet.create({
   dateBox: { width: 56, height: 60, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
 });
+
+/** Úryvek z webu svazu: bez mezer na začátku a konci řádků a bez prázdných řádků. */
+function tidyExcerpt(text: string) {
+  return text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join('\n');
+}

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { teamToday, type TeamTodayRow } from '../../lib/coach';
 import { formatDate, parseISODate, todayISO, weekdayMon0 } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
@@ -12,8 +12,6 @@ import { formatNumber } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { formatTonnage } from '../training/format';
 import { Avatar, PressScale, Row, T, type IconName } from '../ui';
-
-const ORANGE = '#E07A00';
 
 /** Trenér: celý tým na jedné obrazovce – bolest, nízká připravenost, vynechané tréninky, dnešní tréninky. */
 export function TeamOverview({ team }: { team: TeamMember[] }) {
@@ -35,14 +33,10 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
         <T v="caption" color="rgba(255,255,255,0.75)" style={{ fontFamily: FONTS.bold, letterSpacing: 0.6 }}>
           {formatDate(todayISO(), locale, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}
         </T>
-        <Row style={{ justifyContent: 'space-between' }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Big value={`${o.trainedToday.length}/${o.total}`} label={t('team.trainedToday')} />
           <Big value={String(o.plannedToday.length)} label={t('team.stillPlanned')} />
-          <Big
-            value={String(attention)}
-            label={t('team.needAttention')}
-            warn={attention > 0}
-          />
+          <Big value={String(attention)} label={t('team.needAttention')} warn={attention > 0} />
         </Row>
       </View>
 
@@ -63,9 +57,9 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
         )}
       </Section>
 
-      <Section icon="battery-dead" color={ORANGE} title={t('team.lowReadiness')} rows={o.lowReadiness}>
+      <Section icon="battery-dead" color={colors.warning} title={t('team.lowReadiness')} rows={o.lowReadiness}>
         {(r) => (
-          <Item key={r.member.profile.id} r={r} name={name(r)} color={ORANGE} badge={String(r.readiness)}>
+          <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.warning} badge={String(r.readiness)}>
             {r.wellness
               ? `${t('well.sleep')} ${r.wellness.sleepHours === null ? '—' : formatNumber(r.wellness.sleepHours, 1)} h · ${t('well.energy')} ${r.wellness.energy}/5`
               : ''}
@@ -125,8 +119,10 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
 
 function Big({ value, label, warn }: { value: string; label: string; warn?: boolean }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center' }}>
-      <T style={{ fontSize: 26, fontFamily: FONTS.black, color: warn ? '#FFB4B6' : '#FFFFFF' }}>{value}</T>
+    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+      <T tabular style={{ fontSize: 26, lineHeight: 32, fontFamily: FONTS.black, color: warn ? '#FFB4B6' : '#FFFFFF' }}>
+        {value}
+      </T>
       <T v="caption" color="rgba(255,255,255,0.8)" style={{ textAlign: 'center' }}>
         {label}
       </T>
@@ -188,8 +184,8 @@ function Item({
         gap: 12,
         backgroundColor: colors.surface,
         ...rounded(radius.lg),
-        borderLeftWidth: 4,
-        borderLeftColor: color,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: colors.border,
         padding: 12,
       }}
     >
@@ -203,7 +199,9 @@ function Item({
         </T>
       </View>
       {badge ? (
-        <View style={{ minWidth: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: color }}>
+        <View
+          style={{ minWidth: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: color }}
+        >
           <T v="small" color="#FFF" style={{ fontFamily: FONTS.black, textAlign: 'center' }}>
             {badge}
           </T>
