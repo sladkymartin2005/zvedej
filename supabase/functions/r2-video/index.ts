@@ -57,38 +57,6 @@ Deno.serve(async (req) => {
   const cfg = r2Config((k) => Deno.env.get(k));
   if (!cfg) return json({ error: 'r2_not_configured' }, 503);
 
-  // diagnostika bez přihlášení: ověří klíče (výpis bucketu) a CORS pro web; nevrací žádná data ani klíče
-  if (new URL(req.url).searchParams.get('selftest') === '1') {
-    const out: Record<string, unknown> = {};
-    try {
-      out.list = (await r2List(cfg, 'selftest/', 1)).length;
-      out.listOk = true;
-    } catch (e) {
-      out.listOk = false;
-      out.listError = String(e).replace(cfg.accessKeyId, '***').slice(0, 300);
-    }
-    const putUrl = await presign(cfg, 'PUT', 'selftest/x.mp4', 60, { 'content-length': '1', 'content-type': 'video/mp4' });
-    const pre = await fetch(putUrl, {
-      method: 'OPTIONS',
-      headers: {
-        origin: 'https://sladkymartin2005.github.io',
-        'access-control-request-method': 'PUT',
-        'access-control-request-headers': 'content-type',
-      },
-    });
-    out.preflight = pre.status;
-    out.allowOrigin = pre.headers.get('access-control-allow-origin');
-    out.allowHeaders = pre.headers.get('access-control-allow-headers');
-    out.preflightBody = (await pre.text()).slice(0, 200);
-    const put = await fetch(putUrl, { method: 'PUT', headers: { 'content-type': 'video/mp4' }, body: 'x' });
-    out.put = put.status;
-    out.putBody = (await put.text()).slice(0, 300);
-    if (put.ok) await r2Delete(cfg, 'selftest/x.mp4');
-    // adresa pro zkoušku nahrání přímo z prohlížeče (5 bajtů, platí 10 min)
-    out.browserPutUrl = await presign(cfg, 'PUT', 'selftest/b.mp4', 600, { 'content-length': '5', 'content-type': 'video/mp4' });
-    return json(out);
-  }
-
   const auth = req.headers.get('authorization') ?? '';
   const user = createClient(URL_, ANON, { global: { headers: { authorization: auth } }, auth: { persistSession: false } });
   // ověření tokenu přes service role (nezávisí na anon klíči v prostředí)
