@@ -1,14 +1,14 @@
-import { Jost_800ExtraBold } from '@expo-google-fonts/jost/800ExtraBold';
+import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
 import { useFonts } from 'expo-font';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
-import { FONTS } from '../lib/theme';
+import { FLAG, FONTS } from '../lib/theme';
 import { BarbellHalf, SPLASH_BAR } from './Logo';
 
 /**
- * Úvodní obrazovka při načítání. Nahoře velký nápis Zvedej! písmem a barvou jako na ikoně
- * aplikace (Jost 800, tmavě modrá); písmena naskočí postupně a pak stojí, neskáčou.
+ * Úvodní obrazovka při načítání. Nahoře velký nápis Zvedej stejně jako logo aplikace
+ * (Kanit 800 skloněný, modrá z vlajky); písmena naskočí postupně a pak stojí, neskáčou.
  * Pod ním činka se třemi červenými kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
  * Když činka leží a aplikace je načtená, nápis odjede nahoru a obrazovka zmizí.
@@ -20,8 +20,8 @@ const BOUNCES = [0.36, 0.1, 0.03, 0.008];
 /** doba pádu z výchozí výšky (ms); ostatní časy podle fyziky t ~ √h */
 const FALL_MS = 760;
 const WORD = 'Zvedej';
-/** barva nápisu na ikoně aplikace (scripts/make-icons.mjs) */
-const ICON_BLUE = '#0A3666';
+/** barva nápisu jako logo (scripts/make-wordmark.mjs) */
+const LOGO_BLUE = FLAG.blue;
 const MUTED = '#52627A';
 /** tmavší červená pro podpis dole (klidnější než červená vlajky) */
 const BY_RED = '#A50F15';
@@ -31,11 +31,11 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   const bottomInset = useBottomInset();
   const { width, height } = useWindowDimensions();
   const side = 24;
-  // písmo z ikony aplikace (Jost 800); než se načte, nápis čeká, aby nepřeskočil na jiné písmo
-  const [fontLoaded, fontError] = useFonts({ Jost_800ExtraBold });
+  // písmo loga (Kanit 800 skloněný); než se načte, nápis čeká, aby nepřeskočil na jiné písmo
+  const [fontLoaded, fontError] = useFonts({ Kanit_800ExtraBold_Italic });
   const fontReady = fontLoaded || !!fontError;
-  // nápis přes celou šířku: „Zvedej!“ v Jost 800 se zúženým prostrkáním ≈ 3,5 em
-  const titleSize = Math.round(Math.min(150, (Math.min(width, 520) - side * 2) / 3.5));
+  // nápis přes celou šířku: „Zvedej“ v Kanitu 800 skloněném ≈ 3,4 em
+  const titleSize = Math.round(Math.min(150, (Math.min(width, 520) - side * 2) / 3.4));
   // činka jako vždy: dvě poloviny a mezi nimi střed osy (dřív s nápisem uprostřed)
   const mid = Math.max(130, Math.min(196, width - 40 - 140));
   const half = Math.min(130, Math.max(70, (width - 40 - mid) / 2));
@@ -43,7 +43,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   // výchozí výška pádu (px)
   const drop = Math.round(Math.min(height * 0.22, half * 1.4));
 
-  const [chars] = useState(() => [...WORD, '!'].map(() => new Animated.Value(0)));
+  const [chars] = useState(() => [...WORD].map(() => new Animated.Value(0)));
   const [sub] = useState(() => new Animated.Value(0));
   const [lift] = useState(() => new Animated.Value(0));
   const [leave] = useState(() => new Animated.Value(0));
@@ -111,8 +111,8 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
       <Animated.View
         style={{ paddingTop: topInset + Math.round(height * 0.09), paddingHorizontal: side, transform: [{ translateY: titleLeave }] }}
       >
-        <View style={styles.titleRow} accessible accessibilityRole="header" accessibilityLabel="Zvedej!">
-          {[...WORD, '!'].map((ch, i) => (
+        <View style={styles.titleRow} accessible accessibilityRole="header" accessibilityLabel="Zvedej">
+          {[...WORD].map((ch, i) => (
             <Animated.Text
               key={i}
               style={[
@@ -120,8 +120,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
                 {
                   fontSize: titleSize,
                   lineHeight: Math.round(titleSize * 1.12),
-                  letterSpacing: -titleSize * 0.02,
-                  color: ICON_BLUE,
+                  color: LOGO_BLUE,
                   opacity: chars[i],
                   transform: [{ translateY: chars[i].interpolate({ inputRange: [0, 1], outputRange: [titleSize * 0.5, 0] }) }],
                 },
@@ -169,7 +168,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
 const styles = StyleSheet.create({
   root: { zIndex: 100, backgroundColor: '#FFFFFF' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end' },
-  title: { fontFamily: 'Jost_800ExtraBold', includeFontPadding: false },
+  title: { fontFamily: 'Kanit_800ExtraBold_Italic', includeFontPadding: false },
   sub: { color: MUTED, fontFamily: FONTS.semi, fontSize: 17, lineHeight: 22, marginTop: 6, marginLeft: 3 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },

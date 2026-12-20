@@ -153,7 +153,7 @@ export default function AuthScreen() {
 
   const rise = appear.interpolate({ inputRange: [0, 1], outputRange: [18, 0] });
 
-  // logo Zvedej s červeným kotoučem místo tečky nad j (jako na ikoně, ale v jednom řádku);
+  // nápis Zvedej (Kanit skloněný, modrá z vlajky);
   // obrázek generuje scripts/make-wordmark.mjs, v tmavém režimu bílá verze
   const wordmark = (width: number) => (
     <Image
@@ -448,7 +448,7 @@ export default function AuthScreen() {
 const WORDMARK = require('../../assets/images/wordmark.png');
 const WORDMARK_WHITE = require('../../assets/images/wordmark-white.png');
 /** poměr stran obrázku loga (šířka / výška) */
-const WORDMARK_RATIO = 2111 / 759;
+const WORDMARK_RATIO = 1324 / 381;
 
 const styles = StyleSheet.create({
   heroArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 },

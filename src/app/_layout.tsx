@@ -9,6 +9,7 @@ import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
+import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplash } from '../components/AnimatedSplash';
 import { DialogHost } from '../components/DialogHost';
@@ -48,12 +49,13 @@ function App() {
   const { ready, colors, isDark } = useSettings();
   const auth = useAuth();
   const [splashDone, setSplashDone] = useState(false);
-  // písmo Plus Jakarta Sans; když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
+  // písmo Plus Jakarta Sans a písmo loga (Kanit); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
+    Kanit_800ExtraBold_Italic,
   });
   const allReady = ready && auth.ready && (fontsLoaded || !!fontError);
 

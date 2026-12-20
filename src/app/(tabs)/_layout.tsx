@@ -13,7 +13,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import type { TKey } from '../../lib/i18n';
 import { emitTabEnter } from '../../lib/tabReset';
 import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
-import { radius, rounded } from '../../lib/theme';
+import { FONTS, radius, rounded } from '../../lib/theme';
 import { CountBadge } from '../../components/SocialButtons';
 import { useInbox } from '../../providers/InboxProvider';
 
@@ -46,7 +46,7 @@ function InstaTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       ]}
     >
       {/* na počítači: postranní panel s názvem aplikace nahoře */}
-      {desktop && <Text style={[styles.brand, { color: dark ? '#FFFFFF' : colors.text }]}>Zvedej</Text>}
+      {desktop && <Text style={[styles.brand, { color: dark ? '#FFFFFF' : colors.primary }]}>Zvedej</Text>}
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const onPress = () => {
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     gap: 4,
   },
-  brand: { fontSize: 30, fontWeight: '900', letterSpacing: -0.5, paddingHorizontal: 12, marginBottom: 24 },
+  brand: { fontSize: 32, fontFamily: FONTS.logo, paddingHorizontal: 12, marginBottom: 24 },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 12, ...rounded(radius.md) },
   sideIcon: { width: 40, alignItems: 'center' },
   sideLabel: { fontSize: 17 },

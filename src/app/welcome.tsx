@@ -39,7 +39,7 @@ function useWelcomeColors() {
     wordmark: isDark ? WORDMARK_WHITE : WORDMARK,
   };
 }
-const WORDMARK_RATIO = 2111 / 759;
+const WORDMARK_RATIO = 1324 / 381;
 
 type Step = 'hello' | 'exp' | 'week' | 'goal' | 'coach' | 'maxes' | 'plan' | 'done';
 const ORDER: Step[] = ['hello', 'exp', 'week', 'goal', 'coach', 'maxes', 'plan', 'done'];
@@ -125,7 +125,7 @@ export default function Welcome() {
           <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             {step === 'hello' && (
               <View style={{ flex: 1, justifyContent: 'center', gap: 16, paddingBottom: 12 }}>
-                {/* stejné logo jako na přihlášení: Zvedej v jednom řádku s červeným kotoučem */}
+                {/* stejný nápis jako na přihlášení: Zvedej, Kanit skloněný */}
                 <Image
                   source={c.wordmark}
                   accessibilityLabel="Zvedej"

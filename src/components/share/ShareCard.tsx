@@ -19,8 +19,9 @@ export type CardRef = React.ComponentRef<typeof View>;
 /** Poměr karty 9 : 16 – přesně na Instagram story (1080 × 1920). */
 export const CARD_RATIO = 16 / 9;
 const GOLD = '#F1B100';
-const LOGO = require('../../../assets/images/logo-white.png');
-const LOGO_RATIO = 560 / 658;
+/** bílý nápis Zvedej (Kanit skloněný), generuje scripts/make-wordmark.mjs */
+const LOGO = require('../../../assets/images/wordmark-white.png');
+const LOGO_RATIO = 1324 / 381;
 
 export interface ShareRecord {
   exerciseId: string;
@@ -101,7 +102,7 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
         {/* u tréninku logo nahoře, u rekordu je logo hlavním prvkem uprostřed */}
         {!record && (
           <View style={{ alignItems: 'center' }}>
-            <Logo height={86 * u} />
+            <Logo height={44 * u} />
           </View>
         )}
 
@@ -296,7 +297,7 @@ function RecordBody({
   const diff = record.kg - record.prev;
   return (
     <View style={{ gap: 16 * u, alignItems: 'center' }}>
-      <Logo height={120 * u} />
+      <Logo height={58 * u} />
       <Pill center u={u} txt={txt} icon="star" text={labels.record} bg={GOLD} color={BLUE[800]} />
       <Text style={[txt(26, FONTS.black), { textAlign: 'center' }]} numberOfLines={2}>
         {exerciseName(record.exerciseId, lang, customExercises, record.customName)}
@@ -313,7 +314,7 @@ function RecordBody({
   );
 }
 
-/** Bílé logo aplikace bez pozadí (červený terč zůstává). */
+/** Bílý nápis Zvedej bez pozadí. */
 function Logo({ height }: { height: number }) {
   const width = height * LOGO_RATIO;
   if (Platform.OS === 'web') {
