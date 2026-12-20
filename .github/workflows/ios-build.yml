@@ -1,0 +1,23 @@
+name: iOS build (TestFlight)
+
+# Spouští se ručně: GitHub → Actions → „iOS build (TestFlight)“ → Run workflow.
+# Build běží v cloudu Expo (EAS), po dokončení se sám nahraje do App Store Connect / TestFlightu.
+# Potřebuje secret EXPO_TOKEN (expo.dev → Access tokens) a v Expo nahraný App Store Connect API klíč.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas build --platform ios --profile production --non-interactive --no-wait --auto-submit

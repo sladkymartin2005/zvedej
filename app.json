@@ -108,6 +108,11 @@
     "experiments": {
       "typedRoutes": false,
       "baseUrl": "/zvedej"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1ac331f7-8520-42d8-8936-6798868e5408"
+      }
     }
   }
 }
