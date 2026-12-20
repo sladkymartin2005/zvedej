@@ -1,7 +1,7 @@
 # Revize vzhledu a UX (20. 12. 2026)
 
 Prošel jsem všech 40 dostupných obrazovek ve webové verzi (viewport iPhonu 390 × 844, světlý i tmavý režim,
-demo účet) a sdílené komponenty v `src/components/`. Screenshoty „před“ a „po“ jsou v `docs/revize/`.
+demo účet) a sdílené komponenty v `src/components/`. Srovnání „před“ a „po“ u nejvýraznějších změn je v `docs/revize/`.
 
 ## Výchozí stav
 
