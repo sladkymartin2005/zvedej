@@ -48,9 +48,23 @@ function once(el: HTMLElement, ok: string, ms = 15000) {
   });
 }
 
-/** Počká na první snímek; událost mohla proběhnout už dřív (video se načítá od nastavení src). */
-function ready(v: HTMLVideoElement) {
-  return v.readyState >= 2 ? Promise.resolve() : once(v, 'loadeddata');
+/**
+ * Počká na první snímek. Safari na iPhonu video bez přehrávání nenačte (preload ignoruje),
+ * proto se po načtení metadat krátce ztlumeně spustí a zastaví.
+ */
+async function ready(v: HTMLVideoElement) {
+  if (v.readyState >= 2) return;
+  if (v.readyState < 1) await once(v, 'loadedmetadata');
+  if (v.readyState >= 2) return;
+  const frame = once(v, 'loadeddata');
+  try {
+    await v.play();
+    v.pause();
+  } catch {
+    // přehrání odmítnuto (např. úsporný režim) – zkusíme jen počkat
+  }
+  if (v.readyState < 2) await frame;
+  else frame.catch(() => {});
 }
 
 function fit(w: number, h: number) {
@@ -64,10 +78,31 @@ function loadVideo(uri: string) {
   v.muted = true;
   v.playsInline = true;
   v.setAttribute('playsinline', '');
+  v.setAttribute('muted', '');
   v.preload = 'auto';
   v.crossOrigin = 'anonymous';
+  // Safari video mimo stránku nebo neviditelné nepřehrává / nevykresluje → malé, téměř průhledné v rohu
+  Object.assign(v.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '2px',
+    height: '2px',
+    opacity: '0.01',
+    pointerEvents: 'none',
+    zIndex: '-1',
+  });
+  document.body.appendChild(v);
   v.src = uri;
+  v.load();
   return v;
+}
+
+function dispose(v: HTMLVideoElement) {
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+  v.remove();
 }
 
 async function snapshot(v: HTMLVideoElement, w: number, h: number): Promise<string | null> {
@@ -96,16 +131,16 @@ export async function webThumbnail(uri: string): Promise<string | null> {
   } catch {
     return null;
   } finally {
-    v.removeAttribute('src');
-    v.load();
+    dispose(v);
   }
 }
 
 export async function compressVideo(
   uri: string,
-  opts: { onProgress?: (p: number) => void; originalSize?: number | null } = {},
+  opts: { onProgress?: (p: number) => void; originalSize?: number | null; requireAudio?: boolean } = {},
 ): Promise<CompressedVideo | null> {
   lastFailure = null;
+  const requireAudio = opts.requireAudio !== false;
   if (!canCompressVideo()) return fail('prohlížeč neumí MediaRecorder/captureStream');
   const mime = pickMime()!;
   // AudioContext vytvořit hned (ještě v obsluze klepnutí), jinak ho iOS nespustí
@@ -120,11 +155,14 @@ export async function compressVideo(
   const v = loadVideo(uri);
   let stopDraw = false;
   try {
-    if (!ac) return fail('zvuk: AudioContext není k dispozici');
-    if (ac.state !== 'running') {
+    if (ac && ac.state !== 'running') {
       await Promise.race([ac.resume(), new Promise((r) => setTimeout(r, 1000))]);
-      // bez běžícího AudioContextu by video přišlo o zvuk → raději nahrát originál
-      if ((ac.state as string) !== 'running') return fail(`zvuk: AudioContext ${ac.state}`);
+    }
+    if (!ac || (ac.state as string) !== 'running') {
+      // bez běžícího AudioContextu by video přišlo o zvuk → kde na zvuku záleží, raději nahrát originál
+      if (requireAudio) return fail(`zvuk: AudioContext ${ac?.state ?? 'chybí'}`);
+      void ac?.close().catch(() => {});
+      ac = null;
     }
     const original = await (await fetch(uri)).blob();
     const origSize = opts.originalSize ?? original.size;
@@ -153,7 +191,7 @@ export async function compressVideo(
 
     // zvuk: dekódovat z původního souboru a přehrát synchronně s videem do streamu
     let audioSrc: AudioBufferSourceNode | null = null;
-    {
+    if (ac) {
       try {
         const buf = await ac.decodeAudioData(await original.arrayBuffer());
         const dest = ac.createMediaStreamDestination();
@@ -218,9 +256,7 @@ export async function compressVideo(
     return fail(`${(e as Error)?.message ?? e}`.slice(0, 160));
   } finally {
     stopDraw = true;
-    v.pause();
-    v.removeAttribute('src');
-    v.load();
+    dispose(v);
     void ac?.close().catch(() => {});
   }
 }

@@ -65,7 +65,8 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
     if (a.fileSize && a.fileSize > pickLimit * 1024 * 1024) return notify(t('ch.tooBig', { mb: MAX_MB }));
     setUploading(true);
     try {
-      const small = await compressVideo(a.uri, { originalSize: a.fileSize ?? null });
+      // výběr videa je až po await → iOS už nespustí zvuk; trenérovi stačí video bez zvuku
+      const small = await compressVideo(a.uri, { originalSize: a.fileSize ?? null, requireAudio: false });
       const size = small?.size ?? a.fileSize;
       // nezmenšené velké video (typicky 4K z iPhonu) by se trenérovi na mobilu nepřehrálo
       const why = small ? null : lastCompressFailure();
