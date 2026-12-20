@@ -34,14 +34,24 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 type Variant = 'h1' | 'h2' | 'h3' | 'body' | 'small' | 'caption' | 'label';
 
 const VARIANTS: Record<Variant, TextStyle> = {
-  h1: { fontSize: 28, lineHeight: 33, fontFamily: FONTS.black, letterSpacing: -0.6 },
-  h2: { fontSize: 22, lineHeight: 27, fontFamily: FONTS.black, letterSpacing: -0.4 },
+  h1: { fontSize: 35, lineHeight: 36, fontFamily: FONTS.heading },
+  h2: { fontSize: 28, lineHeight: 30, fontFamily: FONTS.heading },
   h3: { fontSize: 17, lineHeight: 22, fontFamily: FONTS.bold, letterSpacing: -0.1 },
-  body: { fontSize: 15, lineHeight: 21 },
-  small: { fontSize: 13, lineHeight: 18 },
-  caption: { fontSize: 12, lineHeight: 16 },
+  body: { fontSize: 15, lineHeight: 21, fontFamily: FONTS.regular },
+  small: { fontSize: 13, lineHeight: 18, fontFamily: FONTS.regular },
+  caption: { fontSize: 12, lineHeight: 16, fontFamily: FONTS.regular },
   label: { fontSize: 12, fontFamily: FONTS.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
 };
+
+/** Řez písma Host Grotesk podle tučnosti (fontWeight). */
+export function fontForWeight(w: TextStyle['fontWeight']): string {
+  const n = typeof w === 'number' ? w : w === 'bold' ? 700 : w === 'normal' || !w ? 400 : Number(w) || 400;
+  if (n >= 800) return FONTS.black;
+  if (n >= 700) return FONTS.bold;
+  if (n >= 600) return FONTS.semi;
+  if (n >= 500) return FONTS.medium;
+  return FONTS.regular;
+}
 
 /** Čísla se stejnou šířkou číslic, aby počítadla, váhy a časy při změně neposkakovala. */
 export const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };
@@ -73,6 +83,10 @@ export function T({
 }) {
   const { colors } = useSettings();
   const heading = HEADING.has(v);
+  // tučnost přes fontWeight převede na odpovídající řez Host Grotesk (jinak by prohlížeč tučnost jen napodobil)
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  const weightFont: TextStyle | null =
+    flat?.fontWeight && !flat.fontFamily ? { fontFamily: fontForWeight(flat.fontWeight), fontWeight: 'normal' } : null;
   return (
     <RNText
       lineBreakStrategyIOS={heading ? 'push-out' : undefined}
@@ -83,6 +97,7 @@ export function T({
         (heading || tabular) && TABULAR,
         { color: color ?? (muted ? colors.textMuted : colors.text) },
         style,
+        weightFont,
       ]}
       {...rest}
     >
@@ -484,7 +499,7 @@ export function SearchBar({
         autoFocus={autoFocus}
         autoCorrect={false}
         returnKeyType="search"
-        style={[{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 0, minHeight: 22 }, webNoOutline]}
+        style={[{ flex: 1, color: colors.text, fontSize: 16, fontFamily: FONTS.regular, paddingVertical: 0, minHeight: 22 }, webNoOutline]}
       />
       {value.length > 0 && <IconButton name="close-circle" size={18} color={colors.textMuted} onPress={() => onChangeText('')} />}
     </View>
@@ -1102,7 +1117,7 @@ const styles = StyleSheet.create({
     ...rounded(radius.md),
   },
   btnSmall: { minHeight: 36, paddingHorizontal: 12, ...rounded(radius.md) },
-  input: {
+  input: { fontFamily: FONTS.regular,
     borderWidth: 1,
     ...rounded(radius.md),
     paddingHorizontal: 14,

@@ -5,10 +5,12 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useFonts } from 'expo-font';
-import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
-import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
-import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
-import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
+import { HostGrotesk_400Regular } from '@expo-google-fonts/host-grotesk/400Regular';
+import { HostGrotesk_500Medium } from '@expo-google-fonts/host-grotesk/500Medium';
+import { HostGrotesk_600SemiBold } from '@expo-google-fonts/host-grotesk/600SemiBold';
+import { HostGrotesk_700Bold } from '@expo-google-fonts/host-grotesk/700Bold';
+import { HostGrotesk_800ExtraBold } from '@expo-google-fonts/host-grotesk/800ExtraBold';
+import { DarkerGrotesque_800ExtraBold } from '@expo-google-fonts/darker-grotesque/800ExtraBold';
 import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplash } from '../components/AnimatedSplash';
@@ -49,12 +51,14 @@ function App() {
   const { ready, colors, isDark } = useSettings();
   const auth = useAuth();
   const [splashDone, setSplashDone] = useState(false);
-  // písmo Plus Jakarta Sans a písmo loga (Kanit); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
+  // písma Host Grotesk (text), Darker Grotesque (nadpisy) a Kanit (logo); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
+    HostGrotesk_400Regular,
+    HostGrotesk_500Medium,
+    HostGrotesk_600SemiBold,
+    HostGrotesk_700Bold,
+    HostGrotesk_800ExtraBold,
+    DarkerGrotesque_800ExtraBold,
     Kanit_800ExtraBold_Italic,
   });
   const allReady = ready && auth.ready && (fontsLoaded || !!fontError);

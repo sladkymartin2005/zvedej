@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: '#FFF', fontSize: 34, fontFamily: FONTS.black, textAlign: 'center' },
+  title: { color: '#FFF', fontSize: 42, lineHeight: 44, fontFamily: FONTS.heading, textAlign: 'center' },
   cheer: { color: 'rgba(255,255,255,0.85)', fontSize: 17, fontWeight: '500', textAlign: 'center' },
   stats: {
     flexDirection: 'row',

@@ -116,12 +116,18 @@ export const darkPalette: Palette = {
   other: '#8B93A0',
 };
 
-/** Písmo Plus Jakarta Sans (zaoblené, dobře čitelné) pro nadpisy, čísla a tlačítka; běžné věty a odstavce mají systémové písmo */
+/**
+ * Písma (obě Google Fonts, licence SIL OFL 1.1 – volně použitelná i v komerční aplikaci):
+ * Darker Grotesque pro velké nadpisy, Host Grotesk pro text, čísla a tlačítka.
+ */
 export const FONTS = {
-  black: 'PlusJakartaSans_800ExtraBold',
-  bold: 'PlusJakartaSans_700Bold',
-  semi: 'PlusJakartaSans_600SemiBold',
-  medium: 'PlusJakartaSans_500Medium',
+  /** velké nadpisy (Darker Grotesque má malou střední výšku – potřebuje asi o čtvrtinu větší velikost) */
+  heading: 'DarkerGrotesque_800ExtraBold',
+  black: 'HostGrotesk_800ExtraBold',
+  bold: 'HostGrotesk_700Bold',
+  semi: 'HostGrotesk_600SemiBold',
+  medium: 'HostGrotesk_500Medium',
+  regular: 'HostGrotesk_400Regular',
   /** písmo loga Zvedej (Kanit 800 skloněný) */
   logo: 'Kanit_800ExtraBold_Italic',
 };
