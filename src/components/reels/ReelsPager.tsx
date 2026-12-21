@@ -3,7 +3,7 @@ import { useEvent } from 'expo';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Platform, Pressable, StyleSheet, View, type ListViewToken } from 'react-native';
 import { clubName } from '../../lib/clubs';
@@ -40,6 +40,9 @@ export function ReelsPager({
 }: ReelsPagerProps) {
   const [h, setH] = useState(0);
   const [active, setActive] = useState(initialIndex);
+  const { settings } = useSettings();
+  // zvuk zapnutý/vypnutý pro celé procházení (výchozí podle nastavení)
+  const [soundOn, setSoundOn] = useState(!settings.muted);
   const listRef = useRef<FlatList<ChallengeVideo>>(null);
 
   // FlatList vyžaduje stabilní referenci callbacku
@@ -76,6 +79,7 @@ export function ReelsPager({
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           removeClippedSubviews={Platform.OS === 'android'}
+          extraData={soundOn}
           renderItem={({ item, index }) => (
             <ReelItem
               video={item}
@@ -88,6 +92,8 @@ export function ReelsPager({
               onMore={onMore}
               topInset={topInset}
               bottomInset={bottomInset}
+              soundOn={soundOn}
+              onSoundOn={setSoundOn}
             />
           )}
         />
@@ -107,6 +113,8 @@ function ReelItem({
   onMore,
   topInset,
   bottomInset,
+  soundOn,
+  onSoundOn,
 }: {
   video: ChallengeVideo;
   height: number;
@@ -118,8 +126,12 @@ function ReelItem({
   onMore?: (v: ChallengeVideo) => void;
   topInset: number;
   bottomInset: number;
+  soundOn: boolean;
+  onSoundOn: (on: boolean) => void;
 }) {
   const { t, colors, tap } = useSettings();
+  const [muted, setMuted] = useState(!soundOn);
+  const toggleSound = useRef<(() => void) | null>(null);
   const [heart] = useState(() => new Animated.Value(0));
   const lastTap = useRef(0);
   const [paused, setPaused] = useState(false);
@@ -164,9 +176,18 @@ function ReelItem({
   return (
     <View style={{ height, backgroundColor: '#000' }}>
       {video.thumbnailUrl && !active && (
-        <Image source={{ uri: video.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+        <Image source={{ uri: video.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="contain" transition={200} />
       )}
-      {near && <ReelVideo uri={video.videoUrl} playing={active && !paused} />}
+      {near && (
+        <ReelVideo
+          uri={video.videoUrl}
+          playing={active && !paused}
+          soundOn={soundOn}
+          onSoundOn={onSoundOn}
+          onMuted={setMuted}
+          toggleRef={toggleSound}
+        />
+      )}
       <Pressable style={StyleSheet.absoluteFill} onPress={onPress} accessibilityLabel={t('ch.reels')} />
 
       {paused && (
@@ -201,6 +222,17 @@ function ReelItem({
 
       {/* pravý sloupec */}
       <View style={[styles.side, { bottom: bottomInset + 24 }]}>
+        {near && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(muted ? 'ch.soundOn' : 'ch.soundOff')}
+            onPress={() => toggleSound.current?.()}
+            style={{ alignItems: 'center' }}
+            hitSlop={8}
+          >
+            <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={28} color="#FFF" />
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="like"
@@ -248,14 +280,40 @@ function ReelItem({
   );
 }
 
-function ReelVideo({ uri, playing }: { uri: string; playing: boolean }) {
+function ReelVideo({
+  uri,
+  playing,
+  soundOn,
+  onSoundOn,
+  onMuted,
+  toggleRef,
+}: {
+  uri: string;
+  playing: boolean;
+  soundOn: boolean;
+  onSoundOn: (on: boolean) => void;
+  onMuted: (muted: boolean) => void;
+  toggleRef: React.MutableRefObject<(() => void) | null>;
+}) {
   const { settings } = useSettings();
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
-    p.muted = settings.muted;
+    p.muted = !soundOn;
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const view = useRef<VideoView>(null);
+
+  // tlačítko reproduktoru: musí proběhnout přímo v obsluze klepnutí, jinak iPhone zvuk nepustí
+  useEffect(() => {
+    toggleRef.current = () => {
+      const el = Platform.OS === 'web' ? webVideo(view.current) : null;
+      const next = !(el ? el.muted : player.muted);
+      applyMuted(player, el, next);
+      onMuted(next);
+      onSoundOn(!next);
+      if (el && playing && el.paused) el.play().catch(() => {});
+    };
+  });
 
   useEffect(() => {
     if (!(playing && settings.autoplay !== false)) {
@@ -263,17 +321,20 @@ function ReelVideo({ uri, playing }: { uri: string; playing: boolean }) {
       return;
     }
     const el = Platform.OS === 'web' ? webVideo(view.current) : null;
+    applyMuted(player, el, !soundOn);
+    onMuted(!soundOn);
     if (!el) {
       player.play();
       return;
     }
-    // Safari (iPhone) samo nespustí video se zvukem → zkusit znovu ztlumené
+    // Safari (iPhone) samo nespustí video se zvukem → spustit ztlumeně, zvuk zapne tlačítko reproduktoru
     el.play().catch((e: unknown) => {
       if ((e as Error)?.name !== 'NotAllowedError' || el.muted) return;
-      player.muted = true;
+      applyMuted(player, el, true);
+      onMuted(true);
       el.play().catch(() => {});
     });
-  }, [playing, player, settings.autoplay]);
+  }, [playing, player, settings.autoplay, soundOn, onMuted]);
 
   return (
     <>
@@ -282,7 +343,7 @@ function ReelVideo({ uri, playing }: { uri: string; playing: boolean }) {
         playsInline
         player={player}
         style={StyleSheet.absoluteFill}
-        contentFit="cover"
+        contentFit="contain"
         nativeControls={false}
         allowsPictureInPicture={false}
       />
@@ -293,6 +354,11 @@ function ReelVideo({ uri, playing }: { uri: string; playing: boolean }) {
       )}
     </>
   );
+}
+
+function applyMuted(player: VideoPlayer, el: HTMLVideoElement | null, muted: boolean) {
+  player.muted = muted;
+  if (el) el.muted = muted;
 }
 
 /** Prvek <video> pod VideoView na webu (expo-video ho dává jako nativeRef). */
