@@ -1,7 +1,8 @@
 // Zmenšení videa v prohlížeči (PWA v Safari na iPhonu, Chrome…) před nahráním.
-// Video se přehraje do <canvas> v max. 1280×720 a znovu nahraje přes MediaRecorder s nižším datovým tokem.
-// Zvuk jde přes WebAudio přímo z přehrávaného videa (Safari neumí video.captureStream);
-// když to nejde, dekóduje se ze souboru. Trvá zhruba tak dlouho jako video.
+// 1) WebCodecs (knihovna mediabunny): snímek po snímku, rychleji než v reálném čase, plynulé,
+//    zvuk se zkopíruje beze ztráty a výsledné MP4 má hlavičku na začátku (rychlý start přehrávání).
+// 2) Záloha pro starší prohlížeče: video se přehraje do <canvas> a nahraje přes MediaRecorder;
+//    zvuk jde přes WebAudio přímo z přehrávaného videa, jinak se dekóduje ze souboru.
 // Při jakékoli chybě, nepodpoře nebo když by výsledek nebyl menší vrátí null → nahraje se původní soubor.
 export interface CompressedVideo {
   uri: string;
@@ -148,7 +149,86 @@ export async function webThumbnail(uri: string, file?: Blob | null): Promise<str
   }
 }
 
-export async function compressVideo(
+type Opts = {
+  onProgress?: (p: number) => void;
+  originalSize?: number | null;
+  requireAudio?: boolean;
+  /** vybraný soubor – v Safari ho nejde přečíst přes fetch(blob:) */
+  file?: Blob | null;
+};
+
+const hasWebCodecs = () =>
+  typeof (globalThis as any).VideoEncoder === 'function' && typeof (globalThis as any).VideoDecoder === 'function';
+
+/** Přes WebCodecs. undefined = nejde (zkusí se záloha), null = není potřeba zmenšovat. */
+async function compressWebCodecs(original: Blob, opts: Opts): Promise<CompressedVideo | null | undefined> {
+  const mb = await import('mediabunny');
+  const input = new mb.Input({ source: new mb.BlobSource(original), formats: mb.ALL_FORMATS });
+  try {
+    const video = await input.getPrimaryVideoTrack();
+    if (!video) return void fail('soubor nemá video');
+    if (!(await video.canDecode())) return void fail(`neumím přečíst kodek ${await video.getCodec()}`);
+    const dw = await video.getDisplayWidth();
+    const dh = await video.getDisplayHeight();
+    const audio = await input.getPrimaryAudioTrack();
+    const codec = await video.getCodec();
+    // malé video v H.264 do 720p nemá smysl překódovat
+    if ((opts.originalSize ?? original.size) < SKIP_BELOW && codec === 'avc' && Math.max(dw, dh) <= MAX_W) return null;
+    const { w, h } = fit(dw, dh);
+    const stats = await video.computePacketStats(90);
+
+    const target = new mb.BufferTarget();
+    const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+    const conv = await mb.Conversion.init({
+      input,
+      output,
+      tracks: 'primary',
+      video: {
+        width: w,
+        height: h,
+        fit: 'contain',
+        codec: 'avc',
+        bitrate: VIDEO_BPS,
+        forceTranscode: true,
+        // otočení zapéct přímo do obrazu – žádný přehrávač pak nemůže video zobrazit bokem
+        allowTransformationMetadata: false,
+        ...(stats.averagePacketRate > 31 ? { frameRate: 30 } : {}),
+      },
+      // AAC z iPhonu se jen zkopíruje; jiný zvuk se převede, pokud to prohlížeč umí
+      audio: async (t) => ((await t.getCodec()) === 'aac' ? { codec: 'aac' } : { codec: 'aac', bitrate: AUDIO_BPS }),
+    });
+    if (!conv.isValid) return void fail(`převod nejde (${conv.discardedTracks.map((d) => d.reason).join(', ')})`);
+    const lostAudio = !!audio && !conv.utilizedTracks.some((t) => t.type === 'audio');
+    if (lostAudio && opts.requireAudio !== false) return void fail('zvuk nejde převést');
+    conv.onProgress = (p) => opts.onProgress?.(Math.min(0.99, p));
+    await conv.execute();
+    if (!target.buffer) return void fail('prázdný výsledek');
+    const out = new Blob([target.buffer], { type: 'video/mp4' });
+    opts.onProgress?.(1);
+    return { uri: toUrl(out), mimeType: 'video/mp4', size: out.size, thumbnailUri: await webThumbnail('', out), blob: out };
+  } finally {
+    input.dispose();
+  }
+}
+
+export async function compressVideo(uri: string, opts: Opts = {}): Promise<CompressedVideo | null> {
+  lastFailure = null;
+  if (hasWebCodecs()) {
+    try {
+      const original = opts.file ?? blobForUrl(uri) ?? (await (await fetch(uri)).blob());
+      const res = await compressWebCodecs(original, opts);
+      if (res !== undefined) return res;
+    } catch (e) {
+      fail(`WebCodecs: ${`${(e as Error)?.message ?? e}`.slice(0, 120)}`);
+    }
+  }
+  const first = lastFailure;
+  const res = await compressRealtime(uri, opts);
+  if (!res && first && lastFailure) lastFailure = `${first}; ${lastFailure}`;
+  return res;
+}
+
+async function compressRealtime(
   uri: string,
   opts: {
     onProgress?: (p: number) => void;
