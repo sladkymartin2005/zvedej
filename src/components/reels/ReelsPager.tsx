@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Platform, Pressable, StyleSheet, View, type ListViewToken } from 'react-native';
 import { clubName } from '../../lib/clubs';
 import { currentMonthKey } from '../../lib/date';
@@ -13,6 +13,7 @@ import type { ChallengeVideo } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar, SwapIcon, T } from '../ui';
 import { radius } from '../../lib/theme';
+import { playWebReel } from './webPlayback';
 
 export interface ReelsPagerProps {
   videos: ChallengeVideo[];
@@ -51,14 +52,12 @@ export function ReelsPager({
     if (first?.index !== undefined && first.index !== null) setActive(first.index);
   }, []);
 
-  // seřazení podle lajků kvůli zobrazení pořadí
-  const rankOf = useCallback(
-    (v: ChallengeVideo) =>
-      [...videos]
-        .sort((a, b) => b.likesCount - a.likesCount || a.createdAt.localeCompare(b.createdAt))
-        .findIndex((x) => x.id === v.id) + 1,
-    [videos],
-  );
+  // Při swipu není potřeba znovu řadit celý seznam pro každou viditelnou položku.
+  const ranks = useMemo(() => {
+    if (!showRank) return null;
+    const sorted = [...videos].sort((a, b) => b.likesCount - a.likesCount || a.createdAt.localeCompare(b.createdAt));
+    return new Map(sorted.map((v, i) => [v.id, i + 1]));
+  }, [showRank, videos]);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
@@ -85,9 +84,9 @@ export function ReelsPager({
               video={item}
               height={h}
               active={focused && index === active}
-              near={Math.abs(index - active) <= 1}
+              mountPlayer={Platform.OS === 'web' ? focused && index === active : Math.abs(index - active) <= 1}
               mine={item.userId === myUserId}
-              rank={showRank ? rankOf(item) : null}
+              rank={ranks?.get(item.id) ?? null}
               onLike={onLike}
               onMore={onMore}
               topInset={topInset}
@@ -106,7 +105,7 @@ function ReelItem({
   video,
   height,
   active,
-  near,
+  mountPlayer,
   mine,
   rank,
   onLike,
@@ -119,7 +118,7 @@ function ReelItem({
   video: ChallengeVideo;
   height: number;
   active: boolean;
-  near: boolean;
+  mountPlayer: boolean;
   mine: boolean;
   rank: number | null;
   onLike: (v: ChallengeVideo, liked: boolean) => void;
@@ -179,8 +178,10 @@ function ReelItem({
       {video.thumbnailUrl && (
         <Image source={{ uri: video.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="contain" transition={200} />
       )}
-      {near && (
+      {/* Na webu mají sousední položky jen náhled. Veškerý přenos i dekodér patří aktivnímu videu. */}
+      {mountPlayer && (
         <ReelVideo
+          key={video.videoUrl}
           uri={video.videoUrl}
           playing={active && !paused}
           soundOn={soundOn}
@@ -223,7 +224,7 @@ function ReelItem({
 
       {/* pravý sloupec */}
       <View style={[styles.side, { bottom: bottomInset + 24 }]}>
-        {near && (
+        {mountPlayer && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t(muted ? 'ch.soundOn' : 'ch.soundOff')}
@@ -304,6 +305,21 @@ function ReelVideo({
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const view = useRef<VideoView>(null);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = webVideo(view.current);
+    if (!el) return;
+    el.preload = 'auto';
+    return () => {
+      // Expo na webu jen odpojí prvek od přehrávače. Zastavíme i stahování z R2.
+      el.pause();
+      if (!el.isConnected) {
+        el.removeAttribute('src');
+        el.load();
+      }
+    };
+  }, []);
+
   // tlačítko reproduktoru: musí proběhnout přímo v obsluze klepnutí, jinak iPhone zvuk nepustí
   useEffect(() => {
     toggleRef.current = () => {
@@ -319,23 +335,7 @@ function ReelVideo({
   useEffect(() => {
     if (!(playing && settings.autoplay !== false)) {
       player.pause();
-      // iPhone video bez přehrání nenačte → sousední video krátce ztlumeně spustit a zastavit,
-      // aby po swipu naběhlo hned
-      const idle = Platform.OS === 'web' ? webVideo(view.current) : null;
-      if (!idle || idle.readyState >= 2) return;
-      let cancelled = false;
-      idle.muted = true;
-      idle
-        .play()
-        .then(() => {
-          if (cancelled) return;
-          idle.pause();
-          idle.currentTime = 0;
-        })
-        .catch(() => {});
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
     const el = Platform.OS === 'web' ? webVideo(view.current) : null;
     applyMuted(player, el, !soundOn);
@@ -344,12 +344,9 @@ function ReelVideo({
       player.play();
       return;
     }
-    // Safari (iPhone) samo nespustí video se zvukem → spustit ztlumeně, zvuk zapne tlačítko reproduktoru
-    el.play().catch((e: unknown) => {
-      if ((e as Error)?.name !== 'NotAllowedError' || el.muted) return;
+    return playWebReel(el, () => {
       applyMuted(player, el, true);
       onMuted(true);
-      el.play().catch(() => {});
     });
   }, [playing, player, settings.autoplay, soundOn, onMuted]);
 
