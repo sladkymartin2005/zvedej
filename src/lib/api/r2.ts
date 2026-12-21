@@ -13,11 +13,14 @@ export const normalizeMime = (mime: string) => mime.split(';')[0].trim().toLower
 export type R2Upload = { path: string; ref: string; url: string; thumbRef?: string; thumbUrl?: string };
 
 const NOT_CONFIGURED = 'r2_not_configured';
+// Edge funkce používá odkazy v URL filtrů IN. Neposílat stovky cest v jednom filtru.
+const SIGN_BATCH = 32;
 const UPLOAD_REFUSALS = ['too_large', 'quota', 'BANNED', 'restricted', 'bad_type', 'bad_size', 'unauthorized'];
 
 export function createR2(sb: SupabaseClient) {
   let disabled = false;
   const cache = new Map<string, { url: string; exp: number }>();
+  const pending = new Map<string, Promise<void>>();
 
   async function call<T>(body: Record<string, unknown>): Promise<T | null> {
     if (disabled) return null;
@@ -36,27 +39,42 @@ export function createR2(sb: SupabaseClient) {
     throw new Error(msg);
   }
 
-  /** Zajistí podepsané adresy pro odkazy r2:… (s mezipamětí do vypršení). */
+  async function signBatch(refs: string[]) {
+    try {
+      const res = await call<{ urls: Record<string, string>; expiresIn: number }>({ action: 'sign', refs });
+      if (!res) return;
+      const exp = Date.now() + Math.max(60, (res.expiresIn ?? 3600) - 300) * 1000;
+      for (const [ref, url] of Object.entries(res.urls ?? {})) cache.set(ref, { url, exp });
+    } catch {
+      // Selhání jedné dávky nesmí zablokovat seznam ani další pokus.
+    } finally {
+      for (const ref of refs) pending.delete(ref);
+    }
+  }
+
+  /** Překrývající se skupiny videí sdílejí rozpracované požadavky. */
   async function sign(refs: (string | null | undefined)[]) {
     const now = Date.now();
-    const need = [...new Set(refs.filter(isR2))].filter((r) => (cache.get(r)?.exp ?? 0) < now);
-    for (let i = 0; i < need.length; i += 300) {
-      try {
-        const res = await call<{ urls: Record<string, string>; expiresIn: number }>({
-          action: 'sign',
-          refs: need.slice(i, i + 300),
-        });
-        if (!res) return;
-        const exp = Date.now() + Math.max(60, (res.expiresIn ?? 3600) - 300) * 1000;
-        for (const [ref, url] of Object.entries(res.urls ?? {})) cache.set(ref, { url, exp });
-      } catch {
-        // bez adresy se video jen nepřehraje, seznam se má načíst i tak
+    for (const [ref, entry] of cache) if (entry.exp <= now) cache.delete(ref);
+    const need = [...new Set(refs.filter(isR2))].filter((ref) => !cache.has(ref));
+    for (let i = 0; i < need.length; i += SIGN_BATCH) {
+      const batch = need.slice(i, i + SIGN_BATCH);
+      const missing = batch.filter((ref) => !pending.has(ref) && !cache.has(ref));
+      if (missing.length) {
+        const request = signBatch(missing);
+        for (const ref of missing) pending.set(ref, request);
       }
+      await Promise.all(batch.map((ref) => pending.get(ref)));
     }
   }
 
   /** Adresa k přehrání: běžná URL beze změny, odkaz r2:… → podepsaná adresa (po sign), jinak ''. */
   const url = (u: string | null | undefined): string => (isR2(u) ? (cache.get(u)?.url ?? '') : (u ?? ''));
+
+  async function resolve(refs: string[]) {
+    await sign(refs);
+    return Object.fromEntries(refs.map((ref) => [ref, url(ref)]));
+  }
 
   /** Adresy pro nahrání; null = R2 není zapnuté nebo dostupné → nahrát postaru do Supabase Storage. */
   async function prepareUpload(input: {
@@ -91,5 +109,5 @@ export function createR2(sb: SupabaseClient) {
     }
   }
 
-  return { sign, url, prepareUpload, put, cleanup };
+  return { sign, url, resolve, prepareUpload, put, cleanup };
 }

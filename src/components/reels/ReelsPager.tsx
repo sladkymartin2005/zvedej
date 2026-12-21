@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Platform, Pressable, StyleSheet, View, type ListViewToken } from 'react-native';
+import { ActivityIndicator, Animated, AppState, FlatList, Platform, Pressable, StyleSheet, View, type ListViewToken } from 'react-native';
 import { clubName } from '../../lib/clubs';
 import { currentMonthKey } from '../../lib/date';
 import { easedGradient } from '../../lib/gradient';
@@ -14,6 +14,13 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar, SwapIcon, T } from '../ui';
 import { radius } from '../../lib/theme';
 import { playWebReel } from './webPlayback';
+import { containedSize, reelMode, reelUrl } from './reelWindow';
+import { useReelSources } from './useReelSources';
+
+type Size = { width: number; height: number };
+const BACKDROP = ['#344F70', '#526780', '#233B59'] as const;
+// Při rychlém přejetí přes více položek nezakládáme přehrávač pro každou z nich.
+const VIEWABILITY = { itemVisiblePercentThreshold: 60, minimumViewTime: 80 };
 
 export interface ReelsPagerProps {
   videos: ChallengeVideo[];
@@ -39,12 +46,22 @@ export function ReelsPager({
   bottomInset = 0,
   focused = true,
 }: ReelsPagerProps) {
-  const [h, setH] = useState(0);
-  const [active, setActive] = useState(initialIndex);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const h = box.height;
+  const last = Math.max(0, videos.length - 1);
+  const start = Number.isInteger(initialIndex) ? Math.min(last, Math.max(0, initialIndex)) : 0;
+  const [index, setActive] = useState(start);
+  const active = Math.min(index, last);
+  const [foreground, setForeground] = useState(AppState.currentState !== 'background');
+  const visible = focused && foreground;
+  const { signed, retry } = useReelSources(videos, active, visible);
   const { settings } = useSettings();
   // zvuk zapnutý/vypnutý pro celé procházení (výchozí podle nastavení)
   const [soundOn, setSoundOn] = useState(!settings.muted);
-  const listRef = useRef<FlatList<ChallengeVideo>>(null);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
+    return () => sub.remove();
+  }, []);
 
   // FlatList vyžaduje stabilní referenci callbacku
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
@@ -60,41 +77,52 @@ export function ReelsPager({
   }, [showRank, videos]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-      {h > 0 && (
+    <View
+      style={{ flex: 1, backgroundColor: BACKDROP[0] }}
+      onLayout={({ nativeEvent: { layout: { width, height } } }) => {
+        setBox((prev) => prev.width === width && prev.height === height ? prev : { width, height });
+      }}
+    >
+      {h > 0 && box.width > 0 && (
         <FlatList
-          ref={listRef}
           data={videos}
           keyExtractor={(v) => v.id}
           pagingEnabled
           snapToInterval={h}
           decelerationRate="fast"
           showsVerticalScrollIndicator={false}
-          initialScrollIndex={Math.min(initialIndex, Math.max(0, videos.length - 1))}
+          initialScrollIndex={start}
           getItemLayout={(_, i) => ({ length: h, offset: h * i, index: i })}
           onViewableItemsChanged={onViewable}
-          viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+          viewabilityConfig={VIEWABILITY}
           windowSize={3}
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           removeClippedSubviews={Platform.OS === 'android'}
           extraData={soundOn}
-          renderItem={({ item, index }) => (
-            <ReelItem
-              video={item}
-              height={h}
-              active={focused && index === active}
-              mountPlayer={Platform.OS === 'web' ? focused && index === active : Math.abs(index - active) <= 1}
-              mine={item.userId === myUserId}
-              rank={ranks?.get(item.id) ?? null}
-              onLike={onLike}
-              onMore={onMore}
-              topInset={topInset}
-              bottomInset={bottomInset}
-              soundOn={soundOn}
-              onSoundOn={setSoundOn}
-            />
-          )}
+          renderItem={({ item, index: i }) => {
+            const mode = reelMode(i, active, visible);
+            // FlatList může ponechat první položky připojené i na konci dlouhého seznamu.
+            if (mode === 'empty') return <View style={{ height: h }} />;
+            return (
+              <ReelItem
+                video={item}
+                uri={reelUrl(item.videoUrl, signed)}
+                thumbnail={reelUrl(item.thumbnailUrl, signed)}
+                box={box}
+                active={mode === 'play'}
+                retry={retry}
+                mine={item.userId === myUserId}
+                rank={ranks?.get(item.id) ?? null}
+                onLike={onLike}
+                onMore={onMore}
+                topInset={topInset}
+                bottomInset={bottomInset}
+                soundOn={soundOn}
+                onSoundOn={setSoundOn}
+              />
+            );
+          }}
         />
       )}
     </View>
@@ -103,9 +131,11 @@ export function ReelsPager({
 
 function ReelItem({
   video,
-  height,
+  uri,
+  thumbnail,
+  box,
   active,
-  mountPlayer,
+  retry,
   mine,
   rank,
   onLike,
@@ -116,9 +146,11 @@ function ReelItem({
   onSoundOn,
 }: {
   video: ChallengeVideo;
-  height: number;
+  uri: string | undefined;
+  thumbnail: string | undefined;
+  box: Size;
   active: boolean;
-  mountPlayer: boolean;
+  retry: () => void;
   mine: boolean;
   rank: number | null;
   onLike: (v: ChallengeVideo, liked: boolean) => void;
@@ -133,6 +165,13 @@ function ReelItem({
   const toggleSound = useRef<(() => void) | null>(null);
   const [heart] = useState(() => new Animated.Value(0));
   const lastTap = useRef(0);
+  const pauseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    return () => {
+      clearTimeout(pauseTimer.current);
+      lastTap.current = 0;
+    };
+  }, [active]);
   const [paused, setPaused] = useState(false);
   const [wasActive, setWasActive] = useState(active);
   const canLike = !mine && video.month === currentMonthKey();
@@ -163,7 +202,7 @@ function ReelItem({
       }
     } else {
       lastTap.current = now;
-      setTimeout(() => {
+      pauseTimer.current = setTimeout(() => {
         if (lastTap.current === now) setPaused((p) => !p);
       }, 290);
     }
@@ -173,17 +212,21 @@ function ReelItem({
   const club = clubName(video.author.clubId);
 
   return (
-    <View style={{ height, backgroundColor: '#000' }}>
-      {/* náhled zůstává pod videem, dokud se nenačte první snímek – žádné černé bliknutí při swipu */}
-      {video.thumbnailUrl && (
-        <Image source={{ uri: video.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="contain" transition={200} />
+    <View style={{ height: box.height, overflow: 'hidden', backgroundColor: BACKDROP[0] }}>
+      {/* Okraje vyplní statický náhled. Zvětšuje se pouze pozadí, nikoli samotné video. */}
+      <LinearGradient colors={BACKDROP} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      {!!thumbnail && (
+        <>
+          {active && <Image source={{ uri: thumbnail }} style={styles.backdrop} contentFit="cover" blurRadius={22} />}
+          <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} contentFit="contain" />
+        </>
       )}
-      {/* Na webu mají sousední položky jen náhled. Veškerý přenos i dekodér patří aktivnímu videu. */}
-      {mountPlayer && (
+      {active && !!uri && (
         <ReelVideo
-          key={video.videoUrl}
-          uri={video.videoUrl}
-          playing={active && !paused}
+          key={uri}
+          uri={uri}
+          box={box}
+          playing={!paused}
           soundOn={soundOn}
           onSoundOn={onSoundOn}
           onMuted={setMuted}
@@ -191,6 +234,17 @@ function ReelItem({
         />
       )}
       <Pressable style={StyleSheet.absoluteFill} onPress={onPress} accessibilityLabel={t('ch.reels')} />
+      {active && uri === undefined && (
+        <View pointerEvents="none" style={styles.center}>
+          <ActivityIndicator color="#FFF" />
+        </View>
+      )}
+      {active && uri === '' && (
+        <Pressable style={styles.center} onPress={retry} accessibilityRole="button" accessibilityLabel={t('common.retry')}>
+          <Ionicons name="refresh" size={40} color="#FFF" />
+          <T color="#FFF">{t('common.retry')}</T>
+        </Pressable>
+      )}
 
       {paused && (
         <View pointerEvents="none" style={styles.center}>
@@ -224,7 +278,7 @@ function ReelItem({
 
       {/* pravý sloupec */}
       <View style={[styles.side, { bottom: bottomInset + 24 }]}>
-        {mountPlayer && (
+        {active && !!uri && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t(muted ? 'ch.soundOn' : 'ch.soundOff')}
@@ -284,6 +338,7 @@ function ReelItem({
 
 function ReelVideo({
   uri,
+  box,
   playing,
   soundOn,
   onSoundOn,
@@ -291,6 +346,7 @@ function ReelVideo({
   toggleRef,
 }: {
   uri: string;
+  box: Size;
   playing: boolean;
   soundOn: boolean;
   onSoundOn: (on: boolean) => void;
@@ -304,13 +360,27 @@ function ReelVideo({
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const view = useRef<VideoView>(null);
+  const [size, setSize] = useState<Size | null>(null);
+  const measureVideo = useCallback(() => {
+    const el = Platform.OS === 'web' ? webVideo(view.current) : null;
+    const dimensions = Platform.OS === 'web'
+      ? { width: el?.videoWidth, height: el?.videoHeight }
+      : player.videoTrack?.size;
+    if (!dimensions?.width || !dimensions.height) return;
+    const { width, height } = dimensions;
+    setSize((prev) => prev?.width === width && prev.height === height ? prev : { width, height });
+  }, [player]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const el = webVideo(view.current);
     if (!el) return;
     el.preload = 'auto';
+    el.addEventListener('loadedmetadata', measureVideo);
+    el.addEventListener('resize', measureVideo);
     return () => {
+      el.removeEventListener('loadedmetadata', measureVideo);
+      el.removeEventListener('resize', measureVideo);
       // Expo na webu jen odpojí prvek od přehrávače. Zastavíme i stahování z R2.
       el.pause();
       if (!el.isConnected) {
@@ -318,7 +388,7 @@ function ReelVideo({
         el.load();
       }
     };
-  }, []);
+  }, [measureVideo]);
 
   // tlačítko reproduktoru: musí proběhnout přímo v obsluze klepnutí, jinak iPhone zvuk nepustí
   useEffect(() => {
@@ -329,6 +399,9 @@ function ReelVideo({
       onMuted(next);
       onSoundOn(!next);
       if (el && playing && el.paused) el.play().catch(() => {});
+    };
+    return () => {
+      toggleRef.current = null;
     };
   });
 
@@ -351,22 +424,25 @@ function ReelVideo({
   }, [playing, player, settings.autoplay, soundOn, onMuted]);
 
   return (
-    <>
-      <VideoView
-        ref={view}
-        playsInline
-        player={player}
-        style={Platform.OS === 'web' ? styles.webVideo : StyleSheet.absoluteFill}
-        contentFit="contain"
-        nativeControls={false}
-        allowsPictureInPicture={false}
-      />
+    <View pointerEvents="none" style={styles.center}>
+      <View style={containedSize(box, size)}>
+        <VideoView
+          ref={view}
+          playsInline
+          player={player}
+          onFirstFrameRender={measureVideo}
+          style={Platform.OS === 'web' ? styles.webVideo : StyleSheet.absoluteFill}
+          contentFit="contain"
+          nativeControls={false}
+          allowsPictureInPicture={false}
+        />
+      </View>
       {status === 'loading' && (
         <View pointerEvents="none" style={styles.center}>
           <ActivityIndicator color="#FFF" />
         </View>
       )}
-    </>
+    </View>
   );
 }
 
@@ -387,7 +463,8 @@ const SHADE = easedGradient('#000000', 0, 0.75);
 const styles = StyleSheet.create({
   // Expo na webu styluje přímo <video>. Bez šířky a výšky se po načtení metadat
   // prvek zvětší na rozměry souboru a object-fit už ho do stránky nezmenší.
-  webVideo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  webVideo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'transparent' },
+  backdrop: { ...StyleSheet.absoluteFill, opacity: 0.72, transform: [{ scale: 1.15 }] },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   side: { position: 'absolute', right: 12, alignItems: 'center', gap: 22 },

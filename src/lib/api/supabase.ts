@@ -32,6 +32,7 @@ import { createR2, isR2, trainingRef } from './r2';
 type Row = Record<string, any>;
 
 const AUTHOR_COLS = 'id, first_name, last_name, avatar_url, club_id';
+const REEL_COLS = `id,user_id,month,video_url,thumbnail_url,caption,likes_count,created_at,author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`;
 // is_admin, banned_at a ban_reason databáze ostatním nevydá (audit N-03) – vybíráme proto sloupce výslovně
 const PROFILE_COLS =
   'id, first_name, last_name, avatar_url, motto, club_id, gender, birth_year, age_group, weight_category, pr_snatch, pr_clean_jerk, bodyweight, show_bodyweight, show_activity, is_public, is_coach, created_at';
@@ -293,10 +294,17 @@ export function createSupabaseBackend(): Backend {
   }
 
   async function likedSet(videoIds: string[]) {
+    if (!videoIds.length) return new Set<string>();
     const me = await myId();
-    if (!me || videoIds.length === 0) return new Set<string>();
-    const { data } = await sb.from('video_likes').select('video_id').eq('user_id', me).in('video_id', videoIds);
-    return new Set((data ?? []).map((r: Row) => r.video_id as string));
+    if (!me) return new Set<string>();
+    // Supabase posílá celý filtr IN v URL. Dlouhé seznamy UUID rozdělíme.
+    const groups: string[][] = [];
+    for (let i = 0; i < videoIds.length; i += 80) groups.push(videoIds.slice(i, i + 80));
+    const results = await Promise.all(groups.map(async (ids) => {
+      const { data } = await sb.from('video_likes').select('video_id').eq('user_id', me).in('video_id', ids);
+      return (data ?? []).map((r: Row) => r.video_id as string);
+    }));
+    return new Set<string>(results.flat());
   }
 
   return {
@@ -466,10 +474,11 @@ export function createSupabaseBackend(): Backend {
           : undefined,
       };
     },
-    async listVideos(month, sort: VideoSort) {
+    resolveVideoRefs: r2.resolve,
+    async listVideos(month, sort: VideoSort, media) {
       let q = sb
         .from('challenge_videos')
-        .select(`*, author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`)
+        .select(REEL_COLS)
         .eq('month', monthDate(month))
         .eq('hidden', false)
         .limit(200);
@@ -482,17 +491,18 @@ export function createSupabaseBackend(): Backend {
       const liked = await likedSet((data ?? []).map((r: Row) => r.id));
       const list = (data ?? []).map((r: Row) => mapVideo(r, liked));
       if (sort === 'random') list.sort(() => Math.random() - 0.5);
-      return withPlayableUrls(list);
+      return media === 'deferred' ? list : withPlayableUrls(list);
     },
-    async listUserVideos(userId) {
+    async listUserVideos(userId, media) {
       const { data, error } = await sb
         .from('challenge_videos')
-        .select(`*, author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`)
+        .select(REEL_COLS)
         .eq('user_id', userId)
         .order('month', { ascending: false });
       if (error) throw error;
       const liked = await likedSet((data ?? []).map((r: Row) => r.id));
-      return withPlayableUrls((data ?? []).map((r: Row) => mapVideo(r, liked)));
+      const list = (data ?? []).map((r: Row) => mapVideo(r, liked));
+      return media === 'deferred' ? list : withPlayableUrls(list);
     },
     async uploadVideo(userId, input: UploadVideoInput) {
       input.onProgress?.(0.05);

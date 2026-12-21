@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useIsDesktop } from '../lib/layout';
@@ -18,18 +18,34 @@ export default function VideosScreen() {
   const bottomInset = useBottomInset();
   const topInset = useTopInset();
   const [videos, setVideos] = useState<ChallengeVideo[] | null>(null);
+  const [focused, setFocused] = useState(true);
   const desktop = useIsDesktop();
   const { height } = useWindowDimensions();
 
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+
   useEffect(() => {
+    let current = true;
     api
-      .listUserVideos(user)
-      .then(setVideos)
-      .catch(() => setVideos([]));
+      .listUserVideos(user, 'deferred')
+      .then((list) => {
+        if (current) setVideos(list);
+      })
+      .catch(() => {
+        if (current) setVideos([]);
+      });
+    return () => {
+      current = false;
+    };
   }, [user]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000', alignItems: desktop ? 'center' : undefined }}>
+    <View style={{ flex: 1, backgroundColor: '#233B59', alignItems: desktop ? 'center' : undefined }}>
       {/* na počítači videa ve sloupci na výšku uprostřed */}
       <View style={desktop ? { flex: 1, width: Math.max(420, Math.round(height * 0.6)) } : { flex: 1 }}>
         {videos === null ? (
@@ -37,6 +53,7 @@ export default function VideosScreen() {
         ) : (
           <ReelsPager
             videos={videos}
+            focused={focused}
             myUserId={session?.userId ?? null}
             initialIndex={Number(index ?? 0)}
             bottomInset={bottomInset}

@@ -29,6 +29,28 @@ describe('R2 videa', () => {
     expect(r2.url('r2:challenge/a/zakazane.mp4')).toBe('');
   });
 
+  it('velký požadavek rozdělí a po chybě zopakuje jen chybějící část', async () => {
+    const calls: string[][] = [];
+    const r2 = createR2(
+      fakeSb(async (_n, { body }) => {
+        const refs = body.refs as string[];
+        calls.push(refs);
+        if (calls.length === 1) throw new Error('offline');
+        const urls = Object.fromEntries(refs.map((ref) => [ref, 'https://test/' + ref.slice(3)]));
+        return { data: { urls, expiresIn: 3600 }, error: null };
+      }),
+    );
+    const refs = Array.from({ length: 400 }, (_, i) => `r2:challenge/u${i}/clip.mp4`);
+    const first = await r2.resolve(refs);
+    expect(first[refs[0]]).toBe('');
+    expect(first[refs[399]]).toBeTruthy();
+    expect(Math.max(...calls.map((batch) => batch.length))).toBeLessThanOrEqual(32);
+    expect(calls.flat()).toHaveLength(400);
+    const retry = await r2.resolve(refs);
+    expect(Object.values(retry).every(Boolean)).toBe(true);
+    expect(calls.flat()).toHaveLength(400 + calls[0].length);
+  });
+
   it('bez nastaveného R2 vrátí null (nahrává se postaru) a dál se neptá', async () => {
     let n = 0;
     const r2 = createR2(

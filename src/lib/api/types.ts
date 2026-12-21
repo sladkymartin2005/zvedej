@@ -106,8 +106,10 @@ export interface Backend {
 
   // výzva
   getTheme(month: string): Promise<ChallengeTheme>;
-  listVideos(month: string, sort: VideoSort): Promise<ChallengeVideo[]>;
-  listUserVideos(userId: string): Promise<ChallengeVideo[]>;
+  /** Reels načtou pořadí celé výzvy, dočasné adresy se doplní až v okolí viditelného videa. */
+  listVideos(month: string, sort: VideoSort, media?: 'deferred'): Promise<ChallengeVideo[]>;
+  listUserVideos(userId: string, media?: 'deferred'): Promise<ChallengeVideo[]>;
+  resolveVideoRefs?(refs: string[]): Promise<Record<string, string>>;
   uploadVideo(userId: string, input: UploadVideoInput): Promise<ChallengeVideo>;
   deleteVideo(video: ChallengeVideo): Promise<void>;
   setLike(videoId: string, liked: boolean): Promise<void>;
