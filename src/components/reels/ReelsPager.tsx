@@ -7,6 +7,7 @@ import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, AppState, FlatList, Platform, Pressable, StyleSheet, View, type ListViewToken } from 'react-native';
 import { clubName } from '../../lib/clubs';
+import { toast } from '../../lib/dialog';
 import { currentMonthKey } from '../../lib/date';
 import { easedGradient } from '../../lib/gradient';
 import type { ChallengeVideo } from '../../lib/types';
@@ -33,6 +34,10 @@ export interface ReelsPagerProps {
   topInset?: number;
   bottomInset?: number;
   focused?: boolean;
+  /** uživatel začal táhnout prstem (např. pro schování hlavičky) */
+  onSwipeStart?: () => void;
+  /** změnilo se právě přehrávané video */
+  onIndexChange?: (index: number) => void;
 }
 
 export function ReelsPager({
@@ -45,6 +50,8 @@ export function ReelsPager({
   topInset = 0,
   bottomInset = 0,
   focused = true,
+  onSwipeStart,
+  onIndexChange,
 }: ReelsPagerProps) {
   const [box, setBox] = useState({ width: 0, height: 0 });
   const h = box.height;
@@ -58,6 +65,9 @@ export function ReelsPager({
   const { settings } = useSettings();
   // zvuk zapnutý/vypnutý pro celé procházení (výchozí podle nastavení)
   const [soundOn, setSoundOn] = useState(!settings.muted);
+  useEffect(() => {
+    onIndexChange?.(active);
+  }, [active, onIndexChange]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
     return () => sub.remove();
@@ -94,6 +104,10 @@ export function ReelsPager({
           initialScrollIndex={start}
           getItemLayout={(_, i) => ({ length: h, offset: h * i, index: i })}
           onViewableItemsChanged={onViewable}
+          onScrollBeginDrag={onSwipeStart}
+          // Na webu (PWA) onScrollBeginDrag nechodí: jakýkoli posun od aktuálního videa = swipe.
+          onScroll={onSwipeStart ? (e) => Math.abs(e.nativeEvent.contentOffset.y - active * h) > 8 && onSwipeStart() : undefined}
+          scrollEventThrottle={32}
           viewabilityConfig={VIEWABILITY}
           windowSize={3}
           initialNumToRender={2}
@@ -182,8 +196,10 @@ function ReelItem({
     if (!active) setPaused(false);
   }
 
+  // Vlastní video (a videa minulých měsíců) lajknout nejde – řekneme proč, ať to nepůsobí rozbitě.
+  const likeBlocked = () => toast(t(mine ? 'ch.ownLike' : 'ch.likeClosed'));
   const like = (value: boolean) => {
-    if (!canLike) return;
+    if (!canLike) return likeBlocked();
     tap(value ? 'medium' : 'light');
     onLike(video, value);
   };
@@ -192,7 +208,8 @@ function ReelItem({
     const now = Date.now();
     if (now - lastTap.current < 280) {
       lastTap.current = 0;
-      if (canLike) {
+      if (!canLike) likeBlocked();
+      else {
         if (!video.likedByMe) like(true);
         heart.setValue(0);
         Animated.sequence([
@@ -286,13 +303,12 @@ function ReelItem({
             style={{ alignItems: 'center' }}
             hitSlop={8}
           >
-            <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={28} color="#FFF" />
+            <Ionicons name={muted ? 'volume-mute-outline' : 'volume-medium-outline'} size={24} color="rgba(255,255,255,0.9)" />
           </Pressable>
         )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="like"
-          disabled={!canLike}
           onPress={() => like(!video.likedByMe)}
           style={{ alignItems: 'center', opacity: canLike ? 1 : 0.7 }}
         >
