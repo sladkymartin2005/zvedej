@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTopInset } from '../../lib/insets';
 import { ReelsPager } from '../../components/reels/ReelsPager';
@@ -44,26 +44,55 @@ export default function ChallengeScreen() {
   const [pagerKey, setPagerKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [rules, setRules] = useState(false);
+  const loadId = useRef(0);
   useTabEnter('challenge', () => setView('reels'));
 
   const load = useCallback(async () => {
+    const id = ++loadId.current;
     try {
-      const [th, vs, ws] = await Promise.all([api.getTheme(month), api.listVideos(month, sort), api.listWinners()]);
-      setTheme(th);
-      setVideos(vs);
-      setWinners(ws);
+      const vs = await api.listVideos(month, sort, 'deferred');
+      if (id === loadId.current) setVideos(vs);
     } catch {
-      setVideos((v) => v ?? []);
+      if (id === loadId.current) setVideos((v) => v ?? []);
     } finally {
-      setRefreshing(false);
+      if (id === loadId.current) setRefreshing(false);
     }
   }, [month, sort]);
+
+  // První video nečeká na doplňující informace ani na náhledy minulých ročníků.
+  useFocusEffect(
+    useCallback(() => {
+      let current = true;
+      api.getTheme(month).then((value) => {
+        if (current) setTheme(value);
+      }).catch(() => {});
+      return () => {
+        current = false;
+      };
+    }, [month]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (view !== 'winners') return;
+      let current = true;
+      api.listWinners().then((value) => {
+        if (current) setWinners(value);
+      }).catch(() => {});
+      return () => {
+        current = false;
+      };
+    }, [view]),
+  );
 
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
       load();
-      return () => setFocused(false);
+      return () => {
+        loadId.current++;
+        setFocused(false);
+      };
     }, [load]),
   );
 
@@ -90,7 +119,7 @@ export default function ChallengeScreen() {
   const headerH = topInset + 108;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000', alignItems: desktop ? 'center' : undefined }}>
+    <View style={{ flex: 1, backgroundColor: view === 'reels' ? '#233B59' : '#000', alignItems: desktop ? 'center' : undefined }}>
       {/* na počítači jsou videa ve sloupci na výšku uprostřed (jako Instagram na webu) */}
       <View style={desktop ? { flex: 1, width: colW } : { flex: 1 }}>
         {view === 'reels' &&
@@ -132,6 +161,7 @@ export default function ChallengeScreen() {
             renderItem={({ item, index }) => (
               <Pressable
                 onPress={() => {
+                  setVideos(ranking);
                   setSort('top');
                   setStartIndex(index);
                   setPagerKey((k) => k + 1);
@@ -261,6 +291,7 @@ export default function ChallengeScreen() {
                 style={styles.sortBtn}
                 onPress={() => {
                   const order: VideoSort[] = ['random', 'top', 'new'];
+                  setVideos(null);
                   setSort(order[(order.indexOf(sort) + 1) % order.length]);
                   setStartIndex(0);
                 }}
