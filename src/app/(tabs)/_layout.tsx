@@ -186,7 +186,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
             left={L}
             right={w - R}
             index={state.index}
-            hidden={false}
+            hidden={current === 'training'}
             color={blob}
             reduce={reduce}
           />
@@ -218,6 +218,14 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
                 <CountBadge n={inboxCount} top={-6} right={-10} />
               </View>
             );
+          } else if (route.name === 'training') {
+            // Tréninky: vždy červený zaoblený čtverec uvnitř lišty
+            label = t('tab.training');
+            icon = (
+              <View style={[styles.trainingBox, focused && styles.trainingBoxOn]}>
+                <Ionicons name="barbell" size={22} color="#FFFFFF" />
+              </View>
+            );
           } else {
             const i = ICONS[route.name];
             label = t(route.name === 'challenge' ? 'tab.challengeShort' : i.label);
@@ -232,11 +240,8 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
               onPress={onPress}
               style={[styles.pillItem, { flex: weights[index] }]}
             >
-              <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', gap: 3 }}>
-                <View style={{ height: 26, justifyContent: 'center' }}>{icon}</View>
-                <Text numberOfLines={1} style={[styles.pillLabel, { color, fontWeight: focused ? '700' : '600' }]}>
-                  {label}
-                </Text>
+              <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', justifyContent: 'center' }}>
+                {icon}
               </TourTarget>
             </Pressable>
           );
@@ -341,8 +346,8 @@ const PAD = 4;
 const INSET = 4;
 /** odsazení kapky od kraje místa záložky (od okraje pilulky je tak INSET + SIDE) */
 const SIDE = 2;
-/** poměrná šířka záložek (výchozí 1); Nastavení má nejdelší popisek, Svaz stejně kvůli souměrnosti */
-const TAB_WEIGHT: Record<string, number> = { index: 1.3, settings: 1.3 };
+/** poměrná šířka záložek (výchozí 1); bez popisků jsou všechny stejně široké */
+const TAB_WEIGHT: Record<string, number> = {};
 export default function TabsLayout() {
   // na počítači (široké okno v prohlížeči) je navigace vlevo, na telefonu dole
   const desktop = useIsDesktop();
@@ -394,6 +399,17 @@ const styles = StyleSheet.create({
   },
   blob: { position: 'absolute', top: PAD, bottom: PAD, borderRadius: radius.pill },
   pillItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  trainingBox: {
+    width: 52,
+    height: 40,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    backgroundColor: '#D7141A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 4px 10px rgba(215,20,26,0.35)',
+  },
+  trainingBoxOn: { transform: [{ scale: 1.06 }], boxShadow: '0 0 0 3px rgba(215,20,26,0.22), 0 4px 12px rgba(215,20,26,0.45)' },
   pillLabel: { fontSize: 10.5, letterSpacing: -0.1 },
   side: {
     width: SIDEBAR_WIDTH,
