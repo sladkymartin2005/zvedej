@@ -229,6 +229,9 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
                     <Ionicons name="barbell" size={28} color="#FFFFFF" />
                   </TourTarget>
                 </Pressable>
+                <Text numberOfLines={1} style={[styles.pillLabel, styles.centerLabel, { color: focused ? on : off, fontWeight: focused ? '700' : '600' }]}>
+                  {label}
+                </Text>
               </View>
             );
           }
@@ -432,13 +435,15 @@ const styles = StyleSheet.create({
   },
   blob: { position: 'absolute', top: PAD, bottom: PAD, borderRadius: radius.pill },
   pillItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  centerItem: { width: CENTER_W, flexShrink: 0, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  // tlačítko nahoře, pod ním popisek ve stejné výšce jako u ostatních záložek
+  centerItem: { width: CENTER_W, flexShrink: 0, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 9 },
+  centerLabel: { marginTop: 2, flexShrink: 0 },
   // vyčnívá nad lištu; okraj v barvě pozadí ho opticky „vykrojí“ z pilulky
   fab: {
     width: FAB_SIZE,
     height: FAB_SIZE,
     borderRadius: FAB_SIZE / 2,
-    marginTop: -26,
+    flexShrink: 0,
     backgroundColor: '#D7141A',
     borderWidth: 4,
     alignItems: 'center',
