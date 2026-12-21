@@ -66,7 +66,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
     setUploading(true);
     try {
       // výběr videa je až po await → iOS už nespustí zvuk; trenérovi stačí video bez zvuku
-      const small = await compressVideo(a.uri, { originalSize: a.fileSize ?? null, requireAudio: false });
+      const small = await compressVideo(a.uri, { originalSize: a.fileSize ?? null, requireAudio: false, file: a.file ?? null });
       const size = small?.size ?? a.fileSize;
       // nezmenšené velké video (typicky 4K z iPhonu) by se trenérovi na mobilu nepřehrálo
       const why = small ? null : lastCompressFailure();

@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, WEB_URL } from '../config';
+import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
 import { currentMonthKey } from '../date';
 import { fallbackTheme } from '../../data/themes';
@@ -176,6 +177,8 @@ function mapVideo(r: Row, likedIds: Set<string>): ChallengeVideo {
 }
 
 async function readAsArrayBuffer(uri: string) {
+  const known = blobForUrl(uri);
+  if (known) return known.arrayBuffer();
   const res = await fetch(uri);
   return await res.arrayBuffer();
 }
@@ -184,6 +187,8 @@ async function readAsArrayBuffer(uri: string) {
  *  nebo ho číst přes fetch(blob:) v Safari na iPhonu končí chybou „Load failed“. */
 async function readVideo(uri: string, file?: Blob | null): Promise<Blob | ArrayBuffer> {
   if (file) return file;
+  const known = blobForUrl(uri);
+  if (known) return known;
   if (Platform.OS === 'web') return (await fetch(uri)).blob();
   return readAsArrayBuffer(uri);
 }

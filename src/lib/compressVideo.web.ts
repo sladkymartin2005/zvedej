@@ -23,6 +23,16 @@ const fail = (why: string) => {
   lastFailure = why;
   return null;
 };
+// Safari na iPhonu neumí číst blob: adresy přes fetch („Load failed“) → k adresám, které tu vzniknou,
+// si pamatujeme i samotný soubor a ten se pak nahrává přímo.
+const made = new Map<string, Blob>();
+export const blobForUrl = (u: string | null | undefined) => (u ? (made.get(u) ?? null) : null);
+function toUrl(b: Blob) {
+  const u = URL.createObjectURL(b);
+  made.set(u, b);
+  return u;
+}
+
 const mb = (n: number) => (n / 1024 / 1024).toFixed(1) + ' MB';
 
 function pickMime(): string | null {
@@ -112,16 +122,17 @@ async function snapshot(v: HTMLVideoElement, w: number, h: number): Promise<stri
     c.height = Math.round((h * c.width) / w);
     c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.7));
-    return blob ? URL.createObjectURL(blob) : null;
+    return blob ? toUrl(blob) : null;
   } catch {
     return null;
   }
 }
 
 /** Náhled (JPEG) z ~1. sekundy videa; null pokud to prohlížeč nezvládne. */
-export async function webThumbnail(uri: string): Promise<string | null> {
+export async function webThumbnail(uri: string, file?: Blob | null): Promise<string | null> {
   if (typeof document === 'undefined') return null;
-  const v = loadVideo(uri);
+  const src = file ? URL.createObjectURL(file) : uri;
+  const v = loadVideo(src);
   try {
     await ready(v);
     v.currentTime = Math.min(1, (v.duration || 2) / 2);
@@ -132,12 +143,19 @@ export async function webThumbnail(uri: string): Promise<string | null> {
     return null;
   } finally {
     dispose(v);
+    if (src !== uri) URL.revokeObjectURL(src);
   }
 }
 
 export async function compressVideo(
   uri: string,
-  opts: { onProgress?: (p: number) => void; originalSize?: number | null; requireAudio?: boolean } = {},
+  opts: {
+    onProgress?: (p: number) => void;
+    originalSize?: number | null;
+    requireAudio?: boolean;
+    /** vybraný soubor – v Safari ho nejde přečíst přes fetch(blob:) */
+    file?: Blob | null;
+  } = {},
 ): Promise<CompressedVideo | null> {
   lastFailure = null;
   const requireAudio = opts.requireAudio !== false;
@@ -152,7 +170,8 @@ export async function compressVideo(
   } catch {
     ac = null;
   }
-  const v = loadVideo(uri);
+  const src = opts.file ? URL.createObjectURL(opts.file) : uri;
+  const v = loadVideo(src);
   let stopDraw = false;
   try {
     if (ac && ac.state !== 'running') {
@@ -164,7 +183,7 @@ export async function compressVideo(
       void ac?.close().catch(() => {});
       ac = null;
     }
-    const original = await (await fetch(uri)).blob();
+    const original = opts.file ?? blobForUrl(uri) ?? (await (await fetch(uri)).blob());
     const origSize = opts.originalSize ?? original.size;
     if (origSize < SKIP_BELOW) return null;
 
@@ -251,12 +270,13 @@ export async function compressVideo(
     const out = new Blob(chunks, { type });
     if (!out.size || out.size >= origSize * 0.9) return fail(`výsledek ${mb(out.size)} z ${mb(origSize)}`);
     opts.onProgress?.(1);
-    return { uri: URL.createObjectURL(out), mimeType: type, size: out.size, thumbnailUri, blob: out };
+    return { uri: toUrl(out), mimeType: type, size: out.size, thumbnailUri, blob: out };
   } catch (e) {
     return fail(`${(e as Error)?.message ?? e}`.slice(0, 160));
   } finally {
     stopDraw = true;
     dispose(v);
+    if (src !== uri) URL.revokeObjectURL(src);
     void ac?.close().catch(() => {});
   }
 }

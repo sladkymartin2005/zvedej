@@ -14,15 +14,19 @@ export function canCompressVideo() {
 
 export async function compressVideo(
   _uri: string,
-  _opts?: { onProgress?: (p: number) => void; originalSize?: number | null; requireAudio?: boolean },
+  _opts?: { onProgress?: (p: number) => void; originalSize?: number | null; requireAudio?: boolean; file?: Blob | null },
 ): Promise<CompressedVideo | null> {
   return null;
 }
 
-export async function webThumbnail(_uri: string): Promise<string | null> {
+export async function webThumbnail(_uri: string, _file?: Blob | null): Promise<string | null> {
   return null;
 }
 
 export function lastCompressFailure(): string | null {
+  return null;
+}
+
+export function blobForUrl(_u: string | null | undefined): Blob | null {
   return null;
 }
