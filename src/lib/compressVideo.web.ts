@@ -1,3 +1,5 @@
+import { createFrameClock, MAX_VIDEO_FPS } from './videoTiming';
+
 // Zmenšení videa v prohlížeči (PWA v Safari na iPhonu, Chrome…) před nahráním.
 // 1) WebCodecs (knihovna mediabunny): snímek po snímku, rychleji než v reálném čase, plynulé,
 //    zvuk se zkopíruje beze ztráty a výsledné MP4 má hlavičku na začátku (rychlý start přehrávání).
@@ -202,7 +204,7 @@ async function compressWebCodecs(original: Blob, opts: Opts): Promise<Compressed
     if ((opts.originalSize ?? original.size) < SKIP_BELOW && codec === 'avc' && Math.max(dw, dh) <= MAX_W) return null;
     const { w, h } = fit(dw, dh);
     const stats = await video.computePacketStats(90);
-    const step = stats.averagePacketRate > 31 ? 1 / 30 : 0;
+    const frameTime = stats.averagePacketRate > MAX_VIDEO_FPS + 1 ? createFrameClock() : null;
     const duration = (await video.computeDuration()) || 1;
 
     // zvuk: AAC z iPhonu se jen zkopíruje, jiný se převede, pokud to prohlížeč umí
@@ -221,7 +223,7 @@ async function compressWebCodecs(original: Blob, opts: Opts): Promise<Compressed
     const target = new mb.BufferTarget();
     const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
     const videoSource = new mb.CanvasSource(canvas, { codec: 'avc', bitrate: VIDEO_BPS });
-    output.addVideoTrack(videoSource, step ? { frameRate: 30 } : {});
+    output.addVideoTrack(videoSource, frameTime ? { frameRate: MAX_VIDEO_FPS } : {});
     const audioCopy = copyAudio ? new mb.EncodedAudioPacketSource('aac') : null;
     const audioEnc = encodeAudio ? new mb.AudioSampleSource({ codec: 'aac', bitrate: AUDIO_BPS }) : null;
     if (audioCopy) output.addAudioTrack(audioCopy);
@@ -229,11 +231,10 @@ async function compressWebCodecs(original: Blob, opts: Opts): Promise<Compressed
     await output.start();
 
     const doVideo = async () => {
-      let next = -Infinity;
       for await (const sample of new mb.VideoSampleSink(video).samples()) {
         try {
-          if (step && sample.timestamp < next - 0.001) continue;
-          next = (step ? Math.max(next, sample.timestamp) : sample.timestamp) + step;
+          const timestamp = frameTime ? frameTime(sample.timestamp) : sample.timestamp;
+          if (timestamp === null) continue;
           ctx.fillStyle = '#000';
           ctx.fillRect(0, 0, w, h);
           ctx.save();
@@ -241,7 +242,7 @@ async function compressWebCodecs(original: Blob, opts: Opts): Promise<Compressed
           ctx.rotate((rotation * Math.PI) / 180);
           ctx.drawImage(sample.toCanvasImageSource(), -fw / 2, -fh / 2, fw, fh);
           ctx.restore();
-          await videoSource.add(sample.timestamp, step || sample.duration);
+          await videoSource.add(timestamp, frameTime ? 1 / MAX_VIDEO_FPS : sample.duration);
           opts.onProgress?.(Math.min(0.99, (sample.timestamp + sample.duration) / duration));
         } finally {
           sample.close();
@@ -287,6 +288,20 @@ async function compressWebCodecs(original: Blob, opts: Opts): Promise<Compressed
 
 export async function compressVideo(uri: string, opts: Opts = {}): Promise<CompressedVideo | null> {
   lastFailure = null;
+  // Překreslování obrazovky nahrávání při každém snímku ubírá čas záznamu přes MediaRecorder.
+  const report = opts.onProgress;
+  if (report) {
+    let last = -Infinity;
+    opts = {
+      ...opts,
+      onProgress: (progress) => {
+        const now = performance.now();
+        if (progress < 1 && now - last < 100) return;
+        last = now;
+        report(progress);
+      },
+    };
+  }
   if (hasWebCodecs()) {
     try {
       const original = opts.file ?? blobForUrl(uri) ?? (await (await fetch(uri)).blob());
@@ -384,7 +399,7 @@ async function compressRealtime(
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(v, 0, 0, w, h);
-    const stream: MediaStream = (canvas as any).captureStream(30);
+    const stream = canvas.captureStream(MAX_VIDEO_FPS);
 
     // zvuk: přednostně přímo z přehrávaného videa (vždy v synchronu, nezabere paměť),
     // jinak dekódovat z původního souboru a pustit souběžně s videem
@@ -427,8 +442,9 @@ async function compressRealtime(
       else requestAnimationFrame(draw);
     };
 
-    rec.start(1000);
+    // Čekání na spuštění zdroje by se jinak nahrálo jako zamrzlý první snímek.
     await v.play();
+    rec.start(1000);
     audioSrc?.start(0, v.currentTime);
     draw();
 
