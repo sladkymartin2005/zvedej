@@ -359,7 +359,7 @@ function ReelVideo({
         ref={view}
         playsInline
         player={player}
-        style={StyleSheet.absoluteFill}
+        style={Platform.OS === 'web' ? styles.webVideo : StyleSheet.absoluteFill}
         contentFit="contain"
         nativeControls={false}
         allowsPictureInPicture={false}
@@ -388,6 +388,9 @@ function webVideo(v: VideoView | null): HTMLVideoElement | null {
 const SHADE = easedGradient('#000000', 0, 0.75);
 
 const styles = StyleSheet.create({
+  // Expo na webu styluje přímo <video>. Bez šířky a výšky se po načtení metadat
+  // prvek zvětší na rozměry souboru a object-fit už ho do stránky nezmenší.
+  webVideo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   side: { position: 'absolute', right: 12, alignItems: 'center', gap: 22 },
