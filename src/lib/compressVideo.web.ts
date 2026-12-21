@@ -1,6 +1,7 @@
 // Zmenšení videa v prohlížeči (PWA v Safari na iPhonu, Chrome…) před nahráním.
 // Video se přehraje do <canvas> v max. 1280×720 a znovu nahraje přes MediaRecorder s nižším datovým tokem.
-// Zvuk se dekóduje přes WebAudio (Safari neumí video.captureStream). Trvá zhruba tak dlouho jako video.
+// Zvuk jde přes WebAudio přímo z přehrávaného videa (Safari neumí video.captureStream);
+// když to nejde, dekóduje se ze souboru. Trvá zhruba tak dlouho jako video.
 // Při jakékoli chybě, nepodpoře nebo když by výsledek nebyl menší vrátí null → nahraje se původní soubor.
 export interface CompressedVideo {
   uri: string;
@@ -172,6 +173,30 @@ export async function compressVideo(
   }
   const src = opts.file ? URL.createObjectURL(opts.file) : uri;
   const v = loadVideo(src);
+  // Zvuk z prvku <video>: iPhone ho pustí jen po play() přímo v obsluze klepnutí (tady, před prvním await).
+  // Zvuk jde jen do WebAudio (ne do reproduktoru), takže uživatel nic neslyší.
+  let elementAudio: MediaElementAudioSourceNode | null = null;
+  let unlock: Promise<boolean> = Promise.resolve(false);
+  if (ac) {
+    try {
+      elementAudio = ac.createMediaElementSource(v);
+      v.muted = false;
+      v.removeAttribute('muted');
+      unlock = Promise.race([
+        v.play().then(
+          () => (v.pause(), true),
+          () => false,
+        ),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 15000)),
+      ]).then((ok) => {
+        if (!ok) v.muted = true; // bez povolení by Safari video vůbec nespustil
+        return ok;
+      });
+    } catch {
+      elementAudio = null;
+      v.muted = true;
+    }
+  }
   let stopDraw = false;
   try {
     if (ac && ac.state !== 'running') {
@@ -187,6 +212,7 @@ export async function compressVideo(
     const origSize = opts.originalSize ?? original.size;
     if (origSize < SKIP_BELOW) return null;
 
+    const unlocked = await unlock;
     await ready(v).catch((e: Error) => {
       throw new Error(`načtení videa (${e.message})`);
     });
@@ -208,18 +234,24 @@ export async function compressVideo(
     ctx.drawImage(v, 0, 0, w, h);
     const stream: MediaStream = (canvas as any).captureStream(30);
 
-    // zvuk: dekódovat z původního souboru a přehrát synchronně s videem do streamu
+    // zvuk: přednostně přímo z přehrávaného videa (vždy v synchronu, nezabere paměť),
+    // jinak dekódovat z původního souboru a pustit souběžně s videem
     let audioSrc: AudioBufferSourceNode | null = null;
     if (ac) {
-      try {
-        const buf = await ac.decodeAudioData(await original.arrayBuffer());
-        const dest = ac.createMediaStreamDestination();
-        audioSrc = ac.createBufferSource();
-        audioSrc.buffer = buf;
-        audioSrc.connect(dest);
+      const dest = ac.createMediaStreamDestination();
+      if (elementAudio && unlocked && !v.muted) {
+        elementAudio.connect(dest);
         dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-      } catch {
-        audioSrc = null; // video bez zvukové stopy nebo nepodporovaný kodek – pokračujeme bez zvuku
+      } else {
+        try {
+          const buf = await ac.decodeAudioData(await original.arrayBuffer());
+          audioSrc = ac.createBufferSource();
+          audioSrc.buffer = buf;
+          audioSrc.connect(dest);
+          dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+        } catch {
+          audioSrc = null; // video bez zvukové stopy nebo nepodporovaný kodek – pokračujeme bez zvuku
+        }
       }
     }
 

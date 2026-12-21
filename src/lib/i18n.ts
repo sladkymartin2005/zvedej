@@ -197,6 +197,8 @@ const cs = {
   'ch.compressFailed':
     'Video se nepodařilo zmenšit, a v plné kvalitě by se ostatním nepřehrálo. Natoč ho prosím v 1080p a 30 fps (Nastavení › Fotoaparát › Záznam videa). Důvod: {why}',
   'ch.reels': 'Videa',
+  'ch.soundOn': 'Zapnout zvuk',
+  'ch.soundOff': 'Vypnout zvuk',
   'ch.ranking': 'Pořadí',
   'ch.winners': 'Síň vítězů',
   'ch.noVideos': 'Tento měsíc zatím nikdo nenahrál video. Nahraj první.',
@@ -1311,6 +1313,8 @@ const en: Dict = {
   'ch.compressFailed':
     "The video couldn't be compressed, and at full quality others wouldn't be able to play it. Please record it in 1080p at 30 fps (Settings › Camera › Record Video). Reason: {why}",
   'ch.reels': 'Videos',
+  'ch.soundOn': 'Turn sound on',
+  'ch.soundOff': 'Turn sound off',
   'ch.ranking': 'Ranking',
   'ch.winners': 'Hall of fame',
   'ch.noVideos': 'Nobody has uploaded a video this month yet. Upload the first one.',
@@ -2419,6 +2423,8 @@ const sk: Dict = {
   'ch.compressFailed':
     'Video sa nepodarilo zmenšiť a v plnej kvalite by sa ostatným neprehralo. Nahraj ho prosím v 1080p a 30 fps (Nastavenia › Fotoaparát › Záznam videa). Dôvod: {why}',
   'ch.reels': 'Videá',
+  'ch.soundOn': 'Zapnúť zvuk',
+  'ch.soundOff': 'Vypnúť zvuk',
   'ch.ranking': 'Poradie',
   'ch.winners': 'Sieň víťazov',
   'ch.noVideos': 'Tento mesiac zatiaľ nikto nenahral video. Nahraj prvé.',
