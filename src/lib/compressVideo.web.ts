@@ -160,7 +160,13 @@ type Opts = {
 const hasWebCodecs = () =>
   typeof (globalThis as any).VideoEncoder === 'function' && typeof (globalThis as any).VideoDecoder === 'function';
 
-/** Přes WebCodecs. undefined = nejde (zkusí se záloha), null = není potřeba zmenšovat. */
+/**
+ * Přes WebCodecs. undefined = nejde (zkusí se záloha), null = není potřeba zmenšovat.
+ *
+ * Snímky kreslíme do plátna sami, a to vždy celým snímkem (drawImage se 4 čísly). Hotový převod
+ * v mediabunny kreslí s výřezem zdroje (drawImage s 8 čísly) a Safari na iPhonu pak u videa z fotoaparátu
+ * vzal jen levý horní roh snímku → výsledek byl přiblížený asi dvakrát.
+ */
 async function compressWebCodecs(original: Blob, opts: Opts): Promise<CompressedVideo | null | undefined> {
   const mb = await import('mediabunny');
   const input = new mb.Input({ source: new mb.BlobSource(original), formats: mb.ALL_FORMATS });
@@ -170,38 +176,87 @@ async function compressWebCodecs(original: Blob, opts: Opts): Promise<Compressed
     if (!(await video.canDecode())) return void fail(`neumím přečíst kodek ${await video.getCodec()}`);
     const dw = await video.getDisplayWidth();
     const dh = await video.getDisplayHeight();
+    const rotation = await video.getRotation();
     const audio = await input.getPrimaryAudioTrack();
     const codec = await video.getCodec();
     // malé video v H.264 do 720p nemá smysl překódovat
     if ((opts.originalSize ?? original.size) < SKIP_BELOW && codec === 'avc' && Math.max(dw, dh) <= MAX_W) return null;
     const { w, h } = fit(dw, dh);
     const stats = await video.computePacketStats(90);
+    const step = stats.averagePacketRate > 31 ? 1 / 30 : 0;
+    const duration = (await video.computeDuration()) || 1;
+
+    // zvuk: AAC z iPhonu se jen zkopíruje, jiný se převede, pokud to prohlížeč umí
+    const audioCodec = audio ? await audio.getCodec() : null;
+    const copyAudio = audioCodec === 'aac';
+    const encodeAudio = !!audio && !copyAudio && (await audio.canDecode()) && (await mb.canEncodeAudio('aac'));
+    if (audio && !copyAudio && !encodeAudio && opts.requireAudio !== false) return void fail('zvuk nejde převést');
+
+    const canvas: HTMLCanvasElement | OffscreenCanvas =
+      typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (!ctx) return void fail('plátno nejde vytvořit');
+    // nenatočený snímek: na výšku natočené video je v souboru uložené naležato
+    const [fw, fh] = rotation % 180 === 0 ? [w, h] : [h, w];
 
     const target = new mb.BufferTarget();
     const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
-    const conv = await mb.Conversion.init({
-      input,
-      output,
-      tracks: 'primary',
-      video: {
-        width: w,
-        height: h,
-        fit: 'contain',
-        codec: 'avc',
-        bitrate: VIDEO_BPS,
-        forceTranscode: true,
-        // otočení zapéct přímo do obrazu – žádný přehrávač pak nemůže video zobrazit bokem
-        allowTransformationMetadata: false,
-        ...(stats.averagePacketRate > 31 ? { frameRate: 30 } : {}),
-      },
-      // AAC z iPhonu se jen zkopíruje; jiný zvuk se převede, pokud to prohlížeč umí
-      audio: async (t) => ((await t.getCodec()) === 'aac' ? { codec: 'aac' } : { codec: 'aac', bitrate: AUDIO_BPS }),
-    });
-    if (!conv.isValid) return void fail(`převod nejde (${conv.discardedTracks.map((d) => d.reason).join(', ')})`);
-    const lostAudio = !!audio && !conv.utilizedTracks.some((t) => t.type === 'audio');
-    if (lostAudio && opts.requireAudio !== false) return void fail('zvuk nejde převést');
-    conv.onProgress = (p) => opts.onProgress?.(Math.min(0.99, p));
-    await conv.execute();
+    const videoSource = new mb.CanvasSource(canvas, { codec: 'avc', bitrate: VIDEO_BPS });
+    output.addVideoTrack(videoSource, step ? { frameRate: 30 } : {});
+    const audioCopy = copyAudio ? new mb.EncodedAudioPacketSource('aac') : null;
+    const audioEnc = encodeAudio ? new mb.AudioSampleSource({ codec: 'aac', bitrate: AUDIO_BPS }) : null;
+    if (audioCopy) output.addAudioTrack(audioCopy);
+    if (audioEnc) output.addAudioTrack(audioEnc);
+    await output.start();
+
+    const doVideo = async () => {
+      let next = -Infinity;
+      for await (const sample of new mb.VideoSampleSink(video).samples()) {
+        try {
+          if (step && sample.timestamp < next - 0.001) continue;
+          next = (step ? Math.max(next, sample.timestamp) : sample.timestamp) + step;
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, w, h);
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate((rotation * Math.PI) / 180);
+          ctx.drawImage(sample.toCanvasImageSource(), -fw / 2, -fh / 2, fw, fh);
+          ctx.restore();
+          await videoSource.add(sample.timestamp, step || sample.duration);
+          opts.onProgress?.(Math.min(0.99, (sample.timestamp + sample.duration) / duration));
+        } finally {
+          sample.close();
+        }
+      }
+      videoSource.close();
+    };
+    const doAudio = async () => {
+      if (audio && audioCopy) {
+        const decoderConfig = (await audio.getDecoderConfig()) ?? undefined;
+        let first = true;
+        for await (const packet of new mb.EncodedPacketSink(audio).packets()) {
+          await audioCopy.add(packet, first ? { decoderConfig } : undefined);
+          first = false;
+        }
+        audioCopy.close();
+      } else if (audio && audioEnc) {
+        for await (const s of new mb.AudioSampleSink(audio).samples()) {
+          try {
+            await audioEnc.add(s);
+          } finally {
+            s.close();
+          }
+        }
+        audioEnc.close();
+      }
+    };
+    try {
+      await Promise.all([doVideo(), doAudio()]);
+      await output.finalize();
+    } catch (e) {
+      await output.cancel().catch(() => {});
+      throw e;
+    }
     if (!target.buffer) return void fail('prázdný výsledek');
     const out = new Blob([target.buffer], { type: 'video/mp4' });
     opts.onProgress?.(1);
