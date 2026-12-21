@@ -25,8 +25,8 @@ interface Picked {
   file: Blob | null;
 }
 
-async function makeThumbnail(uri: string) {
-  if (Platform.OS === 'web') return webThumbnail(uri);
+async function makeThumbnail(uri: string, file?: Blob | null) {
+  if (Platform.OS === 'web') return webThumbnail(uri, file);
   try {
     const VT = await import('expo-video-thumbnails');
     const r = await VT.getThumbnailAsync(uri, { time: 1000, quality: 0.6 });
@@ -111,7 +111,7 @@ function UploadScreenInner() {
       if (Platform.OS === 'web') {
         // volat hned (bez předchozího await), aby iOS povolil zvuk při zmenšování
         setCompressing(true);
-        const small = await compressVideo(picked.uri, { originalSize: picked.size, onProgress: setProgress }).finally(() =>
+        const small = await compressVideo(picked.uri, { originalSize: picked.size, onProgress: setProgress, file: picked.file }).finally(() =>
           setCompressing(false),
         );
         if (small) {
@@ -131,7 +131,7 @@ function UploadScreenInner() {
         setProgress(null);
         return setError(t('ch.tooBig', { mb: VIDEO_MAX_MB }));
       }
-      thumb ??= await makeThumbnail(picked.uri);
+      thumb ??= await makeThumbnail(picked.uri, picked.file);
       await api.uploadVideo(session.userId, {
         uri: file.uri,
         mimeType: file.mimeType,
