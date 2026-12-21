@@ -117,12 +117,32 @@ function dispose(v: HTMLVideoElement) {
   v.remove();
 }
 
-async function snapshot(v: HTMLVideoElement, w: number, h: number): Promise<string | null> {
+// V Safari může seeked přijít dřív, než je nový snímek k dispozici pro drawImage.
+async function seekToFrame(v: HTMLVideoElement, time: number) {
+  const seeked = once(v, 'seeked');
+  v.currentTime = time;
+  if (typeof v.requestVideoFrameCallback !== 'function') return seeked;
+
+  const frame = new Promise<void>((resolve) => {
+    const id = v.requestVideoFrameCallback(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+    // Pozastavené video nemusí callback dostat. Na samotný seeked čekáme vždy.
+    const timer = setTimeout(() => {
+      v.cancelVideoFrameCallback(id);
+      resolve();
+    }, 250);
+  });
+  await Promise.all([seeked, frame]);
+}
+
+async function snapshot(source: HTMLVideoElement | HTMLCanvasElement, w: number, h: number): Promise<string | null> {
   try {
     const c = document.createElement('canvas');
     c.width = Math.min(w, 540);
     c.height = Math.round((h * c.width) / w);
-    c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height);
+    c.getContext('2d')!.drawImage(source, 0, 0, c.width, c.height);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.7));
     return blob ? toUrl(blob) : null;
   } catch {
@@ -137,8 +157,7 @@ export async function webThumbnail(uri: string, file?: Blob | null): Promise<str
   const v = loadVideo(src);
   try {
     await ready(v);
-    v.currentTime = Math.min(1, (v.duration || 2) / 2);
-    await once(v, 'seeked');
+    await seekToFrame(v, Math.min(1, (v.duration || 2) / 2));
     const { w, h } = fit(v.videoWidth, v.videoHeight);
     return await snapshot(v, w, h);
   } catch {
@@ -355,12 +374,10 @@ async function compressRealtime(
       return fail(`rozměry ${v.videoWidth}×${v.videoHeight}, délka ${v.duration}`);
     const { w, h } = fit(v.videoWidth, v.videoHeight);
 
-    // náhled
-    v.currentTime = Math.min(1, v.duration / 2);
-    await once(v, 'seeked');
-    const thumbnailUri = await snapshot(v, w, h);
-    v.currentTime = 0;
-    await once(v, 'seeked');
+    // Před záznamem necháme Safari dekódovat snímek a vrátíme se na začátek.
+    const thumbnailAt = Math.min(1, v.duration / 2);
+    await seekToFrame(v, thumbnailAt);
+    await seekToFrame(v, 0);
 
     const canvas = document.createElement('canvas');
     canvas.width = w;
@@ -398,9 +415,13 @@ async function compressRealtime(
       rec.onerror = () => rej(new Error('recorder'));
     });
 
+    // Safari může po seeked vrátit prázdný snímek. Náhled vezmeme ze stejného
+    // plátna jako MediaRecorder a na převod do JPEG počkáme až po nahrávání.
+    let thumbnail: Promise<string | null> | undefined;
     const draw = () => {
       if (stopDraw) return;
       ctx.drawImage(v, 0, 0, w, h);
+      if (!thumbnail && v.currentTime >= thumbnailAt) thumbnail = snapshot(canvas, w, h);
       opts.onProgress?.(Math.min(1, v.currentTime / v.duration));
       if ('requestVideoFrameCallback' in v) (v as any).requestVideoFrameCallback(draw);
       else requestAnimationFrame(draw);
@@ -436,6 +457,7 @@ async function compressRealtime(
     const type = mime.split(';')[0];
     const out = new Blob(chunks, { type });
     if (!out.size || out.size >= origSize * 0.9) return fail(`výsledek ${mb(out.size)} z ${mb(origSize)}`);
+    const thumbnailUri = await (thumbnail ?? snapshot(canvas, w, h));
     opts.onProgress?.(1);
     return { uri: toUrl(out), mimeType: type, size: out.size, thumbnailUri, blob: out };
   } catch (e) {
