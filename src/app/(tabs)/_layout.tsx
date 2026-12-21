@@ -122,10 +122,9 @@ const layoutSpring = (v: Animated.Value, to: number, response: number, damping: 
   Animated.spring(v, { toValue: to, ...springConfig(response, damping), useNativeDriver: false });
 
 /** Záložka uprostřed lišty jako velké červené tlačítko (hlavní akce aplikace). */
-const CENTER = 'training';
 
 /**
- * Plovoucí spodní lišta (telefon): Svaz, Videa, velké tlačítko Tréninky, Nastavení, Profil.
+ * Plovoucí spodní lišta (telefon): Svaz, Videa, Tréninky, Profil, Nastavení.
  * Výběr se při přepnutí přelije jako kapka – přední okraj vyrazí rychleji než zadní,
  * takže se cestou natáhne a v cíli zase stáhne.
  */
@@ -140,13 +139,10 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
   const video = current === 'challenge';
   const [w, setW] = React.useState(0);
   // záložky s delším popiskem (Nastavení) dostanou víc místa, aby měl text v kapce všude stejný okraj
-  const weights = state.routes.map((r) => (r.name === CENTER ? 0 : (TAB_WEIGHT[r.name] ?? 1)));
+  const weights = state.routes.map((r) => TAB_WEIGHT[r.name] ?? 1);
   const weightSum = weights.reduce((a, b) => a + b, 0);
-  const hasCenter = state.routes.some((r) => r.name === CENTER);
-  // červené tlačítko má vlastní pevnou šířku s volným místem kolem, ostatní záložky si rozdělí zbytek rovným dílem
-  const unitW = w > 0 ? (w - 2 * INSET - (hasCenter ? CENTER_W : 0)) / weightSum : 0;
-  const slotW = (i: number) => (state.routes[i]?.name === CENTER ? CENTER_W : unitW * weights[i]);
-  const centerFocused = current === CENTER;
+  const unitW = w > 0 ? (w - 2 * INSET) / weightSum : 0;
+  const slotW = (i: number) => unitW * weights[i];
 
   const dark = video || colors.bg !== '#FFFFFF';
   const outerBg = video ? '#000000' : colors.bg;
@@ -168,7 +164,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
       style={{
         backgroundColor: outerBg,
         paddingHorizontal: 6,
-        paddingTop: 22,
+        paddingTop: 8,
         // lišta se nesmí dotýkat spodního okraje displeje: nad domovskou čárou malá mezera,
         // na iPhonech s tlačítkem (bez spodního odsazení) větší
         paddingBottom: bottomInset > 0 ? bottomInset + 8 : 26,
@@ -190,7 +186,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
             left={L}
             right={w - R}
             index={state.index}
-            hidden={centerFocused}
+            hidden={false}
             color={blob}
             reduce={reduce}
           />
@@ -205,36 +201,6 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
             emitTabEnter(route.name);
             if (!focused) navigateToTab(route.key);
           };
-          if (route.name === CENTER) {
-            const label = t('tab.training');
-            return (
-              <View key={route.key} style={styles.centerItem}>
-                <Pressable
-                  accessibilityRole="tab"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected: focused }}
-                  onPress={onPress}
-                  style={({ pressed }) => [
-                    styles.fab,
-                    {
-                      borderColor: outerBg,
-                      boxShadow: focused
-                        ? `0 0 0 3px ${colors.accent}33, 0 10px 22px rgba(215,20,26,0.40)`
-                        : '0 8px 18px rgba(215,20,26,0.32)',
-                      transform: [{ scale: pressed ? 0.94 : focused ? 1.04 : 1 }],
-                    },
-                  ]}
-                >
-                  <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="barbell" size={28} color="#FFFFFF" />
-                  </TourTarget>
-                </Pressable>
-                <Text numberOfLines={1} style={[styles.pillLabel, styles.centerLabel, { color: focused ? on : off, fontWeight: focused ? '700' : '600' }]}>
-                  {label}
-                </Text>
-              </View>
-            );
-          }
           let icon: React.ReactNode;
           let label: string;
           if (route.name === 'index') {
@@ -375,15 +341,8 @@ const PAD = 4;
 const INSET = 4;
 /** odsazení kapky od kraje místa záložky (od okraje pilulky je tak INSET + SIDE) */
 const SIDE = 2;
-/** průměr červeného tlačítka uprostřed */
-const FAB_SIZE = 56;
-/** poměrná šířka záložek (výchozí 1); Nastavení má nejdelší popisek, Svaz stejně kvůli souměrnosti (tlačítko zůstane uprostřed) */
+/** poměrná šířka záložek (výchozí 1); Nastavení má nejdelší popisek, Svaz stejně kvůli souměrnosti */
 const TAB_WEIGHT: Record<string, number> = { index: 1.3, settings: 1.3 };
-/** volné místo mezi tlačítkem a okrajem jeho místa (kapka je od tlačítka FAB_SPACE + SIDE) */
-const FAB_SPACE = 4;
-/** šířka místa pro červené tlačítko */
-const CENTER_W = FAB_SIZE + 2 * FAB_SPACE;
-
 export default function TabsLayout() {
   // na počítači (široké okno v prohlížeči) je navigace vlevo, na telefonu dole
   const desktop = useIsDesktop();
@@ -435,20 +394,6 @@ const styles = StyleSheet.create({
   },
   blob: { position: 'absolute', top: PAD, bottom: PAD, borderRadius: radius.pill },
   pillItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  // tlačítko nahoře, pod ním popisek ve stejné výšce jako u ostatních záložek
-  centerItem: { width: CENTER_W, flexShrink: 0, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 9 },
-  centerLabel: { marginTop: 2, flexShrink: 0 },
-  // vyčnívá nad lištu; okraj v barvě pozadí ho opticky „vykrojí“ z pilulky
-  fab: {
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
-    flexShrink: 0,
-    backgroundColor: '#D7141A',
-    borderWidth: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pillLabel: { fontSize: 10.5, letterSpacing: -0.1 },
   side: {
     width: SIDEBAR_WIDTH,
