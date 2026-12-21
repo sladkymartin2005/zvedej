@@ -175,7 +175,8 @@ function ReelItem({
 
   return (
     <View style={{ height, backgroundColor: '#000' }}>
-      {video.thumbnailUrl && !active && (
+      {/* náhled zůstává pod videem, dokud se nenačte první snímek – žádné černé bliknutí při swipu */}
+      {video.thumbnailUrl && (
         <Image source={{ uri: video.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="contain" transition={200} />
       )}
       {near && (
@@ -318,7 +319,23 @@ function ReelVideo({
   useEffect(() => {
     if (!(playing && settings.autoplay !== false)) {
       player.pause();
-      return;
+      // iPhone video bez přehrání nenačte → sousední video krátce ztlumeně spustit a zastavit,
+      // aby po swipu naběhlo hned
+      const idle = Platform.OS === 'web' ? webVideo(view.current) : null;
+      if (!idle || idle.readyState >= 2) return;
+      let cancelled = false;
+      idle.muted = true;
+      idle
+        .play()
+        .then(() => {
+          if (cancelled) return;
+          idle.pause();
+          idle.currentTime = 0;
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
     }
     const el = Platform.OS === 'web' ? webVideo(view.current) : null;
     applyMuted(player, el, !soundOn);
