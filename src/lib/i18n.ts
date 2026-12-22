@@ -1155,9 +1155,8 @@ const cs = {
   'meet.needWhere': 'Vyber závod nebo vyplň místo.',
   'meet.needLift': 'Vyplň aspoň trh nebo nadhoz.',
   'meet.future': 'Datum závodu je v budoucnosti.',
-  'meet.prTitle': 'Nový osobní rekord!',
-  'meet.prQ': 'Uložit do profilu: {lifts}?',
-  'meet.prKeep': 'Teď ne',
+  'meet.newPr': 'Nový osobák na profilu: {lifts}',
+  'meet.tooHeavy': 'Zkontroluj váhy, tohle je víc než světový rekord.',
   'undo.meet': 'Závod smazán',
 };
 
@@ -2305,9 +2304,8 @@ const en: Dict = {
   'meet.needWhere': 'Choose a competition or fill in the venue.',
   'meet.needLift': 'Fill in at least the snatch or the clean & jerk.',
   'meet.future': 'The competition date is in the future.',
-  'meet.prTitle': 'New personal record!',
-  'meet.prQ': 'Save to your profile: {lifts}?',
-  'meet.prKeep': 'Not now',
+  'meet.newPr': 'New record on your profile: {lifts}',
+  'meet.tooHeavy': 'Check the weights, this is more than the world record.',
   'undo.meet': 'Competition deleted',
 };
 
@@ -3452,9 +3450,8 @@ const sk: Dict = {
   'meet.needWhere': 'Vyber preteky alebo vyplň miesto.',
   'meet.needLift': 'Vyplň aspoň trh alebo nadhod.',
   'meet.future': 'Dátum pretekov je v budúcnosti.',
-  'meet.prTitle': 'Nový osobný rekord!',
-  'meet.prQ': 'Uložiť do profilu: {lifts}?',
-  'meet.prKeep': 'Teraz nie',
+  'meet.newPr': 'Nový osobák na profile: {lifts}',
+  'meet.tooHeavy': 'Skontroluj váhy, toto je viac ako svetový rekord.',
   'undo.meet': 'Preteky zmazané',
 };
 

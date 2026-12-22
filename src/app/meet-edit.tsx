@@ -17,15 +17,17 @@ import { CalendarPicker } from '../components/CalendarPicker';
 import { ClubBadge } from '../components/ClubBadge';
 import { ClubSheet } from '../components/ClubSheet';
 import { isMedal, Medal, MEDALS } from '../components/Medal';
+import { SlotNumber } from '../components/SlotNumber';
 import { Button, Empty, Header, IconButton, ListItem, Loading, Row, Screen, SearchBar, Sheet, T } from '../components/ui';
 import { useFeed } from '../hooks/useFeed';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { categoriesFor, formatCategory } from '../lib/categories';
 import { getClub } from '../lib/clubs';
 import { formatDate, todayISO } from '../lib/date';
-import { confirm, notify, toast, undoToast } from '../lib/dialog';
+import { toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
-import { meetTotal } from '../lib/meets';
+import { MAX_KG, meetTotal } from '../lib/meets';
+import { matchesSearch } from '../lib/search';
 import { shortPlace } from '../lib/place';
 import { isNonCompetition } from '../lib/rss';
 import { FONTS } from '../lib/theme';
@@ -62,7 +64,6 @@ export default function MeetEdit() {
 
 function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
   const { t, settings, locale, colors } = useSettings();
-  const { saveProfile } = useAuth();
   const training = useTraining();
   const unit = settings.unit;
   const [m, setM] = useState<Meet>(
@@ -102,39 +103,25 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
   // u staršího závodu mohla platit jiná kategorie, než jsou dnešní
   const catOptions = m.weightCategory && !cats.includes(m.weightCategory) ? [m.weightCategory, ...cats] : cats;
 
-  const save = async () => {
+  const save = () => {
     const name = m.name.trim();
     const place = m.place.trim();
     if (!name && !place) return setErr(t('meet.needWhere'));
     if (m.date > todayISO()) return setErr(t('meet.future'));
     if (!lifts.snatch && !lifts.cleanJerk) return setErr(t('meet.needLift'));
+    if ((lifts.snatch ?? 0) > MAX_KG.snatch || (lifts.cleanJerk ?? 0) > MAX_KG.cleanJerk) return setErr(t('meet.tooHeavy'));
     training.saveMeet({ ...m, ...lifts, name, place, note: m.note?.trim() || undefined });
     allowLeave();
     close();
 
-    // osobáky v profilu se samy nepřepíšou, jen je nabídneme
-    const patch: Partial<Profile> = {};
-    if (lifts.snatch && lifts.snatch > (profile.prSnatch ?? 0)) patch.prSnatch = lifts.snatch;
-    if (lifts.cleanJerk && lifts.cleanJerk > (profile.prCleanJerk ?? 0)) patch.prCleanJerk = lifts.cleanJerk;
-    const text = [
-      patch.prSnatch ? `${t('pr.snatch')} ${formatWeight(patch.prSnatch, unit)}` : null,
-      patch.prCleanJerk ? `${t('pr.cj')} ${formatWeight(patch.prCleanJerk, unit)}` : null,
-    ]
-      .filter(Boolean)
-      .join(', ');
-    if (!text) return toast(t('meet.saved'));
-    const ok = await confirm(t('meet.prQ', { lifts: text }), {
-      title: t('meet.prTitle'),
-      ok: t('common.save'),
-      cancel: t('meet.prKeep'),
-    });
-    if (!ok) return;
-    try {
-      await saveProfile(patch);
-      toast(t('meet.saved'));
-    } catch {
-      notify(t('common.netError'));
-    }
+    // do profilu je zapíše MeetPrBridge, tady o nich jen řekneme
+    const prs = [
+      lifts.snatch && lifts.snatch > (profile.prSnatch ?? 0) ? `${t('pr.snatch')} ${formatWeight(lifts.snatch, unit)}` : null,
+      lifts.cleanJerk && lifts.cleanJerk > (profile.prCleanJerk ?? 0)
+        ? `${t('pr.cj')} ${formatWeight(lifts.cleanJerk, unit)}`
+        : null,
+    ].filter(Boolean);
+    toast(prs.length ? t('meet.newPr', { lifts: prs.join(', ') }) : t('meet.saved'));
   };
 
   const badge = getClub(m.clubId);
@@ -171,7 +158,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
             maxLength={3}
           />
           <Line label={t('pr.total')}>
-            <T style={styles.total}>{total ? formatWeight(total, unit) : '–'}</T>
+            <SlotNumber text={total ? formatWeight(total, unit) : '–'} height={28} style={styles.total} />
           </Line>
           <T v="caption" muted style={{ marginTop: 8, marginBottom: 28 }}>
             {t('meet.liftHint')}
@@ -353,12 +340,6 @@ function InputLine({ label, unit, ...props }: TextInputProps & { label: string; 
   );
 }
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-
 /**
  * Proběhlé závody z kalendáře svazu od nejbližšího k dnešku – výběr vyplní název, datum a místo.
  * Závod, který v kalendáři není (zahraniční, starší), jde napsat do hledání a použít.
@@ -369,9 +350,8 @@ function PastEvents({ onPick, onCustom }: { onPick: (e: FeedItem) => void; onCus
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const today = todayISO();
-    const nq = norm(q.trim());
     return feed.items
-      .filter((e) => e.date && e.date <= today && !isNonCompetition(e.title) && norm(`${e.title} ${e.place ?? ''}`).includes(nq))
+      .filter((e) => e.date && e.date <= today && !isNonCompetition(e.title) && matchesSearch(`${e.title} ${e.place ?? ''}`, q))
       .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   }, [feed.items, q]);
   const custom = q.trim().slice(0, 120);
@@ -411,7 +391,7 @@ const styles = StyleSheet.create({
   // 16 px, aby Safari na iPhonu při psaní stránku nepřiblížilo
   input: { fontSize: 16, fontFamily: FONTS.bold, height: 50, padding: 0 },
   value: { fontSize: 16, fontFamily: FONTS.bold },
-  total: { fontSize: 22, lineHeight: 28, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  total: { fontSize: 22, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
   club: { paddingVertical: 14 },
   link: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', marginBottom: 12 },
   medal: { alignItems: 'center', gap: 5 },
