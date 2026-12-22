@@ -1,15 +1,39 @@
-import type { Meet, Profile, PrOrigin } from './types';
+import { sinclairTotal } from './categories';
+import type { Gender, Meet, Profile, PrOrigin } from './types';
+import { formatNumber, formatWeight, type Unit } from './units';
 
 export type MeetLift = 'snatch' | 'cleanJerk' | 'total';
-export const MEET_LIFTS: MeetLift[] = ['snatch', 'cleanJerk', 'total'];
+/** Výkony a body Sinclairu, sloupce historie i záložky grafu. */
+export type MeetMetric = MeetLift | 'sinclair';
+export const MEET_METRICS: MeetMetric[] = ['snatch', 'cleanJerk', 'total', 'sinclair'];
+export const LIFT_LABEL = { snatch: 'pr.snatch', cleanJerk: 'pr.cj', total: 'pr.total', sinclair: 'pr.sinclair' } as const;
 
 /** Dvojboj = trh + nadhoz. Bez platného pokusu v jedné disciplíně dvojboj není. */
 export function meetTotal(m: Pick<Meet, 'snatch' | 'cleanJerk'>): number | null {
   return m.snatch && m.cleanJerk ? m.snatch + m.cleanJerk : null;
 }
 
-export function meetValue(m: Meet, lift: MeetLift): number | null {
-  return lift === 'total' ? meetTotal(m) : m[lift];
+/** Sinclair podle hmotnosti v den závodu. Bez hmotnosti, pohlaví nebo dvojboje spočítat nejde. */
+export function meetSinclair(m: Pick<Meet, 'snatch' | 'cleanJerk' | 'bodyweight'>, gender: Gender | null): number | null {
+  const total = meetTotal(m);
+  return total && gender && m.bodyweight ? sinclairTotal(gender, m.bodyweight, total) : null;
+}
+
+export function meetValue(m: Meet, metric: MeetMetric, gender: Gender | null): number | null {
+  if (metric === 'sinclair') return meetSinclair(m, gender);
+  return metric === 'total' ? meetTotal(m) : m[metric];
+}
+
+/** Sinclair má vždy jedno desetinné místo (308,0), aby čísla ve sloupci lícovala. */
+export function formatMetric(v: number | null, metric: MeetMetric, unit: Unit, opts?: { suffix?: boolean }) {
+  if (!v) return '–';
+  return metric === 'sinclair'
+    ? formatNumber(v, 1).replace(/^\d+$/, `$&${formatNumber(0.5, 1)[1]}0`)
+    : formatWeight(v, unit, opts);
+}
+
+export function metricText(m: Meet, metric: MeetMetric, gender: Gender | null, unit: Unit) {
+  return formatMetric(meetValue(m, metric, gender), metric, unit);
 }
 
 /** Od nejnovějšího; závody ze stejného dne podle poslední úpravy. */
@@ -18,9 +42,10 @@ export function sortMeets(meets: Meet[]): Meet[] {
 }
 
 /** Nejlepší výkony ze všech závodů (dvojboj z jednoho závodu, ne součet rekordů). */
-export function bestLifts(meets: Meet[]): Record<MeetLift, number | null> {
-  const best = (l: MeetLift) => meets.reduce<number | null>((b, m) => Math.max(b ?? 0, meetValue(m, l) ?? 0) || null, null);
-  return { snatch: best('snatch'), cleanJerk: best('cleanJerk'), total: best('total') };
+export function bestLifts(meets: Meet[], gender: Gender | null): Record<MeetMetric, number | null> {
+  const best = (l: MeetMetric) =>
+    meets.reduce<number | null>((b, m) => Math.max(b ?? 0, meetValue(m, l, gender) ?? 0) || null, null);
+  return { snatch: best('snatch'), cleanJerk: best('cleanJerk'), total: best('total'), sinclair: best('sinclair') };
 }
 
 /** Závody, kde padl nejlepší trh a nejlepší nadhoz daného roku. Při shodě platí ten dřívější, vždy je jen jeden. */
