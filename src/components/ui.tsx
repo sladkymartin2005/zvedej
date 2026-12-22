@@ -150,24 +150,27 @@ export function Header({
   left,
   right,
   center,
+  alignLeft,
 }: {
   title?: string;
   left?: React.ReactNode;
   right?: React.ReactNode;
   center?: React.ReactNode;
+  /** nadpis hned za šipkou zpět (chat), jinak je uprostřed */
+  alignLeft?: boolean;
 }) {
   const { colors } = useSettings();
   return (
     <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.bg }]}>
-      <View style={styles.headerSide}>{left}</View>
-      <View style={styles.headerCenter}>
+      <View style={[styles.headerSide, alignLeft && { width: 'auto' }]}>{left}</View>
+      <View style={[styles.headerCenter, alignLeft && { alignItems: 'flex-start', paddingHorizontal: 8 }]}>
         {center ?? (
           <T v="h3" numberOfLines={1}>
             {title}
           </T>
         )}
       </View>
-      <View style={[styles.headerSide, { alignItems: 'flex-end' }]}>{right}</View>
+      <View style={[styles.headerSide, { alignItems: 'flex-end' }, alignLeft && { width: 'auto' }]}>{right}</View>
     </View>
   );
 }
