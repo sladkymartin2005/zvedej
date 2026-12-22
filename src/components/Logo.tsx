@@ -5,12 +5,12 @@ import Svg, { G, Rect } from 'react-native-svg';
 export const PLATE_RED = '#D7141A';
 export const PLATE_BLUE = '#1E5AA8';
 
-/** osa činky na tmavě červeném pozadí úvodní obrazovky */
-export const SPLASH_BAR = '#E3A9A8';
-const SPLASH_COLLAR = '#F5D5D4';
+/** osa činky na červeném pozadí úvodní obrazovky */
+export const SPLASH_BAR = '#F0B3B4';
+const SPLASH_COLLAR = '#FADCDC';
 
 /**
- * Konec činky pro tmavě červenou úvodní obrazovku: tři bílé kotouče (mezery mezi nimi prosvítají),
+ * Konec činky pro červenou úvodní obrazovku: tři bílé kotouče (mezery mezi nimi prosvítají),
  * růžově šedá osa, bez kotoučku za uzávěrem. Stejné souřadnice 0–120 × 0–120 jako BarbellEnd.
  */
 function SplashBarbellEnd() {

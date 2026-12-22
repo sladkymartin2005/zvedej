@@ -1,6 +1,6 @@
 // Vygeneruje ikony aplikace (iOS, Android, web/PWA): bílé pozadí, uprostřed logo „Zvedej!“
 // (Kanit 800 skloněný, celé v modré z vlajky včetně vykřičníku – stejné jako scripts/make-wordmark.mjs).
-// Nativní úvodní obrazovka (splash) je jen tmavě červená, vše ostatní kreslí animovaná úvodní obrazovka.
+// Nativní úvodní obrazovka (splash) je jen červená, vše ostatní kreslí animovaná úvodní obrazovka.
 // Spuštění: node scripts/make-icons.mjs   (potřebuje Playwright s Chromiem)
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ const files = [
   { out: 'assets/android-icon-foreground.png', size: 1024, width: 0.6, bg: null, color: BLUE },
   // monochromatickou ikonu si Android přebarví sám – stačí bílý tvar
   { out: 'assets/android-icon-monochrome.png', size: 1024, width: 0.6, bg: null, color: '#FFFFFF' },
-  // splash: prázdný průhledný obrázek – nativní úvodní obrazovka je jen tmavě červená a animace
+  // splash: prázdný průhledný obrázek – nativní úvodní obrazovka je jen červená a animace
   // (AnimatedSplash: nápis nahoře, činka padá shora) začne z čisté plochy, nic neposkočí
   { out: 'assets/splash-icon.png', size: 1024, width: 0, bg: null, color: BLUE },
 ];
