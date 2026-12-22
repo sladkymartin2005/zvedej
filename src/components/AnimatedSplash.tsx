@@ -10,7 +10,7 @@ const LOGO = require('../../assets/images/wordmark-splash.png');
 /** poměr stran loga (scripts/make-wordmark.mjs) */
 const LOGO_RATIO = 1433 / 381;
 /**
- * Úvodní obrazovka při načítání: celá tmavě červená. Nahoře přes celou šířku bílé logo Zvedej!
+ * Úvodní obrazovka při načítání: celá červená. Nahoře přes celou šířku bílé logo Zvedej!
  * (obrázek z scripts/make-wordmark.mjs), pod ním malý slogan; obojí plynule vyjede a pak stojí.
  * Dole bílá činka se třemi kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
@@ -22,13 +22,13 @@ const REST_MS = 1450;
 const SHADOW_SCALE = [1, 0.45];
 const SHADOW_OPACITY = [1, 0.25];
 /**
- * pozadí: tmavší červená (klidnější než červená vlajky). Stejnou barvu mají při startu i public/index.html,
+ * pozadí: červená z loga ČSV (assets/images/csv-lion.png). Stejnou barvu mají při startu i public/index.html,
  * public/manifest.json a splash v app.json, aby před načtením aplikace neproblikla bílá.
  */
-export const SPLASH_BG = '#A50F15';
-const SLOGAN_COLOR = '#FFD3D2';
-const BY_COLOR = '#F0B4B2';
-const SHADOW_COLOR = '#870A0F';
+export const SPLASH_BG = '#C0000D';
+const SLOGAN_COLOR = '#FFE1E0';
+const BY_COLOR = '#FBD0D0';
+const SHADOW_COLOR = '#9C000A';
 /** mezera mezi logem a sloganem a výška řádku sloganu */
 const SLOGAN_GAP = 19;
 const SLOGAN_LINE = 24;
