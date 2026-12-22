@@ -6,16 +6,15 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimen
 import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
-import { formatDate, formatMonth } from '../../lib/date';
+import { formatMonth } from '../../lib/date';
 import { plural } from '../../lib/i18n';
-import { sortMeets } from '../../lib/meets';
 import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
-import { Avatar, Banner, Button, Empty, ListGroup, ListItem, Row, T } from '../ui';
+import { Avatar, Banner, Button, Empty, PressScale, Row, T } from '../ui';
 import { SocialActions } from './SocialActions';
 
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
@@ -193,22 +192,21 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 
 /** Odkaz na historii závodů – jen na vlastním profilu, seznam ostatní nevidí. */
 function MeetsLink() {
-  const { t, settings, locale } = useSettings();
+  const { t, settings, colors } = useSettings();
   const { data } = useTraining();
-  const meets = sortMeets(data.meets ?? []);
+  const n = data.meets?.length ?? 0;
   return (
-    <ListGroup>
-      <ListItem
-        icon="trophy-outline"
-        title={t('meet.title')}
-        subtitle={
-          meets.length
-            ? t('meet.last', { count: plural(settings.lang, 'meet', meets.length), date: formatDate(meets[0].date, locale) })
-            : t('meet.profileHint')
-        }
-        onPress={() => router.push('/meets')}
-      />
-    </ListGroup>
+    <PressScale onPress={() => router.push('/meets')} style={[styles.meetsLink, { borderColor: colors.border }]}>
+      <T style={styles.kicker} color={colors.text}>
+        {t('meet.title').toUpperCase()}
+      </T>
+      <Row gap={6}>
+        <T color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
+          {n ? plural(settings.lang, 'meet', n) : t('meet.add')}
+        </T>
+        <Ionicons name="arrow-forward" size={18} color={colors.primaryText} />
+      </Row>
+    </PressScale>
   );
 }
 
@@ -288,6 +286,14 @@ const styles = StyleSheet.create({
   },
   kicker: { fontFamily: FONTS.bold, fontSize: 12, letterSpacing: 2 },
   kickerSmall: { fontFamily: FONTS.bold, fontSize: 10.5, letterSpacing: 1.4 },
+  meetsLink: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 14,
+  },
   sinclairRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 12 },
   sinclairValue: {
     fontFamily: FONTS.black,

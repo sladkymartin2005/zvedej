@@ -111,18 +111,37 @@ export function categorize(title: string, tag?: string | null): EventCategory {
   return 'other';
 }
 
+/** Interní akce svazu, které do kalendáře závodů nepatří (přání majitele). */
+export function isHiddenEvent(title: string) {
+  return /oponentur/i.test(title);
+}
+
+/** Akce v kalendáři, na kterých se nesoutěží – nenabízejí se při zápisu vlastního závodu. */
+export function isNonCompetition(title: string) {
+  return isHiddenEvent(title) || /velikonoce|vánoce|valná hromada|\bVH\b|webinář|seminář|školení|soustředění/i.test(title);
+}
+
 /** Archiv kalendáře (HTML stránka kalendar?action=archives) – proběhlé závody. */
 export function parseArchiveHtml(html: string): FeedItem[] {
-  const blocks = html.match(/<div class="article" data-article-id="\d+" data-article-tags="[^"]*">[\s\S]*?<hr class="cleaner">\s*<div class="leftFooter">/g) ?? [];
+  const blocks =
+    html.match(
+      /<div class="article" data-article-id="\d+" data-article-tags="[^"]*">[\s\S]*?<hr class="cleaner">\s*<div class="leftFooter">/g,
+    ) ?? [];
   const out: FeedItem[] = [];
   for (const b of blocks) {
     const tags = b.match(/data-article-tags="([^"]*)"/)?.[1] ?? '';
     const cat = parseCategory(decodeEntities(tags));
     const a = b.match(/<h2><a href="([^"]+)">([\s\S]*?)<\/a><\/h2>/);
     if (!a) continue;
-    const dates = [...b.matchAll(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/g)].slice(0, 2).map((m) => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`);
+    const dates = [...b.matchAll(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/g)]
+      .slice(0, 2)
+      .map((m) => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`);
     const dateBlock = b.match(/Datum konání:([\s\S]*?)<\/span>\s*<\/span>|Datum konání:([\s\S]*?)<\/span>/);
-    const found = dateBlock ? [...dateBlock[0].matchAll(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/g)].map((m) => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`) : dates;
+    const found = dateBlock
+      ? [...dateBlock[0].matchAll(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/g)].map(
+          (m) => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`,
+        )
+      : dates;
     const title = stripHtml(a[2]);
     const link = `${BASE}${a[1]}`;
     out.push({
@@ -147,7 +166,9 @@ const BASE = 'https://www.vzpirani.cz';
 /** Feed výsledků soutěží (rok-2026?action=atom). */
 export function parseResults(xml: string): ResultItem[] {
   return items(xml).map((it) => {
-    const link = decodeEntities(tag(it, 'link') ?? '').replace(/[?&]utm_[^&]*/g, '').replace(/&&/g, '&');
+    const link = decodeEntities(tag(it, 'link') ?? '')
+      .replace(/[?&]utm_[^&]*/g, '')
+      .replace(/&&/g, '&');
     return {
       id: link,
       title: stripHtml(tag(it, 'title') ?? ''),

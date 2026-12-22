@@ -1,14 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useMemo } from 'react';
-import { SectionList, StyleSheet, View } from 'react-native';
-import { Button, Card, Empty, Header, IconButton, Row, Screen, Stat, T } from '../components/ui';
-import { formatCategory } from '../lib/categories';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { ClubBadge } from '../components/ClubBadge';
+import { isMedal, Medal } from '../components/Medal';
+import { Button, Header, IconButton, PressScale, Row, Screen, T } from '../components/ui';
 import { getClub } from '../lib/clubs';
-import { parseISODate } from '../lib/date';
+import { formatDate } from '../lib/date';
 import { plural } from '../lib/i18n';
-import { bestLifts, meetRecords, meetsByYear, meetTotal, type MeetLift } from '../lib/meets';
-import { radius, rounded } from '../lib/theme';
+import { bestLifts, MEET_LIFTS, meetsByYear, meetValue, yearBests, type MeetLift } from '../lib/meets';
+import { FONTS } from '../lib/theme';
 import type { Meet } from '../lib/types';
 import { formatWeight } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
@@ -17,15 +17,18 @@ import { useTraining } from '../providers/TrainingProvider';
 const add = () => router.push('/meet-edit');
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+const LABEL = { snatch: 'pr.snatch', cleanJerk: 'pr.cj', total: 'pr.total' } as const;
 
-/** Historie vlastních závodů: nejlepší výkony a seznam po letech. */
+/** Historie vlastních závodů: nejlepší výkony a výsledky vybraného roku. */
 export default function MeetsScreen() {
-  const { t, settings } = useSettings();
+  const { t, settings, colors } = useSettings();
   const { data } = useTraining();
   const meets = useMemo(() => data.meets ?? [], [data.meets]);
   const sections = useMemo(() => meetsByYear(meets), [meets]);
-  const records = useMemo(() => meetRecords(meets), [meets]);
-  const best = useMemo(() => bestLifts(meets), [meets]);
+  const [picked, setPicked] = useState<string | null>(null);
+  // vybraný rok mohl zmizet smazáním posledního závodu
+  const shown = sections.find((s) => s.title === picked) ?? sections[0];
+  const top = useMemo(() => yearBests(shown?.data ?? []), [shown]);
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -39,126 +42,152 @@ export default function MeetsScreen() {
         }
       />
       <SectionList
-        sections={sections}
+        // obrazovka ukazuje vždy jeden rok, přepíná se nahoře
+        sections={shown ? [shown] : []}
         keyExtractor={(m) => m.id}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
         ListEmptyComponent={
-          <Empty
-            icon="trophy-outline"
-            text={t('meet.empty')}
-            action={<Button icon="add" title={t('meet.add')} onPress={add} />}
-          />
+          <View style={{ gap: 16, alignItems: 'flex-start' }}>
+            <T muted>{t('meet.empty')}</T>
+            <Button title={t('meet.add')} onPress={add} />
+          </View>
         }
         ListHeaderComponent={
-          meets.length ? (
-            <Card style={{ gap: 12 }}>
-              <T v="label" muted>
-                {t('meet.best')}
-              </T>
-              <Row style={{ justifyContent: 'space-around' }}>
-                <Stat value={formatWeight(best.snatch, settings.unit)} label={t('pr.snatch')} />
-                <Stat value={formatWeight(best.cleanJerk, settings.unit)} label={t('pr.cj')} />
-                <Stat value={formatWeight(best.total, settings.unit)} label={t('pr.total')} />
-              </Row>
-            </Card>
+          shown ? (
+            <Best year={shown.title} meets={shown.data} years={sections.map((s) => s.title)} onYear={setPicked} />
           ) : undefined
         }
         renderSectionHeader={({ section }) => (
-          <Row style={{ justifyContent: 'space-between', marginTop: 20, marginBottom: 10 }}>
-            <T v="h2">{section.title}</T>
-            <T v="small" muted>
+          <View style={[styles.head, { borderBottomColor: colors.text }]}>
+            <T v="h3" style={{ flex: 1 }}>
               {plural(settings.lang, 'meet', section.data.length)}
             </T>
-          </Row>
+            {MEET_LIFTS.map((l) => (
+              <T key={l} v="caption" muted style={styles[l]}>
+                {t(LABEL[l])}
+              </T>
+            ))}
+          </View>
         )}
-        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-        renderItem={({ item }) => <MeetCard meet={item} records={records.get(item.id) ?? []} />}
+        ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
+        renderItem={({ item }) => (
+          <MeetRow meet={item} best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }} />
+        )}
+        ListFooterComponent={
+          meets.length ? (
+            <T v="caption" color={colors.accentText} style={{ marginTop: 16 }}>
+              {t('meet.prLegend')}
+            </T>
+          ) : undefined
+        }
       />
     </Screen>
   );
 }
 
-function MeetCard({ meet, records }: { meet: Meet; records: MeetLift[] }) {
-  const { t, colors, locale } = useSettings();
-  const d = parseISODate(meet.date);
-  const month = new Intl.DateTimeFormat(locale, { month: 'short' }).format(d).replace('.', '');
-  const club = getClub(meet.clubId)?.name ?? meet.clubName;
-  const info = [
-    meet.rank ? t('meet.rankValue', { n: meet.rank }) : null,
-    meet.weightCategory ? formatCategory(meet.weightCategory) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+/** Přepínač roků a nejlepší výkony vybraného roku. */
+function Best({ year, meets, years, onYear }: { year: string; meets: Meet[]; years: string[]; onYear: (y: string) => void }) {
+  const { t, settings, colors, tap } = useSettings();
+  const best = bestLifts(meets);
   return (
-    <Card onPress={() => router.push({ pathname: '/meet-edit', params: { id: meet.id } })} style={{ gap: 12 }}>
-      <Row gap={14}>
-        <View style={[styles.dateBox, { backgroundColor: colors.primary }]}>
-          <T v="h2" color="#FFF" style={{ lineHeight: 26 }}>
-            {d.getDate()}
-          </T>
-          <T v="caption" color="rgba(255,255,255,0.92)" style={{ fontWeight: '700', textTransform: 'uppercase' }}>
-            {month}
-          </T>
-        </View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <T v="h3" numberOfLines={2}>
-            {meet.name || meet.place}
-          </T>
-          {meet.name && meet.place ? <Line icon="location-outline" text={meet.place} /> : null}
-          {club ? <Line icon="people-outline" text={club} /> : null}
-          {info ? <Line icon="podium-outline" text={info} /> : null}
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Row>
-      <View style={[styles.lifts, { borderTopColor: colors.border }]}>
-        <Lift label={t('pr.snatch')} kg={meet.snatch} pr={records.includes('snatch')} />
-        <Lift label={t('pr.cj')} kg={meet.cleanJerk} pr={records.includes('cleanJerk')} />
-        <Lift label={t('pr.total')} kg={meetTotal(meet)} pr={records.includes('total')} />
-      </View>
-      {meet.note ? (
-        <T v="small" muted numberOfLines={3}>
-          {meet.note}
-        </T>
+    <View style={{ gap: 12 }}>
+      {years.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
+          {years.map((y) => {
+            const on = y === year;
+            return (
+              <Pressable
+                key={y}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                hitSlop={{ left: 12, right: 12 }}
+                onPress={() => {
+                  tap();
+                  onYear(y);
+                }}
+                style={[styles.year, { borderBottomColor: on ? colors.text : 'transparent' }]}
+              >
+                <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
+                  {y}
+                </T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       ) : null}
-    </Card>
-  );
-}
-
-function Line({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }) {
-  const { colors } = useSettings();
-  return (
-    <Row gap={4}>
-      <Ionicons name={icon} size={14} color={colors.textMuted} />
-      <T v="small" muted numberOfLines={1} style={{ flex: 1 }}>
-        {text}
-      </T>
-    </Row>
-  );
-}
-
-function Lift({ label, kg, pr }: { label: string; kg: number | null; pr: boolean }) {
-  const { t, settings, colors } = useSettings();
-  return (
-    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <T v="h3" tabular>
-        {formatWeight(kg, settings.unit)}
-      </T>
-      <Row gap={4}>
-        <T v="caption" muted>
-          {label}
-        </T>
-        {pr ? (
-          <T v="caption" color={colors.accentText} style={{ fontWeight: '700' }}>
-            {t('meet.pr')}
-          </T>
-        ) : null}
+      <T v="h3">{t('meet.best', { year })}</T>
+      <Row gap={28}>
+        {MEET_LIFTS.map((l) => (
+          <View key={l}>
+            <T v="h1">{formatWeight(best[l], settings.unit, { suffix: false })}</T>
+            <T v="small" muted>
+              {t(LABEL[l])}
+            </T>
+          </View>
+        ))}
       </Row>
     </View>
   );
 }
 
+function MeetRow({ meet, best }: { meet: Meet; best: Partial<Record<MeetLift, boolean>> }) {
+  const { t, settings, colors, locale } = useSettings();
+  const badge = getClub(meet.clubId);
+  const club = badge?.name ?? meet.clubName;
+  const day = formatDate(meet.date, locale, { day: 'numeric', month: 'numeric' });
+  return (
+    <PressScale
+      scaleTo={0.98}
+      onPress={() => router.push({ pathname: '/meet-edit', params: { id: meet.id } })}
+      style={styles.row}
+    >
+      <View style={{ flex: 1, paddingRight: 8, gap: 2 }}>
+        <T style={{ fontFamily: FONTS.bold }}>{meet.name || meet.place}</T>
+        <T v="small" muted>
+          {[day, meet.name && meet.place].filter(Boolean).join(' ')}
+        </T>
+        {club ? (
+          <Row gap={6}>
+            {badge ? <ClubBadge club={badge} size={18} /> : null}
+            <T v="small" muted style={{ flex: 1 }}>
+              {club}
+            </T>
+          </Row>
+        ) : null}
+        {isMedal(meet.rank) ? (
+          <View accessible accessibilityLabel={t(`meet.medal.${meet.rank}`)} style={{ marginTop: 4 }}>
+            <Medal rank={meet.rank} size={26} />
+          </View>
+        ) : meet.rank ? (
+          <T v="small" muted>
+            {t('meet.rankValue', { n: meet.rank })}
+          </T>
+        ) : null}
+      </View>
+      {MEET_LIFTS.map((l) => {
+        const kg = meetValue(meet, l);
+        return (
+          <T
+            key={l}
+            tabular
+            color={best[l] ? colors.accentText : undefined}
+            style={[styles[l], l === 'total' && { fontFamily: FONTS.bold }]}
+          >
+            {kg ? formatWeight(kg, settings.unit, { suffix: false }) : '–'}
+          </T>
+        );
+      })}
+    </PressScale>
+  );
+}
+
 const styles = StyleSheet.create({
-  dateBox: { width: 56, height: 60, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
-  lifts: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'baseline', borderBottomWidth: 1, marginTop: 32, paddingBottom: 8 },
+  year: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2 },
+  row: { flexDirection: 'row', paddingVertical: 14 },
+  // sloupce výsledků drží stejnou šířku v záhlaví i v řádcích
+  snatch: { width: 36, textAlign: 'right' },
+  cleanJerk: { width: 54, textAlign: 'right' },
+  total: { width: 58, textAlign: 'right' },
 });

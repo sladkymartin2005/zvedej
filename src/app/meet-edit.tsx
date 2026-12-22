@@ -1,25 +1,23 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { CalendarPicker } from '../components/CalendarPicker';
-import { ClubSheet } from '../components/ClubSheet';
 import {
-  Banner,
-  Button,
-  Card,
-  Chip,
-  Empty,
-  Field,
-  Header,
-  IconButton,
-  ListItem,
-  Loading,
-  Row,
-  Screen,
-  SearchBar,
-  Sheet,
-  T,
-} from '../components/ui';
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputProps,
+  type TextStyle,
+} from 'react-native';
+import { CalendarPicker } from '../components/CalendarPicker';
+import { ClubBadge } from '../components/ClubBadge';
+import { ClubSheet } from '../components/ClubSheet';
+import { isMedal, Medal, MEDALS } from '../components/Medal';
+import { Button, Empty, Header, IconButton, ListItem, Loading, Row, Screen, SearchBar, Sheet, T } from '../components/ui';
 import { useFeed } from '../hooks/useFeed';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { categoriesFor, formatCategory } from '../lib/categories';
@@ -29,6 +27,8 @@ import { confirm, notify, toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
 import { meetTotal } from '../lib/meets';
 import { shortPlace } from '../lib/place';
+import { isNonCompetition } from '../lib/rss';
+import { FONTS } from '../lib/theme';
 import type { FeedItem, Meet, Profile } from '../lib/types';
 import { formatWeight, parseNum, toDisplay, toStoredKg } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
@@ -61,7 +61,7 @@ export default function MeetEdit() {
 }
 
 function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
-  const { t, settings, locale } = useSettings();
+  const { t, settings, locale, colors } = useSettings();
   const { saveProfile } = useAuth();
   const training = useTraining();
   const unit = settings.unit;
@@ -84,7 +84,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
   const show = (kg: number | null) => (kg ? String(Math.round(toDisplay(kg, unit))) : '');
   const [snatch, setSnatch] = useState(() => show(m.snatch));
   const [cj, setCj] = useState(() => show(m.cleanJerk));
-  const [sheet, setSheet] = useState<'date' | 'club' | 'calendar' | null>(null);
+  const [sheet, setSheet] = useState<'date' | 'club' | 'category' | 'calendar' | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [initial] = useState(() => JSON.stringify({ m, snatch, cj }));
   const allowLeave = useUnsavedGuard(JSON.stringify({ m, snatch, cj }) !== initial);
@@ -137,7 +137,8 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
     }
   };
 
-  const club = getClub(m.clubId)?.name ?? m.clubName;
+  const badge = getClub(m.clubId);
+  const club = badge?.name ?? m.clubName;
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -147,116 +148,120 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
         right={<Button small title={t('common.save')} onPress={save} />}
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <Row gap={10}>
-            <Field
-              label={`${t('pr.snatch')} (${unit})`}
-              value={snatch}
-              onChangeText={(v) => setSnatch(digits(v))}
-              keyboardType="number-pad"
-              maxLength={3}
-              placeholder="0"
-              style={{ flex: 1 }}
-            />
-            <Field
-              label={`${t('pr.cj')} (${unit})`}
-              value={cj}
-              onChangeText={(v) => setCj(digits(v))}
-              keyboardType="number-pad"
-              maxLength={3}
-              placeholder="0"
-              style={{ flex: 1 }}
-            />
-          </Row>
-          <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T v="h3">{t('pr.total')}</T>
-            <T v="h2">{formatWeight(total, unit)}</T>
-          </Card>
-          <T v="caption" muted>
+        {err ? (
+          <T color={colors.accentText} style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+            {err}
+          </T>
+        ) : null}
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          <InputLine
+            label={t('pr.snatch')}
+            unit={unit}
+            value={snatch}
+            onChangeText={(v) => setSnatch(digits(v))}
+            keyboardType="number-pad"
+            maxLength={3}
+          />
+          <InputLine
+            label={t('pr.cj')}
+            unit={unit}
+            value={cj}
+            onChangeText={(v) => setCj(digits(v))}
+            keyboardType="number-pad"
+            maxLength={3}
+          />
+          <Line label={t('pr.total')}>
+            <T style={styles.total}>{total ? formatWeight(total, unit) : '–'}</T>
+          </Line>
+          <T v="caption" muted style={{ marginTop: 8, marginBottom: 28 }}>
             {t('meet.liftHint')}
           </T>
 
-          <Button kind="secondary" icon="calendar-outline" title={t('meet.fromCalendar')} onPress={() => setSheet('calendar')} />
-          <Field
-            label={t('meet.name')}
-            placeholder={t('meet.namePh')}
-            value={m.name}
-            maxLength={120}
-            onChangeText={(name) => set({ name })}
-          />
-          <Field
-            label={t('meet.place')}
-            placeholder={t('meet.placePh')}
-            value={m.place}
-            maxLength={120}
-            onChangeText={(place) => set({ place })}
-          />
-          <Card style={{ padding: 0, gap: 0 }}>
-            <ListItem
-              icon="calendar-outline"
-              title={t('meet.date')}
-              value={formatDate(m.date, locale)}
-              onPress={() => setSheet('date')}
-            />
-            <ListItem
-              icon="people-outline"
-              title={t('meet.club')}
-              subtitle={club ?? t('pr.noClub')}
-              onPress={() => setSheet('club')}
-            />
-          </Card>
-
-          <Field
-            label={`${t('meet.rank')} (${t('common.optional')})`}
-            value={m.rank ? String(m.rank) : ''}
-            onChangeText={(v) => set({ rank: Number(digits(v)) || null })}
-            keyboardType="number-pad"
-            maxLength={3}
-            placeholder="1"
-          />
-          {catOptions.length ? (
-            <>
-              <T v="label" muted>
-                {`${t('pr.weightCategory')} (${t('common.optional')})`}
-              </T>
-              <Row style={{ flexWrap: 'wrap' }} gap={6}>
-                {catOptions.map((c) => (
-                  <Chip
-                    key={c}
-                    label={formatCategory(c)}
-                    on={m.weightCategory === c}
-                    onPress={() => set({ weightCategory: m.weightCategory === c ? null : c })}
-                  />
-                ))}
+          <Line label={t('meet.name')} onPress={() => setSheet('calendar')}>
+            <T style={styles.value} muted={!m.name}>
+              {m.name || t('meet.pick')}
+            </T>
+          </Line>
+          <InputLine label={t('meet.place')} value={m.place} maxLength={120} onChangeText={(place) => set({ place })} />
+          <Line label={t('meet.date')} onPress={() => setSheet('date')}>
+            <T style={styles.value}>{formatDate(m.date, locale)}</T>
+          </Line>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSheet('club')}
+            style={[styles.line, styles.club, { borderBottomColor: colors.border }]}
+          >
+            <View style={{ flex: 1, gap: 8 }}>
+              <T muted>{t(profile.gender === 'F' ? 'meet.clubF' : 'meet.club')}</T>
+              <Row gap={10}>
+                {badge ? <ClubBadge club={badge} size={32} /> : null}
+                <T style={[styles.value, { flex: 1 }]}>{club ?? t('pr.noClub')}</T>
               </Row>
-            </>
-          ) : null}
-          <Field
-            label={`${t('meet.note')} (${t('common.optional')})`}
-            value={m.note ?? ''}
-            maxLength={500}
-            onChangeText={(note) => set({ note })}
-            multiline
-          />
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
 
-          {err && <Banner icon="alert-circle-outline" text={err} />}
-          <Button title={t('common.save')} onPress={save} />
+          <Line label={t('meet.rank')}>
+            <Row gap={20} style={{ paddingVertical: 8 }}>
+              {MEDALS.map((r) => {
+                const on = m.rank === r;
+                return (
+                  <Pressable
+                    key={r}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${t('meet.rankValue', { n: r })}, ${t(`meet.medal.${r}`)}`}
+                    hitSlop={8}
+                    // druhé klepnutí výběr zruší
+                    onPress={() => set({ rank: on ? null : r })}
+                    style={[styles.medal, { opacity: on || !isMedal(m.rank) ? 1 : 0.3 }]}
+                  >
+                    <Medal rank={r} size={44} />
+                    <View style={[styles.mark, { backgroundColor: on ? colors.text : 'transparent' }]} />
+                  </Pressable>
+                );
+              })}
+            </Row>
+          </Line>
+          {catOptions.length ? (
+            <Line label={t('meet.category')} onPress={() => setSheet('category')}>
+              <T style={styles.value}>{m.weightCategory ? formatCategory(m.weightCategory) : '–'}</T>
+            </Line>
+          ) : null}
+          <InputLine label={t('meet.note')} value={m.note ?? ''} maxLength={500} onChangeText={(note) => set({ note })} />
+
           {orig ? (
-            <Button
-              kind="ghost"
-              icon="trash-outline"
-              title={t('common.delete')}
+            <Pressable
+              accessibilityRole="button"
+              style={[styles.link, { marginTop: 12 }]}
               onPress={() => {
                 const undo = training.removeWithUndo('meet', orig.id);
                 allowLeave();
                 close();
                 undoToast(t('undo.meet'), t('common.undo'), undo);
               }}
-            />
+            >
+              <T color={colors.danger}>{t('common.delete')}</T>
+            </Pressable>
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
 
+      <Sheet visible={sheet === 'category'} onClose={() => setSheet(null)} title={t('pr.weightCategory')}>
+        <ScrollView style={{ maxHeight: 420 }}>
+          {[null, ...catOptions].map((c) => (
+            <ListItem
+              key={c ?? 'none'}
+              title={c ? formatCategory(c) : t('common.none')}
+              right={m.weightCategory === c ? <T color={colors.primaryText}>✓</T> : undefined}
+              onPress={() => {
+                set({ weightCategory: c });
+                setSheet(null);
+              }}
+            />
+          ))}
+        </ScrollView>
+      </Sheet>
       <Sheet visible={sheet === 'date'} onClose={() => setSheet(null)} title={t('meet.date')}>
         <View style={{ paddingHorizontal: 16 }}>
           <CalendarPicker
@@ -282,9 +287,13 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           setSheet(null);
         }}
       />
-      <Sheet visible={sheet === 'calendar'} onClose={() => setSheet(null)} title={t('meet.fromCalendar')} full>
+      <Sheet visible={sheet === 'calendar'} onClose={() => setSheet(null)} title={t('meet.pick')} full>
         {sheet === 'calendar' ? (
           <PastEvents
+            onCustom={(name) => {
+              set({ name });
+              setSheet(null);
+            }}
             onPick={(e) => {
               set({ name: e.title, date: e.date ?? m.date, place: shortPlace(e.place) ?? '' });
               setSheet(null);
@@ -296,14 +305,65 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
   );
 }
 
+/** Řádek formuláře: popisek vlevo, hodnota vpravo od něj, pod tím tenká linka. */
+function Line({
+  label,
+  children,
+  onPress,
+  active,
+}: {
+  label: string;
+  children: React.ReactNode;
+  onPress?: () => void;
+  active?: boolean;
+}) {
+  const { colors } = useSettings();
+  const style = [styles.line, { borderBottomColor: active ? colors.primary : colors.border }];
+  const body = (
+    <>
+      <T muted style={styles.label}>
+        {label}
+      </T>
+      <View style={{ flex: 1 }}>{children}</View>
+    </>
+  );
+  return onPress ? (
+    <Pressable accessibilityRole="button" onPress={onPress} style={style}>
+      {body}
+      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+    </Pressable>
+  ) : (
+    <View style={style}>{body}</View>
+  );
+}
+
+function InputLine({ label, unit, ...props }: TextInputProps & { label: string; unit?: string }) {
+  const { colors } = useSettings();
+  const [focused, setFocused] = useState(false);
+  return (
+    <Line label={unit ? `${label}, ${unit}` : label} active={focused}>
+      <TextInput
+        accessibilityLabel={label}
+        {...props}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.input, { color: colors.text }, NO_OUTLINE]}
+      />
+    </Line>
+  );
+}
+
 const norm = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-/** Proběhlé závody z kalendáře svazu – předvyplní název, datum a místo. */
-function PastEvents({ onPick }: { onPick: (e: FeedItem) => void }) {
+/**
+ * Proběhlé závody z kalendáře svazu od nejbližšího k dnešku – výběr vyplní název, datum a místo.
+ * Závod, který v kalendáři není (zahraniční, starší), jde napsat do hledání a použít.
+ */
+function PastEvents({ onPick, onCustom }: { onPick: (e: FeedItem) => void; onCustom: (name: string) => void }) {
   const { t, locale, colors } = useSettings();
   const feed = useFeed('calendar');
   const [q, setQ] = useState('');
@@ -311,17 +371,23 @@ function PastEvents({ onPick }: { onPick: (e: FeedItem) => void }) {
     const today = todayISO();
     const nq = norm(q.trim());
     return feed.items
-      .filter((e) => e.date && e.date <= today && norm(`${e.title} ${e.place ?? ''}`).includes(nq))
+      .filter((e) => e.date && e.date <= today && !isNonCompetition(e.title) && norm(`${e.title} ${e.place ?? ''}`).includes(nq))
       .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   }, [feed.items, q]);
+  const custom = q.trim().slice(0, 120);
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, gap: 8 }}>
-      <SearchBar value={q} onChangeText={setQ} placeholder={t('common.search')} />
+      <SearchBar value={q} onChangeText={setQ} placeholder={t('meet.searchPh')} />
       <FlatList
         data={list}
         keyExtractor={(e) => e.id}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={feed.loading ? <Loading /> : <Empty icon="calendar-outline" text={t('meet.noPast')} />}
+        ListHeaderComponent={
+          custom ? <ListItem title={t('meet.useOwn', { name: custom })} onPress={() => onCustom(custom)} /> : undefined
+        }
+        ListEmptyComponent={
+          feed.loading ? <Loading /> : custom ? undefined : <Empty icon="calendar-outline" text={t('meet.noPast')} />
+        }
         renderItem={({ item }) => (
           <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
             <ListItem
@@ -335,3 +401,19 @@ function PastEvents({ onPick }: { onPick: (e: FeedItem) => void }) {
     </View>
   );
 }
+
+// aktivní řádek ukazuje modrá linka, ne obrys prohlížeče
+const NO_OUTLINE = { outlineStyle: 'none' } as unknown as TextStyle;
+
+const styles = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1 },
+  label: { width: 104 },
+  // 16 px, aby Safari na iPhonu při psaní stránku nepřiblížilo
+  input: { fontSize: 16, fontFamily: FONTS.bold, height: 50, padding: 0 },
+  value: { fontSize: 16, fontFamily: FONTS.bold },
+  total: { fontSize: 22, lineHeight: 28, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  club: { paddingVertical: 14 },
+  link: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', marginBottom: 12 },
+  medal: { alignItems: 'center', gap: 5 },
+  mark: { width: 18, height: 2, borderRadius: 1 },
+});
