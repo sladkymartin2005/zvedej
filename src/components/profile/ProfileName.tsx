@@ -7,38 +7,70 @@ const MAX = 44;
 /** ubírá sousedním řádkům výšku, kterou písmo nechává nad a pod písmeny */
 const LINE = 0.98;
 
-/** Velké jméno kurzívou: křestní obrysem, příjmení plné. Dlouhé se zmenší, aby se vešlo na řádek. */
+/** zkosení přidá na šířce asi šestinu výšky písma */
+const SKEW_ROOM = MAX * 0.16;
+
+/**
+ * Velké jméno kurzívou: křestní obrysem, příjmení plné, obě stejně velká.
+ * Velikost určuje to delší z nich, aby se vešlo na řádek.
+ */
 export function ProfileName({ firstName, lastName }: { firstName: string; lastName: string }) {
-  const [width, setWidth] = useState(0);
+  const [room, setRoom] = useState(0);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const lines = [
+    { text: firstName || (lastName ? '' : '—'), outline: !!lastName },
+    { text: lastName, outline: false },
+  ].filter((l) => l.text);
+  const key = (l: { text: string; outline: boolean }) => `${l.outline}:${l.text}`;
+  const ready = room > 0 && lines.every((l) => widths[key(l)]);
+  const longest = Math.max(...lines.map((l) => widths[key(l)] ?? 0));
+  const size = ready ? Math.min(MAX, Math.floor((MAX * room) / (longest + SKEW_ROOM))) : MAX;
   return (
     <View
       style={{ flex: 1 }}
       accessible
       accessibilityRole="header"
       accessibilityLabel={`${firstName} ${lastName}`.trim()}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
     >
-      <Line text={firstName || (lastName ? '' : '—')} room={width} outline={!!lastName} />
-      <Line text={lastName} room={width} />
+      {lines.map((l) => (
+        <Line
+          key={key(l)}
+          text={l.text}
+          outline={l.outline}
+          size={size}
+          visible={ready}
+          onMeasure={(w) => setWidths((all) => ({ ...all, [key(l)]: w }))}
+        />
+      ))}
     </View>
   );
 }
 
-function Line({ text, room, outline }: { text: string; room: number; outline?: boolean }) {
+function Line({
+  text,
+  outline,
+  size,
+  visible,
+  onMeasure,
+}: {
+  text: string;
+  outline: boolean;
+  size: number;
+  visible: boolean;
+  /** šířka textu v plné velikosti */
+  onMeasure: (width: number) => void;
+}) {
   const { colors } = useSettings();
-  const [natural, setNatural] = useState(0);
-  if (!text) return null;
   const spacing = outline ? -0.01 : -0.055;
-  // zkosení přidá na šířce asi šestinu výšky písma, proto rezerva
-  const size = natural && room ? Math.min(MAX, Math.floor((MAX * room) / (natural + MAX * 0.16))) : MAX;
   return (
-    <View style={{ opacity: natural && room ? 1 : 0 }}>
+    <View style={{ opacity: visible ? 1 : 0 }}>
       {/* neviditelná předloha v plné velikosti, podle které se jméno zmenší */}
       <View style={styles.measure} pointerEvents="none" aria-hidden>
         <Text
           numberOfLines={1}
           style={[styles.name, { fontSize: MAX, letterSpacing: MAX * spacing }]}
-          onLayout={(e) => setNatural(e.nativeEvent.layout.width)}
+          onLayout={(e) => onMeasure(e.nativeEvent.layout.width)}
         >
           {text}
         </Text>
