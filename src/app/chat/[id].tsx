@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View, type ViewStyle } from 'react-native';
 import { ReportSheet, type ReportTarget } from '../../components/safety/ReportSheet';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import { Avatar, Banner, Header, IconButton, Row, Screen, T, WEB_ONE_ROW, webNoOutline } from '../../components/ui';
+import { useKeyboardArea } from '../../hooks/useKeyboardArea';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
@@ -23,6 +24,8 @@ export default function ChatScreen() {
   return <ChatScreenInner />;
 }
 
+const CONTAIN = (Platform.OS === 'web' ? { overscrollBehavior: 'contain' } : {}) as ViewStyle;
+
 /** dočasné id zprávy, která ještě nedorazila na server */
 const PENDING = 'pending-';
 
@@ -39,6 +42,7 @@ function ChatScreenInner() {
   const [blocked, setBlocked] = useState(false);
   const [report, setReport] = useState<ReportTarget | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
+  const area = useKeyboardArea();
   const onBlockedChange = useCallback((b: boolean) => setBlocked(b), []);
   const { profile } = useAuth();
   const seenAt = usePresence([id], profile?.showActivity !== false)[id];
@@ -170,7 +174,7 @@ function ChatScreenInner() {
   const name = user ? `${user.firstName} ${user.lastName}` : '';
 
   return (
-    <Screen>
+    <Screen style={area && { maxHeight: area.height, transform: [{ translateY: area.top }] }}>
       <Header
         alignLeft
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
@@ -203,7 +207,11 @@ function ChatScreenInner() {
           ref={listRef}
           data={messages}
           keyExtractor={(m) => m.id}
+          // tah za konec seznamu neposune celou stránku
+          style={CONTAIN}
           contentContainerStyle={{ padding: 16, gap: 8 }}
+          // po otevření klávesnice zůstane vidět poslední zpráva
+          onLayout={() => area && listRef.current?.scrollToEnd({ animated: false })}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
           ListFooterComponent={
             typing ? (
