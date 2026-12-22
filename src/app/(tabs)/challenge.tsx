@@ -13,7 +13,7 @@ import { currentMonthKey, formatMonth, timeLeftInMonth } from '../../lib/date';
 import { confirm, notify, toast } from '../../lib/dialog';
 import { easedGradient } from '../../lib/gradient';
 import { useReducedMotion } from '../../lib/motion';
-import { BLUE, FLAG, radius, rounded } from '../../lib/theme';
+import { BRAND, BLUE, radius, rounded } from '../../lib/theme';
 import { useTabEnter } from '../../lib/tabReset';
 import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
 import type { ChallengeTheme, ChallengeVideo, MonthlyWinner } from '../../lib/types';
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   headerShade: { position: 'absolute', top: 0, left: 0, right: 0 },
   glass: { backgroundColor: 'rgba(0,0,0,0.28)' },
   circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  uploadBtn: { backgroundColor: FLAG.red },
+  uploadBtn: { backgroundColor: BRAND },
   tabText: { fontWeight: '800', paddingBottom: 3, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
   tabTextOn: { borderBottomColor: '#FFF' },
   themePill: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: radius.pill, flexShrink: 1 },

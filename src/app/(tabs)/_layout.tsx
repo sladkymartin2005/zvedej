@@ -13,7 +13,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import type { TKey } from '../../lib/i18n';
 import { emitTabEnter } from '../../lib/tabReset';
 import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
-import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { CountBadge } from '../../components/SocialButtons';
 import { useInbox } from '../../providers/InboxProvider';
 
@@ -404,12 +404,12 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 14,
     borderCurve: 'continuous',
-    backgroundColor: '#D7141A',
+    backgroundColor: BRAND,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 4px 10px rgba(215,20,26,0.35)',
+    boxShadow: '0 4px 10px rgba(192,0,13,0.35)',
   },
-  trainingBoxOn: { transform: [{ scale: 1.06 }], boxShadow: '0 0 0 3px rgba(215,20,26,0.22), 0 4px 12px rgba(215,20,26,0.45)' },
+  trainingBoxOn: { transform: [{ scale: 1.06 }], boxShadow: '0 0 0 3px rgba(192,0,13,0.22), 0 4px 12px rgba(192,0,13,0.45)' },
   pillLabel: { fontSize: 10.5, letterSpacing: -0.1 },
   side: {
     width: SIDEBAR_WIDTH,

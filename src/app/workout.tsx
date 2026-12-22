@@ -364,8 +364,8 @@ export default function WorkoutScreen() {
 
       {rest && (
         <View style={[styles.restWrap, { bottom: bottom + 12 }]}>
-          <View style={[styles.rest, { backgroundColor: rest.over ? colors.primary : colors.accent }]}>
-            {/* červený podklad, modrá plynule ubíhá zprava doleva a její okraj se rozplývá */}
+          <View style={[styles.rest, { backgroundColor: rest.over ? colors.primary : colors.supportFill }]}>
+            {/* modrý podklad, červená plynule ubíhá zprava doleva a její okraj se rozplývá */}
             {!rest.over && <RestFill until={rest.until} total={rest.total} color={colors.primary} />}
             {rest.over ? (
               <Row style={{ padding: 14 }} gap={12}>

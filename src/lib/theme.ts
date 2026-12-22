@@ -10,7 +10,7 @@ export interface Palette {
   primary: string;
   primaryStrong: string;
   primarySoft: string;
-  /** modrá pro text a ikony (v tmavém režimu světlejší, aby byla čitelná) */
+  /** hlavní červená pro text a ikony (v tmavém režimu světlejší, aby byla čitelná) */
   primaryText: string;
   onPrimary: string;
   /** červený akcent z české vlajky */
@@ -20,6 +20,12 @@ export interface Palette {
   accentText: string;
   /** tmavší červená pro jméno a Sinclair na profilu (v tmavém režimu světlejší) */
   nameText: string;
+  /** modrá pro doplňky: ikony, odznaky, druhotná tlačítka (v tmavém režimu světlejší) */
+  support: string;
+  /** modrá plocha pod bílým textem */
+  supportFill: string;
+  /** modrý obrys karet, seznamů a tabulek (vnitřní linky mají světlejší border) */
+  outline: string;
   danger: string;
   success: string;
   /** zelená pro drobný text (na světlém pozadí tmavší odstín kvůli čitelnosti) */
@@ -42,6 +48,9 @@ export interface Palette {
 /** Barvy české státní vlajky: modrá #11457E, červená #D7141A, bílá */
 export const FLAG = { blue: '#11457E', red: '#D7141A', white: '#FFFFFF' };
 
+/** hlavní barva aplikace: červená z loga ČSV (stejná jako načítací obrazovka) */
+export const BRAND = '#C0000D';
+
 export const BLUE = {
   50: '#EEF3F9',
   100: '#DCE7F4',
@@ -60,19 +69,22 @@ export const lightPalette: Palette = {
   bg: '#FFFFFF',
   surface: '#F5F7FA',
   surfaceAlt: '#EEF3F9',
-  border: '#DCE3EC',
+  border: '#B9CBE1',
   text: '#0B1B33',
   textMuted: '#52627A',
-  primary: FLAG.blue,
-  primaryStrong: '#0B3260',
-  primarySoft: '#DCE7F4',
-  primaryText: FLAG.blue,
+  primary: BRAND,
+  primaryStrong: '#8F0009',
+  primarySoft: '#E4ECF6',
+  primaryText: BRAND,
   onPrimary: '#FFFFFF',
-  accent: FLAG.red,
+  accent: BRAND,
   accentSoft: '#F9DCDD',
-  accentText: FLAG.red,
-  nameText: '#A50F15',
+  accentText: BRAND,
+  nameText: BRAND,
   danger: '#D7141A',
+  support: FLAG.blue,
+  supportFill: FLAG.blue,
+  outline: FLAG.blue,
   success: '#2E9E4F',
   successText: '#1F7A3A',
   warning: '#B35F00',
@@ -80,9 +92,9 @@ export const lightPalette: Palette = {
   tabBar: '#FFFFFF',
   segmentTrack: '#EEF1F5',
   segmentThumb: '#FFFFFF',
-  segmentOn: FLAG.blue,
+  segmentOn: BRAND,
   overlay: 'rgba(7,20,42,0.55)',
-  mcr: FLAG.red,
+  mcr: BRAND,
   liga: FLAG.blue,
   other: '#5F6E84',
 };
@@ -92,20 +104,23 @@ export const darkPalette: Palette = {
   bg: '#0D1117',
   surface: '#171C25',
   surfaceAlt: '#1F2531',
-  border: '#2A3240',
+  border: '#2C3E5A',
   text: '#F3F5F8',
   textMuted: '#A0AABB',
   // plochy s bílým textem (kontrast 5,1 : 1); text a ikony mají světlejší primaryText (8,3 : 1)
-  primary: '#2F6EC0',
-  primaryStrong: '#8CB8EE',
+  primary: '#B3191F',
+  primaryStrong: '#FFB3B3',
   primarySoft: '#1C2B43',
-  primaryText: '#8CB8EE',
+  primaryText: '#FF7A7E',
   onPrimary: '#FFFFFF',
-  accent: '#D7141A',
+  accent: '#B3191F',
   accentSoft: '#3A1517',
-  accentText: '#FF5A5F',
-  nameText: '#FF5A5F',
+  accentText: '#FF7A7E',
+  nameText: '#FF7A7E',
   danger: '#E5484D',
+  support: '#8CB8EE',
+  supportFill: '#2F6EC0',
+  outline: '#3F6699',
   success: '#3FB561',
   successText: '#4CC46E',
   warning: '#B35F00',
@@ -115,7 +130,7 @@ export const darkPalette: Palette = {
   segmentThumb: '#38425A',
   segmentOn: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.65)',
-  mcr: '#D7141A',
+  mcr: '#B3191F',
   liga: '#8CB8EE',
   other: '#8B93A0',
 };

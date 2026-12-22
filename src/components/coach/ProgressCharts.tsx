@@ -91,7 +91,7 @@ export function ProgressCharts({ data }: { data: TrainingData }) {
         )}
         <Row gap={16} style={{ flexWrap: 'wrap' }}>
           <Legend color="accent" dashed text={t('prog.legendMax')} />
-          <Legend color="primary" text={t('prog.legendBest')} />
+          <Legend color="support" text={t('prog.legendBest')} />
         </Row>
         <T v="caption" muted>
           {t('prog.maxHint')}
@@ -136,7 +136,7 @@ function Big({ label, value, accent }: { label: string; value: string; accent?: 
   );
 }
 
-function Legend({ color, text, dashed }: { color: 'accent' | 'primary'; text: string; dashed?: boolean }) {
+function Legend({ color, text, dashed }: { color: 'accent' | 'support'; text: string; dashed?: boolean }) {
   const { colors } = useSettings();
   return (
     <Row gap={6}>
@@ -206,14 +206,14 @@ function TimeChart({ maxes, best }: { maxes: Pt[]; best: Pt[] }) {
               <Polyline
                 points={best.map((p) => `${x(p.date)},${y(p.kg)}`).join(' ')}
                 fill="none"
-                stroke={colors.primaryText}
+                stroke={colors.support}
                 strokeOpacity={0.45}
                 strokeWidth={1.5}
                 strokeLinejoin="round"
               />
             )}
             {best.map((p, i) => (
-              <Circle key={i} cx={x(p.date)} cy={y(p.kg)} r={3} fill={colors.primaryText} />
+              <Circle key={i} cx={x(p.date)} cy={y(p.kg)} r={3} fill={colors.support} />
             ))}
             {step ? (
               <Path d={step} fill="none" stroke={colors.accentText} strokeWidth={3} strokeDasharray="7 4" strokeLinecap="round" />

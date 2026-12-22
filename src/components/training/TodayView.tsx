@@ -110,7 +110,7 @@ export function TodayView() {
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="barbell" size={24} color={colors.primaryText} />
+              <Ionicons name="barbell" size={24} color={colors.support} />
             </View>
             <View style={{ flex: 1 }}>
               <T v="h2" style={{ fontSize: 20 }}>
@@ -370,14 +370,14 @@ export function TodayView() {
       )}
 
       {/* 5) přehled týdne a regenerace */}
-      <SectionHead icon="stats-chart" color={colors.primaryText} title={t('tr.thisWeek')} />
+      <SectionHead icon="stats-chart" color={colors.support} title={t('tr.thisWeek')} />
       <WeekHero data={data} plan={plan} />
       <WellnessCard />
 
       {/* 6) jiné možnosti (s plánem; bez plánu jsou v hlavní kartě) */}
       {plan && (
         <>
-          <SectionHead icon="ellipsis-horizontal-circle" color={colors.primaryText} title={t('tr.otherOptions')} />
+          <SectionHead icon="ellipsis-horizontal-circle" color={colors.support} title={t('tr.otherOptions')} />
           <Row gap={8}>
             <Button
               kind="secondary"

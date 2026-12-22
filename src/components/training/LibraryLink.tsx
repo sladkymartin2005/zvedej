@@ -42,7 +42,7 @@ export function LibraryLink() {
           {t('lib.openSub')}
         </T>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.primaryText} />
+      <Ionicons name="chevron-forward" size={18} color={colors.support} />
     </PressScale>
   );
 }

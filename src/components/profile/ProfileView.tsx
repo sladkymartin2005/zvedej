@@ -112,7 +112,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         {/* závodní rekordy mezi dvěma silnými linkami */}
         <View style={{ gap: 6 }}>
           <T style={styles.heading}>{t('pr.prs')}</T>
-          <View style={[styles.lines, { borderColor: colors.text }]}>
+          <View style={[styles.lines, { borderColor: colors.outline }]}>
             <Lift label={t('pr.snatch')} value={profile.prSnatch} />
             <View style={[styles.vsep, { backgroundColor: colors.border }]} />
             <Lift label={t('pr.cj')} value={profile.prCleanJerk} />

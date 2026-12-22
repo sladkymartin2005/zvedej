@@ -207,7 +207,7 @@ export default function AuthScreen() {
             icon="mail-outline"
             title={t('auth.withEmail')}
             onPress={() => openForm('login')}
-            style={{ minHeight: 54, ...rounded(radius.pill) }}
+            style={{ minHeight: 54, ...rounded(radius.pill), backgroundColor: colors.supportFill }}
           />
           <Button kind="ghost" small title={t('auth.toRegister')} onPress={() => openForm('register')} />
           <T v="caption" muted style={{ textAlign: 'center', paddingHorizontal: 12, fontSize: 12, lineHeight: 16 }}>

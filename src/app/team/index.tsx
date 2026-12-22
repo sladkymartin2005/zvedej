@@ -141,7 +141,7 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
               backgroundColor: colors.surface,
               ...rounded(radius.lg),
               borderWidth: 1,
-              borderColor: stale ? colors.accent : colors.border,
+              borderColor: stale ? colors.accent : colors.outline,
               padding: 14,
               gap: 10,
             }}

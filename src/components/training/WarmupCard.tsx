@@ -35,7 +35,7 @@ export function WarmupCard({ part = 'warmup' }: { part?: 'warmup' | 'accessory' 
           }}
         >
           <Row gap={8}>
-            <SwapIcon name={all ? 'checkmark-circle' : 'body-outline'} size={20} color={all ? colors.success : colors.primaryText} />
+            <SwapIcon name={all ? 'checkmark-circle' : 'body-outline'} size={20} color={all ? colors.success : colors.support} />
             <Pressable style={{ flex: 1 }} onPress={() => setOpen((o) => !o)}>
               <T style={{ fontFamily: FONTS.bold, fontSize: 16 }}>{t('rt.warmup')}</T>
               <T v="caption" muted>

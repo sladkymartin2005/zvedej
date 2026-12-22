@@ -35,7 +35,7 @@ export function BarChart({ bars, format }: { bars: { label: string; value: numbe
                   width={bw}
                   height={h}
                   rx={5}
-                  fill={i === bars.length - 1 ? colors.accentText : colors.primaryText}
+                  fill={i === bars.length - 1 ? colors.accentText : colors.support}
                   opacity={b.value ? 1 : 0.2}
                 />
               );

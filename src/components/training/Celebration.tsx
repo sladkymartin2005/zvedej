@@ -4,7 +4,7 @@ import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../lib/insets';
 import { plural, type TKey } from '../../lib/i18n';
-import { BLUE, FONTS, FLAG, radius, rounded } from '../../lib/theme';
+import { BRAND, FONTS, FLAG, radius, rounded } from '../../lib/theme';
 import { spring, useReducedMotion } from '../../lib/motion';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button } from '../ui';
@@ -107,7 +107,7 @@ export function Celebration({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: FLAG.blue }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND }]} />
       {/* konfety padají za obsahem – nepřekryjí text ani tlačítka; při omezeném pohybu nejsou */}
       {!reduce &&
         Array.from({ length: PIECES }, (_, i) => <Piece key={i} i={i} width={width} height={height} />)}
@@ -175,13 +175,13 @@ export function Celebration({
             kind="secondary"
             onPress={() => setSharing(true)}
             style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: '#FFFFFF' }}
-            textColor={BLUE[600]}
+            textColor={BRAND}
           />
         ) : null}
         <Button
           title={t('cel.continue')}
           onPress={onClose}
-          style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: FLAG.red }}
+          style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: FLAG.blue }}
         />
       </View>
       {data.log ? (
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   recordText: { color: '#FFF', fontSize: 14, fontFamily: FONTS.semi },
   recordRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   maxButton: { backgroundColor: '#FFF', ...rounded(radius.md), paddingHorizontal: 12, paddingVertical: 8 },
-  maxButtonText: { color: BLUE[600], fontSize: 14, fontFamily: FONTS.bold },
+  maxButtonText: { color: BRAND, fontSize: 14, fontFamily: FONTS.bold },
   maxDone: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   guestTitle: { color: '#FFF', fontSize: 16, fontFamily: FONTS.bold },
   guestText: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },

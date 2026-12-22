@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { formatDate, todayISO, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
-import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, copyRoutine, dayForDate, dayLabel, planWeek, weekStreak, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatWeight, ROUND_KG } from '../../lib/units';
@@ -25,7 +25,7 @@ function nextDay(plan: TrainingPlan, now: Date) {
 }
 
 /**
- * Modrá karta nahoře na úvodní stránce: co mě dnes čeká a tlačítko pro start.
+ * Červená karta nahoře na úvodní stránce: co mě dnes čeká a tlačítko pro start.
  * Stavy: rozpracovaný trénink / dnešní trénink / volno / bez plánu.
  */
 export function TrainingHero() {
@@ -60,7 +60,7 @@ export function TrainingHero() {
   if (active) {
     eyebrow = t('home.activeTitle');
     title = active.title;
-    action = <Button icon="play" title={t('tr.continue')} onPress={() => router.push('/workout')} style={styles.start} />;
+    action = <Button icon="play" title={t('tr.continue')} onPress={() => router.push('/workout')} style={styles.start} textColor={BRAND} />;
   } else if (plan && day) {
     eyebrow = t('home.waiting');
     title = `${dayLabel(day, wdName, weekdayMon0(now))} · ${plural(settings.lang, 'exercise', day.exercises.length)}`;
@@ -84,21 +84,21 @@ export function TrainingHero() {
         })}
       </View>
     );
-    action = <Button icon="play" title={t('tr.start')} onPress={() => start(plan, day)} style={styles.start} />;
+    action = <Button icon="play" title={t('tr.start')} onPress={() => start(plan, day)} style={styles.start} textColor={BRAND} />;
   } else if (plan) {
     const next = nextDay(plan, now);
     eyebrow = date;
     title = t('tr.restTitle');
     body = next ? <Text style={styles.sub}>{t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) })}</Text> : null;
     action = (
-      <Button kind="secondary" icon="calendar-outline" title={t('home.openPlan')} onPress={() => router.push('/training')} style={styles.light} textColor={FLAG.blue} />
+      <Button kind="secondary" icon="calendar-outline" title={t('home.openPlan')} onPress={() => router.push('/training')} style={styles.light} textColor={BRAND} />
     );
   } else {
     eyebrow = date;
     title = t('home.startTitle');
     body = <Text style={styles.sub}>{t('home.startText')}</Text>;
     action = (
-      <Button icon="add" title={t('tr.createPlan')} onPress={() => router.push('/plan/new')} style={styles.start} />
+      <Button icon="add" title={t('tr.createPlan')} onPress={() => router.push('/plan/new')} style={styles.start} textColor={BRAND} />
     );
   }
 
@@ -124,7 +124,7 @@ export function TrainingHero() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: FLAG.blue, ...rounded(radius.xl), padding: 22, paddingTop: 20 },
+  card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 22, paddingTop: 20 },
   eyebrow: { color: 'rgba(255,255,255,0.72)', fontSize: 14, fontWeight: '500' },
   title: { color: '#FFF', fontFamily: FONTS.black, fontSize: 30, lineHeight: 36, letterSpacing: -0.5, marginTop: 4 },
   sub: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21, marginTop: 8 },
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   chip: { backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },
   chipText: { color: '#FFF', fontSize: 13.5, fontWeight: '600' },
   chipMuted: { color: 'rgba(255,255,255,0.62)', fontWeight: '500' },
-  start: { minHeight: 52, ...rounded(radius.md), backgroundColor: FLAG.red },
+  start: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
   light: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
   footer: { color: 'rgba(255,255,255,0.62)', fontSize: 12.5, textAlign: 'center', marginTop: 12 },
   link: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 14 },

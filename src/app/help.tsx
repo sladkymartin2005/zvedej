@@ -61,7 +61,7 @@ export default function HelpScreen() {
           return (
             <View
               key={s.id}
-              style={{ backgroundColor: colors.surface, ...rounded(radius.lg), borderWidth: 1, borderColor: colors.border }}
+              style={{ backgroundColor: colors.surface, ...rounded(radius.lg), borderWidth: 1, borderColor: colors.outline }}
             >
               <Pressable
                 accessibilityRole="button"

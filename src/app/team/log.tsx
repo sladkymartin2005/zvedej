@@ -79,7 +79,7 @@ export default function CoachLogScreen() {
                       paddingHorizontal: 10,
                       paddingVertical: 5,
                       borderWidth: 1,
-                      borderColor: colors.border,
+                      borderColor: colors.outline,
                     }}
                   >
                     <T v="small" style={{ fontWeight: '700' }}>

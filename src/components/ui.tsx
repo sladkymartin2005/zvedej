@@ -185,7 +185,7 @@ export function Card({
   onPress?: () => void;
 }) {
   const { colors } = useSettings();
-  const s = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style];
+  const s = [styles.card, { backgroundColor: colors.surface, borderColor: colors.outline }, style];
   if (onPress)
     return (
       <PressScale onPress={onPress} style={s} scaleTo={0.98}>
@@ -356,7 +356,7 @@ export function Button({
         : kind === 'danger'
           ? colors.danger
           : 'transparent';
-  const fg = textColor ?? (kind === 'primary' || kind === 'danger' ? colors.onPrimary : colors.primaryText);
+  const fg = textColor ?? (kind === 'primary' || kind === 'danger' ? colors.onPrimary : kind === 'secondary' ? colors.support : colors.primaryText);
   return (
     <PressScale
       disabled={disabled || showSpinner}
@@ -615,7 +615,7 @@ function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name
         justifyContent: 'center',
       }}
     >
-      <RNText style={{ color: colors.primaryText, fontWeight: '800', fontSize: size * 0.38 }}>{initials || '?'}</RNText>
+      <RNText style={{ color: colors.support, fontWeight: '800', fontSize: size * 0.38 }}>{initials || '?'}</RNText>
     </View>
   );
   if (!ring) return inner;
@@ -699,7 +699,7 @@ export function Empty({ icon = 'albums-outline', text, action }: { icon?: IconNa
           justifyContent: 'center',
         }}
       >
-        <Ionicons name={icon} size={30} color={colors.primaryText} />
+        <Ionicons name={icon} size={30} color={colors.support} />
       </View>
       <T muted style={{ textAlign: 'center' }}>
         {text}
@@ -713,8 +713,8 @@ export function Banner({ text, icon = 'information-circle-outline' }: { text: st
   const { colors } = useSettings();
   return (
     <Row style={{ backgroundColor: colors.primarySoft, padding: 10, ...rounded(radius.md) }}>
-      <Ionicons name={icon} size={18} color={colors.primaryText} />
-      <T v="small" style={{ flex: 1 }} color={colors.primaryStrong}>
+      <Ionicons name={icon} size={18} color={colors.support} />
+      <T v="small" style={{ flex: 1 }} color={colors.support}>
         {text}
       </T>
     </Row>
@@ -733,7 +733,7 @@ export function ListGroup({ children, title }: { children: React.ReactNode; titl
           {title}
         </T>
       )}
-      <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
         {items.map((c, i) => (
           <View key={i}>
             {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 14 }} />}
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: 72, flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerCenter: { flex: 1, alignItems: 'center' },
-  card: { ...rounded(radius.lg), borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 8 },
+  card: { ...rounded(radius.lg), borderWidth: 1, padding: 14, gap: 8 },
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1161,7 +1161,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: 1,
   },
-  group: { ...rounded(radius.lg), borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  group: { ...rounded(radius.lg), borderWidth: 1, overflow: 'hidden' },
   listIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
   sheet: {
     borderTopLeftRadius: radius.sheet,

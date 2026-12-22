@@ -74,7 +74,7 @@ export default function PlanLibrary() {
                 backgroundColor: colors.surface,
                 ...rounded(radius.lg),
                 borderWidth: 1,
-                borderColor: colors.border,
+                borderColor: colors.outline,
                 padding: 16,
                 gap: 8,
               }}
