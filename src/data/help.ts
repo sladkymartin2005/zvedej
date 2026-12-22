@@ -217,7 +217,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Historie závodů',
-        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, hmotnost na vážení, datum, místo a klub, dvojboj a Sinclair se spočítají samy. U ligy se kategorie nevyplňuje. V záložce Vývoj je graf, křivky trhu, nadhozu, dvojboje a Sinclairu si zaškrtneš pod ním a klepnutím do grafu vybereš závod. Hmotnost uvidí trenér jen s tvým souhlasem. U umístění 1.–3. vybereš medaili. Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum a místo se vyplní samy, jiný závod napíšeš ručně. Osobní rekord ze závodu se sám ukáže na profilu, a když závod opravíš nebo smažeš, vrátí se předchozí hodnota. Seznam vidíš jen ty, na profilu se ostatním neukazuje.',
+        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, hmotnost na vážení, datum, místo a klub, dvojboj a Sinclair se spočítají samy. U ligy se kategorie nevyplňuje. Nejlepší výsledky roku skládají maxima ze všech závodů, slepené výsledky jsou nejlepší dvojboj z jednoho závodu. V záložce Vývoj je graf, křivky trhu, nadhozu, dvojboje a Sinclairu si zaškrtneš pod ním a klepnutím do grafu vybereš závod. Hmotnost uvidí trenér jen s tvým souhlasem. U umístění 1.–3. vybereš medaili. Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum a místo se vyplní samy, jiný závod napíšeš ručně. Osobní rekord ze závodu se sám ukáže na profilu, a když závod opravíš nebo smažeš, vrátí se předchozí hodnota. Seznam vidíš jen ty, na profilu se ostatním neukazuje.',
       },
       {
         q: 'Nahlášení a blokování',

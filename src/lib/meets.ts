@@ -3,9 +3,10 @@ import type { Gender, Meet, Profile, PrOrigin } from './types';
 import { formatNumber, formatWeight, type Unit } from './units';
 
 export type MeetLift = 'snatch' | 'cleanJerk' | 'total';
-/** Výkony a body Sinclairu, sloupce historie i záložky grafu. */
+/** Výkony a body Sinclairu, křivky grafu. */
 export type MeetMetric = MeetLift | 'sinclair';
-export const MEET_METRICS: MeetMetric[] = ['snatch', 'cleanJerk', 'total', 'sinclair'];
+export const MEET_LIFTS: MeetLift[] = ['snatch', 'cleanJerk', 'total'];
+export const MEET_METRICS: MeetMetric[] = [...MEET_LIFTS, 'sinclair'];
 export const LIFT_LABEL = { snatch: 'pr.snatch', cleanJerk: 'pr.cj', total: 'pr.total', sinclair: 'pr.sinclair' } as const;
 
 /** Dvojboj = trh + nadhoz. Bez platného pokusu v jedné disciplíně dvojboj není. */
@@ -41,11 +42,20 @@ export function sortMeets(meets: Meet[]): Meet[] {
   return [...meets].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt));
 }
 
-/** Nejlepší výkony ze všech závodů (dvojboj z jednoho závodu, ne součet rekordů). */
-export function bestLifts(meets: Meet[], gender: Gender | null): Record<MeetMetric, number | null> {
-  const best = (l: MeetMetric) =>
-    meets.reduce<number | null>((b, m) => Math.max(b ?? 0, meetValue(m, l, gender) ?? 0) || null, null);
-  return { snatch: best('snatch'), cleanJerk: best('cleanJerk'), total: best('total'), sinclair: best('sinclair') };
+type Lifts = Record<MeetLift, number | null>;
+
+/** Maxima z kteréhokoli závodu. Dvojboj je jejich součet, i když padla na různých závodech. */
+export function bestLifts(meets: Meet[]): Lifts {
+  const best = (l: 'snatch' | 'cleanJerk') => meets.reduce((b, m) => Math.max(b, m[l] ?? 0), 0) || null;
+  const max = { snatch: best('snatch'), cleanJerk: best('cleanJerk') };
+  return { ...max, total: meetTotal(max) };
+}
+
+/** Závod s nejlepším dvojbojem („slepené“ výsledky z jednoho závodu). Při shodě platí ten dřívější. */
+export function bestMeet(meets: Meet[]): Meet | null {
+  return sortMeets(meets)
+    .reverse()
+    .reduce<Meet | null>((b, m) => ((meetTotal(m) ?? 0) > (b ? meetTotal(b)! : 0) ? m : b), null);
 }
 
 /** Závody, kde padl nejlepší trh a nejlepší nadhoz daného roku. Při shodě platí ten dřívější, vždy je jen jeden. */
