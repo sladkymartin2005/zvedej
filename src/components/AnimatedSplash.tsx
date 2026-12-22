@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { FALL_PHASES, FALL_TOTAL_MS, HOLD_MS, fallKeyframes } from '../lib/splashFall';
-import { FONTS } from '../lib/theme';
+import { FLAG, FONTS } from '../lib/theme';
 import { BarbellHalf, SPLASH_BAR } from './Logo';
 
 
@@ -21,12 +21,10 @@ const REST_MS = 1450;
 /** stín: čím výš činka je, tím je menší a světlejší (hodnoty u země a nahoře) */
 const SHADOW_SCALE = [1, 0.45];
 const SHADOW_OPACITY = [1, 0.25];
-/** šedá sloganu (na bílé 3,6 : 1, stačí pro takhle velké písmo) */
-const SLOGAN_GRAY = '#7C8796';
 /** slogan po řádcích – každý se zkosí zvlášť, aby všechny začínaly u stejného okraje */
 const SLOGAN = ['Zvedej', 'víc,', 'přemýšlej', 'míň.'];
-/** tmavší červená pro podpis dole (klidnější než červená vlajky) */
-const BY_RED = '#A50F15';
+/** šedá podpisu dole */
+const BY_GRAY = '#667183';
 
 export function AnimatedSplash({
   ready,
@@ -217,7 +215,7 @@ export function AnimatedSplash({
         </View>
       </View>
 
-      <View style={[styles.byWrap, { bottom: bottomInset + 36 }]}>
+      <View style={[styles.byWrap, { bottom: bottomInset + 36, opacity: fontsReady ? 1 : 0 }]}>
         <Text style={styles.byWord}>By</Text>
         <Text style={styles.by}>{'Sladký&Vejvoda'}</Text>
       </View>
@@ -228,11 +226,11 @@ export function AnimatedSplash({
 const styles = StyleSheet.create({
   root: { zIndex: 100, backgroundColor: '#FFFFFF' },
   head: { width: '100%', maxWidth: 520, alignSelf: 'center' },
-  slogan: { color: SLOGAN_GRAY, fontFamily: FONTS.black, alignSelf: 'flex-start', transform: [{ skewX: '-9deg' }] },
+  slogan: { color: FLAG.red, fontFamily: FONTS.black, alignSelf: 'flex-start', transform: [{ skewX: '-9deg' }] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
   shadow: { height: 8, borderRadius: 999, backgroundColor: 'rgba(11,27,51,0.08)', marginTop: -2 },
   byWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 4 },
-  byWord: { color: BY_RED, fontFamily: FONTS.medium, fontSize: 13, letterSpacing: 1 },
-  by: { color: BY_RED, fontFamily: FONTS.bold, fontSize: 15, letterSpacing: 0.2 },
+  byWord: { color: BY_GRAY, fontFamily: FONTS.thin, fontSize: 13, letterSpacing: 1 },
+  by: { color: BY_GRAY, fontFamily: FONTS.semi, fontSize: 15, letterSpacing: 0.2 },
 });

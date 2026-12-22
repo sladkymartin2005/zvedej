@@ -122,6 +122,8 @@ export const FONTS = {
   bold: 'PlusJakartaSans_700Bold',
   semi: 'PlusJakartaSans_600SemiBold',
   medium: 'PlusJakartaSans_500Medium',
+  /** velmi tenké, jen pro „By“ na načítací obrazovce */
+  thin: 'PlusJakartaSans_200ExtraLight',
   /** písmo loga Zvedej (Kanit 800 skloněný) */
   logo: 'Kanit_800ExtraBold_Italic',
 };
