@@ -5,6 +5,7 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useFonts } from 'expo-font';
+import { PlusJakartaSans_200ExtraLight } from '@expo-google-fonts/plus-jakarta-sans/200ExtraLight';
 import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
@@ -52,6 +53,7 @@ function App() {
   const [splashDone, setSplashDone] = useState(false);
   // písmo Plus Jakarta Sans a písmo loga (Kanit); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_200ExtraLight,
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
