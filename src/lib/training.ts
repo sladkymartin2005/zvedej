@@ -299,6 +299,27 @@ export function logRecords(data: TrainingData, log: WorkoutLog) {
   return out.sort((a, b) => b.kg - b.prev - (a.kg - a.prev));
 }
 
+/** Tréninkové osobáky v trhu a nadhozu: nejtěžší odtrénovaná váha ze všech zapsaných tréninků. */
+export function trainingPrs(data: Pick<TrainingData, 'logs'>) {
+  const best = (id: string) => data.logs.reduce((a, l) => Math.max(a, bestKg(l, id)), 0) || null;
+  return { snatch: best('snatch'), cleanJerk: best('clean_jerk') };
+}
+
+/** Má se po tomhle výkonu nabídnout úprava maxima? Jen u cviků z „Moje maxima“ a jen směrem nahoru. */
+export function raisesMax(data: TrainingData, record: { exerciseId: string; kg: number }) {
+  return maxLiftIds(data).includes(record.exerciseId) && record.kg > (data.maxes[record.exerciseId] ?? 0);
+}
+
+/**
+ * Rekordy z právě uloženého tréninku, u kterých má smysl nabídnout nové maximum.
+ * Při úpravě staršího tréninku (`before`) jen cviky, kde se výkon zvedl.
+ */
+export function maxOffers(data: TrainingData, log: WorkoutLog, before?: WorkoutLog) {
+  return logRecords(data, log).filter(
+    (r) => raisesMax(data, r) && (!before || r.kg > bestKg(before, r.exerciseId)),
+  );
+}
+
 /** Doplňkové cviky ze šablony jako cviky tréninku (vlastní položky jako vlastní cvik s názvem). */
 export function routineExercises(r: Routine): LoggedExercise[] {
   return r.items.map((it) => ({

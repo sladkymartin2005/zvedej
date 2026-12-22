@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { formatTonnage } from '../../components/training/format';
+import { offerMaxes } from '../../components/training/maxToast';
 import { WorkoutEditor } from '../../components/training/WorkoutEditor';
 import { LogFeedback } from '../../components/coach/LogFeedback';
 import { api } from '../../lib/api';
@@ -53,6 +54,7 @@ export default function LogDetail() {
             title={t('common.save')}
             onPress={() => {
               training.saveLog(log);
+              offerMaxes({ data: training.data, log, before: orig, lang: settings.lang, unit: settings.unit, t, setMax: training.setMax });
               router.back();
             }}
           />

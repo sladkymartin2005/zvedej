@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../lib/insets';
 import { plural, type TKey } from '../../lib/i18n';
@@ -12,7 +12,9 @@ import type { ShareRecord } from '../share/ShareCard';
 import { ShareSheet } from '../share/ShareSheet';
 import { exerciseName } from '../../data/exercises';
 import type { WorkoutLog } from '../../lib/types';
-import { formatNumber } from '../../lib/units';
+import { raisesMax } from '../../lib/training';
+import { formatNumber, toDisplay } from '../../lib/units';
+import { useTraining } from '../../providers/TrainingProvider';
 
 const COLORS = [FLAG.red, '#FFFFFF', '#F1B100', '#4F86C9', FLAG.red, '#FFFFFF'];
 const PIECES = 46;
@@ -93,6 +95,8 @@ export function Celebration({
   const [cheer] = useState(() => Math.floor(Math.random() * 4));
   const [sharing, setSharing] = useState(false);
   const reduce = useReducedMotion();
+  // malé telefony (iPhone SE)
+  const compact = height < 740;
   useEffect(() => {
     if (!data) return;
     pop.setValue(0);
@@ -107,47 +111,45 @@ export function Celebration({
       {/* konfety padají za obsahem – nepřekryjí text ani tlačítka; při omezeném pohybu nejsou */}
       {!reduce &&
         Array.from({ length: PIECES }, (_, i) => <Piece key={i} i={i} width={width} height={height} />)}
-      <View style={[styles.wrap, { paddingTop: insets.top + 40, paddingBottom: bottomInset + 24 }]}>
-        <Animated.View style={{ alignItems: 'center', gap: 10, opacity: pop, transform: [{ scale }] }}>
-          <View style={styles.medal}>
-            <Ionicons name="trophy" size={56} color="#F1B100" />
+      <View style={[styles.wrap, { paddingTop: insets.top + (compact ? 20 : 40), paddingBottom: bottomInset + (compact ? 14 : 24), gap: compact ? 12 : 22 }]}>
+        {/* obsah se na malém telefonu posouvá, tlačítka dole jsou vidět vždy */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={{ alignItems: 'center', gap: compact ? 14 : 22 }}
+          showsVerticalScrollIndicator={false}
+          alwaysBounceVertical={false}
+        >
+          <Animated.View style={{ alignItems: 'center', gap: compact ? 6 : 10, opacity: pop, transform: [{ scale }] }}>
+            <View style={[styles.medal, compact && styles.medalCompact]}>
+              <Ionicons name="trophy" size={compact ? 38 : 56} color="#F1B100" />
+            </View>
+            <Text style={styles.title}>{t('cel.title')}</Text>
+            <Text style={styles.cheer}>{t(`cel.cheer.${cheer}` as TKey)}</Text>
+          </Animated.View>
+
+          <View style={styles.stats}>
+            <Stat value={String(data.sets)} label={t('cel.sets')} />
+            <Stat value={data.tonnage} label={t('tr.tonnage')} />
+            {data.minutes ? <Stat value={String(data.minutes)} label={t('cel.minutes')} /> : null}
           </View>
-          <Text style={styles.title}>{t('cel.title')}</Text>
-          <Text style={styles.cheer}>{t(`cel.cheer.${cheer}` as TKey)}</Text>
-        </Animated.View>
 
-        <View style={styles.stats}>
-          <Stat value={String(data.sets)} label={t('cel.sets')} />
-          <Stat value={data.tonnage} label={t('tr.tonnage')} />
-          {data.minutes ? <Stat value={String(data.minutes)} label={t('cel.minutes')} /> : null}
-        </View>
-
-        {data.streak > 0 && (
-          <View style={styles.streak}>
-            <Text style={styles.streakText}>
-              {plural(settings.lang, 'week', data.streak)} {t('cel.inRow')}
-            </Text>
-          </View>
-        )}
-
-        {data.records?.length ? (
-          <View style={styles.record}>
-            <Ionicons name="trophy" size={24} color="#F1B100" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.recordTitle}>{t('share.newRecords')}</Text>
-              <Text style={styles.recordText}>
-                {data.records
-                  .map(
-                    (r) =>
-                      `${exerciseName(r.exerciseId, settings.lang, data.customExercises, r.customName)} ${formatNumber(r.kg, Number.isInteger(r.kg) ? 0 : 1)} kg`,
-                  )
-                  .join(' · ')}
+          {data.streak > 0 && (
+            <View style={styles.streak}>
+              <Text style={styles.streakText}>
+                {plural(settings.lang, 'week', data.streak)} {t('cel.inRow')}
               </Text>
             </View>
-          </View>
-        ) : null}
+          )}
 
-        <View style={{ flex: 1 }} />
+          {data.records?.length ? (
+            <View style={styles.record}>
+              <Text style={styles.recordTitle}>{t('share.newRecords')}</Text>
+              {data.records.map((r) => (
+                <RecordRow key={r.exerciseId} record={r} customExercises={data.customExercises} />
+              ))}
+            </View>
+          ) : null}
+        </ScrollView>
         {guest && onSaveAccount ? (
           <View style={styles.guest}>
             <Ionicons name="cloud-upload-outline" size={26} color="#FFF" />
@@ -196,6 +198,38 @@ export function Celebration({
   );
 }
 
+/** Jeden rekord; u cviků z „Moje maxima“ jde maximum upravit jedním klepnutím. */
+function RecordRow({ record, customExercises }: { record: ShareRecord; customExercises?: CelebrationData['customExercises'] }) {
+  const { t, settings } = useSettings();
+  const { data, setMax } = useTraining();
+  // jestli se úprava nabízela, se pozná při otevření oslavy – po klepnutí se tlačítko změní na potvrzení
+  const [offered] = useState(() => raisesMax(data, record));
+  const updated = offered && !raisesMax(data, record);
+  return (
+    <View style={styles.recordRow}>
+      <Text style={[styles.recordText, { flex: 1 }]}>
+        {exerciseName(record.exerciseId, settings.lang, customExercises, record.customName)}{' '}
+        {`${formatNumber(toDisplay(record.kg, settings.unit), 1)}\u00A0${settings.unit}`}
+      </Text>
+      {updated ? (
+        <View style={styles.maxDone} accessibilityLiveRegion="polite">
+          <Ionicons name="checkmark" size={16} color="#FFF" />
+          <Text style={styles.recordText}>{t('tr.maxUpdated')}</Text>
+        </View>
+      ) : offered ? (
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={6}
+          onPress={() => setMax(record.exerciseId, record.kg)}
+          style={({ pressed }) => [styles.maxButton, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Text style={styles.maxButtonText}>{t('tr.updateMax')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={{ alignItems: 'center', flex: 1 }}>
@@ -217,6 +251,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  medalCompact: { width: 68, height: 68, borderRadius: 34 },
+  scroll: { flex: 1, alignSelf: 'stretch' },
   title: { color: '#FFF', fontSize: 34, fontFamily: FONTS.black, textAlign: 'center' },
   cheer: { color: 'rgba(255,255,255,0.85)', fontSize: 17, fontWeight: '500', textAlign: 'center' },
   stats: {
@@ -240,9 +276,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   record: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    gap: 4,
     alignSelf: 'stretch',
     backgroundColor: 'rgba(241,177,0,0.16)',
     borderWidth: 1,
@@ -252,6 +286,10 @@ const styles = StyleSheet.create({
   },
   recordTitle: { color: '#F1B100', fontSize: 16, fontFamily: FONTS.black },
   recordText: { color: '#FFF', fontSize: 14, fontFamily: FONTS.semi },
+  recordRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+  maxButton: { backgroundColor: '#FFF', ...rounded(radius.md), paddingHorizontal: 12, paddingVertical: 8 },
+  maxButtonText: { color: BLUE[600], fontSize: 14, fontFamily: FONTS.bold },
+  maxDone: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   guestTitle: { color: '#FFF', fontSize: 16, fontFamily: FONTS.bold },
   guestText: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
 });

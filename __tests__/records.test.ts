@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { logRecords, mergeTraining, routineExercises, workoutFromDay } from '../src/lib/training';
+import { logRecords, maxOffers, mergeTraining, raisesMax, trainingPrs, routineExercises, workoutFromDay } from '../src/lib/training';
 import type { Routine, TrainingData, TrainingPlan, WorkoutLog } from '../src/lib/types';
 
 const log = (id: string, date: string, kg: number, ex = 'snatch'): WorkoutLog => ({
@@ -34,6 +34,25 @@ describe('osobní rekordy v tréninku', () => {
   test('cvik bez historie není rekord', () => {
     const now = log('a', '2026-11-01', 120, 'back_squat');
     expect(logRecords(data([now]), now)).toEqual([]);
+  });
+});
+
+describe('tréninkové osobáky a nabídka maxima', () => {
+  test('osobák je nejtěžší odtrénovaná váha, nedokončené série a jiné cviky se nepočítají', () => {
+    const logs = [log('a', '2026-11-01', 90), log('b', '2026-11-10', 85), log('c', '2026-11-11', 200, 'back_squat')];
+    expect(trainingPrs(data(logs))).toEqual({ snatch: 90, cleanJerk: null });
+  });
+  test('nabídne maximum jen u cviku z Moje maxima a jen nahoru', () => {
+    expect(raisesMax(data([], { snatch: 90 }), { exerciseId: 'snatch', kg: 95 })).toBe(true);
+    expect(raisesMax(data([], { snatch: 95 }), { exerciseId: 'snatch', kg: 95 })).toBe(false);
+    expect(raisesMax(data([]), { exerciseId: 'snatch', kg: 95 })).toBe(true);
+    expect(raisesMax(data([]), { exerciseId: 'power_snatch', kg: 95 })).toBe(false);
+  });
+  test('při úpravě tréninku nabízí jen výkon, který se zvedl', () => {
+    const before = log('b', '2026-11-10', 95);
+    const d = data([log('a', '2026-11-01', 85), before], { snatch: 90 });
+    expect(maxOffers(d, before, before)).toEqual([]);
+    expect(maxOffers(d, log('b', '2026-11-10', 97), before).map((r) => r.kg)).toEqual([97]);
   });
 });
 
