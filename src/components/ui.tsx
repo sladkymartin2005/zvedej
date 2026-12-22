@@ -22,6 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
+import { attachPullToClose } from '../lib/pullToClose';
 import { project, rubberband, spring, useReducedMotion } from '../lib/motion';
 import { CONTENT_MAX, CONTENT_WIDE_MAX, useIsDesktop } from '../lib/layout';
 import { FONTS, radius, rounded, concentric } from '../lib/theme';
@@ -901,6 +902,22 @@ export function Sheet({
   React.useEffect(() => {
     latest.current = { fadeOnly, animateOut, onClose };
   });
+  const release = React.useCallback(
+    (v: number) => {
+      // rozhoduje, kam by panel setrvačností dojel, ne jen kde je pustí prst
+      const landing = yNow.current + project(v);
+      if (landing > Math.min(sheetH.current * 0.5, 200)) {
+        closingByDrag.current = true;
+        latest.current.animateOut(v, () => {
+          setMounted(false);
+          latest.current.onClose();
+        });
+      } else {
+        spring(y, 0, { response: 0.3, damping: 0.85, velocity: v }).start();
+      }
+    },
+    [y],
+  );
   // eslint-disable-next-line react-hooks/refs -- ref se čte jen v obsluze tažení, ne při vykreslení
   const [pan] = React.useState(() =>
     PanResponder.create({
@@ -913,23 +930,23 @@ export function Sheet({
         // dolů jde panel s prstem 1 : 1, nahoru jen pruží
         y.setValue(g.dy < 0 ? rubberband(g.dy, sheetH.current) : g.dy);
       },
-      onPanResponderRelease: (_, g) => {
-        const v = g.vy * 1000;
-        // rozhoduje, kam by panel setrvačností dojel, ne jen kde je pustí prst
-        const landing = yNow.current + project(v);
-        if (landing > sheetH.current * 0.5) {
-          closingByDrag.current = true;
-          latest.current.animateOut(v, () => {
-            setMounted(false);
-            latest.current.onClose();
-          });
-        } else {
-          spring(y, 0, { response: 0.3, damping: 0.85, velocity: v }).start();
-        }
-      },
+      onPanResponderRelease: (_, g) => release(g.vy * 1000),
       onPanResponderTerminate: () => spring(y, 0, { response: 0.3 }).start(),
     }),
   );
+
+  // web: panel jde stáhnout i za obsah, ne jen za záhlaví
+  const [root, setRoot] = React.useState<HTMLElement | null>(null);
+  const [handle, setHandle] = React.useState<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (Platform.OS !== 'web' || !root || fadeOnly) return;
+    return attachPullToClose(root, handle, {
+      start: () => y.stopAnimation(),
+      move: (dy) => y.setValue(Math.max(0, dy)),
+      end: release,
+      cancel: () => spring(y, 0, { response: 0.3 }).start(),
+    });
+  }, [root, handle, fadeOnly, y, release]);
 
   const dim = Animated.multiply(
     fade,
@@ -952,6 +969,7 @@ export function Sheet({
           pointerEvents="box-none"
         >
           <Animated.View
+            ref={setRoot as (n: unknown) => void}
             onLayout={(e) => {
               sheetH.current = e.nativeEvent.layout.height;
             }}
@@ -970,7 +988,7 @@ export function Sheet({
             ]}
           >
             {/* panel jde stáhnout dolů za úchyt i za záhlaví */}
-            <View {...pan.panHandlers} style={NO_SELECT}>
+            <View ref={setHandle as (n: unknown) => void} {...pan.panHandlers} style={NO_SELECT}>
               {!desktop && (
                 <View style={styles.grabberArea}>
                   <View style={[styles.grabber, { backgroundColor: colors.border }]} />
@@ -1072,8 +1090,8 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   );
 }
 
-/** na webu se při tažení úchytu neoznačuje text */
-const NO_SELECT = (Platform.OS === 'web' ? { userSelect: 'none', cursor: 'grab' } : {}) as ViewStyle;
+/** na webu se při tažení úchytu neoznačuje text a Safari tah nevezme jako posun stránky */
+const NO_SELECT = (Platform.OS === 'web' ? { userSelect: 'none', cursor: 'grab', touchAction: 'none' } : {}) as ViewStyle;
 
 /** vybraná dlaždice přepínače se jemně zvedá nad podklad (jako systémový přepínač na iPhonu) */
 const SEGMENT_SHADOW: ViewStyle = { boxShadow: '0 1px 3px rgba(11,27,51,0.14), 0 1px 1px rgba(11,27,51,0.06)' };
