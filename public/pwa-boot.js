@@ -21,6 +21,33 @@ if (window.navigator.standalone) document.documentElement.classList.add('ios-pwa
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 })();
+// iPhony s tlačítkem (8, SE) mají neprůhledný stavový řádek: aplikace začíná až pod ním, ale 100vh někdy vyjde
+// na celý displej. Spodek (psací pole v chatu, lišta) by pak byl o výšku řádku pod okrajem – výšku proto zkrátíme.
+(function () {
+  if (!window.navigator.standalone || !window.screen || window.__zvedejTranslucent) return;
+  var STATUS_BAR = 20;
+  // starší instalace může mít řádek průhledný (stránka začíná pod hodinami) – tam se výška nezkracuje
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)';
+  document.body.appendChild(probe);
+  var fit = function () {
+    var a = document.activeElement;
+    // s otevřenou klávesnicí se výška nemění, přepočítá se po zavření
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+    var overlaid = parseFloat(getComputedStyle(probe).paddingTop) > 0;
+    var portrait = window.innerHeight >= window.innerWidth;
+    var full = Math.max(screen.width, screen.height);
+    var v = portrait && !overlaid ? Math.min(window.innerHeight, full - STATUS_BAR) + 'px' : '';
+    [document.documentElement, document.body, document.getElementById('root')].forEach(function (el) {
+      if (el) el.style.height = v;
+    });
+  };
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+  document.addEventListener('focusout', function () { setTimeout(fit, 400); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fit, 100); });
+})();
 // iOS Safari ignoruje user-scalable=no – zablokujeme gesto přiblížení dvěma prsty
 (function () {
   var block = function (e) { e.preventDefault(); };

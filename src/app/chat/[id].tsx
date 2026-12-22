@@ -172,6 +172,7 @@ function ChatScreenInner() {
   return (
     <Screen>
       <Header
+        alignLeft
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         center={
           <Pressable onPress={() => router.push(`/user/${id}`)}>
