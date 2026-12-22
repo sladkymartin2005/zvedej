@@ -20,10 +20,13 @@ const pre = files.filter(
   (f) => f.startsWith('_expo/static/') || /\.(ttf|otf|woff2?|mp3|wav|m4a)$/i.test(f) || /^(logo192|logo512|apple-touch-icon)\.png$|^manifest\.json$|^pwa-[a-z]+\.js$/.test(f),
 );
 const hash = createHash('sha1');
-for (const f of pre) hash.update(f + statSync(join(dist, f)).size);
+for (const f of pre) hash.update(f).update(readFileSync(join(dist, f)));
 const version = hash.digest('hex').slice(0, 10);
 
 writeFileSync(join(dist, 'sw-assets.json'), JSON.stringify({ version, files: ['./', ...pre.map((f) => './' + f)] }));
-const sw = readFileSync(join(dist, 'sw.js'), 'utf8').replace("const CACHE = 'zvedej-v1';", `const CACHE = 'zvedej-${version}';`);
+const src = readFileSync(join(dist, 'sw.js'), 'utf8');
+const sw = src.replace(/const CACHE = 'zvedej-[^']*';/, `const CACHE = 'zvedej-${version}';`);
+// bez nové verze mezipaměti by telefony dál používaly staré pwa-*.js
+if (sw === src) throw new Error('sw.js: verze mezipaměti se nepodařila nastavit');
 writeFileSync(join(dist, 'sw.js'), sw);
 console.log(`sw: ${pre.length} souborů, verze ${version}`);
