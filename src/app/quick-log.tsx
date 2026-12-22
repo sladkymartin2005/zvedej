@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { CalendarPicker } from '../components/CalendarPicker';
 import { Banner, Button, Card, Chip, Field, Header, IconButton, Row, Screen, T, webNoOutline } from '../components/ui';
+import { offerMaxes } from '../components/training/maxToast';
 import { exerciseName } from '../data/exercises';
 import { addDays, formatDate, toISODate, todayISO } from '../lib/date';
 import { notify, toast } from '../lib/dialog';
@@ -70,7 +71,7 @@ export default function QuickLogScreen() {
       createdAt: new Date().toISOString(),
     };
     training.saveLog(log);
-    toast(t('ql.saved'));
+    if (!offerMaxes({ data, log, lang: settings.lang, unit: settings.unit, t, setMax: training.setMax })) toast(t('ql.saved'));
     allowLeave();
     router.back();
   };

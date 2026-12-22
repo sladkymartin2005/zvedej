@@ -16,6 +16,7 @@ import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
 import { Avatar, Banner, Button, Empty, PressScale, Row, T } from '../ui';
 import { SocialActions } from './SocialActions';
+import { TrainingPrs } from './TrainingPrs';
 
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
   const { t, colors, settings, locale } = useSettings();
@@ -111,6 +112,11 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 
         {/* rekordy mezi dvěma silnými linkami */}
         <View>
+          {own ? (
+            <T style={[styles.kicker, { marginBottom: 8 }]} color={colors.text}>
+              {t('pr.prs').toUpperCase()}
+            </T>
+          ) : null}
           <View style={[styles.lines, { borderColor: colors.text }]}>
             <Lift label={t('pr.snatch')} value={profile.prSnatch} />
             <View style={[styles.vsep, { backgroundColor: colors.border }]} />
@@ -130,6 +136,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           ) : null}
         </View>
 
+        {own ? <TrainingPrs /> : null}
         {own ? <MeetsLink /> : null}
 
         {own ? (

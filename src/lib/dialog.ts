@@ -52,5 +52,10 @@ export function toast(message: string) {
  * Pro nevratné akce (smazání účtu, zablokování) zůstává potvrzovací dialog.
  */
 export function undoToast(message: string, undoLabel: string, onUndo: () => void) {
-  listener?.({ kind: 'toast', message, id: ++toastId, action: { label: undoLabel, onPress: onUndo } });
+  actionToast(message, undoLabel, onUndo);
+}
+
+/** Zpráva dole s jedním tlačítkem (např. „Upravit maximum“ po novém rekordu). */
+export function actionToast(message: string, label: string, onPress: () => void) {
+  listener?.({ kind: 'toast', message, id: ++toastId, action: { label, onPress } });
 }
