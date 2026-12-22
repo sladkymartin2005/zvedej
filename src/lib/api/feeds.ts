@@ -68,7 +68,8 @@ function mergeEvents(...lists: FeedItem[][]) {
   return [...byId.values()];
 }
 
-const FROM = `${new Date().getFullYear()}-01-01`;
+// i loňské závody, aby v lednu nezmizela celá minulá sezóna
+const FROM = `${new Date().getFullYear() - 1}-01-01`;
 
 export async function fetchFeedCached(kind: 'calendar' | 'news', force = false): Promise<FeedResult> {
   const r = await loadFeed(kind, force);

@@ -1,4 +1,4 @@
-// Stáhne kalendář (včetně archivu proběhlých závodů od 1. 1. letošního roku), novinky a výsledky
+// Stáhne kalendář (včetně archivu proběhlých závodů od 1. 1. loňského roku), novinky a výsledky
 // z webu vzpirani.cz a uloží je jako záložní snímek do src/data/feedSnapshot.ts.
 // Použití: npm run update:feeds
 import { writeFileSync } from 'node:fs';
@@ -6,6 +6,8 @@ import { parseArchiveHtml, parseCalendar, parseNews, parseResults } from '../src
 
 const BASE = 'https://www.vzpirani.cz';
 const YEAR = new Date().getFullYear();
+// kalendář včetně loňska (stejně jako src/lib/api/feeds.ts)
+const FROM = `${YEAR - 1}-01-01`;
 
 async function get(path: string) {
   for (let i = 0; i < 6; i++) {
@@ -23,18 +25,18 @@ async function get(path: string) {
 
 const upcoming = parseCalendar(await get('/kalendar?action=atom'));
 const past = [];
-for (let page = 1; page <= 12; page++) {
+for (let page = 1; page <= 24; page++) {
   const html = await get(`/kalendar?${page > 1 ? `paginator-page=${page}&` : ''}action=archives`);
   const list = parseArchiveHtml(html);
   if (!list.length) break;
   past.push(...list);
-  if (list.every((e) => (e.date ?? '9999') < `${YEAR}-01-01`)) break;
+  if (list.every((e) => (e.date ?? '9999') < FROM)) break;
 }
 
 const byId = new Map<string, (typeof past)[number]>();
 for (const e of [...past, ...upcoming]) if (!byId.has(e.id)) byId.set(e.id, e);
 const calendar = [...byId.values()]
-  .filter((e) => (e.endDate ?? e.date ?? '') >= `${YEAR}-01-01`)
+  .filter((e) => (e.endDate ?? e.date ?? '') >= FROM)
   .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
 
 const news = parseNews(await get('/aktuality?action=atom')).slice(0, 12);
@@ -50,4 +52,6 @@ writeFileSync(
     `export const NEWS_SNAPSHOT: FeedItem[] = ${JSON.stringify(news, null, 1)};\n\n` +
     `export const RESULTS_SNAPSHOT: ResultItem[] = ${JSON.stringify(results, null, 1)};\n`,
 );
-console.log(`kalendář ${calendar.length} (proběhlé ${calendar.filter((e) => (e.endDate ?? e.date ?? '') < today).length}), novinky ${news.length}, výsledky ${results.length}`);
+console.log(
+  `kalendář ${calendar.length} (proběhlé ${calendar.filter((e) => (e.endDate ?? e.date ?? '') < today).length}), novinky ${news.length}, výsledky ${results.length}`,
+);

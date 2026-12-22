@@ -177,7 +177,11 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
             {t('meet.liftHint')}
           </T>
 
-          <InputLine label={t('meet.name')} value={m.name} maxLength={120} onChangeText={(name) => set({ name })} />
+          <Line label={t('meet.name')} onPress={() => setSheet('calendar')}>
+            <T style={styles.value} muted={!m.name}>
+              {m.name || t('meet.pick')}
+            </T>
+          </Line>
           <InputLine label={t('meet.place')} value={m.place} maxLength={120} onChangeText={(place) => set({ place })} />
           <Line label={t('meet.date')} onPress={() => setSheet('date')}>
             <T style={styles.value}>{formatDate(m.date, locale)}</T>
@@ -195,11 +199,6 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
               </Row>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setSheet('calendar')} style={styles.link}>
-            <T color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
-              {t('meet.fromCalendar')}
-            </T>
           </Pressable>
 
           <Line label={t('meet.rank')}>
@@ -288,9 +287,13 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           setSheet(null);
         }}
       />
-      <Sheet visible={sheet === 'calendar'} onClose={() => setSheet(null)} title={t('meet.fromCalendar')} full>
+      <Sheet visible={sheet === 'calendar'} onClose={() => setSheet(null)} title={t('meet.pick')} full>
         {sheet === 'calendar' ? (
           <PastEvents
+            onCustom={(name) => {
+              set({ name });
+              setSheet(null);
+            }}
             onPick={(e) => {
               set({ name: e.title, date: e.date ?? m.date, place: shortPlace(e.place) ?? '' });
               setSheet(null);
@@ -356,8 +359,11 @@ const norm = (s: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-/** Proběhlé závody z kalendáře svazu – předvyplní název, datum a místo. */
-function PastEvents({ onPick }: { onPick: (e: FeedItem) => void }) {
+/**
+ * Proběhlé závody z kalendáře svazu od nejbližšího k dnešku – výběr vyplní název, datum a místo.
+ * Závod, který v kalendáři není (zahraniční, starší), jde napsat do hledání a použít.
+ */
+function PastEvents({ onPick, onCustom }: { onPick: (e: FeedItem) => void; onCustom: (name: string) => void }) {
   const { t, locale, colors } = useSettings();
   const feed = useFeed('calendar');
   const [q, setQ] = useState('');
@@ -368,14 +374,20 @@ function PastEvents({ onPick }: { onPick: (e: FeedItem) => void }) {
       .filter((e) => e.date && e.date <= today && !isNonCompetition(e.title) && norm(`${e.title} ${e.place ?? ''}`).includes(nq))
       .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   }, [feed.items, q]);
+  const custom = q.trim().slice(0, 120);
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, gap: 8 }}>
-      <SearchBar value={q} onChangeText={setQ} placeholder={t('common.search')} />
+      <SearchBar value={q} onChangeText={setQ} placeholder={t('meet.searchPh')} />
       <FlatList
         data={list}
         keyExtractor={(e) => e.id}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={feed.loading ? <Loading /> : <Empty icon="calendar-outline" text={t('meet.noPast')} />}
+        ListHeaderComponent={
+          custom ? <ListItem title={t('meet.useOwn', { name: custom })} onPress={() => onCustom(custom)} /> : undefined
+        }
+        ListEmptyComponent={
+          feed.loading ? <Loading /> : custom ? undefined : <Empty icon="calendar-outline" text={t('meet.noPast')} />
+        }
         renderItem={({ item }) => (
           <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
             <ListItem

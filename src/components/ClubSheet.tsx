@@ -46,7 +46,7 @@ export function ClubSheet({
               {onCustom && custom ? (
                 <ListItem
                   icon="add-circle-outline"
-                  title={t('meet.useClub', { name: custom })}
+                  title={t('meet.useOwn', { name: custom })}
                   onPress={() => onCustom(custom)}
                 />
               ) : null}
