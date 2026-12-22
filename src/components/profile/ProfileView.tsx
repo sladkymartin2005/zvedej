@@ -89,10 +89,10 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
             <Avatar uri={profile.avatarUrl} name={name} size={96} />
           </Row>
           {club || category ? (
-            <Row gap={12}>
+            <Row gap={10}>
               {club ? (
-                <Pressable onPress={openClub} accessibilityRole="link" accessibilityLabel={club.name}>
-                  <ClubBadge club={club} size={44} />
+                <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
+                  <ClubBadge club={club} size={30} />
                 </Pressable>
               ) : null}
               <T style={styles.meta}>
