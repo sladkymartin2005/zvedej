@@ -10,9 +10,11 @@ import { formatMonth } from '../../lib/date';
 import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
-import { BLUE, FLAG, FONTS } from '../../lib/theme';
+import { BLUE, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
-import { Avatar, Banner, Button, Empty, PressScale, Row, T } from '../ui';
+import { Avatar, Banner, Empty, Row, T } from '../ui';
+import { ProfileName } from './ProfileName';
+import { ProfileRow } from './ProfileRow';
 import { SocialActions } from './SocialActions';
 import { TrainingPrs } from './TrainingPrs';
 
@@ -30,10 +32,17 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const tile = Math.floor((width - 4) / 3);
   const category = [
     profile.ageGroup ? ageGroupLabel(profile.ageGroup, profile.gender, settings.lang) : null,
-    profile.weightCategory ? formatCategory(profile.weightCategory) : null,
+    profile.weightCategory
+      ? profile.weightCategory.startsWith('+')
+        ? formatCategory(profile.weightCategory)
+        : t('pr.upTo', { w: formatCategory(profile.weightCategory) })
+      : null,
   ]
     .filter(Boolean)
-    .join(' / ');
+    .join(' ')
+    // kategorie se nerozdělí, při dlouhém názvu klubu přejde na další řádek celá
+    .replace(/ /g, '\u00A0');
+  const openClub = () => router.push(`/club/${profile.clubId}`);
   const incomplete = own && (!profile.clubId || !profile.weightCategory || !profile.prSnatch);
 
   const load = useCallback(async () => {
@@ -72,49 +81,37 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         />
       }
     >
-      <View style={{ padding: 16, gap: 18 }}>
-        {/* plakát: zkosený červený pruh s modrým klínem, jméno velkými písmeny */}
-        <View style={styles.poster}>
-          <View style={styles.posterWedge} />
-          <View style={styles.posterBody}>
-            <View style={{ flex: 1, gap: 8 }}>
-              <T style={styles.posterName} color="#FFF" numberOfLines={3}>
-                {(profile.firstName || '—').toUpperCase()}
-                {profile.lastName ? `\n${profile.lastName.toUpperCase()}` : ''}
-              </T>
+      {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
+      <View style={[styles.body, own && !incomplete && { paddingBottom: 0 }]}>
+        <View style={{ gap: 18 }}>
+          <Row gap={16}>
+            <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
+            <Avatar uri={profile.avatarUrl} name={name} size={96} />
+          </Row>
+          {club || category ? (
+            <Row gap={10}>
               {club ? (
-                <Pressable onPress={() => router.push(`/club/${club.id}`)} hitSlop={6} style={styles.posterClub}>
-                  <ClubBadge club={club} size={24} />
-                  <T style={styles.posterMeta} color="#FFF" numberOfLines={1}>
-                    {club.name.toUpperCase()}
-                  </T>
+                <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
+                  <ClubBadge club={club} size={30} />
                 </Pressable>
               ) : null}
-              {category ? (
-                <T style={[styles.posterMeta, { opacity: 0.85 }]} color="#FFF" numberOfLines={1}>
-                  {category.toUpperCase()}
-                </T>
-              ) : null}
-            </View>
-            <View style={styles.posterAvatar}>
-              <Avatar uri={profile.avatarUrl} name={name} size={72} />
-            </View>
-          </View>
-        </View>
-
-        {profile.motto ? (
-          <T muted style={{ fontStyle: 'italic', textAlign: 'center' }}>
-            „{profile.motto}“
-          </T>
-        ) : null}
-
-        {/* rekordy mezi dvěma silnými linkami */}
-        <View>
-          {own ? (
-            <T style={[styles.kicker, { marginBottom: 8 }]} color={colors.text}>
-              {t('pr.prs').toUpperCase()}
+              <T style={styles.meta}>
+                {club ? <T style={styles.meta} onPress={openClub}>{club.name}</T> : null}
+                {club && category ? <T style={styles.meta} muted>{' \u00A0/\u00A0 '}</T> : null}
+                {category}
+              </T>
+            </Row>
+          ) : null}
+          {profile.motto ? (
+            <T muted style={{ fontStyle: 'italic' }}>
+              „{profile.motto}“
             </T>
           ) : null}
+        </View>
+
+        {/* závodní rekordy mezi dvěma silnými linkami */}
+        <View style={{ gap: 12 }}>
+          <T style={styles.heading}>{t('pr.prs')}</T>
           <View style={[styles.lines, { borderColor: colors.text }]}>
             <Lift label={t('pr.snatch')} value={profile.prSnatch} />
             <View style={[styles.vsep, { backgroundColor: colors.border }]} />
@@ -124,27 +121,20 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           </View>
           {sinclair !== null ? (
             <Row style={styles.sinclairRow}>
-              <T style={styles.kicker} color={colors.text}>
-                {t('pr.sinclair').toUpperCase()}
-              </T>
-              <T style={styles.sinclairValue} color={colors.accentText}>
+              <T style={styles.heading}>{t('pr.sinclair')}</T>
+              <T style={styles.sinclairValue} color={colors.nameText}>
                 {formatNumber(sinclair, 1)}
               </T>
             </Row>
           ) : null}
         </View>
 
-        {own ? <TrainingPrs /> : null}
-        {own ? <MeetsLink /> : null}
-
         {own ? (
-          <Button
-            kind="secondary"
-            small
-            title={t('pr.edit')}
-            icon="create-outline"
-            onPress={() => router.push('/profile-edit')}
-          />
+          <View>
+            <TrainingPrs />
+            {/* seznam závodů ostatní nevidí */}
+            <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
+          </View>
         ) : (
           <SocialActions userId={profile.id} />
         )}
@@ -195,29 +185,16 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   );
 }
 
-/** Odkaz na historii závodů – jen na vlastním profilu, seznam ostatní nevidí. */
-function MeetsLink() {
-  const { t, colors } = useSettings();
-  return (
-    <PressScale onPress={() => router.push('/meets')} style={[styles.meetsLink, { borderColor: colors.border }]}>
-      <T style={styles.kicker} color={colors.text}>
-        {t('meet.title').toUpperCase()}
-      </T>
-      <Ionicons name="arrow-forward" size={18} color={colors.primaryText} />
-    </PressScale>
-  );
-}
-
-/** číslo rekordu – kurzíva jako na plakátu (zkosením, ať funguje i s vlastním písmem na iOS) */
+/** číslo rekordu – kurzíva jako jméno (zkosením, ať funguje i s vlastním písmem na iOS) */
 function Lift({ label, value }: { label: string; value: number | null | undefined }) {
   const { settings, colors } = useSettings();
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 10, gap: 2 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 16, gap: 4 }}>
       <T style={styles.liftValue} color={colors.text}>
         {value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'}
       </T>
-      <T style={styles.kickerSmall} muted>
-        {label.toUpperCase()}
+      <T v="small" muted>
+        {label}
       </T>
     </View>
   );
@@ -235,64 +212,23 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
   );
 }
 
-const SKEW = '-3deg';
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  poster: {
-    backgroundColor: FLAG.red,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-    transform: [{ skewY: SKEW }],
-    // odstup od hlavičky, aby zkosený horní roh nenarážel do lišty
-    marginTop: 12,
-    marginBottom: 18,
-  },
-  posterWedge: {
-    position: 'absolute',
-    top: -20,
-    bottom: -20,
-    right: -40,
-    width: 150,
-    backgroundColor: FLAG.blue,
-    transform: [{ skewX: '-18deg' }],
-  },
-  posterBody: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingTop: 28,
-    paddingBottom: 8,
-    paddingLeft: 18,
-    paddingRight: 16,
-    transform: [{ skewY: '3deg' }],
-  },
-  posterName: { fontFamily: FONTS.black, fontSize: 30, lineHeight: 37, letterSpacing: -0.8 },
-  posterClub: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
-  posterMeta: { fontFamily: FONTS.bold, fontSize: 11.5, letterSpacing: 1.6 },
-  posterAvatar: { borderRadius: 40, borderWidth: 3, borderColor: '#FFF' },
+  body: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32, gap: 30 },
+  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 15, lineHeight: 22 },
+  heading: { fontFamily: FONTS.semi, fontSize: 16 },
   lines: { flexDirection: 'row', borderTopWidth: 3, borderBottomWidth: 3 },
-  vsep: { width: StyleSheet.hairlineWidth, marginVertical: 10 },
+  vsep: { width: StyleSheet.hairlineWidth, marginVertical: 14 },
   liftValue: {
     fontFamily: FONTS.black,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -1,
+    fontSize: 38,
+    lineHeight: 44,
+    letterSpacing: -1.5,
     fontVariant: ['tabular-nums'],
     transform: ITALIC,
   },
-  kicker: { fontFamily: FONTS.bold, fontSize: 12, letterSpacing: 2 },
-  kickerSmall: { fontFamily: FONTS.bold, fontSize: 10.5, letterSpacing: 1.4 },
-  meetsLink: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 14,
-  },
-  sinclairRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 12 },
+  sinclairRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
   sinclairValue: {
     fontFamily: FONTS.black,
     fontSize: 40,
@@ -304,8 +240,8 @@ const styles = StyleSheet.create({
   },
   gridHeader: {
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
