@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { CSV_FEEDS, HAS_BACKEND, SUPABASE_ANON_KEY, SUPABASE_URL, type FeedKind } from '../config';
-import { parseArchiveHtml, parseCalendar, parseNews, parseResults } from '../rss';
+import { isHiddenEvent, parseArchiveHtml, parseCalendar, parseNews, parseResults } from '../rss';
 import type { FeedItem, ResultItem } from '../types';
 import { CALENDAR_SNAPSHOT, NEWS_SNAPSHOT, RESULTS_SNAPSHOT } from '../../data/feedSnapshot';
 
@@ -70,7 +70,13 @@ function mergeEvents(...lists: FeedItem[][]) {
 
 const FROM = `${new Date().getFullYear()}-01-01`;
 
-export function fetchFeedCached(kind: 'calendar' | 'news', force = false): Promise<FeedResult> {
+export async function fetchFeedCached(kind: 'calendar' | 'news', force = false): Promise<FeedResult> {
+  const r = await loadFeed(kind, force);
+  // až tady, aby skryté akce zmizely i z dat uložených v telefonu a ze snímku
+  return kind === 'calendar' ? { ...r, items: r.items.filter((e) => !isHiddenEvent(e.title)) } : r;
+}
+
+function loadFeed(kind: 'calendar' | 'news', force: boolean): Promise<FeedResult> {
   if (kind === 'news') {
     return cached('news', force, async () => parseNews(await fetchText('news')), NEWS_SNAPSHOT);
   }
