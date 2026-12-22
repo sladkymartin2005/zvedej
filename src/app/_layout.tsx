@@ -147,7 +147,7 @@ function App() {
       {allReady && splashDone && <TourOverlay />}
       {allReady && splashDone && <WelcomeGate />}
       {allReady && splashDone && signedIn && <InboxToast />}
-      {!splashDone && <AnimatedSplash ready={allReady} onDone={done} />}
+      {!splashDone && <AnimatedSplash ready={allReady} fontsReady={fontsLoaded || !!fontError} onDone={done} />}
     </InboxProvider>
   );
 }
