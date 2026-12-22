@@ -20,6 +20,7 @@ import {
   Sheet,
   T,
 } from '../components/ui';
+import { LiftInput, TotalLine } from '../components/meets/Barbell';
 import { useFeed } from '../hooks/useFeed';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { categoriesFor, formatCategory } from '../lib/categories';
@@ -148,31 +149,12 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <Row gap={10}>
-            <Field
-              label={`${t('pr.snatch')} (${unit})`}
-              value={snatch}
-              onChangeText={(v) => setSnatch(digits(v))}
-              keyboardType="number-pad"
-              maxLength={3}
-              placeholder="0"
-              style={{ flex: 1 }}
-            />
-            <Field
-              label={`${t('pr.cj')} (${unit})`}
-              value={cj}
-              onChangeText={(v) => setCj(digits(v))}
-              keyboardType="number-pad"
-              maxLength={3}
-              placeholder="0"
-              style={{ flex: 1 }}
-            />
-          </Row>
-          <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T v="h3">{t('pr.total')}</T>
-            <T v="h2">{formatWeight(total, unit)}</T>
-          </Card>
-          <T v="caption" muted>
+          <View>
+            <LiftInput label={t('pr.snatch')} value={snatch} onChange={setSnatch} kg={lifts.snatch} gender={profile.gender} />
+            <LiftInput label={t('pr.cj')} value={cj} onChange={setCj} kg={lifts.cleanJerk} gender={profile.gender} plus />
+            <TotalLine kg={total} label={t('pr.total')} />
+          </View>
+          <T v="small" muted>
             {t('meet.liftHint')}
           </T>
 

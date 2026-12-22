@@ -1,4 +1,5 @@
-import type { Meet } from './types';
+import type { Gender, Meet } from './types';
+import { PLATES_KG, platesPerSide } from './units';
 
 export type MeetLift = 'snatch' | 'cleanJerk' | 'total';
 export const MEET_LIFTS: MeetLift[] = ['snatch', 'cleanJerk', 'total'];
@@ -51,4 +52,18 @@ export function meetsByYear(meets: Meet[]): { title: string; data: Meet[] }[] {
     else out.push({ title: year, data: [m] });
   }
   return out;
+}
+
+/** Závod s nejvyšším dvojbojem; při shodě ten dřívější (tam výkon padl poprvé). */
+export function bestMeet(meets: Meet[]): Meet | null {
+  let best: Meet | null = null;
+  for (const m of sortMeets(meets).reverse()) if ((meetTotal(m) ?? 0) > (best ? (meetTotal(best) ?? 0) : 0)) best = m;
+  return best;
+}
+
+/** Kotouče na jedné straně osy podle pravidel: osa 20 kg (ženy 15 kg) a od 25 kg i uzávěry 2 × 2,5 kg. */
+export function meetPlates(kg: number, gender: Gender | null): { plates: number[]; collar: boolean } {
+  const bar = gender === 'F' ? 15 : 20;
+  const collar = kg >= bar + 5;
+  return { plates: platesPerSide(kg, bar, collar ? 5 : 0, PLATES_KG).plates, collar };
 }
