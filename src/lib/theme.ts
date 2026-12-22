@@ -18,6 +18,8 @@ export interface Palette {
   accentSoft: string;
   /** červená pro text (v tmavém režimu světlejší) */
   accentText: string;
+  /** tmavší červená pro jméno a Sinclair na profilu (v tmavém režimu světlejší) */
+  nameText: string;
   danger: string;
   success: string;
   /** zelená pro drobný text (na světlém pozadí tmavší odstín kvůli čitelnosti) */
@@ -69,6 +71,7 @@ export const lightPalette: Palette = {
   accent: FLAG.red,
   accentSoft: '#F9DCDD',
   accentText: FLAG.red,
+  nameText: '#A50F15',
   danger: '#D7141A',
   success: '#2E9E4F',
   successText: '#1F7A3A',
@@ -101,6 +104,7 @@ export const darkPalette: Palette = {
   accent: '#D7141A',
   accentSoft: '#3A1517',
   accentText: '#FF5A5F',
+  nameText: '#FF5A5F',
   danger: '#E5484D',
   success: '#3FB561',
   successText: '#4CC46E',
