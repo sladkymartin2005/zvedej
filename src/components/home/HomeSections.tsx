@@ -6,23 +6,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFeed } from '../../hooks/useFeed';
 import { todayISO } from '../../lib/date';
 import { FLAG, FONTS, type Palette, radius, rounded } from '../../lib/theme';
+import { shortPlace } from '../../lib/place';
 import type { FeedItem } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, Skeleton, SkeletonGroup, T, type IconName } from '../ui';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
-
-/** Město z adresy „Klub - ulice PSČ Město“ (na kartě stačí místo, ne celá adresa). */
-function shortPlace(place: string | null | undefined) {
-  if (!place) return null;
-  const m = place.match(/\d{3}\s?\d{2}\s+(.+)$/);
-  if (m) return m[1].trim();
-  const head = place.split(' - ')[0].trim();
-  // „Fakulta sportovních studií MU Brno“ → „Brno“ (město bývá na konci dlouhého názvu)
-  const words = head.split(/\s+/);
-  const last = words[words.length - 1];
-  return words.length > 3 && /^\p{Lu}\p{Ll}+$/u.test(last) ? last : head;
-}
 
 function SectionTitle({ title, link, onLink }: { title: string; link?: string; onLink?: () => void }) {
   const { colors } = useSettings();

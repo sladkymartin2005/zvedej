@@ -279,6 +279,30 @@ export interface WorkoutLog {
   createdAt: string;
 }
 
+/**
+ * Vlastní závod vzpěrače (historie závodů). Tělesná hmotnost se sem záměrně neukládá:
+ * trenér data svěřence dostává a hmotnost smí vidět jen se zvláštním souhlasem.
+ */
+export interface Meet {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  name: string;
+  place: string;
+  /** klub, za který závodil (id ze seznamu ČSV, nebo vlastní název) */
+  clubId: number | null;
+  clubName: string | null;
+  /** nejlepší platný pokus v kg; null = bez platného pokusu */
+  snatch: number | null;
+  cleanJerk: number | null;
+  /** hmotnostní kategorie, např. "85" nebo "+110" */
+  weightCategory: string | null;
+  /** umístění v kategorii */
+  rank: number | null;
+  note?: string;
+  updatedAt: string;
+}
+
 export interface TrainingData {
   version: 1;
   plans: TrainingPlan[];
@@ -300,6 +324,8 @@ export interface TrainingData {
   maxHistory?: { exerciseId: string; kg: number; date: string }[];
   /** uložené rozcvičky a doplňky */
   routines?: Routine[];
+  /** historie vlastních závodů */
+  meets?: Meet[];
   updatedAt: string;
 }
 

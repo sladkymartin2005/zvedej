@@ -216,6 +216,10 @@ export const HELP: HelpSection[] = [
         a: 'Profil → ikony vlevo nahoře. Přátele přidáš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost.',
       },
       {
+        q: 'Historie závodů',
+        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, datum, místo a klub, dvojboj se spočítá sám. Název, datum a místo jde vyplnit výběrem z kalendáře svazu. Když padne osobní rekord, aplikace nabídne jeho uložení do profilu. Seznam vidíš jen ty, na profilu se ostatním neukazuje.',
+      },
+      {
         q: 'Nahlášení a blokování',
         a: 'U profilu, zprávy nebo videa přes ⋯ → Nahlásit. Uživatele můžeš zablokovat; seznam blokovaných je v Nastavení → Soukromí. Při odstranění obsahu dostaneš oznámení s důvodem a můžeš do 6 měsíců požádat o přezkum.',
       },

@@ -193,6 +193,7 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
   const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (_o, n) => n);
   const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
+  const meets = byId(older.meets ?? [], newer.meets ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const hist = new Map<string, { exerciseId: string; kg: number; date: string }>();
   for (const h of [...(older.maxHistory ?? []), ...(newer.maxHistory ?? [])]) hist.set(`${h.exerciseId}:${h.date}`, h);
   // deník regenerace: jeden záznam na den, platí ten později upravený
@@ -209,6 +210,7 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
     plans,
     customExercises,
     routines,
+    meets,
     wellness,
     maxHistory: [...hist.values()],
     deleted,

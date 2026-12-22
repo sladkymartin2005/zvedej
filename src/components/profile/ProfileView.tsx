@@ -6,13 +6,16 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimen
 import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
-import { formatMonth } from '../../lib/date';
+import { formatDate, formatMonth } from '../../lib/date';
+import { plural } from '../../lib/i18n';
+import { sortMeets } from '../../lib/meets';
 import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
+import { useTraining } from '../../providers/TrainingProvider';
 import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
-import { Avatar, Banner, Button, Empty, Row, T } from '../ui';
+import { Avatar, Banner, Button, Empty, ListGroup, ListItem, Row, T } from '../ui';
 import { SocialActions } from './SocialActions';
 
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
@@ -128,6 +131,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           ) : null}
         </View>
 
+        {own ? <MeetsLink /> : null}
+
         {own ? (
           <Button
             kind="secondary"
@@ -183,6 +188,27 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         </View>
       )}
     </ScrollView>
+  );
+}
+
+/** Odkaz na historii závodů – jen na vlastním profilu, seznam ostatní nevidí. */
+function MeetsLink() {
+  const { t, settings, locale } = useSettings();
+  const { data } = useTraining();
+  const meets = sortMeets(data.meets ?? []);
+  return (
+    <ListGroup>
+      <ListItem
+        icon="trophy-outline"
+        title={t('meet.title')}
+        subtitle={
+          meets.length
+            ? t('meet.last', { count: plural(settings.lang, 'meet', meets.length), date: formatDate(meets[0].date, locale) })
+            : t('meet.profileHint')
+        }
+        onPress={() => router.push('/meets')}
+      />
+    </ListGroup>
   );
 }
 

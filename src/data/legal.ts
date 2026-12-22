@@ -45,7 +45,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
       p: [
         'Účet: e-mail, heslo (uložené jen v zašifrované podobě), jméno, příjmení, datum narození a datum souhlasu s podmínkami.',
         'Profil (vyplňujete dobrovolně): profilová fotka, motto, klub, pohlaví, rok narození, věková a váhová kategorie, osobní rekordy, tělesná hmotnost a nastavení viditelnosti.',
-        'Tréninky: plány, odtrénované série, váhy, maxima, poznámky a hodnocení tréninků.',
+        'Tréninky: plány, odtrénované série, váhy, maxima, poznámky, hodnocení tréninků a výsledky závodů, které si zapíšete.',
         'Výzva Vzpěrač měsíce: nahraná videa, popisky, lajky a nahlášení.',
         'Komunikace: žádosti o přátelství, soukromé zprávy, blokování a nahlášení uživatelů.',
         'Technické údaje nutné pro chod aplikace (přihlášení, nastavení jazyka a vzhledu). Nepoužíváme reklamní ani analytické nástroje třetích stran a nesledujeme vás napříč weby.',
@@ -75,7 +75,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
       h: '5. Kdo k údajům má přístup',
       p: [
         'Ostatní uživatelé vidí váš veřejný profil (jméno, foto, klub, kategorii, rekordy), vaše videa ve výzvě a zprávy, které jim pošlete. Ve vyhledávání se můžete skrýt v nastavení.',
-        'Trenér, ke kterému se sami připojíte (svým souhlasem), vidí váš deník tréninků, maxima, plány a videa, která k tréninku nahrajete; tělesnou hmotnost jen s vaším zvláštním souhlasem. Spojení můžete kdykoli zrušit v Nastavení → Moji trenéři. Svěřenci mladší 18 let se mohou připojit jen k trenérovi ze svého klubu.',
+        'Trenér, ke kterému se sami připojíte (svým souhlasem), vidí váš deník tréninků, maxima, výsledky závodů, plány a videa, která k tréninku nahrajete; tělesnou hmotnost jen s vaším zvláštním souhlasem. Spojení můžete kdykoli zrušit v Nastavení → Moji trenéři. Svěřenci mladší 18 let se mohou připojit jen k trenérovi ze svého klubu.',
         'Zpracovatelé, kteří pro nás zajišťují provoz: Supabase Inc. (databáze, přihlášení a úložiště, servery v EU – Irsko), případně Cloudflare Inc. (ochrana proti robotům – CAPTCHA) a GitHub Inc. (hostování webové verze aplikace). Se zpracovateli máme uzavřené smlouvy o zpracování osobních údajů.',
         'Údaje neprodáváme a nepředáváme k marketingovým účelům.',
       ],
@@ -135,7 +135,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
       p: [
         'Účet: e-mail, heslo (uložené len v zašifrovanej podobe), meno, priezvisko, dátum narodenia a dátum súhlasu s podmienkami.',
         'Profil (vypĺňate dobrovoľne): profilová fotka, motto, klub, pohlavie, rok narodenia, veková a váhová kategória, osobné rekordy, telesná hmotnosť a nastavenie viditeľnosti.',
-        'Tréningy: plány, odtrénované série, váhy, maximá, poznámky a hodnotenia tréningov.',
+        'Tréningy: plány, odtrénované série, váhy, maximá, poznámky, hodnotenia tréningov a výsledky pretekov, ktoré si zapíšete.',
         'Výzva Vzpierač mesiaca: nahrané videá, popisky, lajky a nahlásenia.',
         'Komunikácia: žiadosti o priateľstvo, súkromné správy, blokovanie a nahlásenia používateľov.',
         'Technické údaje nutné na chod aplikácie (prihlásenie, nastavenie jazyka a vzhľadu). Nepoužívame reklamné ani analytické nástroje tretích strán.',
@@ -164,7 +164,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
       h: '5. Kto má k údajom prístup',
       p: [
         'Ostatní používatelia vidia váš verejný profil, vaše videá vo výzve a správy, ktoré im pošlete. Vo vyhľadávaní sa môžete skryť v nastaveniach.',
-        'Tréner, ku ktorému sa sami pripojíte (svojím súhlasom), vidí váš denník tréningov, maximá, plány a videá, ktoré k tréningu nahráte; telesnú hmotnosť len s vaším osobitným súhlasom. Spojenie môžete kedykoľvek zrušiť v Nastaveniach → Moji tréneri. Zverenci mladší ako 18 rokov sa môžu pripojiť len k trénerovi zo svojho klubu.',
+        'Tréner, ku ktorému sa sami pripojíte (svojím súhlasom), vidí váš denník tréningov, maximá, výsledky pretekov, plány a videá, ktoré k tréningu nahráte; telesnú hmotnosť len s vaším osobitným súhlasom. Spojenie môžete kedykoľvek zrušiť v Nastaveniach → Moji tréneri. Zverenci mladší ako 18 rokov sa môžu pripojiť len k trénerovi zo svojho klubu.',
         'Sprostredkovatelia: Supabase Inc. (databáza, prihlásenie a úložisko, servery v EÚ – Írsko), prípadne Cloudflare Inc. (ochrana proti robotom – CAPTCHA) a GitHub Inc. (hosting webovej verzie). So sprostredkovateľmi máme uzavreté zmluvy o spracúvaní osobných údajov.',
         'Údaje nepredávame ani neposkytujeme na marketingové účely.',
       ],
@@ -217,7 +217,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
       p: [
         'Account: e-mail, password (stored only in hashed form), first and last name, date of birth and the date you accepted the terms.',
         'Profile (optional): photo, motto, club, gender, birth year, age and weight category, personal records, bodyweight and visibility settings.',
-        'Training: plans, completed sets, weights, maxes, notes and session ratings.',
+        'Training: plans, completed sets, weights, maxes, notes, session ratings and competition results you log.',
         'Lifter of the Month challenge: uploaded videos, captions, likes and reports.',
         'Communication: friend requests, private messages, blocks and user reports.',
         'Technical data needed to run the app (sign-in, language and theme). We do not use third-party advertising or analytics and do not track you across websites.',
@@ -246,7 +246,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
       h: '5. Who can access the data',
       p: [
         'Other users see your public profile, your challenge videos and the messages you send them. You can hide from search in settings.',
-        'A coach you join (with your consent) sees your training log, maxes, plans and videos you upload to a workout; bodyweight only with your separate consent. You can disconnect at any time in Settings → My coaches. Athletes under 18 can only join a coach from their own club.',
+        'A coach you join (with your consent) sees your training log, maxes, competition results, plans and videos you upload to a workout; bodyweight only with your separate consent. You can disconnect at any time in Settings → My coaches. Athletes under 18 can only join a coach from their own club.',
         'Processors: Supabase Inc. (database, sign-in and storage, servers in the EU – Ireland), where applicable Cloudflare Inc. (bot protection – CAPTCHA) and GitHub Inc. (hosting of the web version). We have data processing agreements with them.',
         'We do not sell your data or share it for marketing.',
       ],
