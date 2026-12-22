@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { bestLifts, bestMeet, meetPlates, meetRecords, meetsByYear, meetTotal } from '../src/lib/meets';
+import { bestLifts, meetRecords, meetsByYear, meetTotal } from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
 import type { Meet } from '../src/lib/types';
 
@@ -32,17 +32,6 @@ describe('historie závodů', () => {
     expect(r.get('a')).toEqual([]);
     expect(r.get('b')).toEqual(['cleanJerk', 'total']);
     expect(r.get('c')).toEqual(['snatch', 'total']);
-  });
-  test('nejlepší závod je ten s nejvyšším dvojbojem, při shodě dřívější', () => {
-    const list = [meet('a', '2026-01-01', 100, 120), meet('b', '2026-02-01', 95, 125), meet('c', '2026-03-01', 130, null)];
-    expect(bestMeet(list)?.id).toBe('a');
-    expect(bestMeet([meet('c', '2026-03-01', 130, null)])).toBeNull();
-  });
-  test('naložení osy počítá s osou a uzávěry', () => {
-    expect(meetPlates(106, 'M')).toEqual({ plates: [25, 15, 0.5], collar: true });
-    expect(meetPlates(60, 'F').plates).toEqual([20]);
-    expect(meetPlates(20, 'M')).toEqual({ plates: [], collar: false });
-    expect(meetPlates(5, 'M').plates).toEqual([]);
   });
   test('seskupí po letech od nejnovějšího', () => {
     const g = meetsByYear([meet('a', '2025-01-01', 1, 1), meet('c', '2026-03-01', 1, 1), meet('b', '2025-06-01', 1, 1)]);

@@ -1,12 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { CalendarPicker } from '../components/CalendarPicker';
 import { ClubSheet } from '../components/ClubSheet';
 import {
   Banner,
   Button,
-  Card,
   Chip,
   Empty,
   Field,
@@ -20,7 +19,6 @@ import {
   Sheet,
   T,
 } from '../components/ui';
-import { LiftInput, TotalLine } from '../components/meets/Barbell';
 import { useFeed } from '../hooks/useFeed';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { categoriesFor, formatCategory } from '../lib/categories';
@@ -30,6 +28,7 @@ import { confirm, notify, toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
 import { meetTotal } from '../lib/meets';
 import { shortPlace } from '../lib/place';
+import { FONTS } from '../lib/theme';
 import type { FeedItem, Meet, Profile } from '../lib/types';
 import { formatWeight, parseNum, toDisplay, toStoredKg } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
@@ -62,7 +61,7 @@ export default function MeetEdit() {
 }
 
 function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
-  const { t, settings, locale } = useSettings();
+  const { t, settings, locale, colors } = useSettings();
   const { saveProfile } = useAuth();
   const training = useTraining();
   const unit = settings.unit;
@@ -149,11 +148,34 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <View>
-            <LiftInput label={t('pr.snatch')} value={snatch} onChange={setSnatch} kg={lifts.snatch} gender={profile.gender} />
-            <LiftInput label={t('pr.cj')} value={cj} onChange={setCj} kg={lifts.cleanJerk} gender={profile.gender} plus />
-            <TotalLine kg={total} label={t('pr.total')} />
-          </View>
+          <Row gap={12} style={{ alignItems: 'flex-start' }}>
+            <Field
+              label={`${t('pr.snatch')} (${unit})`}
+              accessibilityLabel={`${t('pr.snatch')} (${unit})`}
+              value={snatch}
+              onChangeText={(v) => setSnatch(digits(v))}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="0"
+              style={{ flex: 1 }}
+            />
+            <Field
+              label={`${t('pr.cj')} (${unit})`}
+              accessibilityLabel={`${t('pr.cj')} (${unit})`}
+              value={cj}
+              onChangeText={(v) => setCj(digits(v))}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="0"
+              style={{ flex: 1 }}
+            />
+            <View style={{ flex: 1, gap: 6 }}>
+              <T v="label" muted>
+                {t('pr.total')}
+              </T>
+              <T style={styles.total}>{total ? formatWeight(total, unit, { suffix: false }) : '–'}</T>
+            </View>
+          </Row>
           <T v="small" muted>
             {t('meet.liftHint')}
           </T>
@@ -173,20 +195,10 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
             maxLength={120}
             onChangeText={(place) => set({ place })}
           />
-          <Card style={{ padding: 0, gap: 0 }}>
-            <ListItem
-              icon="calendar-outline"
-              title={t('meet.date')}
-              value={formatDate(m.date, locale)}
-              onPress={() => setSheet('date')}
-            />
-            <ListItem
-              icon="people-outline"
-              title={t('meet.club')}
-              subtitle={club ?? t('pr.noClub')}
-              onPress={() => setSheet('club')}
-            />
-          </Card>
+          <View style={[styles.lines, { borderColor: colors.border }]}>
+            <ListItem title={t('meet.date')} value={formatDate(m.date, locale)} onPress={() => setSheet('date')} />
+            <ListItem title={t('meet.club')} subtitle={club ?? t('pr.noClub')} onPress={() => setSheet('club')} />
+          </View>
 
           <Field
             label={`${t('meet.rank')} (${t('common.optional')})`}
@@ -317,3 +329,21 @@ function PastEvents({ onPick }: { onPick: (e: FeedItem) => void }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // stejná výška jako pole vedle, aby čísla seděla na jedné lince
+  total: {
+    fontFamily: FONTS.black,
+    fontSize: 30,
+    lineHeight: 48,
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
+    transform: [{ skewX: '-9deg' }],
+  },
+  lines: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: -16,
+    paddingHorizontal: 2,
+  },
+});
