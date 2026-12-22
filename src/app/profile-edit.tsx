@@ -1,25 +1,10 @@
 import { router } from 'expo-router';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
-import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, SectionList, View } from 'react-native';
-import { ClubBadge } from '../components/ClubBadge';
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ClubSheet } from '../components/ClubSheet';
 import { WeightSheet } from '../components/training/ToolsView';
-import {
-  Avatar,
-  Banner,
-  Button,
-  Card,
-  Chip,
-  Field,
-  Header,
-  IconButton,
-  ListItem,
-  Row,
-  Screen,
-  SearchBar,
-  Sheet,
-  T,
-} from '../components/ui';
+import { Avatar, Banner, Button, Card, Chip, Field, Header, IconButton, ListItem, Row, Screen, Sheet, T } from '../components/ui';
 import { range, Wheel } from '../components/WheelPicker';
 import { api } from '../lib/api';
 import {
@@ -30,7 +15,7 @@ import {
   formatCategory,
   suggestAgeGroup,
 } from '../lib/categories';
-import { getClub, searchClubs } from '../lib/clubs';
+import { getClub } from '../lib/clubs';
 import { pickAvatar } from '../lib/pickAvatar';
 import type { AgeGroupId, Gender, Profile } from '../lib/types';
 import { formatBodyweight, formatNumber, parseNum, toDisplay, toStoredKg } from '../lib/units';
@@ -312,59 +297,5 @@ export default function ProfileEdit() {
         onClear={() => set({ bodyweight: null })}
       />
     </Screen>
-  );
-}
-
-function ClubSheet({
-  visible,
-  value,
-  onClose,
-  onPick,
-}: {
-  visible: boolean;
-  value: number | null;
-  onClose: () => void;
-  onPick: (id: number | null) => void;
-}) {
-  const { t, colors } = useSettings();
-  const [q, setQ] = useState('');
-  const sections = useMemo(() => {
-    const list = searchClubs(q);
-    return (['cechy', 'morava'] as const)
-      .map((r) => ({
-        title: t(r === 'cechy' ? 'csv.region.cechy' : 'csv.region.morava'),
-        data: list.filter((c) => c.region === r),
-      }))
-      .filter((s) => s.data.length);
-  }, [q, t]);
-  return (
-    <Sheet visible={visible} onClose={onClose} title={t('pr.chooseClub')} full>
-      <View style={{ flex: 1, paddingHorizontal: 16, gap: 8 }}>
-        <SearchBar value={q} onChangeText={setQ} placeholder={t('common.search')} />
-        <SectionList
-          sections={sections}
-          keyExtractor={(c) => String(c.id)}
-          keyboardShouldPersistTaps="handled"
-          stickySectionHeadersEnabled={false}
-          ListHeaderComponent={<ListItem icon="close-circle-outline" title={t('pr.noClub')} onPress={() => onPick(null)} />}
-          renderSectionHeader={({ section }) => (
-            <T v="label" muted style={{ marginTop: 12, marginBottom: 4 }}>
-              {section.title}
-            </T>
-          )}
-          renderItem={({ item }) => (
-            <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
-              <ListItem
-                left={<ClubBadge club={item} size={32} />}
-                title={item.name}
-                subtitle={item.city}
-                onPress={() => onPick(item.id)}
-                right={value === item.id ? <T color={colors.primaryText}>✓</T> : undefined}
-              />
-            </View>
-          )}
-        />
-      </View>
-    </Sheet>
   );
 }

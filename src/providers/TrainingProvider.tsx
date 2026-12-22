@@ -6,7 +6,16 @@ import { uid } from '../lib/id';
 import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import { clonePlan, EMPTY_TRAINING, mergeAssignedPlans, mergeTraining, sameTraining } from '../lib/training';
-import type { LoggedExercise, Routine, RoutineItem, TrainingData, TrainingPlan, WellnessEntry, WorkoutLog } from '../lib/types';
+import type {
+  LoggedExercise,
+  Meet,
+  Routine,
+  RoutineItem,
+  TrainingData,
+  TrainingPlan,
+  WellnessEntry,
+  WorkoutLog,
+} from '../lib/types';
 import { useAuth } from './AuthProvider';
 
 /**
@@ -27,6 +36,8 @@ export interface ActiveWorkout {
   /** návrh podle připravenosti: true = váhy ubrané, false = zavřeno */
   formAdjusted?: boolean;
 }
+
+type RemovableKind = 'log' | 'plan' | 'routine' | 'meet';
 
 interface Ctx {
   data: TrainingData;
@@ -63,11 +74,13 @@ interface Ctx {
   /** rozcvičky a doplňky */
   saveRoutine: (r: Routine) => void;
   deleteRoutine: (id: string) => void;
+  /** historie vlastních závodů */
+  saveMeet: (m: Meet) => void;
   /**
    * Smazání s možností vrátit: záznam hned zmizí, opravdu se smaže až po pár sekundách.
    * Vrací funkci, která smazání zruší.
    */
-  removeWithUndo: (kind: 'log' | 'plan' | 'routine', id: string) => () => void;
+  removeWithUndo: (kind: RemovableKind, id: string) => () => void;
   /** vrátí zahozený rozpracovaný trénink */
   restoreWorkout: (w: ActiveWorkout) => void;
 }
@@ -227,6 +240,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       logs: data.logs.filter((l) => !hidden.has(l.id)),
       plans: data.plans.filter((p) => !hidden.has(p.id)),
       routines: (data.routines ?? []).filter((r) => !hidden.has(r.id)),
+      meets: (data.meets ?? []).filter((m) => !hidden.has(m.id)),
     };
   }, [data, hidden]);
 
@@ -235,13 +249,15 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       ...d,
       plans: d.plans.some((x) => x.id === p.id) ? d.plans.map((x) => (x.id === p.id ? p : x)) : [...d.plans, p],
     });
-    const remove = (kind: 'log' | 'plan' | 'routine', id: string) =>
+    const remove = (kind: RemovableKind, id: string) =>
       mutate((d) =>
         kind === 'log'
           ? { ...d, logs: d.logs.filter((l) => l.id !== id), deleted: [...(d.deleted ?? []), id] }
           : kind === 'plan'
             ? { ...d, plans: d.plans.filter((p) => p.id !== id), deleted: [...(d.deleted ?? []), id] }
-            : { ...d, routines: (d.routines ?? []).filter((x) => x.id !== id), deleted: [...(d.deleted ?? []), id] },
+            : kind === 'meet'
+              ? { ...d, meets: (d.meets ?? []).filter((m) => m.id !== id), deleted: [...(d.deleted ?? []), id] }
+              : { ...d, routines: (d.routines ?? []).filter((x) => x.id !== id), deleted: [...(d.deleted ?? []), id] },
       );
     const unhide = (id: string) =>
       setHidden((h) => {
@@ -371,6 +387,11 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           ...d,
           routines: (d.routines ?? []).filter((x) => x.id !== id),
           deleted: [...(d.deleted ?? []), id],
+        })),
+      saveMeet: (m) =>
+        mutate((d) => ({
+          ...d,
+          meets: [...(d.meets ?? []).filter((x) => x.id !== m.id), { ...m, updatedAt: new Date().toISOString() }],
         })),
       saveLog: (log) => mutate((d) => ({ ...d, logs: [...d.logs.filter((l) => l.id !== log.id), log] })),
       deleteLog: (id) => mutate((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id), deleted: [...(d.deleted ?? []), id] })),

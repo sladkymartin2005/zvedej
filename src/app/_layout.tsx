@@ -105,6 +105,8 @@ function App() {
             <Stack.Screen name="moderation" />
             <Stack.Screen name="coaches" />
             <Stack.Screen name="progress" />
+            <Stack.Screen name="meets" />
+            <Stack.Screen name="meet-edit" options={{ presentation: 'modal' }} />
             <Stack.Screen name="calendar" />
             <Stack.Screen name="news" />
             <Stack.Screen name="results" />
