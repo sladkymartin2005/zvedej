@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { FALL_PHASES, FALL_TOTAL_MS, HOLD_MS, fallKeyframes } from '../lib/splashFall';
-import { FLAG, FONTS } from '../lib/theme';
+import { FONTS } from '../lib/theme';
 import { BarbellHalf, SPLASH_BAR } from './Logo';
 
 
@@ -23,6 +23,8 @@ const SHADOW_SCALE = [1, 0.45];
 const SHADOW_OPACITY = [1, 0.25];
 /** slogan po řádcích – každý se zkosí zvlášť, aby všechny začínaly u stejného okraje */
 const SLOGAN = ['Zvedej', 'víc,', 'přemýšlej', 'míň.'];
+/** tmavší červená sloganu (klidnější než červená vlajky) */
+const SLOGAN_RED = '#A50F15';
 /** šedá podpisu dole */
 const BY_GRAY = '#667183';
 
@@ -226,7 +228,7 @@ export function AnimatedSplash({
 const styles = StyleSheet.create({
   root: { zIndex: 100, backgroundColor: '#FFFFFF' },
   head: { width: '100%', maxWidth: 520, alignSelf: 'center' },
-  slogan: { color: FLAG.red, fontFamily: FONTS.black, alignSelf: 'flex-start', transform: [{ skewX: '-9deg' }] },
+  slogan: { color: SLOGAN_RED, fontFamily: FONTS.black, alignSelf: 'flex-start', transform: [{ skewX: '-9deg' }] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
   shadow: { height: 8, borderRadius: 999, backgroundColor: 'rgba(11,27,51,0.08)', marginTop: -2 },
