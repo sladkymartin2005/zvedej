@@ -47,8 +47,8 @@ export interface Palette {
   other: string;
 }
 
-/** Barvy české státní vlajky: modrá #11457E, červená #D7141A, bílá */
-export const FLAG = { blue: '#11457E', red: '#D7141A', white: '#FFFFFF' };
+/** Barvy aplikace: modrá z loga ČSV (#003E71), tmavší červená (#A50F15), bílá */
+export const FLAG = { blue: '#003E71', red: '#A50F15', white: '#FFFFFF' };
 
 /** hlavní barva aplikace: tmavší červená (stejná jako načítací obrazovka) */
 export const BRAND = '#A50F15';
@@ -60,7 +60,7 @@ export const BLUE = {
   300: '#6F93C3',
   400: '#3F6FAE',
   500: '#1A56A0',
-  600: '#11457E',
+  600: '#003E71',
   700: '#0B3260',
   800: '#082447',
   900: '#071B35',
@@ -83,7 +83,7 @@ export const lightPalette: Palette = {
   accentSoft: '#F9DCDD',
   accentText: BRAND,
   nameText: BRAND,
-  danger: '#D7141A',
+  danger: '#A50F15',
   support: FLAG.blue,
   title: FLAG.blue,
   supportFill: FLAG.blue,
@@ -128,7 +128,7 @@ export const darkPalette: Palette = {
   success: '#3FB561',
   successText: '#4CC46E',
   warning: '#B35F00',
-  like: '#FF5A5F',
+  like: '#FF7A7E',
   tabBar: '#121720',
   segmentTrack: '#1F2531',
   segmentThumb: '#38425A',

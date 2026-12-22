@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import React from 'react';
 import Svg, { G, Rect } from 'react-native-svg';
 
-export const PLATE_RED = '#D7141A';
+export const PLATE_RED = '#A50F15';
 export const PLATE_BLUE = '#1E5AA8';
 
 /** osa činky na červeném pozadí úvodní obrazovky */

@@ -1,5 +1,5 @@
 // Vygeneruje ikony aplikace (iOS, Android, web/PWA): bílé pozadí, uprostřed logo „Zvedej!“
-// (Kanit 800 skloněný, celé v modré z vlajky včetně vykřičníku – stejné jako scripts/make-wordmark.mjs).
+// (Kanit 800 skloněný, celé v modré včetně vykřičníku – stejné jako scripts/make-wordmark.mjs).
 // Nativní úvodní obrazovka (splash) je jen červená, vše ostatní kreslí animovaná úvodní obrazovka.
 // Spuštění: node scripts/make-icons.mjs   (potřebuje Playwright s Chromiem)
 import { createRequire } from 'node:module';
@@ -15,8 +15,8 @@ const FONT = readFileSync(
   join(root, 'node_modules/@expo-google-fonts/kanit/800ExtraBold_Italic/Kanit_800ExtraBold_Italic.ttf'),
 ).toString('base64');
 
-/** modrá z vlajky (FLAG.blue v src/lib/theme.ts) */
-const BLUE = '#11457E';
+/** modrá z loga ČSV (FLAG.blue v src/lib/theme.ts) */
+const BLUE = '#003E71';
 
 const files = [
   // iOS / obecná ikona – bez průhlednosti, iOS si rohy zaoblí sám; nápis zabere 80 % šířky
