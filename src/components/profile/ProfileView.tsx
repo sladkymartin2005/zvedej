@@ -7,11 +7,9 @@ import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
 import { formatMonth } from '../../lib/date';
-import { plural } from '../../lib/i18n';
 import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
-import { useTraining } from '../../providers/TrainingProvider';
 import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
 import { Avatar, Banner, Button, Empty, PressScale, Row, T } from '../ui';
@@ -199,20 +197,13 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 
 /** Odkaz na historii závodů – jen na vlastním profilu, seznam ostatní nevidí. */
 function MeetsLink() {
-  const { t, settings, colors } = useSettings();
-  const { data } = useTraining();
-  const n = data.meets?.length ?? 0;
+  const { t, colors } = useSettings();
   return (
     <PressScale onPress={() => router.push('/meets')} style={[styles.meetsLink, { borderColor: colors.border }]}>
       <T style={styles.kicker} color={colors.text}>
         {t('meet.title').toUpperCase()}
       </T>
-      <Row gap={6}>
-        <T color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
-          {n ? plural(settings.lang, 'meet', n) : t('meet.add')}
-        </T>
-        <Ionicons name="arrow-forward" size={18} color={colors.primaryText} />
-      </Row>
+      <Ionicons name="arrow-forward" size={18} color={colors.primaryText} />
     </PressScale>
   );
 }
