@@ -9,7 +9,7 @@ import { exerciseName } from '../data/exercises';
 import { TEMPLATES, type PlanTemplate, type TemplateGoal, type TemplateLevel } from '../data/templates';
 import { confirm, toast } from '../lib/dialog';
 import type { TKey } from '../lib/i18n';
-import { FLAG, FONTS, lightPalette, radius, rounded } from '../lib/theme';
+import { BRAND, FONTS, lightPalette, radius, rounded } from '../lib/theme';
 import { activePlan, dayLabel } from '../lib/training';
 import { formatNumber } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
@@ -21,7 +21,7 @@ type Filter = 'all' | TemplateLevel | TemplateGoal;
 const LEVEL_COLOR: Record<TemplateLevel, string> = {
   beginner: lightPalette.successText,
   intermediate: lightPalette.warning,
-  advanced: FLAG.red,
+  advanced: BRAND,
 };
 const GOAL_ICON: Record<TemplateGoal, React.ComponentProps<typeof Ionicons>['name']> = {
   technique: 'school',

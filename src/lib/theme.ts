@@ -50,8 +50,8 @@ export interface Palette {
 /** Barvy české státní vlajky: modrá #11457E, červená #D7141A, bílá */
 export const FLAG = { blue: '#11457E', red: '#D7141A', white: '#FFFFFF' };
 
-/** hlavní barva aplikace: červená z loga ČSV (stejná jako načítací obrazovka) */
-export const BRAND = '#C0000D';
+/** hlavní barva aplikace: tmavší červená (stejná jako načítací obrazovka) */
+export const BRAND = '#A50F15';
 
 export const BLUE = {
   50: '#EEF3F9',
@@ -75,7 +75,7 @@ export const lightPalette: Palette = {
   text: '#0B1B33',
   textMuted: '#52627A',
   primary: BRAND,
-  primaryStrong: '#8F0009',
+  primaryStrong: '#7F0A0F',
   primarySoft: '#E4ECF6',
   primaryText: BRAND,
   onPrimary: '#FFFFFF',

@@ -22,13 +22,13 @@ const REST_MS = 1450;
 const SHADOW_SCALE = [1, 0.45];
 const SHADOW_OPACITY = [1, 0.25];
 /**
- * pozadí: červená z loga ČSV (assets/images/csv-lion.png). Stejnou barvu mají při startu i public/index.html,
+ * pozadí: tmavší červená, hlavní barva aplikace (BRAND v theme.ts). Stejnou barvu mají při startu i public/index.html,
  * public/manifest.json a splash v app.json, aby před načtením aplikace neproblikla bílá.
  */
-export const SPLASH_BG = '#C0000D';
+export const SPLASH_BG = '#A50F15';
 const SLOGAN_COLOR = '#FFE1E0';
 const BY_COLOR = '#FBD0D0';
-const SHADOW_COLOR = '#9C000A';
+const SHADOW_COLOR = '#870A0F';
 /** mezera mezi logem a sloganem a výška řádku sloganu */
 const SLOGAN_GAP = 19;
 const SLOGAN_LINE = 24;

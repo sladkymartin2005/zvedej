@@ -286,7 +286,7 @@ function ReelItem({
 
       {rank !== null && rank <= 3 && (
         <View style={[styles.rank, { top: topInset + 8, backgroundColor: rank === 1 ? '#F2C230' : 'rgba(255,255,255,0.9)' }]}>
-          <Ionicons name="trophy" size={14} color="#8F0009" />
+          <Ionicons name="trophy" size={14} color="#7F0A0F" />
           <T v="small" color="#0B1B33" style={{ fontWeight: '800' }}>
             #{rank}
           </T>

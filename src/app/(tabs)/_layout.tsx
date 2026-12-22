@@ -407,9 +407,9 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 4px 10px rgba(192,0,13,0.35)',
+    boxShadow: '0 4px 10px rgba(165,15,21,0.35)',
   },
-  trainingBoxOn: { transform: [{ scale: 1.06 }], boxShadow: '0 0 0 3px rgba(192,0,13,0.22), 0 4px 12px rgba(192,0,13,0.45)' },
+  trainingBoxOn: { transform: [{ scale: 1.06 }], boxShadow: '0 0 0 3px rgba(165,15,21,0.22), 0 4px 12px rgba(165,15,21,0.45)' },
   pillLabel: { fontSize: 10.5, letterSpacing: -0.1 },
   side: {
     width: SIDEBAR_WIDTH,

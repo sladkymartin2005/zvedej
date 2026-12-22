@@ -5,7 +5,7 @@ import { Image, Platform, Text, View, type TextStyle } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import type { Lang } from '../../lib/i18n';
 import { formatDate } from '../../lib/date';
-import { BLUE, FLAG, FONTS } from '../../lib/theme';
+import { BLUE, BRAND, FONTS } from '../../lib/theme';
 import { logSetCount, logTonnage } from '../../lib/training';
 import type { WorkoutLog } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
@@ -128,7 +128,7 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
             {name ? <Text style={txt(15, FONTS.bold)}>{name}</Text> : null}
             <Text style={txt(11, FONTS.medium, 'rgba(255,255,255,0.65)')}>{labels.tagline}</Text>
           </View>
-          <View style={{ width: 36 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: FLAG.red }} />
+          <View style={{ width: 36 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: BRAND }} />
         </View>
       </View>
     </View>
@@ -211,7 +211,7 @@ function WorkoutBody({
 
   return (
     <View style={{ gap: 14 * u }}>
-      <Pill u={u} txt={txt} icon="checkmark-circle" text={labels.workoutDone} bg={FLAG.red} color="#FFFFFF" />
+      <Pill u={u} txt={txt} icon="checkmark-circle" text={labels.workoutDone} bg={BRAND} color="#FFFFFF" />
       <View style={{ gap: 2 * u }}>
         <Text style={txt(30, FONTS.black)} numberOfLines={2}>
           {log.title}
