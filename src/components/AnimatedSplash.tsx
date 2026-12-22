@@ -21,7 +21,8 @@ const REST_MS = 1450;
 /** stín: čím výš činka je, tím je menší a světlejší (hodnoty u země a nahoře) */
 const SHADOW_SCALE = [1, 0.45];
 const SHADOW_OPACITY = [1, 0.25];
-const INK = '#0B1B33';
+/** šedá sloganu (na bílé 3,6 : 1, stačí pro takhle velké písmo) */
+const SLOGAN_GRAY = '#7C8796';
 /** slogan po řádcích – každý se zkosí zvlášť, aby všechny začínaly u stejného okraje */
 const SLOGAN = ['Zvedej', 'víc,', 'přemýšlej', 'míň.'];
 /** tmavší červená pro podpis dole (klidnější než červená vlajky) */
@@ -227,7 +228,7 @@ export function AnimatedSplash({
 const styles = StyleSheet.create({
   root: { zIndex: 100, backgroundColor: '#FFFFFF' },
   head: { width: '100%', maxWidth: 520, alignSelf: 'center' },
-  slogan: { color: INK, fontFamily: FONTS.black, alignSelf: 'flex-start', transform: [{ skewX: '-9deg' }] },
+  slogan: { color: SLOGAN_GRAY, fontFamily: FONTS.black, alignSelf: 'flex-start', transform: [{ skewX: '-9deg' }] },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
   shadow: { height: 8, borderRadius: 999, backgroundColor: 'rgba(11,27,51,0.08)', marginTop: -2 },
