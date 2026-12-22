@@ -22,6 +22,8 @@ export interface Palette {
   nameText: string;
   /** modrá pro doplňky: ikony, odznaky, druhotná tlačítka (v tmavém režimu světlejší) */
   support: string;
+  /** nadpisy h1–h3 (modré, v tmavém režimu jen lehce do modra) */
+  title: string;
   /** modrá plocha pod bílým textem */
   supportFill: string;
   /** modrý obrys karet, seznamů a tabulek (vnitřní linky mají světlejší border) */
@@ -83,6 +85,7 @@ export const lightPalette: Palette = {
   nameText: BRAND,
   danger: '#D7141A',
   support: FLAG.blue,
+  title: FLAG.blue,
   supportFill: FLAG.blue,
   outline: FLAG.blue,
   success: '#2E9E4F',
@@ -92,7 +95,7 @@ export const lightPalette: Palette = {
   tabBar: '#FFFFFF',
   segmentTrack: '#EEF1F5',
   segmentThumb: '#FFFFFF',
-  segmentOn: BRAND,
+  segmentOn: FLAG.blue,
   overlay: 'rgba(7,20,42,0.55)',
   mcr: BRAND,
   liga: FLAG.blue,
@@ -108,17 +111,18 @@ export const darkPalette: Palette = {
   text: '#F3F5F8',
   textMuted: '#A0AABB',
   // plochy s bílým textem (kontrast 5,1 : 1); text a ikony mají světlejší primaryText (8,3 : 1)
-  primary: '#B3191F',
+  primary: BRAND,
   primaryStrong: '#FFB3B3',
   primarySoft: '#1C2B43',
   primaryText: '#FF7A7E',
   onPrimary: '#FFFFFF',
-  accent: '#B3191F',
+  accent: BRAND,
   accentSoft: '#3A1517',
   accentText: '#FF7A7E',
   nameText: '#FF7A7E',
   danger: '#E5484D',
   support: '#8CB8EE',
+  title: '#CFE0F6',
   supportFill: '#2F6EC0',
   outline: '#3F6699',
   success: '#3FB561',
@@ -130,8 +134,8 @@ export const darkPalette: Palette = {
   segmentThumb: '#38425A',
   segmentOn: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.65)',
-  mcr: '#B3191F',
-  liga: '#8CB8EE',
+  mcr: BRAND,
+  liga: '#2F6EC0',
   other: '#8B93A0',
 };
 

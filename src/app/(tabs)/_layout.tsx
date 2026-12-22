@@ -78,7 +78,7 @@ function InstaTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         } else {
           const i = ICONS[route.name];
           label = t(i.label);
-          icon = <Ionicons name={focused ? i.on : i.off} size={27} color={focused && !dark ? colors.primaryText : fg} />;
+          icon = <Ionicons name={focused ? i.on : i.off} size={27} color={focused && !dark ? colors.support : fg} />;
         }
         return (
           <Pressable
@@ -148,7 +148,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
   const outerBg = video ? '#000000' : colors.bg;
   const pillBg = video ? '#1C1C1E' : dark ? colors.surface : colors.bg;
   const blob = video ? 'rgba(255,255,255,0.16)' : colors.primarySoft;
-  const on = video ? '#FFFFFF' : colors.primaryText;
+  const on = video ? '#FFFFFF' : colors.support;
   const off = video ? 'rgba(255,255,255,0.62)' : colors.textMuted;
 
   // kapka: uvnitř místa záložky, souměrně, u všech záložek stejně široká;

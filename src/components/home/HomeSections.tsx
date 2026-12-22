@@ -106,7 +106,7 @@ function CompCard({ item, today, locale, colors }: { item: FeedItem; today: stri
     >
       {mcr ? <Ribbon label={t('csv.cat.mcr')} /> : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingRight: mcr ? 30 : 0 }}>
-        <Text style={[styles.day, { color: colors.text }]}>{d ? d.getDate() : '?'}</Text>
+        <Text style={[styles.day, { color: colors.title }]}>{d ? d.getDate() : '?'}</Text>
         {live ? (
           <View style={[styles.badge, { backgroundColor: colors.accent }]}>
             <View style={styles.dot} />
@@ -245,7 +245,7 @@ export function FoldersSection() {
 
 const styles = StyleSheet.create({
   secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 36, marginBottom: 14 },
-  comp: { width: 160, ...rounded(radius.lg), padding: 14, borderWidth: 1 },
+  comp: { width: 160, ...rounded(radius.lg), padding: 14, borderWidth: 1.5 },
   day: { fontFamily: FONTS.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   badge: {
     flexDirection: 'row',

@@ -184,7 +184,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 /** číslo rekordu – kurzíva jako jméno (zkosením, ať funguje i s vlastním písmem na iOS) */
 function Lift({ label, value }: { label: string; value: number | null | undefined }) {
   const { settings, colors } = useSettings();
-  return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.text} />;
+  return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.title} />;
 }
 
 function LiftCell({ label, text, color }: { label: string; text: string; color: string }) {

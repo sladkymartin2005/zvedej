@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Button, Header, IconButton, Row, Screen, SearchBar, SwapIcon, T } from '../components/ui';
 import { HELP } from '../data/help';
-import { FONTS, radius, rounded } from '../lib/theme';
+import { BRAND, FONTS, radius, rounded } from '../lib/theme';
 import { startTour } from '../lib/tour';
 import { useSettings } from '../providers/SettingsProvider';
 
@@ -47,6 +47,7 @@ export default function HelpScreen() {
               setTimeout(() => startTour(1), 400);
             }}
             style={{ backgroundColor: '#FFF' }}
+            textColor={BRAND}
           />
         </View>
         <Button

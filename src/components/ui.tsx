@@ -82,7 +82,7 @@ export function T({
         VARIANTS[v],
         heading && BALANCED,
         (heading || tabular) && TABULAR,
-        { color: color ?? (muted ? colors.textMuted : colors.text) },
+        { color: color ?? (muted ? colors.textMuted : heading ? colors.title : colors.text) },
         style,
       ]}
       {...rest}
@@ -583,7 +583,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
       }}
       style={[
         styles.chip,
-        { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.surface },
+        { borderColor: on ? colors.supportFill : colors.border, backgroundColor: on ? colors.supportFill : colors.surface },
       ]}
     >
       {icon && <Ionicons name={icon} size={14} color={on ? colors.onPrimary : colors.text} />}
@@ -610,12 +610,12 @@ function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: colors.primarySoft,
+        backgroundColor: colors.supportFill,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <RNText style={{ color: colors.support, fontWeight: '800', fontSize: size * 0.38 }}>{initials || '?'}</RNText>
+      <RNText style={{ color: '#FFFFFF', fontWeight: '800', fontSize: size * 0.38 }}>{initials || '?'}</RNText>
     </View>
   );
   if (!ring) return inner;
@@ -807,7 +807,7 @@ export function ListItem({
             tap();
             onToggle?.(v);
           }}
-          trackColor={{ true: colors.primary, false: colors.border }}
+          trackColor={{ true: colors.supportFill, false: colors.border }}
           thumbColor="#FFFFFF"
           {...(Platform.OS === 'web' ? ({ activeThumbColor: '#FFFFFF' } as object) : {})}
         />
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: 72, flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerCenter: { flex: 1, alignItems: 'center' },
-  card: { ...rounded(radius.lg), borderWidth: 1, padding: 14, gap: 8 },
+  card: { ...rounded(radius.lg), borderWidth: 1.5, padding: 14, gap: 8 },
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1161,7 +1161,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: 1,
   },
-  group: { ...rounded(radius.lg), borderWidth: 1, overflow: 'hidden' },
+  group: { ...rounded(radius.lg), borderWidth: 1.5, overflow: 'hidden' },
   listIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
   sheet: {
     borderTopLeftRadius: radius.sheet,

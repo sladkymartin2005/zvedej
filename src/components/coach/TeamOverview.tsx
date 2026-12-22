@@ -29,7 +29,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 48 }}>
       {/* souhrn dne */}
-      <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 12 }}>
+      <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.lg), padding: 16, gap: 12 }}>
         <T v="caption" color="rgba(255,255,255,0.75)" style={{ fontFamily: FONTS.bold, letterSpacing: 0.6 }}>
           {formatDate(todayISO(), locale, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}
         </T>

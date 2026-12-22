@@ -30,7 +30,7 @@ export default function TrainingScreen() {
           icon="calendar"
           title={t('tr.sheetPlans')}
           sub={t('tr.plansSub')}
-          color={colors.primary}
+          color={colors.supportFill}
           onPress={() => router.push('/plans')}
           compact={coach}
         />

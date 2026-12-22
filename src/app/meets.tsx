@@ -106,7 +106,7 @@ function Best({ year, meets, years, onYear }: { year: string; meets: Meet[]; yea
                   tap();
                   onYear(y);
                 }}
-                style={[styles.year, { borderBottomColor: on ? colors.text : 'transparent' }]}
+                style={[styles.year, { borderBottomColor: on ? colors.outline : 'transparent' }]}
               >
                 <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
                   {y}

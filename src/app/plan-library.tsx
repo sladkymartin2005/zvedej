@@ -85,7 +85,7 @@ export default function PlanLibrary() {
                     width: 44,
                     height: 44,
                     ...rounded(radius.md),
-                    backgroundColor: colors.primary,
+                    backgroundColor: colors.supportFill,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
