@@ -217,7 +217,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Historie závodů',
-        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, datum, místo a klub, dvojboj se spočítá sám. U umístění 1.–3. vybereš medaili. Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum a místo se vyplní samy, jiný závod napíšeš ručně. Když padne osobní rekord, aplikace nabídne jeho uložení do profilu. Seznam vidíš jen ty, na profilu se ostatním neukazuje.',
+        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, datum, místo a klub, dvojboj se spočítá sám. U umístění 1.–3. vybereš medaili. Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum a místo se vyplní samy, jiný závod napíšeš ručně. Osobní rekord ze závodu se sám ukáže na profilu, a když závod opravíš nebo smažeš, vrátí se předchozí hodnota. Seznam vidíš jen ty, na profilu se ostatním neukazuje.',
       },
       {
         q: 'Nahlášení a blokování',

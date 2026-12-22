@@ -9,6 +9,7 @@ import { clonePlan, EMPTY_TRAINING, mergeAssignedPlans, mergeTraining, sameTrain
 import type {
   LoggedExercise,
   Meet,
+  PrOrigin,
   Routine,
   RoutineItem,
   TrainingData,
@@ -76,6 +77,7 @@ interface Ctx {
   deleteRoutine: (id: string) => void;
   /** historie vlastních závodů */
   saveMeet: (m: Meet) => void;
+  setPrOrigin: (o: PrOrigin) => void;
   /**
    * Smazání s možností vrátit: záznam hned zmizí, opravdu se smaže až po pár sekundách.
    * Vrací funkci, která smazání zruší.
@@ -393,6 +395,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           ...d,
           meets: [...(d.meets ?? []).filter((x) => x.id !== m.id), { ...m, updatedAt: new Date().toISOString() }],
         })),
+      setPrOrigin: (prOrigin) => mutate((d) => ({ ...d, prOrigin })),
       saveLog: (log) => mutate((d) => ({ ...d, logs: [...d.logs.filter((l) => l.id !== log.id), log] })),
       deleteLog: (id) => mutate((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id), deleted: [...(d.deleted ?? []), id] })),
       saveWellness: (e) =>

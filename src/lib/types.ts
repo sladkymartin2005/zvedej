@@ -303,6 +303,8 @@ export interface Meet {
   updatedAt: string;
 }
 
+export type PrOrigin = Partial<Record<'snatch' | 'cleanJerk', { own: number; shown: number }>>;
+
 export interface TrainingData {
   version: 1;
   plans: TrainingPlan[];
@@ -326,6 +328,8 @@ export interface TrainingData {
   routines?: Routine[];
   /** historie vlastních závodů */
   meets?: Meet[];
+  /** osobáky v profilu převzaté ze závodů: co tam bylo předtím (own) a co jsme zapsali (shown) */
+  prOrigin?: PrOrigin;
   updatedAt: string;
 }
 

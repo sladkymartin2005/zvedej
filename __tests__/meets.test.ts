@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { bestLifts, meetsByYear, meetTotal, yearBests } from '../src/lib/meets';
+import { bestLifts, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
 import type { Meet } from '../src/lib/types';
 
@@ -54,5 +54,34 @@ describe('historie závodů', () => {
     const m = mergeTraining(phone, server).meets!;
     expect(m.map((x) => x.id).sort()).toEqual(['a', 'c', 'd']);
     expect(m.find((x) => x.id === 'a')?.snatch).toBe(92);
+  });
+});
+
+describe('osobáky ze závodů na profilu', () => {
+  const day = '2026-01-01';
+  // totéž, co dělá aplikace: zapíše změnu do profilu a zapamatuje si původ
+  const run = (p: { prSnatch: number | null; prCleanJerk: number | null }, meets: Meet[], origin = {}) => {
+    const r = profilePrs(p, meets, origin);
+    return { p: { ...p, ...r.patch }, origin: r.origin, changed: Object.keys(r.patch).length > 0 };
+  };
+  test('zvýší jen to, co je lepší než profil, a podruhé už nic nemění', () => {
+    const a = run({ prSnatch: 100, prCleanJerk: 130 }, [meet('a', day, 105, 120)]);
+    expect(a.p).toEqual({ prSnatch: 105, prCleanJerk: 130 });
+    expect(run(a.p, [meet('a', day, 105, 120)], a.origin).changed).toBe(false);
+  });
+  test('oprava překlepu a smazání vrátí předchozí hodnotu', () => {
+    const typo = run({ prSnatch: 100, prCleanJerk: null }, [meet('a', day, 205, 120)]);
+    const fixed = run(typo.p, [meet('a', day, 102, 120)], typo.origin);
+    expect(fixed.p).toEqual({ prSnatch: 102, prCleanJerk: 120 });
+    expect(run(fixed.p, [], fixed.origin).p).toEqual({ prSnatch: 100, prCleanJerk: null });
+  });
+  test('ručně zadaný vyšší osobák smazání závodu nesníží', () => {
+    const a = run({ prSnatch: 100, prCleanJerk: 130 }, [meet('a', day, 105, 120)]);
+    expect(run({ ...a.p, prSnatch: 110 }, [], a.origin).p.prSnatch).toBe(110);
+  });
+  test('zlomky z liber se po uložení na desetiny nezacyklí a nesmyslná váha se nepřevezme', () => {
+    const a = run({ prSnatch: null, prCleanJerk: null }, [meet('a', day, 99.79, 400)]);
+    expect(a.p).toEqual({ prSnatch: 99.8, prCleanJerk: null });
+    expect(run(a.p, [meet('a', day, 99.79, 400)], a.origin).changed).toBe(false);
   });
 });

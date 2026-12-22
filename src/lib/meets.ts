@@ -1,4 +1,4 @@
-import type { Meet } from './types';
+import type { Meet, Profile, PrOrigin } from './types';
 
 export type MeetLift = 'snatch' | 'cleanJerk' | 'total';
 export const MEET_LIFTS: MeetLift[] = ['snatch', 'cleanJerk', 'total'];
@@ -43,4 +43,32 @@ export function meetsByYear(meets: Meet[]): { title: string; data: Meet[] }[] {
     else out.push({ title: year, data: [m] });
   }
   return out;
+}
+
+/** Nejvyšší výkony, které profil přijme (stejné meze hlídá databáze). */
+export const MAX_KG = { snatch: 300, cleanJerk: 350 } as const;
+
+/**
+ * Osobáky v profilu podle závodů: platí vyšší z hodnoty zadané ručně a nejlepšího výkonu ze závodů.
+ * `origin` si pamatuje, co v profilu bylo předtím, aby se po opravě překlepu nebo smazání závodu vrátila správná hodnota.
+ */
+export function profilePrs(profile: Pick<Profile, 'prSnatch' | 'prCleanJerk'>, meets: Meet[], origin: PrOrigin = {}) {
+  const patch: Partial<Pick<Profile, 'prSnatch' | 'prCleanJerk'>> = {};
+  const next: PrOrigin = { ...origin };
+  for (const [lift, field] of [
+    ['snatch', 'prSnatch'],
+    ['cleanJerk', 'prCleanJerk'],
+  ] as const) {
+    const now = profile[field] ?? 0;
+    const was = origin[lift];
+    // jiná hodnota, než jakou jsme zapsali = uživatel ji mezitím upravil sám
+    const own = was && was.shown === now ? was.own : now;
+    // databáze ukládá na desetiny kila
+    const kgs = meets.map((m) => Math.round((m[lift] ?? 0) * 10) / 10).filter((kg) => kg <= MAX_KG[lift]);
+    const shown = Math.max(own, ...kgs);
+    if (shown === now) continue;
+    patch[field] = shown || null;
+    next[lift] = { own, shown };
+  }
+  return { patch, origin: next };
 }

@@ -18,6 +18,7 @@ import { TermsGate } from '../components/safety/TermsGate';
 import { RestNotificationBridge } from '../components/RestNotificationBridge';
 import { PushBridge } from '../components/PushBridge';
 import { TourOverlay } from '../components/tour/TourOverlay';
+import { MeetPrBridge } from '../components/MeetPrBridge';
 import { WelcomeGate } from '../components/WelcomeGate';
 import { HomeWidgetBridge } from '../components/HomeWidgetBridge';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
@@ -142,6 +143,7 @@ function App() {
       <RestNotificationBridge />
       <HomeWidgetBridge />
       <PushBridge />
+      <MeetPrBridge />
       {allReady && splashDone && <TourOverlay />}
       {allReady && splashDone && <WelcomeGate />}
       {allReady && splashDone && signedIn && <InboxToast />}
