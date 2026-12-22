@@ -23,22 +23,14 @@ export function bestLifts(meets: Meet[]): Record<MeetLift, number | null> {
   return { snatch: best('snatch'), cleanJerk: best('cleanJerk'), total: best('total') };
 }
 
-/** Které výkony byly v době závodu osobním rekordem. První výkon v disciplíně se nepočítá – není s čím srovnat. */
-export function meetRecords(meets: Meet[]): Map<string, MeetLift[]> {
-  const out = new Map<string, MeetLift[]>();
-  const best: Partial<Record<MeetLift, number>> = {};
-  for (const m of sortMeets(meets).reverse()) {
-    const hits: MeetLift[] = [];
-    for (const l of MEET_LIFTS) {
-      const v = meetValue(m, l);
-      if (!v) continue;
-      const prev = best[l];
-      if (prev !== undefined && v > prev) hits.push(l);
-      if (prev === undefined || v > prev) best[l] = v;
-    }
-    out.set(m.id, hits);
-  }
-  return out;
+/** Závody, kde padl nejlepší trh a nejlepší nadhoz daného roku. Při shodě platí ten dřívější, vždy je jen jeden. */
+export function yearBests(meets: Meet[]): Record<'snatch' | 'cleanJerk', string | null> {
+  const top = (l: 'snatch' | 'cleanJerk') => {
+    let best: Meet | null = null;
+    for (const m of sortMeets(meets).reverse()) if ((m[l] ?? 0) > (best?.[l] ?? 0)) best = m;
+    return best?.id ?? null;
+  };
+  return { snatch: top('snatch'), cleanJerk: top('cleanJerk') };
 }
 
 /** Skupiny po letech, nejnovější rok první. */

@@ -14,6 +14,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { CalendarPicker } from '../components/CalendarPicker';
+import { ClubBadge } from '../components/ClubBadge';
 import { ClubSheet } from '../components/ClubSheet';
 import { isMedal, Medal, MEDALS } from '../components/Medal';
 import { Button, Empty, Header, IconButton, ListItem, Loading, Row, Screen, SearchBar, Sheet, T } from '../components/ui';
@@ -136,7 +137,8 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
     }
   };
 
-  const club = getClub(m.clubId)?.name ?? m.clubName;
+  const badge = getClub(m.clubId);
+  const club = badge?.name ?? m.clubName;
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -180,9 +182,20 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           <Line label={t('meet.date')} onPress={() => setSheet('date')}>
             <T style={styles.value}>{formatDate(m.date, locale)}</T>
           </Line>
-          <Line label={t('meet.club')} onPress={() => setSheet('club')}>
-            <T style={styles.value}>{club ?? t('pr.noClub')}</T>
-          </Line>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSheet('club')}
+            style={[styles.line, styles.club, { borderBottomColor: colors.border }]}
+          >
+            <View style={{ flex: 1, gap: 8 }}>
+              <T muted>{t(profile.gender === 'F' ? 'meet.clubF' : 'meet.club')}</T>
+              <Row gap={10}>
+                {badge ? <ClubBadge club={badge} size={32} /> : null}
+                <T style={[styles.value, { flex: 1 }]}>{club ?? t('pr.noClub')}</T>
+              </Row>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setSheet('calendar')} style={styles.link}>
             <T color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
               {t('meet.fromCalendar')}
@@ -204,7 +217,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
                     onPress={() => set({ rank: on ? null : r })}
                     style={[styles.medal, { opacity: on || !isMedal(m.rank) ? 1 : 0.3 }]}
                   >
-                    <Medal rank={r} size={30} />
+                    <Medal rank={r} size={44} />
                     <View style={[styles.mark, { backgroundColor: on ? colors.text : 'transparent' }]} />
                   </Pressable>
                 );
@@ -387,6 +400,7 @@ const styles = StyleSheet.create({
   input: { fontSize: 16, fontFamily: FONTS.bold, height: 50, padding: 0 },
   value: { fontSize: 16, fontFamily: FONTS.bold },
   total: { fontSize: 22, lineHeight: 28, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  club: { paddingVertical: 14 },
   link: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', marginBottom: 12 },
   medal: { alignItems: 'center', gap: 5 },
   mark: { width: 18, height: 2, borderRadius: 1 },

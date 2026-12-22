@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { bestLifts, meetRecords, meetsByYear, meetTotal } from '../src/lib/meets';
+import { bestLifts, meetsByYear, meetTotal, yearBests } from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
 import type { Meet } from '../src/lib/types';
 
@@ -27,11 +27,10 @@ describe('historie závodů', () => {
     expect(bestLifts(list)).toEqual({ snatch: 100, cleanJerk: 125, total: 215 });
     expect(bestLifts([])).toEqual({ snatch: null, cleanJerk: null, total: null });
   });
-  test('osobáky se počítají podle data závodu, ne podle pořadí zápisu', () => {
-    const r = meetRecords([meet('c', '2026-03-01', 95, 120), meet('a', '2025-01-01', 90, 120), meet('b', '2025-06-01', 88, 125)]);
-    expect(r.get('a')).toEqual([]);
-    expect(r.get('b')).toEqual(['cleanJerk', 'total']);
-    expect(r.get('c')).toEqual(['snatch', 'total']);
+  test('v roce je označený jeden nejlepší trh a jeden nejlepší nadhoz, při shodě dřívější', () => {
+    const list = [meet('c', '2026-09-01', 95, 118), meet('a', '2026-01-01', 90, 120), meet('b', '2026-06-01', 95, 120)];
+    expect(yearBests(list)).toEqual({ snatch: 'b', cleanJerk: 'a' });
+    expect(yearBests([meet('x', '2026-01-01', null, 100)])).toEqual({ snatch: null, cleanJerk: 'x' });
   });
   test('seskupí po letech od nejnovějšího', () => {
     const g = meetsByYear([meet('a', '2025-01-01', 1, 1), meet('c', '2026-03-01', 1, 1), meet('b', '2025-06-01', 1, 1)]);
