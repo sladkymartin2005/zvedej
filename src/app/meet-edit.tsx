@@ -26,13 +26,13 @@ import { getClub } from '../lib/clubs';
 import { formatDate, todayISO } from '../lib/date';
 import { toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
-import { MAX_KG, meetTotal } from '../lib/meets';
+import { formatMetric, MAX_KG, meetSinclair, meetTotal } from '../lib/meets';
 import { matchesSearch } from '../lib/search';
 import { shortPlace } from '../lib/place';
-import { isNonCompetition } from '../lib/rss';
+import { categorize, isNonCompetition } from '../lib/rss';
 import { FONTS } from '../lib/theme';
 import type { FeedItem, Meet, Profile } from '../lib/types';
-import { formatWeight, parseNum, toDisplay, toStoredKg } from '../lib/units';
+import { formatNumber, formatWeight, fromDisplay, parseNum, toDisplay, toStoredKg } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
@@ -85,10 +85,12 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
   const show = (kg: number | null) => (kg ? String(Math.round(toDisplay(kg, unit))) : '');
   const [snatch, setSnatch] = useState(() => show(m.snatch));
   const [cj, setCj] = useState(() => show(m.cleanJerk));
+  const showBw = (kg: number | null | undefined) => (kg ? formatNumber(toDisplay(kg, unit), 2) : '');
+  const [bw, setBw] = useState(() => showBw(m.bodyweight));
   const [sheet, setSheet] = useState<'date' | 'club' | 'category' | 'calendar' | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [initial] = useState(() => JSON.stringify({ m, snatch, cj }));
-  const allowLeave = useUnsavedGuard(JSON.stringify({ m, snatch, cj }) !== initial);
+  const [initial] = useState(() => JSON.stringify({ m, snatch, cj, bw }));
+  const allowLeave = useUnsavedGuard(JSON.stringify({ m, snatch, cj, bw }) !== initial);
   const set = (patch: Partial<Meet>) => setM((x) => ({ ...x, ...patch }));
 
   // nezměněná hodnota se nepřepočítává, aby se v librách nezaokrouhlila
@@ -99,6 +101,17 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
   };
   const lifts = { snatch: kg(snatch, orig?.snatch ?? null), cleanJerk: kg(cj, orig?.cleanJerk ?? null) };
   const total = meetTotal(lifts);
+  // vážní lístek má dvě desetinná místa
+  const bwNum = parseNum(bw);
+  const bodyweight =
+    bw === showBw(orig?.bodyweight)
+      ? (orig?.bodyweight ?? null)
+      : bwNum
+        ? Math.round(fromDisplay(bwNum, unit) * 100) / 100
+        : null;
+  const sinclair = meetSinclair({ ...lifts, bodyweight }, profile.gender);
+  // v lize se závodí na body bez hmotnostních kategorií
+  const isLeague = categorize(m.name) === 'liga';
   const cats = profile.gender ? categoriesFor(profile.gender, profile.ageGroup) : [];
   // u staršího závodu mohla platit jiná kategorie, než jsou dnešní
   const catOptions = m.weightCategory && !cats.includes(m.weightCategory) ? [m.weightCategory, ...cats] : cats;
@@ -110,7 +123,16 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
     if (m.date > todayISO()) return setErr(t('meet.future'));
     if (!lifts.snatch && !lifts.cleanJerk) return setErr(t('meet.needLift'));
     if ((lifts.snatch ?? 0) > MAX_KG.snatch || (lifts.cleanJerk ?? 0) > MAX_KG.cleanJerk) return setErr(t('meet.tooHeavy'));
-    training.saveMeet({ ...m, ...lifts, name, place, note: m.note?.trim() || undefined });
+    if (bodyweight && (bodyweight < 20 || bodyweight > 300)) return setErr(t('meet.badWeight'));
+    training.saveMeet({
+      ...m,
+      ...lifts,
+      bodyweight,
+      weightCategory: isLeague ? null : m.weightCategory,
+      name,
+      place,
+      note: m.note?.trim() || undefined,
+    });
     allowLeave();
     close();
 
@@ -160,8 +182,22 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           <Line label={t('pr.total')}>
             <SlotNumber text={total ? formatWeight(total, unit) : '–'} height={28} style={styles.total} />
           </Line>
+          <InputLine
+            label={t('meet.weight')}
+            unit={unit}
+            value={bw}
+            onChangeText={(v) => {
+              setBw(v.replace(/[^0-9.,]/g, ''));
+              setErr(null);
+            }}
+            keyboardType="decimal-pad"
+            maxLength={6}
+          />
+          <Line label={t('pr.sinclair')}>
+            <SlotNumber text={formatMetric(sinclair, 'sinclair', unit)} height={28} style={styles.total} />
+          </Line>
           <T v="caption" muted style={{ marginTop: 8, marginBottom: 28 }}>
-            {t('meet.liftHint')}
+            {t(profile.gender ? 'meet.liftHint' : 'meet.genderHint')}
           </T>
 
           <Line label={t('meet.name')} onPress={() => setSheet('calendar')}>
@@ -210,7 +246,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
               })}
             </Row>
           </Line>
-          {catOptions.length ? (
+          {catOptions.length && !isLeague ? (
             <Line label={t('meet.category')} onPress={() => setSheet('category')}>
               <T style={styles.value}>{m.weightCategory ? formatCategory(m.weightCategory) : '–'}</T>
             </Line>

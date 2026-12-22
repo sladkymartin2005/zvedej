@@ -280,8 +280,8 @@ export interface WorkoutLog {
 }
 
 /**
- * Vlastní závod vzpěrače (historie závodů). Tělesná hmotnost se sem záměrně neukládá:
- * trenér data svěřence dostává a hmotnost smí vidět jen se zvláštním souhlasem.
+ * Vlastní závod vzpěrače (historie závodů). Trenér data svěřence dostává, `bodyweight` mu ale
+ * databáze bez zvláštního souhlasu odstraní (strip_bodyweight) – pole nepřejmenovávat.
  */
 export interface Meet {
   id: string;
@@ -295,7 +295,9 @@ export interface Meet {
   /** nejlepší platný pokus v kg; null = bez platného pokusu */
   snatch: number | null;
   cleanJerk: number | null;
-  /** hmotnostní kategorie, např. "85" nebo "+110" */
+  /** tělesná hmotnost na vážení v kg (pro Sinclair) */
+  bodyweight?: number | null;
+  /** hmotnostní kategorie, např. "85" nebo "+110"; u ligy null */
   weightCategory: string | null;
   /** umístění v kategorii */
   rank: number | null;
