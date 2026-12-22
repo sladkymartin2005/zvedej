@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { bestLifts, meetSinclair, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
+import { bestLifts, bestMeet, meetSinclair, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
 import type { Meet } from '../src/lib/types';
 
@@ -22,10 +22,14 @@ describe('historie závodů', () => {
     expect(meetTotal(meet('a', '2026-01-01', 90, 115))).toBe(205);
     expect(meetTotal(meet('a', '2026-01-01', null, 115))).toBeNull();
   });
-  test('nejlepší dvojboj je z jednoho závodu, ne součet rekordů', () => {
+  test('výsledky roku skládají maxima z různých závodů, slepené jsou z jednoho', () => {
     const list = [meet('a', '2026-01-01', 100, 110), meet('b', '2026-02-01', 90, 125)];
-    expect(bestLifts(list, 'M')).toEqual({ snatch: 100, cleanJerk: 125, total: 215, sinclair: null });
-    expect(bestLifts([], 'M')).toEqual({ snatch: null, cleanJerk: null, total: null, sinclair: null });
+    expect(bestLifts(list)).toEqual({ snatch: 100, cleanJerk: 125, total: 225 });
+    expect(bestLifts([])).toEqual({ snatch: null, cleanJerk: null, total: null });
+    expect(bestMeet(list)?.id).toBe('b');
+    // při shodě dřívější, závod bez dvojboje se nepočítá
+    expect(bestMeet([meet('d', '2026-03-01', 95, 120), ...list])?.id).toBe('b');
+    expect(bestMeet([meet('e', '2026-03-01', 130, null)])).toBeNull();
   });
   test('Sinclair se počítá z hmotnosti v den závodu, bez hmotnosti, pohlaví nebo dvojboje není', () => {
     const m = { snatch: 110, cleanJerk: 138, bodyweight: 85 };
