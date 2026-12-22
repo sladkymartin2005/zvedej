@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { bestLifts, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
+import { bestLifts, meetSinclair, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
 import type { Meet } from '../src/lib/types';
 
@@ -24,8 +24,16 @@ describe('historie závodů', () => {
   });
   test('nejlepší dvojboj je z jednoho závodu, ne součet rekordů', () => {
     const list = [meet('a', '2026-01-01', 100, 110), meet('b', '2026-02-01', 90, 125)];
-    expect(bestLifts(list)).toEqual({ snatch: 100, cleanJerk: 125, total: 215 });
-    expect(bestLifts([])).toEqual({ snatch: null, cleanJerk: null, total: null });
+    expect(bestLifts(list, 'M')).toEqual({ snatch: 100, cleanJerk: 125, total: 215, sinclair: null });
+    expect(bestLifts([], 'M')).toEqual({ snatch: null, cleanJerk: null, total: null, sinclair: null });
+  });
+  test('Sinclair se počítá z hmotnosti v den závodu, bez hmotnosti, pohlaví nebo dvojboje není', () => {
+    const m = { snatch: 110, cleanJerk: 138, bodyweight: 85 };
+    expect(meetSinclair(m, 'M')).toBeCloseTo(248 * Math.pow(10, 0.722762521 * Math.log10(85 / 193.609) ** 2), 6);
+    expect(meetSinclair({ ...m, bodyweight: 80.55 }, 'M')!).toBeGreaterThan(meetSinclair(m, 'M')!);
+    expect(meetSinclair({ ...m, bodyweight: null }, 'M')).toBeNull();
+    expect(meetSinclair({ ...m, snatch: null }, 'M')).toBeNull();
+    expect(meetSinclair(m, null)).toBeNull();
   });
   test('v roce je označený jeden nejlepší trh a jeden nejlepší nadhoz, při shodě dřívější', () => {
     const list = [meet('c', '2026-09-01', 95, 118), meet('a', '2026-01-01', 90, 120), meet('b', '2026-06-01', 95, 120)];
