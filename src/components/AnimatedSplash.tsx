@@ -1,18 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Rect } from 'react-native-svg';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { FALL_PHASES, FALL_TOTAL_MS, HOLD_MS, fallKeyframes } from '../lib/splashFall';
 import { FONTS } from '../lib/theme';
 import { BarbellHalf, SPLASH_BAR } from './Logo';
 
-
-const LOGO = require('../../assets/images/wordmark.png');
+const LOGO = require('../../assets/images/wordmark-splash.png');
 /** poměr stran loga (scripts/make-wordmark.mjs) */
 const LOGO_RATIO = 1433 / 381;
 /**
- * Úvodní obrazovka při načítání. Vlevo nahoře malé logo Zvedej! (obrázek z scripts/make-wordmark.mjs),
- * pod ním přes celou šířku slogan velkou kurzívou; obojí plynule vyjede a pak stojí.
- * Dole činka se třemi červenými kotouči: spadne z výšky a jako gumová činka se několikrát
+ * Úvodní obrazovka při načítání: celá tmavě červená. Nahoře přes celou šířku bílé logo Zvedej!
+ * (obrázek z scripts/make-wordmark.mjs), pod ním malý slogan; obojí plynule vyjede a pak stojí.
+ * Dole bílá činka se třemi kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
  * Když činka leží a aplikace je načtená, logo se sloganem odjede nahoru a obrazovka zmizí.
  */
@@ -21,21 +21,29 @@ const REST_MS = 1450;
 /** stín: čím výš činka je, tím je menší a světlejší (hodnoty u země a nahoře) */
 const SHADOW_SCALE = [1, 0.45];
 const SHADOW_OPACITY = [1, 0.25];
-/** slogan po řádcích – každý se zkosí zvlášť, aby všechny začínaly u stejného okraje */
-const SLOGAN = ['Zvedej', 'víc,', 'přemýšlej', 'míň.'];
-/** tmavší červená sloganu (klidnější než červená vlajky) */
-const SLOGAN_RED = '#A50F15';
-/** šedá podpisu dole */
-const BY_GRAY = '#667183';
+/**
+ * pozadí: tmavší červená (klidnější než červená vlajky). Stejnou barvu mají při startu i public/index.html,
+ * public/manifest.json a splash v app.json, aby před načtením aplikace neproblikla bílá.
+ */
+export const SPLASH_BG = '#A50F15';
+const SLOGAN_COLOR = '#FFD3D2';
+const BY_COLOR = '#F0B4B2';
+const SHADOW_COLOR = '#870A0F';
+/** mezera mezi logem a sloganem a výška řádku sloganu */
+const SLOGAN_GAP = 19;
+const SLOGAN_LINE = 24;
 
 export function AnimatedSplash({
   ready,
   fontsReady,
+  onLeave,
   onDone,
 }: {
   ready: boolean;
   /** písmo sloganu je načtené (nebo selhalo) – do té doby se slogan neukáže, aby nepřeskočil z náhradního písma */
   fontsReady: boolean;
+  /** obrazovka začíná mizet (barva stavového řádku se přepne na barvu aplikace) */
+  onLeave: () => void;
   onDone: () => void;
 }) {
   const topInset = useTopInset();
@@ -45,19 +53,16 @@ export function AnimatedSplash({
   // logo je obrázek (stejný jako na přihlášení) – celé se hýbe jako jeden kus, vykřičník se necuká;
   // animace čeká, až se obrázek načte, aby nenaskočil až v půlce
   const [logoReady, setLogoReady] = useState(false);
-  const logoW = 130;
+  const logoW = Math.min(width, 520) - side * 2;
   const logoH = logoW / LOGO_RATIO;
-  // velikost sloganu podle displeje (62 px na 375 × 667), na malých a nízkých se zmenší
-  const sloganSize = Math.round(Math.min(width * 0.165, height * 0.093, 76));
+  const logoTop = topInset + Math.round(height * 0.15);
   // činka jako vždy: dvě poloviny a mezi nimi střed osy (dřív s nápisem uprostřed)
   const mid = Math.max(130, Math.min(196, width - 40 - 140));
   const half = Math.min(130, Math.max(70, (width - 40 - mid) / 2));
   const barH = (half * 8) / 120;
   // činka dopadá do spodní části obrazovky a nahoře nesmí zakrýt slogan
-  const sloganTop = Math.round(height * 0.07);
-  const lineH = Math.round(sloganSize * 1.04);
-  const floor = Math.round(height * 0.17);
-  const room = height - topInset - 26 - logoH - sloganTop - lineH * SLOGAN.length - floor - half - 10;
+  const floor = Math.round(height * 0.22);
+  const room = height - logoTop - logoH - SLOGAN_GAP - SLOGAN_LINE - floor - half - 10;
   // výchozí výška pádu (px); nemění se, aby změna velikosti okna při startu nespustila pád znovu
   const [drop] = useState(() => Math.round(Math.max(30, Math.min(height * 0.22, half * 1.4, room))));
   // kotouče leží přímo na zemi (v kresbě jsou o ~7,8 % výšky odsazené od spodku)
@@ -70,11 +75,13 @@ export function AnimatedSplash({
   const [lift] = useState(() => new Animated.Value(drop));
   const [leave] = useState(() => new Animated.Value(0));
   const readyRef = useRef(ready);
+  const leaveRef = useRef(onLeave);
   const doneRef = useRef(onDone);
   useEffect(() => {
     readyRef.current = ready;
+    leaveRef.current = onLeave;
     doneRef.current = onDone;
-  }, [ready, onDone]);
+  }, [ready, onLeave, onDone]);
 
   useEffect(() => {
     let alive = true;
@@ -86,6 +93,7 @@ export function AnimatedSplash({
         timer = setTimeout(finish, 100);
         return;
       }
+      leaveRef.current();
       Animated.timing(leave, { toValue: 1, duration: 420, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() =>
         doneRef.current(),
       );
@@ -159,7 +167,7 @@ export function AnimatedSplash({
       <Animated.View
         style={[
           styles.head,
-          { paddingTop: topInset + 26, paddingHorizontal: side, transform: [{ translateY: titleLeave }] },
+          { paddingTop: logoTop, paddingHorizontal: side, transform: [{ translateY: titleLeave }] },
         ]}
       >
         <View>
@@ -178,32 +186,25 @@ export function AnimatedSplash({
             }}
           />
         </View>
-        <Animated.View
-          accessible
-          accessibilityLabel={SLOGAN.join(' ')}
-          style={{
-            marginTop: sloganTop,
-            opacity: sub,
-            transform: [{ translateY: sub.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
-          }}
+        <Animated.Text
+          allowFontScaling={false}
+          style={[
+            styles.slogan,
+            { opacity: sub, transform: [{ translateY: sub.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] },
+          ]}
         >
-          {SLOGAN.map((line) => (
-            <Text
-              key={line}
-              allowFontScaling={false}
-              style={[styles.slogan, { fontSize: sloganSize, lineHeight: lineH, letterSpacing: sloganSize * -0.048 }]}
-            >
-              {line}
-            </Text>
-          ))}
-        </Animated.View>
+          Zvedej víc, přemýšlej míň.
+        </Animated.Text>
       </Animated.View>
 
       <View style={[styles.stage, { paddingBottom: floor }]}>
         <View style={{ alignItems: 'center' }}>
           <Animated.View ref={barRef} style={[styles.barbell, { transform: [{ translateY: barbellY }] }]}>
             <BarbellHalf height={half} />
-            <View style={{ width: mid, height: barH, backgroundColor: SPLASH_BAR, marginHorizontal: -1 }} />
+            {/* střed osy také jako SVG: View by se zaokrouhlil na celé body a osa by měla u kotoučů schůdek */}
+            <Svg width={mid} height={half} style={{ marginHorizontal: -1 }}>
+              <Rect x={0} y={(half * 56) / 120} width={mid} height={barH} fill={SPLASH_BAR} />
+            </Svg>
             <BarbellHalf height={half} flip />
           </Animated.View>
           {/* stín pod činkou */}
@@ -226,13 +227,13 @@ export function AnimatedSplash({
 }
 
 const styles = StyleSheet.create({
-  root: { zIndex: 100, backgroundColor: '#FFFFFF' },
-  head: { width: '100%', maxWidth: 520, alignSelf: 'center' },
-  slogan: { color: SLOGAN_RED, fontFamily: FONTS.black, alignSelf: 'flex-start', transform: [{ skewX: '-9deg' }] },
+  root: { zIndex: 100, backgroundColor: SPLASH_BG },
+  head: { width: '100%', maxWidth: 520, alignSelf: 'center', alignItems: 'center' },
+  slogan: { color: SLOGAN_COLOR, fontFamily: FONTS.semi, fontSize: 18, lineHeight: SLOGAN_LINE, marginTop: SLOGAN_GAP, textAlign: 'center' },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
-  shadow: { height: 8, borderRadius: 999, backgroundColor: 'rgba(11,27,51,0.08)', marginTop: -2 },
+  shadow: { height: 8, borderRadius: 999, backgroundColor: SHADOW_COLOR, marginTop: -2 },
   byWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 4 },
-  byWord: { color: BY_GRAY, fontFamily: FONTS.thin, fontSize: 13, letterSpacing: 1 },
-  by: { color: BY_GRAY, fontFamily: FONTS.semi, fontSize: 15, letterSpacing: 0.2 },
+  byWord: { color: BY_COLOR, fontFamily: FONTS.thin, fontSize: 13, letterSpacing: 1 },
+  by: { color: BY_COLOR, fontFamily: FONTS.semi, fontSize: 15, letterSpacing: 0.2 },
 });

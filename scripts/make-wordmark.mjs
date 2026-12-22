@@ -25,6 +25,8 @@ const page = await (await chromium.launch()).newPage({ viewport: { width: 2400, 
 for (const { out, color, bang } of [
   { out: 'assets/images/wordmark.png', color: BLUE, bang: BLUE },
   { out: 'assets/images/wordmark-white.png', color: '#FFFFFF', bang: BLUE_ON_DARK },
+  // celé bílé na tmavě červenou úvodní obrazovku
+  { out: 'assets/images/wordmark-splash.png', color: '#FFFFFF', bang: '#FFFFFF' },
 ]) {
   await page.setContent(`<html><head><style>
     @font-face { font-family: 'Kanit'; font-weight: 800; font-style: italic; src: url(data:font/ttf;base64,${FONT}) format('truetype'); }
