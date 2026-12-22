@@ -81,7 +81,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         />
       }
     >
-      <View style={styles.body}>
+      {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
+      <View style={[styles.body, own && !incomplete && { paddingBottom: 0 }]}>
         <View style={{ gap: 18 }}>
           <Row gap={16}>
             <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
