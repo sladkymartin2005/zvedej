@@ -116,12 +116,10 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
             <Lift label={t('pr.snatch')} value={profile.prSnatch} />
             <View style={[styles.vsep, { backgroundColor: colors.border }]} />
             <Lift label={t('pr.cj')} value={profile.prCleanJerk} />
-            <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-            <Lift label={t('pr.total')} value={total} />
             {sinclair !== null ? (
               <>
                 <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-                <LiftCell label={t('pr.sinclair')} text={formatNumber(sinclair, 1)} color={colors.nameText} wide />
+                <LiftCell label={t('pr.sinclair')} text={formatNumber(sinclair, 1)} color={colors.nameText} />
               </>
             ) : null}
           </View>
@@ -189,9 +187,9 @@ function Lift({ label, value }: { label: string; value: number | null | undefine
   return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.text} />;
 }
 
-function LiftCell({ label, text, color, wide }: { label: string; text: string; color: string; wide?: boolean }) {
+function LiftCell({ label, text, color }: { label: string; text: string; color: string }) {
   return (
-    <View style={{ flex: wide ? 1.3 : 1, alignItems: 'center', paddingVertical: 8 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
       <T style={styles.liftValue} color={color} numberOfLines={1}>
         {text}
       </T>
