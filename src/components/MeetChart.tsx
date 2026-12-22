@@ -19,7 +19,8 @@ import { formatNumber, toDisplay } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
 import { T } from './ui';
 
-const H = 280;
+/** nejmenší výška grafu, jinak vyplní zbytek obrazovky */
+const MIN_H = 240;
 const PAD = 12;
 const AXIS = 32;
 
@@ -37,12 +38,12 @@ function ticks(lo: number, hi: number) {
   return Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step);
 }
 
-/** Vývoj ze všech závodů v jednom grafu, křivky se po straně zaškrtávají. */
+/** Vývoj ze všech závodů v jednom grafu, křivky se zaškrtávají pod ním. */
 export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | null }) {
   const { t, settings, colors, isDark, locale, tap } = useSettings();
   const [shown, setShown] = useState<MeetMetric[]>(MEET_METRICS);
   const [sel, setSel] = useState<string | null>(null);
-  const [w, setW] = useState(0);
+  const [{ w, h }, setSize] = useState({ w: 0, h: MIN_H });
   const line = LINE[isDark ? 'dark' : 'light'];
   const list = sortMeets(meets).reverse();
   const cur = list.find((m) => m.id === sel) ?? list[list.length - 1];
@@ -64,12 +65,12 @@ export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | n
   const axis = vals.length ? ticks(Math.min(...vals), Math.max(...vals)) : [];
   const lo = axis[0] ?? 0;
   const hi = axis[axis.length - 1] ?? 1;
-  const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (H - PAD * 2);
+  const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (h - PAD * 2);
   const curX = xs[list.indexOf(cur)];
   const noWeight = shown.includes('sinclair') && list.some((m) => meetTotal(m) && !meetSinclair(m, gender));
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ flex: 1, gap: 12 }}>
       <View style={{ minHeight: 44 }}>
         <T numberOfLines={1} style={{ fontFamily: FONTS.bold }}>
           {cur.name || cur.place}
@@ -78,109 +79,106 @@ export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | n
           {formatDate(cur.date, locale)}
         </T>
       </View>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <View style={{ height: H }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-            {axis.map((v) => (
-              <T key={v} v="caption" muted tabular style={[styles.tick, { top: y(v) - 8 }]}>
-                {formatNumber(v, 0)}
-              </T>
-            ))}
-            {w > 0 ? (
-              <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
-                {axis.map((v) => (
-                  <Line
-                    key={v}
-                    x1={AXIS}
-                    x2={w}
-                    y1={y(v)}
-                    y2={y(v)}
-                    stroke={colors.border}
-                    strokeWidth={StyleSheet.hairlineWidth}
+      <View style={styles.chart}>
+        <View
+          style={{ flex: 1, minHeight: MIN_H }}
+          onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        >
+          {axis.map((v) => (
+            <T key={v} v="caption" muted tabular style={[styles.tick, { top: y(v) - 8 }]}>
+              {formatNumber(v, 0)}
+            </T>
+          ))}
+          {w > 0 ? (
+            <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+              {axis.map((v) => (
+                <Line
+                  key={v}
+                  x1={AXIS}
+                  x2={w}
+                  y1={y(v)}
+                  y2={y(v)}
+                  stroke={colors.border}
+                  strokeWidth={StyleSheet.hairlineWidth}
+                />
+              ))}
+              {vals.length ? <Line x1={curX} x2={curX} y1={PAD} y2={h - PAD} stroke={colors.textMuted} strokeWidth={1} /> : null}
+              {curves.map(({ k, pts }) => (
+                <React.Fragment key={k}>
+                  <Polyline
+                    points={pts.map((p) => `${p.x},${y(p.v)}`).join(' ')}
+                    fill="none"
+                    stroke={line[k]}
+                    strokeWidth={2}
+                    strokeLinejoin="round"
                   />
-                ))}
-                {vals.length ? (
-                  <Line x1={curX} x2={curX} y1={PAD} y2={H - PAD} stroke={colors.textMuted} strokeWidth={1} />
-                ) : null}
-                {curves.map(({ k, pts }) => (
-                  <React.Fragment key={k}>
-                    <Polyline
-                      points={pts.map((p) => `${p.x},${y(p.v)}`).join(' ')}
-                      fill="none"
-                      stroke={line[k]}
-                      strokeWidth={2}
-                      strokeLinejoin="round"
+                  {pts.map((p) => (
+                    <Circle
+                      key={p.id}
+                      cx={p.x}
+                      cy={y(p.v)}
+                      r={p.id === cur.id ? 6 : 4}
+                      fill={line[k]}
+                      stroke={colors.bg}
+                      strokeWidth={p.id === cur.id ? 2 : 1}
                     />
-                    {pts.map((p) => (
-                      <Circle
-                        key={p.id}
-                        cx={p.x}
-                        cy={y(p.v)}
-                        r={p.id === cur.id ? 6 : 4}
-                        fill={line[k]}
-                        stroke={colors.bg}
-                        strokeWidth={p.id === cur.id ? 2 : 1}
-                      />
-                    ))}
-                  </React.Fragment>
-                ))}
-              </Svg>
-            ) : null}
-            {/* dotyková plocha každého závodu sahá do půlky cesty k sousedům */}
-            {w > 0
-              ? list.map((m, i) => {
-                  const left = i ? (xs[i - 1] + xs[i]) / 2 : 0;
-                  const right = i < list.length - 1 ? (xs[i] + xs[i + 1]) / 2 : w;
-                  return (
-                    <Pressable
-                      key={m.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: m === cur }}
-                      accessibilityLabel={`${formatDate(m.date, locale)} ${m.name || m.place}`}
-                      onPress={() => setSel(m.id)}
-                      style={{ position: 'absolute', top: 0, bottom: 0, left, width: right - left }}
-                    />
-                  );
-                })
-              : null}
-          </View>
-          <View style={styles.dates}>
-            {[list[0], list[list.length - 1]].map((m) => (
-              <T key={m.id} v="caption" muted>
-                {formatDate(m.date, locale, { month: 'numeric', year: 'numeric' })}
+                  ))}
+                </React.Fragment>
+              ))}
+            </Svg>
+          ) : null}
+          {/* dotyková plocha každého závodu sahá do půlky cesty k sousedům */}
+          {w > 0
+            ? list.map((m, i) => {
+                const left = i ? (xs[i - 1] + xs[i]) / 2 : 0;
+                const right = i < list.length - 1 ? (xs[i] + xs[i + 1]) / 2 : w;
+                return (
+                  <Pressable
+                    key={m.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: m === cur }}
+                    accessibilityLabel={`${formatDate(m.date, locale)} ${m.name || m.place}`}
+                    onPress={() => setSel(m.id)}
+                    style={{ position: 'absolute', top: 0, bottom: 0, left, width: right - left }}
+                  />
+                );
+              })
+            : null}
+        </View>
+        <View style={styles.dates}>
+          {[list[0], list[list.length - 1]].map((m) => (
+            <T key={m.id} v="caption" muted>
+              {formatDate(m.date, locale, { month: 'numeric', year: 'numeric' })}
+            </T>
+          ))}
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {MEET_METRICS.map((k) => {
+          const on = shown.includes(k);
+          return (
+            <Pressable
+              key={k}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              aria-checked={on}
+              accessibilityLabel={t(LIFT_LABEL[k])}
+              onPress={() => {
+                tap();
+                setShown(on ? shown.filter((x) => x !== k) : [...shown, k]);
+              }}
+              style={styles.check}
+            >
+              <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? line[k] : colors.textMuted} />
+              <T v="small" muted>
+                {t(LIFT_LABEL[k])}
               </T>
-            ))}
-          </View>
-        </View>
-        <View style={{ gap: 8 }}>
-          {MEET_METRICS.map((k) => {
-            const on = shown.includes(k);
-            return (
-              <Pressable
-                key={k}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                aria-checked={on}
-                accessibilityLabel={t(LIFT_LABEL[k])}
-                onPress={() => {
-                  tap();
-                  setShown(on ? shown.filter((x) => x !== k) : [...shown, k]);
-                }}
-                style={styles.check}
-              >
-                <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? line[k] : colors.textMuted} />
-                <View>
-                  <T v="small" muted>
-                    {t(LIFT_LABEL[k])}
-                  </T>
-                  <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
-                    {formatMetric(meetValue(cur, k, gender), k, settings.unit, { suffix: false })}
-                  </T>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+              <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
+                {formatMetric(meetValue(cur, k, gender), k, settings.unit, { suffix: false })}
+              </T>
+            </Pressable>
+          );
+        })}
       </View>
       {noWeight ? (
         <T v="caption" muted>
@@ -194,5 +192,7 @@ export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | n
 const styles = StyleSheet.create({
   tick: { position: 'absolute', left: 0, width: AXIS - 8, textAlign: 'right' },
   dates: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: AXIS },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 },
+  // o kousek přes okraj textu, ať má graf co nejvíc místa
+  chart: { flex: 1, marginHorizontal: -12 },
+  check: { flex: 1, alignItems: 'center', gap: 2 },
 });
