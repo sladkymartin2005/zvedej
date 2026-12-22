@@ -36,7 +36,7 @@ export function PushPrompt() {
     <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
       <View style={{ backgroundColor: colors.primarySoft, ...rounded(radius.md), padding: 12, gap: 10 }}>
         <Row gap={10} style={{ alignItems: 'flex-start' }}>
-          <Ionicons name="notifications-outline" size={22} color={colors.primaryText} />
+          <Ionicons name="notifications-outline" size={22} color={colors.support} />
           <T v="small" style={{ flex: 1 }}>
             {state === 'home' ? t('push.homeScreen') : t('push.promptText')}
           </T>

@@ -172,7 +172,7 @@ function Step({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => void }
         justifyContent: 'center',
       }}
     >
-      <Ionicons name={icon} size={18} color={colors.primaryText} />
+      <Ionicons name={icon} size={18} color={colors.support} />
     </Pressable>
   );
 }

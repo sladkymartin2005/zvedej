@@ -23,7 +23,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings, type ThemeMode } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
-import { FLAG, radius, rounded } from '../../lib/theme';
+import { BRAND, FLAG, radius, rounded } from '../../lib/theme';
 
 const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
@@ -71,7 +71,8 @@ export default function SettingsScreen() {
                 icon="person-add-outline"
                 title={t('guest.createAccount')}
                 onPress={() => router.push('/account')}
-                style={{ backgroundColor: colors.accent }}
+                style={{ backgroundColor: '#FFFFFF' }}
+                textColor={BRAND}
               />
             </View>
           )}

@@ -18,7 +18,7 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   };
   return (
     <View style={styles.wrap}>
-      <Ionicons name="barbell-outline" size={44} color="#11457E" style={styles.icon} />
+      <Ionicons name="barbell-outline" size={44} color="#A50F15" style={styles.icon} />
       <Text style={styles.title}>Něco se pokazilo</Text>
       <Text style={styles.text}>Tvoje tréninky jsou v bezpečí – ukládají se průběžně. Zkus to prosím znovu.</Text>
       <Text style={styles.sub}>Something went wrong. Your workouts are safe – please try again.</Text>
@@ -43,9 +43,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '800', color: '#0B1B33', textAlign: 'center' },
   text: { fontSize: 16, color: '#0B1B33', textAlign: 'center', lineHeight: 22 },
   sub: { fontSize: 13, color: '#5B6B84', textAlign: 'center' },
-  btn: { marginTop: 10, backgroundColor: '#11457E', ...rounded(radius.md), paddingHorizontal: 28, paddingVertical: 14 },
+  btn: { marginTop: 10, backgroundColor: '#A50F15', ...rounded(radius.md), paddingHorizontal: 28, paddingVertical: 14 },
   btnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   link: { padding: 10 },
-  linkText: { color: '#11457E', fontWeight: '700' },
+  linkText: { color: '#A50F15', fontWeight: '700' },
   detail: { marginTop: 12, fontSize: 12, color: '#9DB0CC', textAlign: 'center' },
 });

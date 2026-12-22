@@ -29,7 +29,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 48 }}>
       {/* souhrn dne */}
-      <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 12 }}>
+      <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.lg), padding: 16, gap: 12 }}>
         <T v="caption" color="rgba(255,255,255,0.75)" style={{ fontFamily: FONTS.bold, letterSpacing: 0.6 }}>
           {formatDate(todayISO(), locale, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}
         </T>
@@ -120,7 +120,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
 function Big({ value, label, warn }: { value: string; label: string; warn?: boolean }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <T tabular style={{ fontSize: 26, lineHeight: 32, fontFamily: FONTS.black, color: warn ? '#FFB4B6' : '#FFFFFF' }}>
+      <T tabular style={{ fontSize: 26, lineHeight: 32, fontFamily: FONTS.black, color: warn ? '#FFE08A' : '#FFFFFF' }}>
         {value}
       </T>
       <T v="caption" color="rgba(255,255,255,0.8)" style={{ textAlign: 'center' }}>
@@ -185,7 +185,7 @@ function Item({
         backgroundColor: colors.surface,
         ...rounded(radius.lg),
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors.border,
+        borderColor: colors.outline,
         padding: 12,
       }}
     >

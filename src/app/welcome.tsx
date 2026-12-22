@@ -11,7 +11,7 @@ import { TEMPLATES } from '../data/templates';
 import type { TKey } from '../lib/i18n';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { recommendTemplate, type Experience, type Goal, type PerWeek } from '../lib/recommend';
-import { FLAG, FONTS, radius, rounded } from '../lib/theme';
+import { BRAND, FONTS, radius, rounded } from '../lib/theme';
 import { startTour } from '../lib/tour';
 import { confirm } from '../lib/dialog';
 import { activePlan } from '../lib/training';
@@ -109,7 +109,7 @@ export default function Welcome() {
               <View style={{ width: 26 }} />
             )}
             <View style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: c.line, overflow: 'hidden' }}>
-              <View style={{ width: `${(idx / (ORDER.length - 1)) * 100}%`, height: 6, backgroundColor: FLAG.red }} />
+              <View style={{ width: `${(idx / (ORDER.length - 1)) * 100}%`, height: 6, backgroundColor: BRAND }} />
             </View>
             {step !== 'done' ? (
               <Pressable accessibilityRole="button" onPress={skip} hitSlop={10}>
@@ -229,8 +229,8 @@ export default function Welcome() {
                   }}
                 >
                   <Row gap={8}>
-                    <Ionicons name="checkmark-circle" size={18} color={FLAG.red} />
-                    <T v="caption" color={FLAG.red} style={{ fontFamily: FONTS.black, letterSpacing: 0.6 }}>
+                    <Ionicons name="checkmark-circle" size={18} color={BRAND} />
+                    <T v="caption" color={BRAND} style={{ fontFamily: FONTS.black, letterSpacing: 0.6 }}>
                       {t('wel.recommended').toUpperCase()}
                     </T>
                   </Row>
@@ -384,7 +384,7 @@ function Choice({ on, title, sub, onPress }: { on: boolean; title: string; sub?:
           </T>
         ) : null}
       </View>
-      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? FLAG.red : c.off} />
+      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? BRAND : c.off} />
     </Pressable>
   );
 }
@@ -406,7 +406,7 @@ function Big({
       icon={icon}
       onPress={onPress}
       disabled={disabled}
-      style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: FLAG.red }}
+      style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: BRAND }}
     />
   );
 }

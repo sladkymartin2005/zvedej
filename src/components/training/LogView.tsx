@@ -80,7 +80,7 @@ function ProgressLink() {
             width: 40,
             height: 40,
             borderRadius: 20,
-            backgroundColor: colors.primary,
+            backgroundColor: colors.supportFill,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -88,14 +88,14 @@ function ProgressLink() {
           <Ionicons name="trending-up" size={22} color="#FFF" />
         </View>
         <View style={{ flex: 1 }}>
-          <T v="h3" color={colors.primaryText}>
+          <T v="h3" color={colors.support}>
             {t('prog.title')}
           </T>
           <T v="caption" muted>
             {t('prog.linkSub')}
           </T>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.primaryText} />
+        <Ionicons name="chevron-forward" size={18} color={colors.support} />
       </PressScale>
       <Button kind="secondary" icon="create-outline" title={t('ql.addPast')} onPress={() => router.push('/quick-log')} />
     </View>
@@ -261,7 +261,7 @@ function WeekNum({ value, label }: { value: string; label: string }) {
   const { colors } = useSettings();
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <T style={{ fontFamily: FONTS.black, fontSize: 18 }} color={colors.primaryText}>
+      <T style={{ fontFamily: FONTS.black, fontSize: 18 }} color={colors.support}>
         {value}
       </T>
       <T v="caption" muted>
@@ -294,8 +294,8 @@ function LogCard({
       style={{
         backgroundColor: colors.surface,
         ...rounded(radius.lg),
-        borderWidth: 1,
-        borderColor: colors.border,
+        borderWidth: 1.5,
+        borderColor: colors.outline,
         padding: 14,
         gap: 12,
       }}
@@ -307,7 +307,7 @@ function LogCard({
             width: 54,
             paddingVertical: 7,
             ...rounded(radius.md),
-            backgroundColor: colors.primary,
+            backgroundColor: colors.supportFill,
             alignItems: 'center',
           }}
         >

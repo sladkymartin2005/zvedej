@@ -76,17 +76,17 @@ export function platesPerSide(total: number, bar: number, collars: number, plate
 
 /** Barvy kotoučů dle IWF */
 export const PLATE_COLORS: Record<string, string> = {
-  '25': '#D7141A',
+  '25': '#A50F15',
   '20': '#1E5BD8',
   '15': '#F2C230',
   '10': '#2E9E4F',
   '5': '#F4F4F4',
-  '2.5': '#D7141A',
+  '2.5': '#A50F15',
   '2': '#1E5BD8',
   '1.5': '#F2C230',
   '1': '#2E9E4F',
   '0.5': '#F4F4F4',
-  '55': '#D7141A',
+  '55': '#A50F15',
   '45': '#1E5BD8',
   '35': '#F2C230',
 };

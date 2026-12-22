@@ -39,7 +39,7 @@ export function PlansView() {
         </Row>
         {p.fromCoach ? (
           <Row gap={5}>
-            <Ionicons name="person-circle-outline" size={15} color={colors.primaryText} />
+            <Ionicons name="person-circle-outline" size={15} color={colors.support} />
             <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }}>
               {t('coach.planFrom', { name: p.fromCoach.coachName })}
             </T>

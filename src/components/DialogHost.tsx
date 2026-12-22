@@ -92,7 +92,7 @@ export function DialogHost() {
         >
           <View
             accessibilityLiveRegion="polite"
-            style={[styles.toast, { backgroundColor: colors.primary }, toastMsg.action && { paddingRight: 6 }]}
+            style={[styles.toast, { backgroundColor: colors.supportFill }, toastMsg.action && { paddingRight: 6 }]}
           >
             {!toastMsg.action && <Ionicons name="checkmark-circle" size={20} color="#FFF" />}
             <T color="#FFF" style={{ fontWeight: '700', flexShrink: 1 }}>

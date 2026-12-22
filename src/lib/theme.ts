@@ -10,7 +10,7 @@ export interface Palette {
   primary: string;
   primaryStrong: string;
   primarySoft: string;
-  /** modrá pro text a ikony (v tmavém režimu světlejší, aby byla čitelná) */
+  /** hlavní červená pro text a ikony (v tmavém režimu světlejší, aby byla čitelná) */
   primaryText: string;
   onPrimary: string;
   /** červený akcent z české vlajky */
@@ -20,6 +20,14 @@ export interface Palette {
   accentText: string;
   /** tmavší červená pro jméno a Sinclair na profilu (v tmavém režimu světlejší) */
   nameText: string;
+  /** modrá pro doplňky: ikony, odznaky, druhotná tlačítka (v tmavém režimu světlejší) */
+  support: string;
+  /** nadpisy h1–h3 (modré, v tmavém režimu jen lehce do modra) */
+  title: string;
+  /** modrá plocha pod bílým textem */
+  supportFill: string;
+  /** modrý obrys karet, seznamů a tabulek (vnitřní linky mají světlejší border) */
+  outline: string;
   danger: string;
   success: string;
   /** zelená pro drobný text (na světlém pozadí tmavší odstín kvůli čitelnosti) */
@@ -39,8 +47,11 @@ export interface Palette {
   other: string;
 }
 
-/** Barvy české státní vlajky: modrá #11457E, červená #D7141A, bílá */
-export const FLAG = { blue: '#11457E', red: '#D7141A', white: '#FFFFFF' };
+/** Barvy aplikace: modrá z loga ČSV (#003E71), tmavší červená (#A50F15), bílá */
+export const FLAG = { blue: '#003E71', red: '#A50F15', white: '#FFFFFF' };
+
+/** hlavní barva aplikace: tmavší červená (stejná jako načítací obrazovka) */
+export const BRAND = '#A50F15';
 
 export const BLUE = {
   50: '#EEF3F9',
@@ -49,7 +60,7 @@ export const BLUE = {
   300: '#6F93C3',
   400: '#3F6FAE',
   500: '#1A56A0',
-  600: '#11457E',
+  600: '#003E71',
   700: '#0B3260',
   800: '#082447',
   900: '#071B35',
@@ -60,19 +71,23 @@ export const lightPalette: Palette = {
   bg: '#FFFFFF',
   surface: '#F5F7FA',
   surfaceAlt: '#EEF3F9',
-  border: '#DCE3EC',
+  border: '#B9CBE1',
   text: '#0B1B33',
   textMuted: '#52627A',
-  primary: FLAG.blue,
-  primaryStrong: '#0B3260',
-  primarySoft: '#DCE7F4',
-  primaryText: FLAG.blue,
+  primary: BRAND,
+  primaryStrong: '#7F0A0F',
+  primarySoft: '#E4ECF6',
+  primaryText: BRAND,
   onPrimary: '#FFFFFF',
-  accent: FLAG.red,
+  accent: BRAND,
   accentSoft: '#F9DCDD',
-  accentText: FLAG.red,
-  nameText: '#A50F15',
-  danger: '#D7141A',
+  accentText: BRAND,
+  nameText: BRAND,
+  danger: '#A50F15',
+  support: FLAG.blue,
+  title: FLAG.blue,
+  supportFill: FLAG.blue,
+  outline: FLAG.blue,
   success: '#2E9E4F',
   successText: '#1F7A3A',
   warning: '#B35F00',
@@ -82,7 +97,7 @@ export const lightPalette: Palette = {
   segmentThumb: '#FFFFFF',
   segmentOn: FLAG.blue,
   overlay: 'rgba(7,20,42,0.55)',
-  mcr: FLAG.red,
+  mcr: BRAND,
   liga: FLAG.blue,
   other: '#5F6E84',
 };
@@ -92,31 +107,35 @@ export const darkPalette: Palette = {
   bg: '#0D1117',
   surface: '#171C25',
   surfaceAlt: '#1F2531',
-  border: '#2A3240',
+  border: '#2C3E5A',
   text: '#F3F5F8',
   textMuted: '#A0AABB',
   // plochy s bílým textem (kontrast 5,1 : 1); text a ikony mají světlejší primaryText (8,3 : 1)
-  primary: '#2F6EC0',
-  primaryStrong: '#8CB8EE',
+  primary: BRAND,
+  primaryStrong: '#FFB3B3',
   primarySoft: '#1C2B43',
-  primaryText: '#8CB8EE',
+  primaryText: '#FF7A7E',
   onPrimary: '#FFFFFF',
-  accent: '#D7141A',
+  accent: BRAND,
   accentSoft: '#3A1517',
-  accentText: '#FF5A5F',
-  nameText: '#FF5A5F',
+  accentText: '#FF7A7E',
+  nameText: '#FF7A7E',
   danger: '#E5484D',
+  support: '#8CB8EE',
+  title: '#CFE0F6',
+  supportFill: '#2F6EC0',
+  outline: '#3F6699',
   success: '#3FB561',
   successText: '#4CC46E',
   warning: '#B35F00',
-  like: '#FF5A5F',
+  like: '#FF7A7E',
   tabBar: '#121720',
   segmentTrack: '#1F2531',
   segmentThumb: '#38425A',
   segmentOn: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.65)',
-  mcr: '#D7141A',
-  liga: '#8CB8EE',
+  mcr: BRAND,
+  liga: '#2F6EC0',
   other: '#8B93A0',
 };
 

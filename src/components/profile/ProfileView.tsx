@@ -112,7 +112,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         {/* závodní rekordy mezi dvěma silnými linkami */}
         <View style={{ gap: 6 }}>
           <T style={styles.heading}>{t('pr.prs')}</T>
-          <View style={[styles.lines, { borderColor: colors.text }]}>
+          <View style={[styles.lines, { borderColor: colors.outline }]}>
             <Lift label={t('pr.snatch')} value={profile.prSnatch} />
             <View style={[styles.vsep, { backgroundColor: colors.border }]} />
             <Lift label={t('pr.cj')} value={profile.prCleanJerk} />
@@ -184,7 +184,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 /** číslo rekordu – kurzíva jako jméno (zkosením, ať funguje i s vlastním písmem na iOS) */
 function Lift({ label, value }: { label: string; value: number | null | undefined }) {
   const { settings, colors } = useSettings();
-  return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.text} />;
+  return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.title} />;
 }
 
 function LiftCell({ label, text, color }: { label: string; text: string; color: string }) {

@@ -22,7 +22,7 @@ export function WellnessCard() {
   if (!data.wellnessConsentAt)
     return (
       <Card onPress={() => router.push('/wellness')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Ionicons name="moon-outline" size={24} color={colors.primaryText} />
+        <Ionicons name="moon-outline" size={24} color={colors.support} />
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '800' }}>{t('well.title')}</T>
           <T v="caption" muted>
@@ -57,7 +57,7 @@ export function WellnessCard() {
   return (
     <Card style={{ gap: 12 }}>
       <Row style={{ justifyContent: 'space-between' }} gap={10}>
-        <Ionicons name="moon" size={22} color={colors.primaryText} />
+        <Ionicons name="moon" size={22} color={colors.support} />
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '800' }}>{t('well.howToday')}</T>
           <T v="caption" muted>

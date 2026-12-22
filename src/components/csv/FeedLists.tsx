@@ -22,7 +22,7 @@ function useCategoryStyle() {
       cat === 'mcr'
         ? { bg: colors.accentSoft, fg: colors.accentText }
         : cat === 'liga'
-          ? { bg: colors.primarySoft, fg: colors.primaryText }
+          ? { bg: colors.primarySoft, fg: colors.support }
           : { bg: colors.surfaceAlt, fg: colors.textMuted };
     return { color: colors[cat], soft, label: t(`csv.cat.${cat}` as const) };
   };

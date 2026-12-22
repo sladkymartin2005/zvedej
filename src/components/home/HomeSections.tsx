@@ -99,14 +99,14 @@ function CompCard({ item, today, locale, colors }: { item: FeedItem; today: stri
         styles.comp,
         {
           backgroundColor: light ? '#FFFFFF' : colors.surface,
-          borderColor: colors.border,
+          borderColor: colors.outline,
           boxShadow: light ? '0 1px 2px rgba(11,27,51,0.06), 0 8px 24px rgba(11,27,51,0.08)' : undefined,
         },
       ]}
     >
       {mcr ? <Ribbon label={t('csv.cat.mcr')} /> : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingRight: mcr ? 30 : 0 }}>
-        <Text style={[styles.day, { color: colors.text }]}>{d ? d.getDate() : '?'}</Text>
+        <Text style={[styles.day, { color: colors.title }]}>{d ? d.getDate() : '?'}</Text>
         {live ? (
           <View style={[styles.badge, { backgroundColor: colors.accent }]}>
             <View style={styles.dot} />
@@ -157,7 +157,7 @@ export function FoldersSection() {
       title: t('csv.news'),
       sub: t('home.newsSub'),
       bg: light ? colors.surfaceAlt : colors.surface,
-      fg: colors.primaryText,
+      fg: colors.support,
       go: () => router.push('/news'),
     },
     {
@@ -165,7 +165,7 @@ export function FoldersSection() {
       title: t('csv.results'),
       sub: t('home.resultsSub'),
       bg: light ? colors.surfaceAlt : colors.surface,
-      fg: colors.primaryText,
+      fg: colors.support,
       go: () => router.push('/results'),
     },
   ];
@@ -182,7 +182,7 @@ export function FoldersSection() {
       icon: 'play-circle-outline',
       title: t('tab.challenge'),
       sub: t('home.voteSub'),
-      bg: light ? '#FDF0F0' : colors.surface,
+      bg: light ? '#FBEDED' : colors.surface,
       fg: colors.accentText,
       go: () => router.navigate('/challenge'),
     },
@@ -245,7 +245,7 @@ export function FoldersSection() {
 
 const styles = StyleSheet.create({
   secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 36, marginBottom: 14 },
-  comp: { width: 160, ...rounded(radius.lg), padding: 14, borderWidth: StyleSheet.hairlineWidth },
+  comp: { width: 160, ...rounded(radius.lg), padding: 14, borderWidth: 1.5 },
   day: { fontFamily: FONTS.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   badge: {
     flexDirection: 'row',

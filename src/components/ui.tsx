@@ -82,7 +82,7 @@ export function T({
         VARIANTS[v],
         heading && BALANCED,
         (heading || tabular) && TABULAR,
-        { color: color ?? (muted ? colors.textMuted : colors.text) },
+        { color: color ?? (muted ? colors.textMuted : heading ? colors.title : colors.text) },
         style,
       ]}
       {...rest}
@@ -185,7 +185,7 @@ export function Card({
   onPress?: () => void;
 }) {
   const { colors } = useSettings();
-  const s = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style];
+  const s = [styles.card, { backgroundColor: colors.surface, borderColor: colors.outline }, style];
   if (onPress)
     return (
       <PressScale onPress={onPress} style={s} scaleTo={0.98}>
@@ -356,7 +356,7 @@ export function Button({
         : kind === 'danger'
           ? colors.danger
           : 'transparent';
-  const fg = textColor ?? (kind === 'primary' || kind === 'danger' ? colors.onPrimary : colors.primaryText);
+  const fg = textColor ?? (kind === 'primary' || kind === 'danger' ? colors.onPrimary : kind === 'secondary' ? colors.support : colors.primaryText);
   return (
     <PressScale
       disabled={disabled || showSpinner}
@@ -583,7 +583,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
       }}
       style={[
         styles.chip,
-        { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.surface },
+        { borderColor: on ? colors.supportFill : colors.border, backgroundColor: on ? colors.supportFill : colors.surface },
       ]}
     >
       {icon && <Ionicons name={icon} size={14} color={on ? colors.onPrimary : colors.text} />}
@@ -610,12 +610,12 @@ function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: colors.primarySoft,
+        backgroundColor: colors.supportFill,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <RNText style={{ color: colors.primaryText, fontWeight: '800', fontSize: size * 0.38 }}>{initials || '?'}</RNText>
+      <RNText style={{ color: '#FFFFFF', fontWeight: '800', fontSize: size * 0.38 }}>{initials || '?'}</RNText>
     </View>
   );
   if (!ring) return inner;
@@ -699,7 +699,7 @@ export function Empty({ icon = 'albums-outline', text, action }: { icon?: IconNa
           justifyContent: 'center',
         }}
       >
-        <Ionicons name={icon} size={30} color={colors.primaryText} />
+        <Ionicons name={icon} size={30} color={colors.support} />
       </View>
       <T muted style={{ textAlign: 'center' }}>
         {text}
@@ -713,8 +713,8 @@ export function Banner({ text, icon = 'information-circle-outline' }: { text: st
   const { colors } = useSettings();
   return (
     <Row style={{ backgroundColor: colors.primarySoft, padding: 10, ...rounded(radius.md) }}>
-      <Ionicons name={icon} size={18} color={colors.primaryText} />
-      <T v="small" style={{ flex: 1 }} color={colors.primaryStrong}>
+      <Ionicons name={icon} size={18} color={colors.support} />
+      <T v="small" style={{ flex: 1 }} color={colors.support}>
         {text}
       </T>
     </Row>
@@ -733,7 +733,7 @@ export function ListGroup({ children, title }: { children: React.ReactNode; titl
           {title}
         </T>
       )}
-      <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
         {items.map((c, i) => (
           <View key={i}>
             {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 14 }} />}
@@ -807,7 +807,7 @@ export function ListItem({
             tap();
             onToggle?.(v);
           }}
-          trackColor={{ true: colors.primary, false: colors.border }}
+          trackColor={{ true: colors.supportFill, false: colors.border }}
           thumbColor="#FFFFFF"
           {...(Platform.OS === 'web' ? ({ activeThumbColor: '#FFFFFF' } as object) : {})}
         />
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: 72, flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerCenter: { flex: 1, alignItems: 'center' },
-  card: { ...rounded(radius.lg), borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 8 },
+  card: { ...rounded(radius.lg), borderWidth: 1.5, padding: 14, gap: 8 },
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1161,7 +1161,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: 1,
   },
-  group: { ...rounded(radius.lg), borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  group: { ...rounded(radius.lg), borderWidth: 1.5, overflow: 'hidden' },
   listIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
   sheet: {
     borderTopLeftRadius: radius.sheet,

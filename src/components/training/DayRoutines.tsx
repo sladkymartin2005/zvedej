@@ -32,7 +32,7 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
           backgroundColor: r ? colors.primarySoft : 'transparent',
         }}
       >
-        <Ionicons name={kind === 'warmup' ? 'body-outline' : 'add-circle-outline'} size={18} color={colors.primaryText} />
+        <Ionicons name={kind === 'warmup' ? 'body-outline' : 'add-circle-outline'} size={18} color={colors.support} />
         <View style={{ flex: 1 }}>
           <T v="caption" muted>
             {kind === 'warmup' ? t('rt.dayWarmup') : t('rt.dayAccessory')}

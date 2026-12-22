@@ -27,7 +27,7 @@ export function LibraryLink() {
           width: 40,
           height: 40,
           borderRadius: 20,
-          backgroundColor: colors.primary,
+          backgroundColor: colors.supportFill,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -35,14 +35,14 @@ export function LibraryLink() {
         <Ionicons name="library" size={20} color="#FFF" />
       </View>
       <View style={{ flex: 1 }}>
-        <T v="h3" color={colors.primaryText}>
+        <T v="h3" color={colors.support}>
           {t('lib.open')}
         </T>
         <T v="caption" muted>
           {t('lib.openSub')}
         </T>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.primaryText} />
+      <Ionicons name="chevron-forward" size={18} color={colors.support} />
     </PressScale>
   );
 }

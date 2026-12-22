@@ -37,9 +37,9 @@ export function Medal({ rank, size = 40 }: { rank: MedalRank; size?: number }) {
         </LinearGradient>
       </Defs>
       {/* stuha: zadní a přední pruh se kříží nad očkem */}
-      <Path d="M48 0H34L23 24h13z" fill="#11457E" />
+      <Path d="M48 0H34L23 24h13z" fill="#003E71" />
       <Path d="M43.300 0H38.700L27.200 24h4.600z" fill="#FFFFFF" />
-      <Path d="M12 0h14l11 24H24z" fill="#D7141A" />
+      <Path d="M12 0h14l11 24H24z" fill="#A50F15" />
       <Path d="M16.700 0h4.600l11.500 24h-4.600z" fill="#FFFFFF" />
       <Circle cx={30} cy={25.5} r={4} fill="none" stroke={m.dark} strokeWidth={2.4} />
       <Circle cx={30} cy={52} r={25} fill={m.dark} />

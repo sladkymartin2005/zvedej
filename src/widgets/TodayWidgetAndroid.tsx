@@ -8,7 +8,7 @@ const TodayWidgetAndroid = (props: TodayWidgetProps) => {
   'widget';
   const names = props.dayNames.split(',');
   return (
-    <Column modifiers={[fillMaxSize(), background('#11457E'), paddingAll(12)]}>
+    <Column modifiers={[fillMaxSize(), background('#003E71'), paddingAll(12)]}>
       <Row>
         <Text color="#FFFFFF" style={{ fontSize: 12, fontWeight: 'bold' }}>
           ZVEDEJ
@@ -31,7 +31,7 @@ const TodayWidgetAndroid = (props: TodayWidgetProps) => {
             <Text color="#FFFFFF" style={{ fontSize: 9 }}>
               {names[i] ?? ''}
             </Text>
-            <Text color={d === '1' ? '#D7141A' : '#7F85B8'} style={{ fontSize: 12 }}>
+            <Text color={d === '1' ? '#A50F15' : '#7F85B8'} style={{ fontSize: 12 }}>
               {d === '1' ? '●' : '○'}
             </Text>
           </Column>

@@ -78,7 +78,7 @@ export default function MeetsScreen() {
           ) : undefined
         }
         renderSectionHeader={({ section }) => (
-          <View style={[styles.head, { borderBottomColor: colors.text }]}>
+          <View style={[styles.head, { borderBottomColor: colors.outline }]}>
             <T v="h3" style={{ flex: 1 }}>
               {plural(settings.lang, 'meet', section.data.length)}
             </T>
@@ -137,7 +137,7 @@ function Best({
                   tap();
                   onYear(y);
                 }}
-                style={[styles.year, { borderBottomColor: on ? colors.text : 'transparent' }]}
+                style={[styles.year, { borderBottomColor: on ? colors.outline : 'transparent' }]}
               >
                 <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
                   {y}
@@ -216,7 +216,7 @@ function MeetRow({ meet, gender, best }: { meet: Meet; gender: Gender | null; be
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'baseline', borderBottomWidth: 1, marginTop: 32, paddingBottom: 8 },
+  head: { flexDirection: 'row', alignItems: 'baseline', borderBottomWidth: 2, marginTop: 32, paddingBottom: 8 },
   year: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2 },
   row: { paddingVertical: 14, gap: 2 },
   // sloupce výsledků drží stejnou šířku v záhlaví i v řádcích
