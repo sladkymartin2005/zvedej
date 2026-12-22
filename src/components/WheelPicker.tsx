@@ -17,6 +17,8 @@ import { radius, rounded } from '../lib/theme';
 
 export const ITEM_H = 44;
 const VISIBLE = 5;
+// tah po kolečku nesmí stahovat panel, ve kterém kolečko je
+const NO_DRAG = (Platform.OS === 'web' ? { dataSet: { nodrag: '1' } } : {}) as object;
 
 /**
  * Rolovací výběr čísla (jako kolečko v iOS). Funguje na iOS, Androidu i webu.
@@ -101,7 +103,7 @@ export function Wheel<V extends string | number>({
           {label}
         </T>
       )}
-      <View style={{ height: ITEM_H * rows, width }}>
+      <View style={{ height: ITEM_H * rows, width }} {...NO_DRAG}>
         <View
           pointerEvents="none"
           style={[styles.band, { top: pad, backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
