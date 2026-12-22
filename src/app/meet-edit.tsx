@@ -27,6 +27,7 @@ import { formatDate, todayISO } from '../lib/date';
 import { toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
 import { MAX_KG, meetTotal } from '../lib/meets';
+import { matchesSearch } from '../lib/search';
 import { shortPlace } from '../lib/place';
 import { isNonCompetition } from '../lib/rss';
 import { FONTS } from '../lib/theme';
@@ -339,12 +340,6 @@ function InputLine({ label, unit, ...props }: TextInputProps & { label: string; 
   );
 }
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-
 /**
  * Proběhlé závody z kalendáře svazu od nejbližšího k dnešku – výběr vyplní název, datum a místo.
  * Závod, který v kalendáři není (zahraniční, starší), jde napsat do hledání a použít.
@@ -355,9 +350,8 @@ function PastEvents({ onPick, onCustom }: { onPick: (e: FeedItem) => void; onCus
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const today = todayISO();
-    const nq = norm(q.trim());
     return feed.items
-      .filter((e) => e.date && e.date <= today && !isNonCompetition(e.title) && norm(`${e.title} ${e.place ?? ''}`).includes(nq))
+      .filter((e) => e.date && e.date <= today && !isNonCompetition(e.title) && matchesSearch(`${e.title} ${e.place ?? ''}`, q))
       .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   }, [feed.items, q]);
   const custom = q.trim().slice(0, 120);
