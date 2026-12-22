@@ -83,16 +83,16 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     >
       {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
       <View style={[styles.body, own && !incomplete && { paddingBottom: 0 }]}>
-        <View style={{ gap: 18 }}>
+        <View style={{ gap: 10 }}>
           <Row gap={16}>
             <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
-            <Avatar uri={profile.avatarUrl} name={name} size={96} />
+            <Avatar uri={profile.avatarUrl} name={name} size={80} />
           </Row>
           {club || category ? (
             <Row gap={10}>
               {club ? (
                 <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
-                  <ClubBadge club={club} size={30} />
+                  <ClubBadge club={club} size={26} />
                 </Pressable>
               ) : null}
               <T style={styles.meta}>
@@ -110,23 +110,19 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         </View>
 
         {/* závodní rekordy mezi dvěma silnými linkami */}
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: 6 }}>
           <T style={styles.heading}>{t('pr.prs')}</T>
           <View style={[styles.lines, { borderColor: colors.text }]}>
             <Lift label={t('pr.snatch')} value={profile.prSnatch} />
             <View style={[styles.vsep, { backgroundColor: colors.border }]} />
             <Lift label={t('pr.cj')} value={profile.prCleanJerk} />
-            <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-            <Lift label={t('pr.total')} value={total} />
+            {sinclair !== null ? (
+              <>
+                <View style={[styles.vsep, { backgroundColor: colors.border }]} />
+                <LiftCell label={t('pr.sinclair')} text={formatNumber(sinclair, 1)} color={colors.nameText} />
+              </>
+            ) : null}
           </View>
-          {sinclair !== null ? (
-            <Row style={styles.sinclairRow}>
-              <T style={styles.heading}>{t('pr.sinclair')}</T>
-              <T style={styles.sinclairValue} color={colors.nameText}>
-                {formatNumber(sinclair, 1)}
-              </T>
-            </Row>
-          ) : null}
         </View>
 
         {own ? (
@@ -188,10 +184,14 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 /** číslo rekordu – kurzíva jako jméno (zkosením, ať funguje i s vlastním písmem na iOS) */
 function Lift({ label, value }: { label: string; value: number | null | undefined }) {
   const { settings, colors } = useSettings();
+  return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.text} />;
+}
+
+function LiftCell({ label, text, color }: { label: string; text: string; color: string }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 16, gap: 4 }}>
-      <T style={styles.liftValue} color={colors.text}>
-        {value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'}
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
+      <T style={styles.liftValue} color={color} numberOfLines={1}>
+        {text}
       </T>
       <T v="small" muted>
         {label}
@@ -215,33 +215,23 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32, gap: 30 },
-  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 15, lineHeight: 22 },
-  heading: { fontFamily: FONTS.semi, fontSize: 16 },
+  body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16, gap: 16 },
+  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 14, lineHeight: 20 },
+  heading: { fontFamily: FONTS.semi, fontSize: 15 },
   lines: { flexDirection: 'row', borderTopWidth: 3, borderBottomWidth: 3 },
-  vsep: { width: StyleSheet.hairlineWidth, marginVertical: 14 },
+  vsep: { width: StyleSheet.hairlineWidth, marginVertical: 8 },
   liftValue: {
     fontFamily: FONTS.black,
-    fontSize: 38,
-    lineHeight: 44,
-    letterSpacing: -1.5,
+    fontSize: 28,
+    lineHeight: 33,
+    letterSpacing: -1.2,
     fontVariant: ['tabular-nums'],
     transform: ITALIC,
-  },
-  sinclairRow: { justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
-  sinclairValue: {
-    fontFamily: FONTS.black,
-    fontSize: 40,
-    lineHeight: 46,
-    letterSpacing: -1.5,
-    fontVariant: ['tabular-nums'],
-    transform: ITALIC,
-    paddingRight: 4,
   },
   gridHeader: {
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },

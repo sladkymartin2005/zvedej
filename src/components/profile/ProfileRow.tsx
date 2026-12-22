@@ -26,8 +26,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 60,
+    minHeight: 44,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  title: { flex: 1, fontFamily: FONTS.semi, fontSize: 16 },
+  title: { flex: 1, fontFamily: FONTS.semi, fontSize: 15 },
 });
