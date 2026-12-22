@@ -35,8 +35,8 @@
       zůstane bílá lišta – proto tam neprůhledný řádek a aplikace začíná až pod hodinami.
     -->
     <script src="/zvedej/pwa-statusbar.js"></script>
-    <!-- barva stavového řádku (hodiny, baterie): bílá jako aplikace; v tmavém režimu ji přepne _layout.tsx -->
-    <meta name="theme-color" content="#FFFFFF" />
+    <!-- barva stavového řádku (hodiny, baterie): při startu červená jako úvodní obrazovka, pak ji na barvu aplikace přepne _layout.tsx -->
+    <meta name="theme-color" content="#A50F15" />
     <!--
       Bezpečnostní pravidla (CSP): skripty, styly, písma a service worker jen z naší domény,
       připojení jen k Supabase; obrázky a videa i odjinud (novinky z vzpirani.cz, ukázková videa).
@@ -86,11 +86,11 @@
         }
       }
       /* These styles make the body full-height */
-      /* bílá jako úvodní obrazovka aplikace – při spuštění nic modře neblikne */
+      /* červená jako úvodní obrazovka (AnimatedSplash) – při spuštění nic bíle neblikne; pak ji přepne _layout.tsx */
       html,
       body {
         height: 100%;
-        background: #FFFFFF;
+        background: #A50F15;
       }
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {

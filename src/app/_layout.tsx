@@ -12,7 +12,7 @@ import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/70
 import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
 import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AnimatedSplash } from '../components/AnimatedSplash';
+import { AnimatedSplash, SPLASH_BG } from '../components/AnimatedSplash';
 import { DialogHost } from '../components/DialogHost';
 import { ModerationNotices } from '../components/safety/ModerationNotices';
 import { TermsGate } from '../components/safety/TermsGate';
@@ -51,6 +51,7 @@ function App() {
   const { ready, colors, isDark } = useSettings();
   const auth = useAuth();
   const [splashDone, setSplashDone] = useState(false);
+  const [splashLeaving, setSplashLeaving] = useState(false);
   // písmo Plus Jakarta Sans a písmo loga (Kanit); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_200ExtraLight,
@@ -71,13 +72,17 @@ function App() {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
     // web / aplikace na ploše: stavový řádek nahoře má barvu pozadí aplikace (ne modrou)
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
+      // dokud běží úvodní obrazovka, zůstává celá stránka i stavový řádek v její červené
+      const pageBg = splashLeaving ? colors.bg : SPLASH_BG;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageBg);
       // systémové prvky prohlížeče (posuvníky, automatické vyplňování) v barvě zvoleného režimu
       document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-      document.documentElement.style.backgroundColor = colors.bg;
+      document.documentElement.style.backgroundColor = pageBg;
+      document.body.style.backgroundColor = pageBg;
     }
-  }, [colors.bg, isDark]);
+  }, [colors.bg, isDark, splashLeaving]);
 
+  const leaving = useCallback(() => setSplashLeaving(true), []);
   const done = useCallback(() => setSplashDone(true), []);
   const signedIn = !!auth.session;
 
@@ -149,7 +154,7 @@ function App() {
       {allReady && splashDone && <TourOverlay />}
       {allReady && splashDone && <WelcomeGate />}
       {allReady && splashDone && signedIn && <InboxToast />}
-      {!splashDone && <AnimatedSplash ready={allReady} fontsReady={fontsLoaded || !!fontError} onDone={done} />}
+      {!splashDone && <AnimatedSplash ready={allReady} fontsReady={fontsLoaded || !!fontError} onLeave={leaving} onDone={done} />}
     </InboxProvider>
   );
 }
