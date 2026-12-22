@@ -19,7 +19,8 @@ export function CalendarPicker({ value, onChange }: { value: string; onChange: (
     const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     const out: (string | null)[] = Array(offset).fill(null);
     for (let d = 1; d <= days; d++) out.push(toISODate(new Date(month.getFullYear(), month.getMonth(), d)));
-    while (out.length % 7) out.push(null);
+    // vždy šest týdnů, aby kalendář při listování měsíci neměnil výšku a šipky zůstaly na místě
+    while (out.length < 42) out.push(null);
     return out;
   }, [month]);
 
