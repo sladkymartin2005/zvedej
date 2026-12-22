@@ -4,7 +4,7 @@ import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-nati
 import { ClubBadge } from '../components/ClubBadge';
 import { MeetChart } from '../components/MeetChart';
 import { isMedal, Medal } from '../components/Medal';
-import { Button, Header, IconButton, PressScale, Row, Screen, T } from '../components/ui';
+import { Button, Header, IconButton, PressScale, Row, Screen, Segmented, T } from '../components/ui';
 import { getClub } from '../lib/clubs';
 import { formatDate } from '../lib/date';
 import { plural } from '../lib/i18n';
@@ -36,6 +36,7 @@ export default function MeetsScreen() {
   const meets = useMemo(() => data.meets ?? [], [data.meets]);
   const sections = useMemo(() => meetsByYear(meets), [meets]);
   const [picked, setPicked] = useState<string | null>(null);
+  const [tab, setTab] = useState<'list' | 'chart'>('list');
   // vybraný rok mohl zmizet smazáním posledního závodu
   const shown = sections.find((s) => s.title === picked) ?? sections[0];
   const top = useMemo(() => yearBests(shown?.data ?? []), [shown]);
@@ -51,21 +52,36 @@ export default function MeetsScreen() {
           ) : undefined
         }
       />
-      <SectionList
-        // obrazovka ukazuje vždy jeden rok, přepíná se nahoře
-        sections={shown ? [shown] : []}
-        keyExtractor={(m) => m.id}
-        stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-        ListEmptyComponent={
-          <View style={{ gap: 16, alignItems: 'flex-start' }}>
-            <T muted>{t('meet.empty')}</T>
-            <Button title={t('meet.add')} onPress={add} />
-          </View>
-        }
-        ListHeaderComponent={
-          shown ? (
-            <>
+      {meets.length ? (
+        <Segmented
+          options={[
+            { key: 'list', label: t('meet.tabList') },
+            { key: 'chart', label: t('meet.chart') },
+          ]}
+          value={tab}
+          onChange={setTab}
+          style={{ marginHorizontal: 20, marginTop: 12 }}
+        />
+      ) : null}
+      {meets.length && tab === 'chart' ? (
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+          <MeetChart meets={meets} gender={gender} />
+        </ScrollView>
+      ) : (
+        <SectionList
+          // obrazovka ukazuje vždy jeden rok, přepíná se nahoře
+          sections={shown ? [shown] : []}
+          keyExtractor={(m) => m.id}
+          stickySectionHeadersEnabled={false}
+          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+          ListEmptyComponent={
+            <View style={{ gap: 16, alignItems: 'flex-start' }}>
+              <T muted>{t('meet.empty')}</T>
+              <Button title={t('meet.add')} onPress={add} />
+            </View>
+          }
+          ListHeaderComponent={
+            shown ? (
               <Best
                 year={shown.title}
                 meets={shown.data}
@@ -73,34 +89,37 @@ export default function MeetsScreen() {
                 years={sections.map((s) => s.title)}
                 onYear={setPicked}
               />
-              {meets.length > 1 ? <MeetChart meets={meets} gender={gender} /> : null}
-            </>
-          ) : undefined
-        }
-        renderSectionHeader={({ section }) => (
-          <View style={[styles.head, { borderBottomColor: colors.outline }]}>
-            <T v="h3" style={{ flex: 1 }}>
-              {plural(settings.lang, 'meet', section.data.length)}
-            </T>
-            {MEET_METRICS.map((l) => (
-              <T key={l} v="caption" muted style={styles[l]}>
-                {t(LIFT_LABEL[l])}
+            ) : undefined
+          }
+          renderSectionHeader={({ section }) => (
+            <View style={[styles.head, { borderBottomColor: colors.outline }]}>
+              <T v="h3" style={{ flex: 1 }}>
+                {plural(settings.lang, 'meet', section.data.length)}
               </T>
-            ))}
-          </View>
-        )}
-        ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
-        renderItem={({ item }) => (
-          <MeetRow meet={item} gender={gender} best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }} />
-        )}
-        ListFooterComponent={
-          meets.length ? (
-            <T v="caption" color={colors.accentText} style={{ marginTop: 16 }}>
-              {t('meet.prLegend')}
-            </T>
-          ) : undefined
-        }
-      />
+              {MEET_METRICS.map((l) => (
+                <T key={l} v="caption" muted style={styles[l]}>
+                  {t(LIFT_LABEL[l])}
+                </T>
+              ))}
+            </View>
+          )}
+          ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
+          renderItem={({ item }) => (
+            <MeetRow
+              meet={item}
+              gender={gender}
+              best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }}
+            />
+          )}
+          ListFooterComponent={
+            meets.length ? (
+              <T v="caption" color={colors.accentText} style={{ marginTop: 16 }}>
+                {t('meet.prLegend')}
+              </T>
+            ) : undefined
+          }
+        />
+      )}
     </Screen>
   );
 }
