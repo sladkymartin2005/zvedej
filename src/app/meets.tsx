@@ -64,7 +64,7 @@ export default function MeetsScreen() {
         />
       ) : null}
       {meets.length && tab === 'chart' ? (
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20, paddingBottom: 12 }}>
           <MeetChart meets={meets} gender={gender} />
         </ScrollView>
       ) : (
