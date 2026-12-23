@@ -5,7 +5,7 @@ import { copyRoutine } from '../../lib/training';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import type { PlanDay } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
-import { T } from '../ui';
+import { IconButton, T } from '../ui';
 import { RoutinePickSheet } from './RoutineSheet';
 
 /** V editoru plánu: rozcvička a doplňky ke dni (uloží se kopie, takže je uvidí i svěřenec). */
@@ -41,6 +41,15 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
             {r ? r.name : t('rt.noneShort')}
           </T>
         </View>
+        {r ? (
+          <IconButton
+            name="close"
+            size={16}
+            color={colors.textMuted}
+            label={kind === 'warmup' ? t('rt.removeWarmup') : t('rt.removeAccessory')}
+            onPress={() => onChange((d) => (kind === 'warmup' ? { ...d, warmup: null } : { ...d, accessories: null }))}
+          />
+        ) : null}
       </Pressable>
     );
   };
@@ -53,10 +62,6 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
         visible={pick !== null}
         current={pick === 'warmup' ? day.warmup?.name : day.accessories?.name}
         onClose={() => setPick(null)}
-        onNone={() => {
-          onChange((d) => (pick === 'warmup' ? { ...d, warmup: null } : { ...d, accessories: null }));
-          setPick(null);
-        }}
         onPick={(r) => {
           const c = copyRoutine(r);
           onChange((d) => (pick === 'warmup' ? { ...d, warmup: c } : { ...d, accessories: c }));

@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { ROUTINE_PRESETS, routineFromPreset } from '../../data/routines';
+import { routineScheme } from '../../data/warmupDrills';
 import type { Lang } from '../../lib/i18n';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import type { Routine, RoutineItem } from '../../lib/types';
@@ -11,11 +11,12 @@ import { formatNumber } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, PressScale, Row, Sheet, T } from '../ui';
+import { RoutineEditor, newRoutine } from './RoutineEditor';
 
 /** Popis položky: „Overhead squat · 2 × 5 · 20 kg“ / „Kolo nebo veslo 5 min“. */
 export function routineItemLabel(it: RoutineItem, lang: Lang, custom?: { id: string; name: string }[]) {
   const name = it.exerciseId ? exerciseName(it.exerciseId, lang, custom) : (it.text ?? '');
-  const scheme = it.sets > 1 || it.reps > 1 ? `${it.sets} × ${it.reps}` : '';
+  const scheme = routineScheme(it.sets, it.reps);
   const kg = it.kg ? `${formatNumber(it.kg, 1)} kg` : '';
   return [name, scheme, kg].filter(Boolean).join(' · ');
 }
@@ -26,19 +27,17 @@ export function RoutinePickSheet({
   visible,
   onClose,
   onPick,
-  onNone,
   current,
 }: {
   kind: Routine['kind'];
   visible: boolean;
   onClose: () => void;
   onPick: (r: Routine) => void;
-  /** volba „Žádná“ (v plánu) */
-  onNone?: () => void;
   current?: string | null;
 }) {
   const { t, settings } = useSettings();
   const training = useTraining();
+  const [creating, setCreating] = useState<Routine | null>(null);
   const mine = (training.data.routines ?? []).filter((r) => r.kind === kind).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
   // předlohy, které už mám uložené (stejný název), znovu nenabízíme
   const presets = ROUTINE_PRESETS.filter((p) => p.kind === kind && !mine.some((r) => r.name === p.build(settings.lang).name));
@@ -46,7 +45,6 @@ export function RoutinePickSheet({
   return (
     <Sheet visible={visible} onClose={onClose} title={kind === 'warmup' ? t('rt.pickWarmup') : t('rt.pickAccessory')} full>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 16 }}>
-        {onNone ? <Button kind="ghost" icon="close-circle-outline" title={t('rt.none')} onPress={onNone} /> : null}
         {mine.map((r) => (
           <RoutineCard key={r.id} r={r} kind={kind} current={current} onPress={() => onPick(r)} />
         ))}
@@ -75,14 +73,20 @@ export function RoutinePickSheet({
         <View style={{ height: 4 }} />
         <Button
           kind="secondary"
-          icon="create-outline"
-          title={t('rt.manage')}
-          onPress={() => {
-            onClose();
-            router.push('/routines');
-          }}
+          icon="add"
+          title={kind === 'warmup' ? t('rt.addOwnWarmup') : t('rt.addOwnAccessory')}
+          onPress={() => setCreating(newRoutine(kind))}
         />
       </ScrollView>
+      {creating && (
+        <RoutineEditor
+          key={creating.id}
+          initial={creating}
+          onClose={() => setCreating(null)}
+          // nová rozcvička se rovnou vybere
+          onSaved={onPick}
+        />
+      )}
     </Sheet>
   );
 }
