@@ -203,7 +203,7 @@ function demoProfile(p: Partial<Profile> & { id: string }): Profile {
     prSnatch: null,
     prCleanJerk: null,
     bodyweight: null,
-    showBodyweight: true,
+    showBodyweight: false,
     isPublic: true,
     createdAt: new Date().toISOString(),
     ...p,

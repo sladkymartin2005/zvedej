@@ -1,23 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, T } from '../ui';
 
-/** Řádek profilu, který vede na další obrazovku. */
-export function ProfileRow({ title, value, onPress }: { title: string; value?: string; onPress: () => void }) {
+/** Řádek profilu, který vede na další obrazovku; bez `onPress` jen informuje (se zámkem). */
+export function ProfileRow({ title, value, onPress }: { title: string; value?: string; onPress?: () => void }) {
   const { colors } = useSettings();
-  return (
-    <PressScale onPress={onPress} style={[styles.row, { borderColor: colors.border }]}>
-      <T style={styles.title}>{title}</T>
+  const style = [styles.row, { borderColor: colors.border }];
+  const body = (
+    <>
+      <T style={styles.title} muted={!onPress}>
+        {title}
+      </T>
       {value ? (
         <T muted tabular>
           {value}
         </T>
       ) : null}
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      <Ionicons name={onPress ? 'chevron-forward' : 'lock-closed-outline'} size={onPress ? 18 : 16} color={colors.textMuted} />
+    </>
+  );
+  return onPress ? (
+    <PressScale onPress={onPress} style={style}>
+      {body}
     </PressScale>
+  ) : (
+    <View style={style}>{body}</View>
   );
 }
 
