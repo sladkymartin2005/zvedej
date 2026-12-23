@@ -1,4 +1,5 @@
 import { sinclairTotal } from './categories';
+import { categorize } from './rss';
 import type { Gender, Meet, Profile, PrOrigin } from './types';
 import { formatNumber, formatWeight, type Unit } from './units';
 
@@ -14,10 +15,23 @@ export function meetTotal(m: Pick<Meet, 'snatch' | 'cleanJerk'>): number | null 
   return m.snatch && m.cleanJerk ? m.snatch + m.cleanJerk : null;
 }
 
-/** Sinclair podle hmotnosti v den závodu. Bez hmotnosti, pohlaví nebo dvojboje spočítat nejde. */
-export function meetSinclair(m: Pick<Meet, 'snatch' | 'cleanJerk' | 'bodyweight'>, gender: Gender | null): number | null {
-  const total = meetTotal(m);
-  return total && gender && m.bodyweight ? sinclairTotal(gender, m.bodyweight, total) : null;
+/** Sinclair podle hmotnosti v den závodu, za dvojboj nebo za jeden pokus. Bez hmotnosti, pohlaví nebo výkonu spočítat nejde. */
+export function meetSinclair(
+  m: Pick<Meet, 'snatch' | 'cleanJerk' | 'bodyweight'>,
+  gender: Gender | null,
+  lift: MeetLift = 'total',
+): number | null {
+  const kg = lift === 'total' ? meetTotal(m) : m[lift];
+  return kg && gender && m.bodyweight ? sinclairTotal(gender, m.bodyweight, kg) : null;
+}
+
+/** Sinclairy všech tří výkonů jednoho závodu. */
+export function meetPoints(m: Meet, gender: Gender | null): Lifts {
+  return {
+    snatch: meetSinclair(m, gender, 'snatch'),
+    cleanJerk: meetSinclair(m, gender, 'cleanJerk'),
+    total: meetSinclair(m, gender),
+  };
 }
 
 export function meetValue(m: Meet, metric: MeetMetric, gender: Gender | null): number | null {
@@ -66,6 +80,36 @@ export function yearBests(meets: Meet[]): Record<'snatch' | 'cleanJerk', string 
     return best?.id ?? null;
   };
   return { snatch: top('snatch'), cleanJerk: top('cleanJerk') };
+}
+
+/** Sinclairy k maximům roku: každý výkon podle hmotnosti ze závodu, kde padl, dvojboj je jejich součet. */
+export function bestPoints(meets: Meet[], gender: Gender | null): Lifts {
+  const ids = yearBests(meets);
+  const points = (l: 'snatch' | 'cleanJerk') => {
+    const m = meets.find((x) => x.id === ids[l]);
+    return m ? meetSinclair(m, gender, l) : null;
+  };
+  const max = { snatch: points('snatch'), cleanJerk: points('cleanJerk') };
+  return { ...max, total: meetTotal(max) };
+}
+
+/** Od kterého kola je první liga (extraliga) poslední – má tři kola. */
+const LAST_ROUND = 3;
+
+/**
+ * Jestli se na závodě rozdávají medaile. V lize jen někde: II., III. a IV. liga (ta začíná v roce 2027) nikdy,
+ * první liga (extraliga) v posledním kole, ostatní ligy (juniorů, žáků, masters…) jen ve finále.
+ */
+export function givesMedals(name: string): boolean {
+  if (categorize(name) !== 'liga') return true;
+  const s = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (/\b(ii|iii|iv|[234])\.? ?lig|\b(druh|treti|tret|ctvrt|stvrt)[a-z]* lig/.test(s)) return false;
+  if (/\bfinal/.test(s)) return true;
+  const first = /extralig|\b(i|1)\.? ?lig|\bprv[a-z]* lig/.test(s);
+  return first && (Number(s.match(/\b(\d+)\. ?kol/)?.[1]) >= LAST_ROUND || /\bposledn[a-z]* kol/.test(s));
 }
 
 /** Skupiny po letech, nejnovější rok první. */

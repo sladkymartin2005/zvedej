@@ -34,6 +34,8 @@ export interface Palette {
   successText: string;
   /** oranžová pro „pozor“ (nízká připravenost, střední úroveň); bílý text na ní má kontrast 4,6 : 1 */
   warning: string;
+  /** body Sinclairu: tmavě žlutá čitelná na pozadí */
+  sinclair: string;
   like: string;
   tabBar: string;
   /** přepínač sekcí (iOS styl): podklad, vybraná dlaždice a její text */
@@ -91,6 +93,7 @@ export const lightPalette: Palette = {
   success: '#2E9E4F',
   successText: '#1F7A3A',
   warning: '#B35F00',
+  sinclair: '#8A6700',
   like: FLAG.red,
   tabBar: '#FFFFFF',
   segmentTrack: '#EEF1F5',
@@ -128,6 +131,7 @@ export const darkPalette: Palette = {
   success: '#3FB561',
   successText: '#4CC46E',
   warning: '#B35F00',
+  sinclair: '#E3B341',
   like: '#FF7A7E',
   tabBar: '#121720',
   segmentTrack: '#1F2531',

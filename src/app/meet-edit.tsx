@@ -26,7 +26,7 @@ import { getClub } from '../lib/clubs';
 import { formatDate, todayISO } from '../lib/date';
 import { toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
-import { formatMetric, MAX_KG, meetSinclair, meetTotal } from '../lib/meets';
+import { formatMetric, givesMedals, MAX_KG, meetSinclair, meetTotal } from '../lib/meets';
 import { matchesSearch } from '../lib/search';
 import { shortPlace } from '../lib/place';
 import { categorize, isNonCompetition } from '../lib/rss';
@@ -112,6 +112,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
   const sinclair = meetSinclair({ ...lifts, bodyweight }, profile.gender);
   // v lize se závodí na body bez hmotnostních kategorií
   const isLeague = categorize(m.name) === 'liga';
+  const medals = givesMedals(m.name);
   const cats = profile.gender ? categoriesFor(profile.gender, profile.ageGroup) : [];
   // u staršího závodu mohla platit jiná kategorie, než jsou dnešní
   const catOptions = m.weightCategory && !cats.includes(m.weightCategory) ? [m.weightCategory, ...cats] : cats;
@@ -129,6 +130,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       ...lifts,
       bodyweight,
       weightCategory: isLeague ? null : m.weightCategory,
+      rank: medals || !isMedal(m.rank) ? m.rank : null,
       name,
       place,
       note: m.note?.trim() || undefined,
@@ -224,28 +226,30 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </Pressable>
 
-          <Line label={t('meet.rank')}>
-            <Row gap={20} style={{ paddingVertical: 8 }}>
-              {MEDALS.map((r) => {
-                const on = m.rank === r;
-                return (
-                  <Pressable
-                    key={r}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${t('meet.rankValue', { n: r })}, ${t(`meet.medal.${r}`)}`}
-                    hitSlop={8}
-                    // druhé klepnutí výběr zruší
-                    onPress={() => set({ rank: on ? null : r })}
-                    style={[styles.medal, { opacity: on || !isMedal(m.rank) ? 1 : 0.3 }]}
-                  >
-                    <Medal rank={r} size={44} />
-                    <View style={[styles.mark, { backgroundColor: on ? colors.text : 'transparent' }]} />
-                  </Pressable>
-                );
-              })}
-            </Row>
-          </Line>
+          {medals ? (
+            <Line label={t('meet.rank')}>
+              <Row gap={20} style={{ paddingVertical: 8 }}>
+                {MEDALS.map((r) => {
+                  const on = m.rank === r;
+                  return (
+                    <Pressable
+                      key={r}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${t('meet.rankValue', { n: r })}, ${t(`meet.medal.${r}`)}`}
+                      hitSlop={8}
+                      // druhé klepnutí výběr zruší
+                      onPress={() => set({ rank: on ? null : r })}
+                      style={[styles.medal, { opacity: on || !isMedal(m.rank) ? 1 : 0.3 }]}
+                    >
+                      <Medal rank={r} size={44} />
+                      <View style={[styles.mark, { backgroundColor: on ? colors.text : 'transparent' }]} />
+                    </Pressable>
+                  );
+                })}
+              </Row>
+            </Line>
+          ) : null}
           {catOptions.length && !isLeague ? (
             <Line label={t('meet.category')} onPress={() => setSheet('category')}>
               <T style={styles.value}>{m.weightCategory ? formatCategory(m.weightCategory) : '–'}</T>

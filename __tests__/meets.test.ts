@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { bestLifts, bestMeet, meetSinclair, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
+import { bestLifts, bestMeet, bestPoints, givesMedals, meetPoints, meetSinclair, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
 import type { Meet } from '../src/lib/types';
 
@@ -38,6 +38,46 @@ describe('historie závodů', () => {
     expect(meetSinclair({ ...m, bodyweight: null }, 'M')).toBeNull();
     expect(meetSinclair({ ...m, snatch: null }, 'M')).toBeNull();
     expect(meetSinclair(m, null)).toBeNull();
+  });
+  test('Sinclairy trhu a nadhozu dají dohromady Sinclair dvojboje', () => {
+    const a = { ...meet('a', '2026-01-01', 100, 110), bodyweight: 80 };
+    const b = { ...meet('b', '2026-02-01', 90, 125), bodyweight: 90 };
+    const p = meetPoints(a, 'M');
+    expect(p.snatch! + p.cleanJerk!).toBeCloseTo(p.total!, 6);
+    // jeden pokus má body i bez dvojboje
+    expect(meetPoints({ ...a, cleanJerk: null }, 'M')).toEqual({ snatch: p.snatch, cleanJerk: null, total: null });
+    // maxima roku: každý výkon podle hmotnosti ze svého závodu
+    const best = bestPoints([a, b], 'M');
+    expect(best.snatch).toBe(p.snatch);
+    expect(best.cleanJerk).toBe(meetPoints(b, 'M').cleanJerk);
+    expect(best.total).toBeCloseTo(best.snatch! + best.cleanJerk!, 6);
+    expect(bestPoints([a, { ...b, bodyweight: null }], 'M').total).toBeNull();
+  });
+  test.each([
+    ['', true],
+    ['Pohár starosty Města Boskovice', true],
+    ['Mistrovství ČR ml. žáků + finále ligy ml. žáků', true],
+    ['3. kolo extraligy mužů – skupina o titul', true],
+    ['3. kolo I. liga žen', true],
+    ['Poslední kolo první ligy', true],
+    ['1. kolo extraliga mužů - Hellas, Olomouc, Holešov', false],
+    ['2. kolo 1. liga mužů', false],
+    ['Extraliga žen OST - SUCH - CFD', false],
+    ['3. kolo II. liga žen a II. liga mužů sk. E', false],
+    ['3. kolo III. liga mužů sk. C', false],
+    ['3. kolo IV. liga mužů', false],
+    ['Finále IV. ligy mužů', false],
+    ['2. liga mužů', false],
+    ['Čtvrtá liga', false],
+    ['3. kolo ligy juniorů sk. A', false],
+    ['3. kolo liga mladších a starších žáků sk. A', false],
+    ['1. kolo liga masters', false],
+    ['VŠ liga', false],
+    ['Finále ligy juniorů', true],
+    ['Finále liga starších žáků', true],
+    ['Semifinále ligy juniorů', false],
+  ])('medaile: „%s“ → %s', (name, medals) => {
+    expect(givesMedals(name)).toBe(medals);
   });
   test('v roce je označený jeden nejlepší trh a jeden nejlepší nadhoz, při shodě dřívější', () => {
     const list = [meet('c', '2026-09-01', 95, 118), meet('a', '2026-01-01', 90, 120), meet('b', '2026-06-01', 95, 120)];

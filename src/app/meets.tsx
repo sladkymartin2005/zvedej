@@ -4,14 +4,27 @@ import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-nati
 import { ClubBadge } from '../components/ClubBadge';
 import { MeetChart } from '../components/MeetChart';
 import { isMedal, Medal } from '../components/Medal';
-import { Button, Header, IconButton, PressScale, Row, Screen, Segmented, T } from '../components/ui';
+import { Button, Header, IconButton, ListItem, PressScale, Row, Screen, Segmented, T } from '../components/ui';
 import { getClub } from '../lib/clubs';
 import { formatDate } from '../lib/date';
 import { plural } from '../lib/i18n';
-import { bestLifts, bestMeet, LIFT_LABEL, MEET_LIFTS, meetsByYear, meetTotal, yearBests, type MeetLift } from '../lib/meets';
+import {
+  bestLifts,
+  bestMeet,
+  bestPoints,
+  formatMetric,
+  givesMedals,
+  LIFT_LABEL,
+  MEET_LIFTS,
+  meetPoints,
+  meetsByYear,
+  meetTotal,
+  yearBests,
+  type MeetLift,
+} from '../lib/meets';
 import { FONTS } from '../lib/theme';
-import type { Meet } from '../lib/types';
-import { formatWeight } from '../lib/units';
+import type { Gender, Meet } from '../lib/types';
+import { formatNumber, formatWeight, toDisplay } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
@@ -24,7 +37,8 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/profil
 export default function MeetsScreen() {
   const { t, settings, colors } = useSettings();
   const { data } = useTraining();
-  const gender = useAuth().profile?.gender ?? null;
+  const { profile, saveProfile } = useAuth();
+  const gender = profile?.gender ?? null;
   const meets = useMemo(() => data.meets ?? [], [data.meets]);
   const sections = useMemo(() => meetsByYear(meets), [meets]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -74,7 +88,7 @@ export default function MeetsScreen() {
           }
           ListHeaderComponent={
             shown ? (
-              <Best year={shown.title} meets={shown.data} years={sections.map((s) => s.title)} onYear={setPicked} />
+              <Best year={shown.title} meets={shown.data} years={sections.map((s) => s.title)} onYear={setPicked} gender={gender} />
             ) : undefined
           }
           renderSectionHeader={({ section }) => (
@@ -91,13 +105,33 @@ export default function MeetsScreen() {
           )}
           ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
           renderItem={({ item }) => (
-            <MeetRow meet={item} best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }} />
+            <MeetRow meet={item} gender={gender} best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }} />
           )}
           ListFooterComponent={
             meets.length ? (
-              <T v="caption" color={colors.accentText} style={{ marginTop: 16 }}>
-                {t('meet.prLegend')}
-              </T>
+              <View style={{ marginTop: 16, gap: 4 }}>
+                <T v="caption" color={colors.accentText}>
+                  {t('meet.prLegend')}
+                </T>
+                <T v="caption" color={colors.sinclair}>
+                  {t('meet.sinclairLegend')}
+                </T>
+                {!gender || shown.data.some((m) => !m.bodyweight) ? (
+                  <T v="caption" muted>
+                    {t(gender ? 'meet.chartNoSinclair' : 'meet.genderHint')}
+                  </T>
+                ) : null}
+                <View style={{ marginTop: 12, marginHorizontal: -16 }}>
+                  <ListItem
+                    icon="eye-outline"
+                    title={t('pr.showBodyweight')}
+                    subtitle={t('pr.showBodyweightHint')}
+                    wrap
+                    toggle={profile?.showBodyweight ?? false}
+                    onToggle={(showBodyweight) => saveProfile({ showBodyweight }).catch(() => {})}
+                  />
+                </View>
+              </View>
             ) : undefined
           }
         />
@@ -107,7 +141,19 @@ export default function MeetsScreen() {
 }
 
 /** Přepínač roků a nejlepší výkony vybraného roku. */
-function Best({ year, meets, years, onYear }: { year: string; meets: Meet[]; years: string[]; onYear: (y: string) => void }) {
+function Best({
+  year,
+  meets,
+  years,
+  onYear,
+  gender,
+}: {
+  year: string;
+  meets: Meet[];
+  years: string[];
+  onYear: (y: string) => void;
+  gender: Gender | null;
+}) {
   const { t, colors, tap, locale } = useSettings();
   const one = bestMeet(meets);
   return (
@@ -136,26 +182,41 @@ function Best({ year, meets, years, onYear }: { year: string; meets: Meet[]; yea
           })}
         </ScrollView>
       ) : null}
-      <Lifts title={t('meet.best', { year })} hint={t('meet.bestHint')} values={bestLifts(meets)} />
+      <Lifts title={t('meet.best', { year })} hint={t('meet.bestHint')} values={bestLifts(meets)} points={bestPoints(meets, gender)} />
       {one ? (
         <Lifts
           title={t('meet.bestOne')}
           hint={t('meet.bestOneHint', { meet: `${one.name || one.place} ${formatDate(one.date, locale)}` })}
           values={{ snatch: one.snatch, cleanJerk: one.cleanJerk, total: meetTotal(one) }}
+          points={meetPoints(one, gender)}
+          weight={one.bodyweight}
         />
       ) : null}
     </View>
   );
 }
 
-function Lifts({ title, hint, values }: { title: string; hint: string; values: Record<MeetLift, number | null> }) {
-  const { t, settings } = useSettings();
+function Lifts({
+  title,
+  hint,
+  values,
+  points,
+  weight,
+}: {
+  title: string;
+  hint: string;
+  values: Record<MeetLift, number | null>;
+  points: Record<MeetLift, number | null>;
+  weight?: number | null;
+}) {
+  const { t, settings, colors } = useSettings();
   return (
     <View style={{ marginBottom: 16 }}>
       <T v="h3">{title}</T>
       <T v="small" muted>
         {hint}
       </T>
+      {weight ? <WeighIn kg={weight} /> : null}
       <Row gap={8} style={{ marginTop: 8 }}>
         {MEET_LIFTS.map((l) => (
           <View key={l} style={{ flex: 1 }}>
@@ -163,6 +224,16 @@ function Lifts({ title, hint, values }: { title: string; hint: string; values: R
             <T v="small" muted>
               {t(LIFT_LABEL[l])}
             </T>
+            {points.snatch || points.cleanJerk ? (
+              <T
+                v="small"
+                tabular
+                color={colors.sinclair}
+                style={{ fontFamily: FONTS.bold }}
+              >
+                {formatMetric(points[l], 'sinclair', settings.unit)}
+              </T>
+            ) : null}
           </View>
         ))}
       </Row>
@@ -170,9 +241,21 @@ function Lifts({ title, hint, values }: { title: string; hint: string; values: R
   );
 }
 
-function MeetRow({ meet, best }: { meet: Meet; best: Partial<Record<MeetLift, boolean>> }) {
+/** „Hmotnost 80,55 kg“ – kolik závodník navážil. */
+function WeighIn({ kg }: { kg: number }) {
+  const { t, settings } = useSettings();
+  return (
+    <T v="small" muted tabular>
+      {`${t('meet.weight')} ${formatNumber(toDisplay(kg, settings.unit), 2)} ${settings.unit}`}
+    </T>
+  );
+}
+
+function MeetRow({ meet, gender, best }: { meet: Meet; gender: Gender | null; best: Partial<Record<MeetLift, boolean>> }) {
   const { t, settings, colors, locale } = useSettings();
   const kg = { snatch: meet.snatch, cleanJerk: meet.cleanJerk, total: meetTotal(meet) };
+  const points = meetPoints(meet, gender);
+  const medal = isMedal(meet.rank);
   const badge = getClub(meet.clubId);
   const club = badge?.name ?? meet.clubName;
   const day = formatDate(meet.date, locale, { day: 'numeric', month: 'numeric' });
@@ -198,6 +281,19 @@ function MeetRow({ meet, best }: { meet: Meet; best: Partial<Record<MeetLift, bo
           </T>
         ))}
       </View>
+      {points.snatch || points.cleanJerk ? (
+        <View style={{ flexDirection: 'row' }}>
+          <T v="small" color={colors.sinclair} style={{ flex: 1 }}>
+            {t('pr.sinclair')}
+          </T>
+          {MEET_LIFTS.map((l) => (
+            <T key={l} v="small" tabular color={colors.sinclair} style={[styles[l], { fontFamily: FONTS.semi }]}>
+              {formatMetric(points[l], 'sinclair', settings.unit)}
+            </T>
+          ))}
+        </View>
+      ) : null}
+      {meet.bodyweight ? <WeighIn kg={meet.bodyweight} /> : null}
       {meet.name && meet.place ? (
         <T v="small" muted>
           {meet.place}
@@ -211,11 +307,11 @@ function MeetRow({ meet, best }: { meet: Meet; best: Partial<Record<MeetLift, bo
           </T>
         </Row>
       ) : null}
-      {isMedal(meet.rank) ? (
+      {isMedal(meet.rank) && givesMedals(meet.name) ? (
         <View accessible accessibilityLabel={t(`meet.medal.${meet.rank}`)} style={{ marginTop: 4 }}>
           <Medal rank={meet.rank} size={26} />
         </View>
-      ) : meet.rank ? (
+      ) : meet.rank && !medal ? (
         <T v="small" muted>
           {t('meet.rankValue', { n: meet.rank })}
         </T>
@@ -229,7 +325,7 @@ const styles = StyleSheet.create({
   year: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2 },
   row: { paddingVertical: 14, gap: 2 },
   // sloupce výsledků drží stejnou šířku v záhlaví i v řádcích
-  snatch: { width: 36, textAlign: 'right' },
+  snatch: { width: 48, textAlign: 'right' },
   cleanJerk: { width: 52, textAlign: 'right' },
   total: { width: 56, textAlign: 'right' },
 });
