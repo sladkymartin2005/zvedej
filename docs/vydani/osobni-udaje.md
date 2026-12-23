@@ -34,8 +34,10 @@ potřeba jen u činností s vysokým rizikem; k 13. 12. ještě nebyla vyhláše
 | --- | --- | --- | --- |
 | Supabase (Supabase Pte. Ltd., Singapur; podpora i z USA) | Databáze, přihlášení, fotky, funkce | Data v Irsku (eu-west-1) | Uzavřít DPA a uložit kopii **[doplnit datum]** |
 | Cloudflare R2 | Videa | Bucket **nemá zaručenou EU** | Založit nový bucket s jurisdikcí EU (postup v `vydani.md`), uložit DPA |
+| Cloudflare R2, `zvedej-zalohy` | Zašifrované zálohy databáze (i e-maily a otisky hesel), 29 dní | Jurisdikce EU | V zásadách u Cloudflare zmínit i zálohy při jejich příští změně |
 | Cloudflare Turnstile | Ochrana proti robotům | Celý svět | Stejná smlouva jako R2 |
 | GitHub Pages | Soubory webové verze | USA | Podmínky GitHubu nechtějí stránky, přes které se posílají hesla; plánovat přesun |
+| GitHub Actions | Noční záloha: databáze je pár minut na dočasném počítači, kde se šifruje a zkouší obnova; nic tam nezůstává | USA | V zásadách u GitHubu zmínit přípravu záloh při jejich příští změně |
 | Expo | Předání upozornění do mobilní aplikace, sestavení | USA | DPA před prvním sestavením pro obchody |
 | Apple, Google, Mozilla, Microsoft | Doručení upozornění | USA a jinde | Samostatní správci, uvedeni v zásadách |
 | E-mailová služba (připravený je Resend) | Souhlas rodiče, potvrzení účtu | **[doplnit]** | Zatím nezapojeno. Před zapnutím DPA a ověřená doména |

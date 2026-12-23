@@ -1,0 +1,51 @@
+# Každou noc zašifrovaná záloha databáze do soukromého bucketu zvedej-zalohy na Cloudflare R2.
+# Postup, tajné hodnoty a obnova: docs/vydani/provoz.md, část 3. Ručně: Actions → Záloha databáze → Run workflow.
+# Nic z databáze se neukládá do artefaktů ani nevypisuje, repozitář je veřejný.
+name: Záloha databáze
+
+on:
+  schedule:
+    - cron: '23 2 * * *' # 3:23 v zimě, 4:23 v létě
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zaloha-databaze
+
+jobs:
+  zaloha:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      # prázdná databáze pro zkušební obnovu, po skončení zmizí
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: PostgreSQL 17 (stejná verze jako Supabase)
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Záloha a zkušební obnova
+        run: supabase/zaloha/zaloha.sh zaloha
+        env:
+          DB_HOSTS: aws-0-eu-west-1.pooler.supabase.com aws-1-eu-west-1.pooler.supabase.com
+          DB_USER: postgres.garpwfoocaolslxargee
+          DB_NAME: postgres
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          R2_BACKUP_BUCKET: zvedej-zalohy
+          R2_BACKUP_ENDPOINT: https://ae24dcd3f4c5e639df4cdda41bbe9829.eu.r2.cloudflarestorage.com # bucket s jurisdikcí EU
+          R2_BACKUP_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          R2_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
