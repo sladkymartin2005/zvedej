@@ -70,6 +70,8 @@ zaloha() {
   s3 put-object --key "$PREFIX$file" --body "$WORK/$file" >/dev/null || fail "Nahrání do R2 selhalo"
   s3 get-object --key "$PREFIX$file" "$WORK/zpet" >/dev/null || fail "Zálohu nejde z R2 stáhnout zpátky"
   cmp -s "$WORK/$file" "$WORK/zpet" || fail "Záloha v R2 se liší od nahrané"
+  # zkušební databáze je místní, bez SSL a s vlastním heslem
+  unset PGPASSWORD PGSSLMODE
   obnova "$WORK/zpet"
   echo "Záloha $file je uložená a zkušební obnova prošla."
 
