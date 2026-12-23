@@ -154,7 +154,11 @@ export default function Welcome() {
                     on={exp === k}
                     title={t(`wel.exp.${k}` as TKey)}
                     sub={t(`wel.exp.${k}.sub` as TKey)}
-                    onPress={() => setExp(k)}
+                    onPress={() => {
+                      // začátečník má jiné možnosti počtu tréninků, starou volbu proto zrušíme
+                      if (k !== exp) setPerWeek(null);
+                      setExp(k);
+                    }}
                   />
                 ))}
               </>
@@ -163,8 +167,13 @@ export default function Welcome() {
             {step === 'week' && (
               <>
                 <Q title={t('wel.weekQ')} />
-                {([3, 4, 5] as PerWeek[]).map((k) => (
-                  <Choice key={k} on={perWeek === k} title={t(`wel.week.${k}` as TKey)} onPress={() => setPerWeek(k)} />
+                {((exp === 'new' ? [2, 3, 4] : [3, 4, 5]) as PerWeek[]).map((k) => (
+                  <Choice
+                    key={k}
+                    on={perWeek === k}
+                    title={exp === 'new' ? t('lib.perWeek', { n: k }) : t(`wel.week.${k}` as TKey)}
+                    onPress={() => setPerWeek(k)}
+                  />
                 ))}
               </>
             )}
@@ -242,7 +251,6 @@ export default function Welcome() {
                   </T>
                   <T v="small" color={c.muted} style={{ fontFamily: FONTS.bold }}>
                     {t('lib.perWeek', { n: recBuilt.days.length })}
-                    {recBuilt.weeks ? ` · ${t('lib.weeks', { n: recBuilt.weeks })}` : ''}
                   </T>
                 </View>
               </>
