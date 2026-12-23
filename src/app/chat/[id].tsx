@@ -63,6 +63,25 @@ function ChatScreenInner() {
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const reduced = useReducedMotion();
   const [plane] = useState(() => new Animated.Value(0));
+  // zpráva, na kterou jsem přešel z citace (na chvíli se zvýrazní)
+  const [jumped, setJumped] = useState<string | null>(null);
+  const frameRef = useRef<React.ComponentRef<typeof View>>(null);
+  const rowRefs = useRef(new Map<string, React.ComponentRef<typeof View>>());
+  /** posune chat, jen když zpráva není celá vidět; vrátí false, když ještě není vykreslená */
+  const reveal = useCallback((key: string) => {
+    const row = rowRefs.current.get(key);
+    if (!row || !frameRef.current) return false;
+    frameRef.current.measureInWindow((_x, top, _w, height) =>
+      row.measureInWindow((_rx, y, _rw, h) => {
+        const above = top + 12 - y;
+        const below = y + h - (top + height - 12);
+        // otočený seznam: větší posun = starší zprávy; dlouhá zpráva ukáže hlavně svůj začátek
+        const move = above > 0 ? above : below > 0 ? -Math.min(below, -above) : 0;
+        if (move) listRef.current?.scrollToOffset({ offset: Math.max(0, offset.current + move), animated: true });
+      }),
+    );
+    return true;
+  }, []);
   const rows = useMemo(() => [...messages].reverse(), [messages]);
   const onRowLayout = (m: ChatMessage, height: number) => {
     opened.current ??= messages[messages.length - 1].createdAt;
@@ -75,6 +94,24 @@ function ChatScreenInner() {
     }
   };
   const area = useKeyboardArea();
+  // klávesnice chat zmenší shora: zpráva, na kterou odpovídám, musí zůstat vidět
+  const replyKey = replying ? rowKey(replying) : null;
+  const areaHeight = area?.height;
+  useEffect(() => {
+    if (!replyKey) return;
+    const timer = setTimeout(() => reveal(replyKey), 80);
+    return () => clearTimeout(timer);
+  }, [replyKey, areaHeight, reveal]);
+  useEffect(() => {
+    if (!jumped) return;
+    const timer = setTimeout(() => setJumped(null), 1800);
+    return () => clearTimeout(timer);
+  }, [jumped]);
+  const jumpTo = (m: ChatMessage) => {
+    const key = rowKey(m);
+    setJumped(key);
+    if (!reveal(key)) listRef.current?.scrollToIndex({ index: rows.findIndex((x) => x.id === m.id), viewPosition: 0.5, animated: false });
+  };
   const onBlockedChange = useCallback((b: boolean) => setBlocked(b), []);
   const { profile } = useAuth();
   const seenAt = usePresence([id], profile?.showActivity !== false)[id];
@@ -261,68 +298,83 @@ function ChatScreenInner() {
         right={user ? <UserSafetyMenu userId={id} name={name} onBlockedChange={onBlockedChange} /> : undefined}
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <FlatList
-          ref={listRef}
-          inverted
-          data={rows}
-          keyExtractor={rowKey}
-          initialNumToRender={25}
-          onScroll={(e) => {
-            offset.current = e.nativeEvent.contentOffset.y;
-          }}
-          scrollEventThrottle={16}
-          // tah za konec seznamu neposune celou stránku
-          style={CONTAIN}
-          contentContainerStyle={{ padding: 16, gap: ROW_GAP }}
-          // otočený seznam: „hlavička“ je dole pod poslední zprávou, „patička“ úplně nahoře
-          ListHeaderComponent={
-            typing ? (
-              <View
-                accessibilityLabel={t('soc.typing')}
-                style={{
-                  alignSelf: 'flex-start',
-                  marginTop: 8,
-                  paddingHorizontal: 14,
-                  paddingVertical: 9,
-                  ...rounded(radius.lg),
-                  borderBottomLeftRadius: 4,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
-              >
-                <T muted style={{ fontSize: 18, lineHeight: 20, letterSpacing: 2, fontWeight: '800' }}>
-                  •••
-                </T>
+        <View ref={frameRef} style={{ flex: 1 }}>
+          <FlatList
+            ref={listRef}
+            inverted
+            data={rows}
+            keyExtractor={rowKey}
+            initialNumToRender={25}
+            onScroll={(e) => {
+              offset.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
+            // hodně stará zpráva ještě není změřená: nejdřív se přejde na odhad a pak přesně
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+              setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false }), 120);
+            }}
+            // tah za konec seznamu neposune celou stránku
+            style={CONTAIN}
+            contentContainerStyle={{ padding: 16, gap: ROW_GAP }}
+            // otočený seznam: „hlavička“ je dole pod poslední zprávou, „patička“ úplně nahoře
+            ListHeaderComponent={
+              typing ? (
+                <View
+                  accessibilityLabel={t('soc.typing')}
+                  style={{
+                    alignSelf: 'flex-start',
+                    marginTop: 8,
+                    paddingHorizontal: 14,
+                    paddingVertical: 9,
+                    ...rounded(radius.lg),
+                    borderBottomLeftRadius: 4,
+                    backgroundColor: colors.surface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <T muted style={{ fontSize: 18, lineHeight: 20, letterSpacing: 2, fontWeight: '800' }}>
+                    •••
+                  </T>
+                </View>
+              ) : undefined
+            }
+            ListFooterComponent={
+              <View style={{ gap: 8 }}>
+                {status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
+                {theyWrote && (
+                  <T v="caption" muted style={{ textAlign: 'center' }}>
+                    {t('soc.replyHint')} {t('safety.longPressHint')}
+                  </T>
+                )}
               </View>
-            ) : undefined
-          }
-          ListFooterComponent={
-            <View style={{ gap: 8 }}>
-              {status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
-              {theyWrote && (
-                <T v="caption" muted style={{ textAlign: 'center' }}>
-                  {t('soc.replyHint')} {t('safety.longPressHint')}
-                </T>
-              )}
-            </View>
-          }
-          renderItem={({ item }) => {
-            const mine = item.senderId === me;
-            const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt));
-            return (
-              <MessageRow
-                item={item}
-                mine={mine}
-                quote={item.replyTo ? quoteOf(byId.get(item.replyTo)) : null}
-                caption={time + (lastIsMine && item.id === lastMine?.id ? ` · ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')}
-                onLongPress={mine ? undefined : () => askReport(item)}
-                onReply={blocked || isPending(item) ? undefined : () => startReply(item)}
-                onHeight={(h) => onRowLayout(item, h)}
-              />
-            );
-          }}
-        />
+            }
+            renderItem={({ item }) => {
+              const mine = item.senderId === me;
+              const key = rowKey(item);
+              const original = item.replyTo ? byId.get(item.replyTo) : undefined;
+              const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt));
+              return (
+                <MessageRow
+                  item={item}
+                  mine={mine}
+                  quote={item.replyTo ? quoteOf(original) : null}
+                  caption={time + (lastIsMine && item.id === lastMine?.id ? ` · ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')}
+                  onLongPress={mine ? undefined : () => askReport(item)}
+                  onReply={blocked || isPending(item) ? undefined : () => startReply(item)}
+                  onHeight={(h) => onRowLayout(item, h)}
+                  onQuotePress={original ? () => jumpTo(original) : undefined}
+                  marked={key === replyKey || key === jumped}
+                  rowRef={(v) => {
+                    if (v) rowRefs.current.set(key, v);
+                    else rowRefs.current.delete(key);
+                  }}
+                />
+              );
+            }}
+          />
+        </View>
         {blocked ? (
           <View
             style={{
@@ -345,7 +397,7 @@ function ChatScreenInner() {
                   <T v="caption" numberOfLines={1} color={colors.support} style={{ fontFamily: FONTS.bold }}>
                     {t('soc.replyTo', { name: quoteOf(replying).name })}
                   </T>
-                  <T v="small" muted numberOfLines={1}>
+                  <T v="small" numberOfLines={2}>
                     {replying.body}
                   </T>
                 </View>

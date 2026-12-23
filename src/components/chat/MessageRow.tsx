@@ -29,6 +29,9 @@ export function MessageRow({
   onLongPress,
   onReply,
   onHeight,
+  onQuotePress,
+  marked,
+  rowRef,
 }: {
   item: ChatMessage;
   mine: boolean;
@@ -39,6 +42,11 @@ export function MessageRow({
   /** chybí = na zprávu se odpovědět nedá */
   onReply?: () => void;
   onHeight: (height: number) => void;
+  /** přesun na původní zprávu; chybí, když už není v načtené historii */
+  onQuotePress?: () => void;
+  /** zvýrazněná zpráva: právě na ni odpovídám, nebo jsem na ni přišel z citace */
+  marked: boolean;
+  rowRef: (view: React.ComponentRef<typeof View> | null) => void;
 }) {
   const { colors, tap } = useSettings();
   const reduced = useReducedMotion();
@@ -83,7 +91,8 @@ export function MessageRow({
 
   const icon = drag.interpolate({ inputRange: [0, 14, REPLY_AT], outputRange: [0, 0, 1], extrapolate: 'clamp' });
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={PAN_Y} {...pan.panHandlers}>
+    <View ref={rowRef} onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={PAN_Y} {...pan.panHandlers}>
+      {marked && <View pointerEvents="none" style={[styles.mark, { backgroundColor: colors.primarySoft, borderLeftColor: colors.support }]} />}
       <Animated.View
         aria-hidden
         pointerEvents="none"
@@ -121,7 +130,9 @@ export function MessageRow({
             }}
           >
             {quote && (
-              <View
+              <Pressable
+                onPress={onQuotePress}
+                disabled={!onQuotePress}
                 style={[
                   styles.quote,
                   mine
@@ -137,7 +148,7 @@ export function MessageRow({
                 <T v="small" numberOfLines={2} color={mine ? 'rgba(255,255,255,0.88)' : colors.textMuted}>
                   {quote.body}
                 </T>
-              </View>
+              </Pressable>
             )}
             <T color={mine ? '#FFF' : undefined} style={{ fontSize: 15.5, lineHeight: 21 }} selectable>
               {item.body}
@@ -166,6 +177,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // pruh přes celou šířku chatu (okraje seznamu jsou 16)
+  mark: { position: 'absolute', left: -16, right: -16, top: -4, bottom: -4, borderLeftWidth: 4 },
   quote: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 5, marginBottom: 6 },
   caption: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, marginHorizontal: 6 },
 });
