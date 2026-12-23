@@ -54,11 +54,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - Správci aplikace (`profiles.is_admin = true`): Martin Sladký a Martin Vejvoda. Správce může ve výzvě skrýt video (`admin_remove_video`).
 - Web Push: VAPID klíče jsou v Supabase Vault. Soukromý klíč nikdy nečti, nevypisuj ani nepřenášej.
 
+- Nové tabulky a funkce už nedostávají práva samy: v migraci výslovně napiš `grant` (viz `docs/vydani/opravneni.md`) a přidej kontrolu do `supabase/tests/`.
+- Migrace na ostrou databázi nespouštěj přes `supabase db push` (historie na serveru má jiná jména), ale obsahem souboru v SQL Editoru.
+
 ## Ověření před pushnutím
 
 1. `npx tsc --noEmit`
 2. `npx expo lint` (pozor na pravidla react-hooks/set-state-in-effect a react-hooks/refs)
-3. `npx jest`
+3. `npx jest`; po změně databáze i `supabase/tests/run.sh` (místní PostgreSQL 16+, nikdy ostrá databáze)
 4. U změn vzhledu screenshot přes Playwright (viewport 390×844):
    - `CI=1 npx expo start --web --port 8099`
    - demo přihlášení: „Vyzkoušet bez účtu (demo)“ → „Souhlasím“ → „Přeskočit“

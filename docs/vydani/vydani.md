@@ -33,7 +33,8 @@ Na co se připravit:
 | Edge Functions | Nasadit znovu soubor z předchozí verze v gitu |
 | Mobilní aplikace | Vydanou verzi vzít zpět nejde. App Store: pozastavit postupné vydávání. Google Play: zastavit rollout. Potom opravná verze |
 
-Stará webová aplikace s novou databází funguje, jen neumí nové druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
+Stará webová aplikace má v nové databázi práva na všechny svoje dotazy (porovnáno podle kódu, neprovozováno). Neumí jen nové
+druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 
 ## 4. Kontrola po nasazení (10 minut, vlastní testovací účty)
 

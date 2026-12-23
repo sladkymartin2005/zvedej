@@ -43,7 +43,7 @@ Tréninky se můžou měnit každý týden, ale klidně zůstat stejné měsíce
 ### Vzpěrač měsíce – pravidla
 
 - Téma se zveřejní vždy **1. den v měsíci** (tabulka `monthly_challenges`; když chybí, použije se záložní téma).
-- Každý uživatel nahraje **jedno video měsíčně** (max. 60 s / 80 MB) – hlídá to databáze (`unique (user_id, month)`).
+- Každý uživatel nahraje **jedno video měsíčně** (max. 60 s / 50 MB) – hlídá to databáze (`unique (user_id, month)`).
 - Lajkovat lze jen videa **běžícího měsíce** a ne vlastní video.
 - **Poslední den v měsíci o půlnoci** (pražský čas) se hlasování uzavře a databáze sama vyhlásí vítěze
   (nejvíc lajků, při shodě dříve nahrané video) – úloha `pg_cron`.
@@ -109,7 +109,7 @@ v simulátoru nebo v prohlížeči (`w`).
    ```
 
    ```bash
-   npx supabase db push
+   npx supabase db push   # jen nový prázdný projekt, pro ostrý viz docs/vydani/vydani.md
    ```
 
    ```bash
@@ -142,14 +142,9 @@ Funkce `csv-feed` je cachuje 15 minut, takže ani 20 000 uživatelů nezatíží
 npx eas-cli@latest build --platform all --profile production
 ```
 
-## Co ještě doplnit
+## Vydání
 
-- **Logo ČSV (lev):** sekce zatím používá dočasnou ilustraci lva (`LionLogo` v `src/components/Logo.tsx`).
-  Po dodání oficiálního loga ho stačí uložit do `assets/` a v komponentě vykreslit obrázek. Použití loga je
-  vhodné odsouhlasit se svazem.
-- Push notifikace (nové téma, vyhlášení vítěze) přes `expo-notifications`.
-- Administrace témat a moderace nahlášených videí (zatím přímo v Supabase).
-
+Co chybí k veřejnému vydání, pořadí nasazení, provoz, moderace a osobní údaje: [docs/vydani](docs/vydani/README.md).
 
 ## Novinky ve verzi 1.1
 
