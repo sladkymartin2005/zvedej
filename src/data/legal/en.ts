@@ -197,7 +197,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: 'Deleting in the app or on the web',
       p: [
-        'Sign in, open Settings → Delete account and confirm. It works on the phone and in the web version of Zvedej; you do not need to install anything.',
+        'Sign in, open Settings → Delete account and confirm with your password. It works on the phone and in the web version of Zvedej; you do not need to install anything.',
         'You can download your data first: Settings → Download all my data. Deletion cannot be undone.',
       ],
     },

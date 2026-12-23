@@ -11,6 +11,8 @@ import {
   withActivePlan,
   withArchivedPlan,
   withPlanFrom,
+  lastActivity,
+  workoutMinutes,
 } from '../lib/training';
 import { TrainingStore } from '../lib/trainingStore';
 import type {
@@ -35,6 +37,8 @@ import { useAuth } from './AuthProvider';
 export interface ActiveWorkout {
   id: string;
   startedAt: string;
+  /** poslední zápis do tréninku, podle něj se zkrátí zapomenutý trénink */
+  lastAt?: string;
   date: string;
   planId: string | null;
   dayId: string | null;
@@ -70,7 +74,7 @@ interface Ctx {
   /** odebere přidaný cvik z maxim (včetně zadané hodnoty) */
   removeMaxLift: (exerciseId: string) => void;
   addCustomExercise: (name: string) => string;
-  startWorkout: (w: Omit<ActiveWorkout, 'id' | 'startedAt'>) => void;
+  startWorkout: (w: Omit<ActiveWorkout, 'id' | 'startedAt' | 'lastAt'>) => void;
   updateActive: (fn: (w: ActiveWorkout) => ActiveWorkout) => void;
   /** spustí čas připraveného tréninku (notStarted) */
   beginWorkout: () => void;
@@ -333,14 +337,18 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         mutate((d) => ({ ...d, customExercises: [...d.customExercises, { id, name: name.trim() }] }));
         return id;
       },
-      startWorkout: (w) => setActivePersist({ ...w, id: uid('wl'), startedAt: new Date().toISOString() }),
+      startWorkout: (w) => {
+        const now = new Date().toISOString();
+        setActivePersist({ ...w, id: uid('wl'), startedAt: now, lastAt: now });
+      },
       beginWorkout: () => {
         const w = activeRef.current;
-        if (w?.notStarted) setActivePersist({ ...w, notStarted: false, startedAt: new Date().toISOString() });
+        const now = new Date().toISOString();
+        if (w?.notStarted) setActivePersist({ ...w, notStarted: false, startedAt: now, lastAt: now });
       },
       updateActive: (fn) => {
         const w = activeRef.current;
-        if (w) setActivePersist(fn(w));
+        if (w) setActivePersist({ ...fn(w), lastAt: lastActivity(w) });
       },
       finishWorkout: (extra) => {
         // z ref, ne ze stavu: dvojí klepnutí na „Dokončit“ nesmí trénink zapsat dvakrát
@@ -354,9 +362,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           title: active.title,
           exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length > 0),
           warmup: active.warmup && active.warmup.done.length > 0 ? active.warmup.name : undefined,
-          durationMin: active.notStarted
-            ? 1
-            : Math.max(1, Math.round((Date.now() - new Date(active.startedAt).getTime()) / 60000)),
+          durationMin: workoutMinutes(active),
           createdAt: new Date().toISOString(),
           ...extra,
         };

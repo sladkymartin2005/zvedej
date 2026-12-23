@@ -101,6 +101,15 @@ export function NotificationSettings() {
           onToggle={(notifyMessages) => enable({ notifyMessages }, notifyMessages)}
         />
       )}
+      {!guest && settings.notifyMessages && (
+        <ListItem
+          icon="eye-outline"
+          title={t('push.messageText')}
+          subtitle={t('push.messageTextHint')}
+          toggle={settings.notifyMessageText}
+          onToggle={(notifyMessageText) => update({ notifyMessageText })}
+        />
+      )}
       {remindersSupported && (
         <ListItem
           icon="trophy-outline"

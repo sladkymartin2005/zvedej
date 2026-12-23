@@ -45,6 +45,14 @@ export interface UpgradeInput {
   termsVersion: string;
 }
 
+/** co chce člověk dostávat do upozornění */
+export interface PushPrefs {
+  coach: boolean;
+  messages: boolean;
+  /** ukázat v upozornění i text zprávy */
+  messageText: boolean;
+}
+
 export type VideoSort = 'top' | 'new' | 'random';
 
 export interface UploadVideoInput {
@@ -97,7 +105,8 @@ export interface Backend {
   setPassword(password: string): Promise<void>;
   resetPassword(email: string, captchaToken?: string | null): Promise<void>;
   signOut(): Promise<void>;
-  deleteAccount(): Promise<void>;
+  /** heslo je potřeba u účtu, který ho má (host ne); bez něj server účet nesmaže */
+  deleteAccount(password?: string, captchaToken?: string | null): Promise<void>;
 
   // profily
   getProfile(id: string): Promise<Profile | null>;
@@ -141,7 +150,8 @@ export interface Backend {
   // zprávy
   listConversations(): Promise<Conversation[]>;
   listMessages(userId: string): Promise<Message[]>;
-  sendMessage(userId: string, body: string, replyTo?: string | null): Promise<Message>;
+  /** `id` = označení zprávy z telefonu; stejné id se neuloží dvakrát, i když se odesílá znovu */
+  sendMessage(userId: string, body: string, replyTo: string | null, id: string): Promise<Message>;
   markRead(userId: string): Promise<void>;
   unreadCount(): Promise<number>;
   inbox(): Promise<InboxSummary>;
@@ -187,11 +197,11 @@ export interface Backend {
     token: string,
     platform: 'ios' | 'android',
     lang: string,
-    prefs: { coach: boolean; messages: boolean },
+    prefs: PushPrefs,
   ): Promise<void>;
   unregisterPushToken(token: string): Promise<void>;
   /** odběr oznámení ve webové aplikaci (PushSubscription.toJSON()) */
-  registerWebPush(sub: unknown, lang: string, prefs: { coach: boolean; messages: boolean }): Promise<void>;
+  registerWebPush(sub: unknown, lang: string, prefs: PushPrefs): Promise<void>;
   /** veřejný klíč serveru pro odběr Web Push (null = oznámení na webu nejsou nastavená) */
   webPushPublicKey(): Promise<string | null>;
   inviteAthlete(athleteId: string): Promise<void>;

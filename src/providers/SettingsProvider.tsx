@@ -29,6 +29,8 @@ export interface Settings {
   /** nový plán a komentáře od trenéra */
   notifyCoach: boolean;
   notifyMessages: boolean;
+  /** v upozornění na zprávu je i její text (jinak jen jméno a „Nová zpráva“) */
+  notifyMessageText: boolean;
   /** závody pořádané mým klubem */
   notifyComp: boolean;
   /** web: výzva k zapnutí upozornění u zpráv byla zavřená */
@@ -57,6 +59,7 @@ const DEFAULTS: Settings = {
   notifyTime: '17:00',
   notifyCoach: true,
   notifyMessages: true,
+  notifyMessageText: true,
   notifyComp: true,
   pushPromptDismissed: false,
 };

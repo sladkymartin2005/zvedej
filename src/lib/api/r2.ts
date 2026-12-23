@@ -137,6 +137,11 @@ export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: num
     }
   }
 
+  /** Server přečte začátek nahraných souborů. Co není video, smaže a vyhodí chybu; databáze bez kontroly video nepřijme. */
+  async function check(refs: (string | null | undefined)[]) {
+    await call({ action: 'check', refs: refs.filter(isR2) });
+  }
+
   /** Smaže soubory, na které už neodkazuje žádné video (server to ověří). */
   async function cleanup(refs: (string | null | undefined)[]) {
     const list = refs.filter(isR2);
@@ -148,5 +153,5 @@ export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: num
     }
   }
 
-  return { sign, url, resolve, prepareUpload, put, cleanup };
+  return { sign, url, resolve, prepareUpload, put, check, cleanup };
 }

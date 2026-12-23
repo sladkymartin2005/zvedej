@@ -77,7 +77,7 @@ Android: otevři odkaz v Chrome → menu ⋮ → **Přidat na plochu / Instalova
 | 6.3 | Nastavení → povol upozornění | iPhone se zeptá; pak chodí upozornění (zprávy, trenér) |
 | 6.4 | Formulář „Nahlásit nezákonný obsah“ (bez přihlášení) | Odeslání projde, správce ho vidí |
 | 6.5 | Export dat | Stáhne se soubor s tvými daty |
-| 6.6 | Smazání účtu | Účet i videa zmizí, už se nepřihlásíš |
+| 6.6 | Smazání účtu | Se špatným heslem se nestane nic. Se správným účet i videa zmizí, už se nepřihlásíš |
 
 ## Jak hlásit chyby
 

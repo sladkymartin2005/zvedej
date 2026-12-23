@@ -19,7 +19,15 @@ Dělat v jednom sledu, celé asi za půl hodiny. Nejlépe v době, kdy nikdo net
 4. **Edge Functions:** `r2-video`, `moderation-sync`, `parent-consent-mail`.
 5. **Kontrola** podle bodu 4 níže.
 
-Na co se připravit:
+Navazující vydání (hesla u mazání účtu, kontrola videí, soukromí upozornění) má jiné pořadí, stačí na něj asi deset minut:
+
+1. **Databáze:** `20261225100000_followups.sql`.
+2. **Edge Function** `r2-video`.
+3. **Aplikace:** sloučit pull request a počkat na zelené „Deploy web“.
+
+Mezi kroky a do obnovení stránky nejde ve staré verzi aplikace nahrát video ani smazat účet, ostatní funguje.
+
+Na co se připravit u prvního vydání:
 - Všichni přihlášení dostanou nové znění podmínek k odsouhlasení (změnilo se datum `LEGAL_UPDATED`).
 - První běh `moderation-sync` smaže staré, už vyměněné profilové fotky a soubory zrušených účtů. Vrátit je nejde.
 - Účty založené mimo aplikaci bez data narození dostanou nejdřív otázku na datum.
@@ -44,7 +52,10 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Zpráva dorazí a přijde upozornění
 - [ ] Host nevidí video nezletilého testovacího účtu
 - [ ] Popisek se zakázaným slovem aplikace odmítne srozumitelně
-- [ ] Export dat a smazání testovacího účtu
+- [ ] Soubor přejmenovaný na video se nenahraje a aplikace řekne proč
+- [ ] „píše…“ se ukáže druhému účtu v otevřené konverzaci
+- [ ] Upozornění na zprávu s vypnutou volbou „Ukázat text zprávy“ ukáže jen jméno
+- [ ] Export dat a smazání testovacího účtu: se špatným heslem se nesmaže nic
 - [ ] Supabase → Advisors bez červených položek, Logs bez chyb
 
 ## 5. Web
@@ -72,7 +83,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 | Věkové hodnocení, údaje o soukromí, popis, poznámky pro recenzenta | Podklady v [../APPSTORE.md](../APPSTORE.md) |
 | Snímky | **Pořídit znovu** z TestFlightu, bez loga svazu a klubů |
 | Testovací účet pro recenzenta | **Založit** dospělý účet s ukázkovými tréninky a videem |
-| Přihlášení uložené v telefonu | Dnes v běžném úložišti aplikace. Před vydáním přesunout do Klíčenky (`expo-secure-store`) a vyzkoušet na zařízení |
+| Přihlášení uložené v telefonu | V Klíčence (`expo-secure-store`), **vyzkoušet** na zařízení i po odinstalování a nové instalaci |
 
 ## 7. Android
 

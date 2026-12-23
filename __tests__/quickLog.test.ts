@@ -27,6 +27,9 @@ describe('Rychlý zápis tréninku', () => {
   test('bez zátěže', () => {
     expect(sets(parseQuickLog('Shyby 3x10')[0].sets)).toBe('10x0 10x0 10x0');
   });
+  test('víc než 20 opakování bez zátěže podle nápovědy', () => {
+    expect(sets(parseQuickLog('Shyby 3x25 0 kg')[0].sets)).toBe('25x0 25x0 25x0');
+  });
   test('kg kdekoli a desetinná čárka', () => {
     expect(sets(parseQuickLog('přední dřep 82,5 kg 2x3')[0].sets)).toBe('3x82.5 3x82.5');
   });

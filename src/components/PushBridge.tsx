@@ -47,8 +47,9 @@ export function PushBridge() {
   // registrace zařízení (vzdálená oznámení)
   useEffect(() => {
     if (!pushSupported || !signedIn) return;
-    registerDevice(settings.lang, { coach: settings.notifyCoach, messages: settings.notifyMessages }, names);
-  }, [signedIn, session?.userId, settings.lang, settings.notifyCoach, settings.notifyMessages, names]);
+    const prefs = { coach: settings.notifyCoach, messages: settings.notifyMessages, messageText: settings.notifyMessageText };
+    registerDevice(settings.lang, prefs, names);
+  }, [signedIn, session?.userId, settings.lang, settings.notifyCoach, settings.notifyMessages, settings.notifyMessageText, names]);
 
   // kalendář závodů pro připomínky klubu
   const club = profile?.clubId ? clubName(profile.clubId) : null;

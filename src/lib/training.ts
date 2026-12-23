@@ -135,6 +135,25 @@ export function lastWeightFor(data: TrainingData, exerciseId: string, reps?: num
   return null;
 }
 
+/** Po takové době bez zápisu už se netrénuje, jen se zapomnělo klepnout na Dokončit. */
+const IDLE_MS = 30 * 60_000;
+const ABANDONED_MS = 3 * 3600_000;
+
+type Timing = { startedAt: string; lastAt?: string; notStarted?: boolean };
+
+/** Čas posledního zápisu do rozdělaného tréninku. Oprava po hodinách už k tréninku nepatří. */
+export function lastActivity(w: Timing, now = Date.now()) {
+  return w.lastAt && now - Date.parse(w.lastAt) > ABANDONED_MS ? w.lastAt : new Date(now).toISOString();
+}
+
+/** Délka tréninku v minutách. Zapomenutý trénink končí posledním zápisem, ne až klepnutím na Dokončit. */
+export function workoutMinutes(w: Timing, now = Date.now()) {
+  if (w.notStarted) return 1;
+  const last = w.lastAt ? Date.parse(w.lastAt) : now;
+  const end = now - last > IDLE_MS ? last : now;
+  return Math.max(1, Math.round((end - Date.parse(w.startedAt)) / 60_000));
+}
+
 export function logTonnage(log: WorkoutLog) {
   return log.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + (s.done ? s.reps * s.kg : 0), 0), 0);
 }

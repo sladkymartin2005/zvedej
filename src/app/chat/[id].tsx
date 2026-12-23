@@ -38,6 +38,7 @@ import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
 import { confirmMessage, isPending, mergeMessages, PENDING, type ChatMessage } from '../../lib/chatMessages';
 import { notify } from '../../lib/dialog';
+import { uuid } from '../../lib/id';
 import { useBottomInset } from '../../lib/insets';
 import { useColumns } from '../../lib/layout';
 import { useReducedMotion } from '../../lib/motion';
@@ -190,6 +191,9 @@ function ChatScreenInner() {
     }
   };
 
+  /** zpráva, u které server nepotvrdil přijetí; text je zpátky v poli */
+  const unsent = useRef<{ id: string; body: string } | null>(null);
+
   // podržení zprávy (nebo Enter na klávesnici) otevře nabídku: totéž co tah prstem, a nahlášení
   const [menu, setMenu] = useState<ChatMessage | null>(null);
 
@@ -213,6 +217,12 @@ function ChatScreenInner() {
         if (!alive || n < applied) return;
         applied = n;
         setMessages((prev) => mergeMessages(prev, list));
+        // nepotvrzená zpráva přece jen dorazila: text v poli by sváděl poslat ji znovu
+        const late = unsent.current;
+        if (late && list.some((m) => m.id === late.id)) {
+          unsent.current = null;
+          setText((cur) => (cur.trim() === late.body ? '' : cur));
+        }
         setFailed(null);
         if (list.some((m) => m.recipientId === me && !m.readAt))
           api
@@ -275,7 +285,10 @@ function ChatScreenInner() {
     offset.current = 0;
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
     try {
-      const m = await api.sendMessage(id, body, replyTo?.id);
+      // stejný text po nepovedeném odeslání jde pod stejným id, server ho tak neuloží podruhé
+      if (unsent.current?.body !== body) unsent.current = { id: uuid(), body };
+      const m = await api.sendMessage(id, body, replyTo?.id ?? null, unsent.current.id);
+      unsent.current = null;
       setMessages((l) => confirmMessage(l, temp.id, m));
       typingChan.current?.changed();
     } catch (e) {

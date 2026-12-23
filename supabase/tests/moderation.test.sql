@@ -16,6 +16,7 @@ begin
   perform t.logout();
 end $$;
 select t.login('autor');
+select t.checked('r2:challenge/' || t.id('autor') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('autor'), t.id('autor') || '/v1.mp4', 'r2:challenge/' || t.id('autor') || '/v1.mp4');
 
 -- ---------------------------------------------------------------- automatické skrytí po 5 nahlášeních
@@ -61,6 +62,7 @@ select t.allowed('správce účet zablokuje', $$select public.admin_resolve_repo
 select t.logout();
 select t.eq('videa zablokovaného jsou skrytá', $$select count(*)::text from public.challenge_videos where user_id = t.id('autor') and not hidden$$, '0');
 select t.login('autor2');
+select t.checked('r2:challenge/' || t.id('autor2') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('autor2'), t.id('autor2') || '/v1.mp4', 'r2:challenge/' || t.id('autor2') || '/v1.mp4');
 select t.login('autor');
 select t.denied('zablokovaný nedá like', $$insert into public.video_likes (video_id, user_id) values (t.video('autor2'), t.id('autor'))$$);
@@ -79,11 +81,11 @@ select t.logout();
 select t.eq('odblokování nevrátí video odstraněné z jiného důvodu', $$select hidden::text from public.challenge_videos where id = t.video('autor')$$, 'true');
 
 -- ---------------------------------------------------------------- výsledky výzvy
-alter table public.challenge_videos disable trigger challenge_videos_before_insert;
+alter table public.challenge_videos disable trigger challenge_videos_before_insert, disable trigger challenge_videos_checked;
 insert into public.challenge_videos (user_id, month, storage_path, video_url, likes_count, created_at) values
   (t.id('r1'), '2026-01-01', 'x/1.mp4', 'r2:1', 7, '2026-01-10'), (t.id('r2'), '2026-01-01', 'x/2.mp4', 'r2:2', 7, '2026-01-05'),
   (t.id('r3'), '2026-01-01', 'x/3.mp4', 'r2:3', 3, '2026-01-01'), (t.id('r4'), '2026-01-01', 'x/4.mp4', 'r2:4', 99, '2026-01-02');
-alter table public.challenge_videos enable trigger challenge_videos_before_insert;
+alter table public.challenge_videos enable trigger challenge_videos_before_insert, enable trigger challenge_videos_checked;
 update public.challenge_videos set hidden = true where user_id = t.id('r4') and month = '2026-01-01';
 select public.finalize_challenge_month('2026-01-01'), public.finalize_challenge_month('2026-01-01');
 create function t.winner() returns text language sql stable security definer as $$
@@ -110,6 +112,7 @@ select t.eq('export obsahuje i odvolání, zařízení a poslední aktivitu',
         and jsonb_array_length(e -> 'moderation_notices') > 0 and e -> 'private' ? 'birth_date')::text from public.export_my_data() e$$, 'true');
 select t.eq('export neobsahuje úplný token zařízení', $$select (public.export_my_data()::text like '%ExponentPushToken[test]%')::text$$, 'false');
 select t.eq('export neobsahuje jiného uživatele',  $$select (public.export_my_data()::text like '%r3@example.test%')::text$$, 'false');
+select t.login('autor', p_password_ago => '1 minute');
 select t.allowed('účet smažu', 'select public.delete_my_account()');
 select t.logout();
 create function t.traces(p_id uuid) returns text language plpgsql security definer as $$

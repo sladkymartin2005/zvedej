@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { api } from './api';
+import type { PushPrefs } from './api/types';
 import { isSafeAppPath } from './safePath';
 
 /**
@@ -67,7 +68,7 @@ export async function requestNotificationPermission(names: { social: string; rem
 }
 
 /** Zaregistruje zařízení pro vzdálená oznámení (jen s udělením povolení, bez dotazu). */
-export async function registerDevice(lang: string, prefs: { coach: boolean; messages: boolean }, names: { social: string; reminders: string }) {
+export async function registerDevice(lang: string, prefs: PushPrefs, names: { social: string; reminders: string }) {
   if (!(await hasNotificationPermission())) return;
   try {
     await ensureChannels(names);

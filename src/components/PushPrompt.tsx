@@ -53,8 +53,8 @@ export function PushPrompt() {
             title={t('push.allow')}
             onPress={async () => {
               const ok = await requestNotificationPermission(names);
-              if (ok)
-                await registerDevice(settings.lang, { coach: settings.notifyCoach, messages: settings.notifyMessages }, names);
+              const prefs = { coach: settings.notifyCoach, messages: settings.notifyMessages, messageText: settings.notifyMessageText };
+              if (ok) await registerDevice(settings.lang, prefs, names);
               setAnswered(true);
             }}
           />

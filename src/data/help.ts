@@ -268,7 +268,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Moje data',
-        a: 'Nastavení → Data → Stáhnout všechna moje data (JSON). Účet a všechna data smažeš v Nastavení → Smazat účet.',
+        a: 'Nastavení → Data → Stáhnout všechna moje data (JSON). Účet a všechna data smažeš v Nastavení → Smazat účet, pro jistotu se zeptá na heslo.',
       },
       {
         q: 'Děti a souhlas rodičů',
