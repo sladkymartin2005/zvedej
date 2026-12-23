@@ -50,13 +50,13 @@ Deno.serve(async (req) => {
   const link = `${appUrl}parent/${token}`;
   const child = esc(row.child_first_name || 'Vaše dítě');
   const html = `<div style="font-family:system-ui,sans-serif;max-width:560px">
-<h2 style="color:#11457E">Souhlas se zapojením do aplikace Zvedej</h2>
+<h2 style="color:#003E71">Souhlas se zapojením do aplikace Zvedej</h2>
 <p>Dobrý den,</p>
 <p><b>${child}</b> se zaregistroval(a) do aplikace <b>Zvedej</b> (tréninkový deník a komunita vzpěračů) a uvedl(a) Vás jako zákonného zástupce.
 Protože je mladší než věková hranice pro samostatný souhlas, potřebujeme Váš souhlas se zpracováním jeho/jejích osobních údajů.</p>
 <p>Do té doby může dítě používat jen tréninkový deník – bez zpráv, videí a přátel.</p>
-<p><a href="${link}" style="display:inline-block;background:#D7141A;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Zobrazit a potvrdit souhlas</a></p>
-<p style="color:#5B6B84;font-size:13px">Pokud o registraci nevíte nebo nejste zákonným zástupcem, e-mail ignorujte. Souhlas můžete kdykoli odvolat odpovědí na tento e-mail.</p>
+<p><a href="${link}" style="display:inline-block;background:#A50F15;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Zobrazit a potvrdit souhlas</a></p>
+<p style="color:#5B6B84;font-size:13px">Pokud o registraci nevíte nebo nejste zákonným zástupcem, e-mail ignorujte. Souhlas můžete kdykoli odvolat přes kontakt v <a href="${appUrl}legal/privacy">zásadách ochrany osobních údajů</a>.</p>
 </div>`;
   const mail = await fetch('https://api.resend.com/emails', {
     method: 'POST',

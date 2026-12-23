@@ -18,7 +18,18 @@ import { ConversationList } from '../../components/chat/ConversationList';
 import { MessageRow, type Quote } from '../../components/chat/MessageRow';
 import { ReportSheet, type ReportTarget } from '../../components/safety/ReportSheet';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
-import { Avatar, Banner, Header, IconButton, Row, Screen, T, WEB_ONE_ROW, webNoOutline } from '../../components/ui';
+import {
+  Avatar,
+  Banner,
+  Header,
+  IconButton,
+  LoadFailed,
+  Row,
+  Screen,
+  T,
+  WEB_ONE_ROW,
+  webNoOutline,
+} from '../../components/ui';
 import { useKeyboardArea } from '../../hooks/useKeyboardArea';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
@@ -67,8 +78,10 @@ function ChatScreenInner() {
   const bottom = useBottomInset();
   const columns = useColumns();
   const [user, setUser] = useState<Profile | null>(null);
-  const [status, setStatus] = useState<FriendStatus>('none');
+  const [status, setStatus] = useState<FriendStatus | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // první načtení se nepovedlo: jinak by chat vypadal jako prázdný
+  const [failed, setFailed] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -205,12 +218,15 @@ function ChatScreenInner() {
         if (!alive || n < applied) return;
         applied = n;
         setMessages((prev) => mergeMessages(prev, list));
+        setFailed(null);
         if (list.some((m) => m.recipientId === me && !m.readAt))
           api
             .markRead(id)
             .then(() => typingChan.current?.changed())
             .catch(() => {});
-      } catch {}
+      } catch (e) {
+        if (alive && !applied) setFailed(errorText(e, t, 'common.netError'));
+      }
     };
     pollRef.current = poll;
     poll();
@@ -224,7 +240,7 @@ function ChatScreenInner() {
       clearInterval(timer);
       sub.remove();
     };
-  }, [id, me]);
+  }, [id, me, t]);
 
   const startReply = (m: ChatMessage) => {
     setReplying(m);
@@ -318,6 +334,7 @@ function ChatScreenInner() {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View ref={frameRef} style={{ flex: 1 }}>
+          {failed ? <LoadFailed text={failed} onRetry={() => pollRef.current()} /> : null}
           <FlatList
             ref={listRef}
             inverted
@@ -361,7 +378,7 @@ function ChatScreenInner() {
             }
             ListFooterComponent={
               <View style={{ gap: 8 }}>
-                {status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
+                {status !== null && status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
                 {theyWrote && (
                   <T v="caption" muted style={{ textAlign: 'center' }}>
                     {t('soc.replyHint')} {t('safety.longPressHint')}
@@ -439,6 +456,7 @@ function ChatScreenInner() {
                 value={text}
                 onChangeText={onChangeText}
                 placeholder={t('soc.writeMessage')}
+                accessibilityLabel={t('soc.writeMessage')}
                 placeholderTextColor={colors.textMuted}
                 multiline
                 maxLength={1000}

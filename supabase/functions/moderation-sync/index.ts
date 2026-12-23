@@ -2,10 +2,11 @@
 // POST /functions/v1/moderation-sync – volá ji databáze po skrytí videa (trigger) a každou hodinu (cron).
 //
 // Z požadavku nic nečte a řídí se jen stavem databáze, takže cizí volání může nanejvýš urychlit synchronizaci.
+// Drahé procházení celého úložiště (kroky 4 a 5) proto pustí databáze nejvýš jednou za 50 minut (claim_job).
 //   • hidden a ještě nepřesunuté  → soubory do moderated-videos, quarantined_at = now()
 //   • znovu viditelné              → soubory zpět do challenge-videos
 //   • skryté déle než 365 dní     → soubory smazat (zásady: záznamy o moderaci nejvýše 1 rok)
-//   • soubory v moderated-videos, ke kterým už není video (smazaný účet / video) → smazat
+//   • soubory, na které už nic neodkazuje (vyměněná profilovka, smazaný účet nebo video) → smazat
 // Videa v Cloudflare R2 (video_url 'r2:…') se nepřesouvají: neveřejná jsou vždy a skryté video
 // edge funkce r2-video nepodepíše nikomu kromě správce. Tady se jim jen nastaví quarantined_at,
 // po 365 dnech se smažou a jednou za hodinu se z R2 uklidí soubory, na které už nic neodkazuje.
@@ -121,25 +122,18 @@ Deno.serve(async () => {
     } else out.failed++;
   }
 
-  // 4) úklid: soubory v moderated-videos bez videa (smazané video nebo účet), starší než hodina
-  const { data: folders } = await sb.storage.from(MOD).list('', { limit: 1000 });
-  const old = now.getTime() - 3600_000;
-  for (const f of folders ?? []) {
-    if (f.id) continue; // jen složky (uživatelé)
-    const { data: files } = await sb.storage.from(MOD).list(f.name, { limit: 1000 });
-    if (!files?.length) continue;
-    const { data: rows } = await sb
-      .from('challenge_videos')
-      .select('id, storage_path, video_url, thumbnail_url')
-      .like('storage_path', `${f.name}/%`);
-    const known = new Set(((rows ?? []) as Row[]).flatMap(filesOf));
-    const gone = files
-      .filter((x) => x.id && !known.has(`${f.name}/${x.name}`) && new Date(x.created_at ?? now).getTime() < old)
-      .map((x) => `${f.name}/${x.name}`);
-    if (gone.length) {
-      const { error } = await sb.storage.from(MOD).remove(gone);
-      if (!error) out.orphans += gone.length;
-    }
+  const { data: claimed, error: claimErr } = await sb.rpc('claim_job', { p_name: 'storage_sweep', p_minutes: 50 });
+  if (claimErr) console.error('claim_job', claimErr.message);
+  if (claimed !== true) return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } });
+
+  // 4) úklid Supabase Storage: vyměněné profilovky a soubory smazaných účtů a videí (vybírá databáze)
+  const { data: gone, error: goneErr } = await sb.rpc('storage_orphans', { p_limit: 500 });
+  if (goneErr) console.error('storage_orphans', goneErr.message);
+  const byBucket = Map.groupBy((gone ?? []) as { bucket: string; path: string }[], (x) => x.bucket);
+  for (const [bucket, files] of byBucket) {
+    const { error } = await sb.storage.from(bucket).remove(files.map((x) => x.path));
+    if (error) out.failed++;
+    else out.orphans += files.length;
   }
 
   // 5) úklid R2: soubory starší než den, na které neodkazuje žádné video (smazané video / účet, nedokončené nahrání)
@@ -168,6 +162,8 @@ async function sweepR2(now: Date) {
       .from('challenge_videos')
       .select('video_url, thumbnail_url')
       .like('video_url', `${R2_PREFIX}%`)
+      // bez pevného pořadí by stránka mohla řádek vynechat a úklid by smazal používané video
+      .order('id')
       .range(from, from + 999);
     if (error) throw error;
     for (const r of data ?? []) for (const u of [r.video_url, r.thumbnail_url]) if (u) used.add(u.slice(R2_PREFIX.length));
@@ -178,6 +174,7 @@ async function sweepR2(now: Date) {
       .from('training_videos')
       .select('storage_path')
       .eq('in_r2', true)
+      .order('id')
       .range(from, from + 999);
     if (error) throw error;
     for (const r of data ?? []) used.add(`training/${r.storage_path}`);

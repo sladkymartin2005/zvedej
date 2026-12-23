@@ -12,6 +12,7 @@ import {
   Field,
   Header,
   IconButton,
+  LoadFailed,
   Loading,
   Row,
   Screen,
@@ -28,6 +29,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { radius, rounded } from '../lib/theme';
 import { errorText } from '../lib/errors';
+import { useRemote } from '../hooks/useRemote';
 
 const KIND_ICON = {
   user: 'person-outline',
@@ -42,17 +44,11 @@ export default function ModerationScreen() {
   const { profile } = useAuth();
   const [filter, setFilter] = useState<'open' | 'all'>('open');
   const [section, setSection] = useState<'reports' | 'appeals'>('reports');
-  const [list, setList] = useState<ContentReport[] | null>(null);
   const [act, setAct] = useState<{ report: ContentReport; action: ModerationAction } | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => {
-    api
-      .listReports(filter)
-      .then(setList)
-      .catch(() => setList([]));
-  }, [filter]);
+  const { data: list, setData: setList, failed, reload: load } = useRemote(useCallback(() => api.listReports(filter), [filter]));
   useEffect(load, [load]);
 
   const fmt = (iso: string) =>
@@ -124,7 +120,11 @@ export default function ModerationScreen() {
             />
           </View>
           {list === null ? (
-            <Loading />
+            failed ? (
+              <LoadFailed text={failed} onRetry={load} />
+            ) : (
+              <Loading />
+            )
           ) : list.length === 0 ? (
             <Empty icon="shield-checkmark-outline" text={t('mod.empty')} />
           ) : (
@@ -308,19 +308,15 @@ export default function ModerationScreen() {
   );
 }
 
+const allAppeals = () => api.listAppeals('all');
+
 /** Odvolání uživatelů proti rozhodnutí moderátora (DSA čl. 20) */
 function AppealsList() {
   const { t, colors, locale } = useSettings();
-  const [list, setList] = useState<ModerationAppeal[] | null>(null);
+  const { data: list, failed, reload: load } = useRemote(allAppeals);
   const [decision, setDecision] = useState<{ a: ModerationAppeal; grant: boolean } | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => {
-    api
-      .listAppeals('all')
-      .then(setList)
-      .catch(() => setList([]));
-  }, []);
   useEffect(load, [load]);
 
   const resolve = async () => {
@@ -340,7 +336,7 @@ function AppealsList() {
     }
   };
 
-  if (list === null) return <Loading />;
+  if (list === null) return failed ? <LoadFailed text={failed} onRetry={load} /> : <Loading />;
   if (!list.length) return <Empty icon="scale-outline" text={t('appeal.none')} />;
   return (
     <Screen scroll edges={[]}>
@@ -365,6 +361,16 @@ function AppealsList() {
               {a.body}
             </T>
           </View>
+          {isSafeWebUrl(a.videoUrl) ? (
+            <Button
+              small
+              kind="ghost"
+              icon="play-circle-outline"
+              title={t('mod.openVideo')}
+              onPress={() => WebBrowser.openBrowserAsync(a.videoUrl!)}
+              style={{ alignSelf: 'flex-start' }}
+            />
+          ) : null}
           {a.status === 'open' ? (
             <Row gap={8}>
               <Button

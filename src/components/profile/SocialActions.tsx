@@ -9,6 +9,7 @@ import type { FriendStatus } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button, Row } from '../ui';
 import { ProfileRow } from './ProfileRow';
+import { useAttempt } from '../../hooks/useRemote';
 
 /** Tlačítka „Přidat do přátel“ a „Napsat zprávu“ na cizím profilu, u přítele i jeho historie závodů. */
 export function SocialActions({ userId }: { userId: string }) {
@@ -20,17 +21,19 @@ function Actions({ userId }: { userId: string }) {
   const { t } = useSettings();
   const [status, setStatus] = useState<FriendStatus | null>(null);
   const needAccount = useRequireAccount();
+  const attempt = useAttempt();
 
   const load = useCallback(() => {
     api
       .friendStatus(userId)
       .then(setStatus)
-      .catch(() => setStatus('none'));
+      // stav neznáme → tlačítka se neukážou, aby nenabízela nesmysl (přidat přítele, který jím už je)
+      .catch(() => {});
   }, [userId]);
   useEffect(load, [load]);
 
   if (status === null) return null;
-  const run = (p: Promise<unknown>) => p.catch(() => {}).then(load);
+  const run = (p: Promise<unknown>) => attempt(p).then(load);
 
   return (
     <View style={{ gap: 12 }}>

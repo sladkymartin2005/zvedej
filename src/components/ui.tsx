@@ -798,6 +798,18 @@ export function Empty({ icon = 'albums-outline', text, action }: { icon?: IconNa
   );
 }
 
+/** Načtení ze serveru se nepovedlo: proč a tlačítko Zkusit znovu. */
+export function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
+  const { t } = useSettings();
+  return (
+    <Empty
+      icon="cloud-offline-outline"
+      text={text}
+      action={<Button small icon="refresh" title={t('common.retry')} onPress={onRetry} />}
+    />
+  );
+}
+
 export function Banner({ text, icon = 'information-circle-outline' }: { text: string; icon?: IconName }) {
   const { colors } = useSettings();
   return (

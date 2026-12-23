@@ -11,3 +11,7 @@ verify_jwt = false
 # veřejný formulář DSA – bez přihlášení, ochranu dělá CAPTCHA (Turnstile) uvnitř funkce
 [functions.submit-report]
 verify_jwt = false
+
+# volá ji databáze (trigger a cron); z požadavku nic nečte, drahý úklid brzdí claim_job
+[functions.moderation-sync]
+verify_jwt = false

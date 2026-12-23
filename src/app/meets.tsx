@@ -29,6 +29,7 @@ import { formatNumber, formatWeight, toDisplay } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
+import { useAttempt } from '../hooks/useRemote';
 
 const add = () => router.push('/meet-edit');
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
@@ -72,6 +73,7 @@ function FriendHistory({ userId }: { userId: string }) {
 function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender | null; name?: string; own: boolean }) {
   const { t, settings, colors } = useSettings();
   const { profile, saveProfile } = useAuth();
+  const attempt = useAttempt();
   const sections = useMemo(() => meetsByYear(meets), [meets]);
   const [picked, setPicked] = useState<string | null>(null);
   const [tab, setTab] = useState<'list' | 'chart'>('list');
@@ -175,7 +177,7 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
                       subtitle={t('pr.showBodyweightHint')}
                       wrap
                       toggle={profile?.showBodyweight ?? false}
-                      onToggle={(showBodyweight) => saveProfile({ showBodyweight }).catch(() => {})}
+                      onToggle={(showBodyweight) => attempt(saveProfile({ showBodyweight }))}
                     />
                   </View>
                 ) : null}

@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Avatar, Button, Empty, Field, Header, IconButton, Loading, Screen, T } from '../../../components/ui';
+import { Avatar, Button, Empty, Field, Header, IconButton, LoadFailed, Loading, Screen, T } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { confirm, notify } from '../../../lib/dialog';
 import type { CoachGroup, TeamMember } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { radius, rounded } from '../../../lib/theme';
 import { errorText } from '../../../lib/errors';
+import { acceptedTeam, useAttempt, useRemote } from '../../../hooks/useRemote';
 
 /** Trenér: vytvoření nebo úprava skupiny svěřenců. */
 export default function GroupScreen() {
@@ -16,14 +17,12 @@ export default function GroupScreen() {
   const { t, colors } = useSettings();
   const isNew = id === 'new';
   const [group, setGroup] = useState<CoachGroup>({ id: 'new', name: '', memberIds: [] });
-  const [team, setTeam] = useState<TeamMember[] | null>(null);
+  const { data: team, failed, reload } = useRemote(acceptedTeam);
+  const attempt = useAttempt();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api
-      .coachTeam()
-      .then((tm) => setTeam(tm.filter((m) => m.status === 'accepted')))
-      .catch(() => setTeam([]));
+    reload();
     if (!isNew)
       api
         .listGroups()
@@ -32,7 +31,7 @@ export default function GroupScreen() {
           if (g) setGroup(g);
         })
         .catch(() => {});
-  }, [id, isNew]);
+  }, [id, isNew, reload]);
 
   const toggle = (aid: string) =>
     setGroup((g) => ({
@@ -72,7 +71,11 @@ export default function GroupScreen() {
           {t('coach.members')} ({group.memberIds.length})
         </T>
         {team === null ? (
-          <Loading />
+          failed ? (
+            <LoadFailed text={failed} onRetry={reload} />
+          ) : (
+            <Loading />
+          )
         ) : team.length === 0 ? (
           <Empty icon="people-outline" text={t('coach.emptyTeam')} />
         ) : (
@@ -118,8 +121,7 @@ export default function GroupScreen() {
                   }))
                 )
                   return;
-                await api.deleteGroup(group.id).catch(() => {});
-                router.back();
+                if (await attempt(api.deleteGroup(group.id))) router.back();
               }}
             />
           </View>

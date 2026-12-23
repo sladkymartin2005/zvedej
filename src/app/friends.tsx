@@ -1,32 +1,27 @@
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { PushPrompt } from '../components/PushPrompt';
 import { ClubBadge } from '../components/ClubBadge';
-import { Avatar, Button, Empty, Header, IconButton, Loading, Row, Screen, Segmented, T } from '../components/ui';
+import { Avatar, Button, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, Segmented, T } from '../components/ui';
 import { api } from '../lib/api';
 import { getClub } from '../lib/clubs';
 import { useIsDesktop } from '../lib/layout';
 import { confirm } from '../lib/dialog';
-import type { FriendsOverview, Profile } from '../lib/types';
+import type { Profile } from '../lib/types';
 import { activityLabel, isOnline } from '../lib/presence';
 import { usePresence } from '../hooks/usePresence';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
+import { useAttempt, useRemote } from '../hooks/useRemote';
 
 export default function FriendsScreen() {
   const { t, colors } = useSettings();
   const desktop = useIsDesktop();
   const [tab, setTab] = useState<'friends' | 'requests'>('friends');
-  const [data, setData] = useState<FriendsOverview | null>(null);
-
-  const load = useCallback(() => {
-    api
-      .friendsOverview()
-      .then(setData)
-      .catch(() => setData({ friends: [], incoming: [], outgoing: [] }));
-  }, []);
+  const { data, failed, reload: load } = useRemote(api.friendsOverview);
   useFocusEffect(load);
+  const attempt = useAttempt();
 
   const { profile } = useAuth();
   const presence = usePresence(
@@ -35,7 +30,7 @@ export default function FriendsScreen() {
   );
 
   const respond = async (id: string, accept: boolean) => {
-    await api.respondFriendRequest(id, accept).catch(() => {});
+    await attempt(api.respondFriendRequest(id, accept));
     load();
   };
 
@@ -116,7 +111,11 @@ export default function FriendsScreen() {
       </View>
       <PushPrompt />
       {!data ? (
-        <Loading />
+        failed ? (
+          <LoadFailed text={failed} onRetry={load} />
+        ) : (
+          <Loading />
+        )
       ) : tab === 'friends' ? (
         <FlatList
           data={data.friends}
@@ -145,7 +144,7 @@ export default function FriendsScreen() {
                       }))
                     )
                       return;
-                    await api.removeFriend(item.id).catch(() => {});
+                    await attempt(api.removeFriend(item.id));
                     load();
                   }}
                 />
@@ -168,7 +167,7 @@ export default function FriendsScreen() {
                   kind="ghost"
                   title={t('common.cancel')}
                   onPress={async () => {
-                    await api.removeFriend(item.p.id).catch(() => {});
+                    await attempt(api.removeFriend(item.p.id));
                     load();
                   }}
                 />

@@ -149,3 +149,39 @@ select t.login('r2');
 select t.denied('cizí tréninkové video nevidím', $$select 1 from storage.objects where bucket_id = 'training-videos'$$);
 select t.logout();
 \o
+
+-- ---------------------------------------------------------------- délka důvodu a brzda úklidu
+select t.login('r1');
+select t.allowed('důvod nahlášení může mít 500 znaků jako v aplikaci',
+  $$insert into public.video_reports (video_id, reporter_id, reason) values (t.video('autor2'), t.id('r1'), repeat('ž', 500))$$);
+select t.login('r2');
+select t.denied('delší důvod databáze odmítne',
+  $$insert into public.video_reports (video_id, reporter_id, reason) values (t.video('autor2'), t.id('r2'), repeat('ž', 501))$$);
+select t.denied('brzdu úklidu uživatel spustit nemůže', $$select public.claim_job('r2_sweep', 50)$$, 'permission denied');
+select t.logout();
+select t.eq('první úklid projde, druhý hned po něm ne',
+  $$select public.claim_job('sweep_test', 50)::text || ',' || public.claim_job('sweep_test', 50)::text$$, 'true,false');
+select t.eq('po uplynutí doby úklid zase projde',
+  $$with x as (update public.job_runs set ran_at = now() - interval '51 minutes' where name = 'sweep_test' returning 1)
+    select count(*)::text from x$$, '1');
+select t.eq('po hodině se úklid pustí znovu', $$select public.claim_job('sweep_test', 50)::text$$, 'true');
+
+-- ---------------------------------------------------------------- osiřelé soubory v úložišti (starší fotky, smazané účty)
+create function t.file(p_bucket text, p_name text, p_age interval default '2 days') returns void language sql as
+$$ insert into storage.objects (bucket_id, name, created_at) values (p_bucket, p_name, now() - p_age) $$;
+delete from storage.objects;
+update public.profiles set avatar_url = 'https://garpwfoocaolslxargee.supabase.co/storage/v1/object/public/avatars/' || t.id('r1') || '/avatar-2.jpg'
+ where id = t.id('r1');
+select t.file('avatars', t.id('r1') || '/avatar-2.jpg'),
+       t.file('avatars', t.id('r1') || '/avatar-1.jpg'),
+       t.file('avatars', t.id('r1') || '/avatar-3.jpg', '1 hour'),
+       t.file('avatars', gen_random_uuid() || '/avatar-9.jpg'),
+       t.file('challenge-videos', t.id('autor2') || '/v1.mp4'),
+       t.file('challenge-videos', t.id('autor2') || '/v1.jpg'),
+       t.file('challenge-videos', t.id('autor2') || '/v0.mp4');
+select t.eq('úklid najde jen starou fotku, soubor smazaného účtu a video bez záznamu',
+  $$select string_agg(bucket || ':' || regexp_replace(path, '^[^/]+/', ''), ',' order by path like '%avatar%' desc, path like '%-1.jpg' desc)
+      from public.storage_orphans(100)$$, 'avatars:avatar-1.jpg,avatars:avatar-9.jpg,challenge-videos:v0.mp4');
+select t.login('r1');
+select t.denied('seznam osiřelých souborů uživatel nedostane', $$select * from public.storage_orphans(10)$$, 'permission denied');
+select t.logout();

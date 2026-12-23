@@ -108,7 +108,16 @@ export interface ContentReport {
 
 export interface ModerationNotice {
   id: string;
-  kind: 'content_removed' | 'banned' | 'unbanned' | 'appeal_upheld' | 'appeal_granted' | 'report_actioned' | 'report_dismissed';
+  kind:
+    | 'content_removed'
+    | 'content_hidden'
+    | 'content_restored'
+    | 'banned'
+    | 'unbanned'
+    | 'appeal_upheld'
+    | 'appeal_granted'
+    | 'report_actioned'
+    | 'report_dismissed';
   reason: string | null;
   createdAt: string;
 }
@@ -467,6 +476,8 @@ export interface ModerationAppeal {
   decision: string | null;
   createdAt: string;
   userBanned: boolean;
+  /** video, kterého se rozhodnutí týkalo (dočasný odkaz jen pro správce) */
+  videoUrl?: string | null;
 }
 
 /** Denní záznam regenerace. Škály 1–5: čím víc, tím lépe (5 = výborně / nic nebolí). */

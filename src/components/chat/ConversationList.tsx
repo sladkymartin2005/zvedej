@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { AppState, FlatList, Pressable, View } from 'react-native';
 import { PushPrompt } from '../PushPrompt';
-import { Avatar, Empty, Header, IconButton, Loading, Row, Segmented, T } from '../ui';
+import { Avatar, Empty, Header, IconButton, LoadFailed, Loading, Row, Segmented, T } from '../ui';
 import { api } from '../../lib/api';
 import { useSession } from '../../hooks/useSession';
 import type { Conversation } from '../../lib/types';
@@ -12,6 +12,7 @@ import { isOnline } from '../../lib/presence';
 import { usePresence } from '../../hooks/usePresence';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
+import { errorText } from '../../lib/errors';
 
 /** poslední načtený seznam, aby při přechodu mezi konverzacemi na počítači neproblikl */
 let cached: { me: string | null; list: Conversation[] } | null = null;
@@ -24,18 +25,25 @@ export function ConversationList({ activeId, onOpen }: { activeId?: string; onOp
   const [tab, setTab] = useState<'inbox' | 'requests'>('inbox');
   const [list, setList] = useState<Conversation[] | null>(() => (cached && cached.me === me ? cached.list : null));
 
+  const [failed, setFailed] = useState<string | null>(null);
+
   const load = useCallback(() => {
     api
       .listConversations()
       .then((l) => {
         cached = { me, list: l };
         setList(l);
+        setFailed(null);
       })
-      .catch(() => setList([]));
-  }, [me]);
+      .catch((e) => {
+        // po výpadku zůstane poslední známý seznam
+        if (!(cached && cached.me === me)) setFailed(errorText(e, t, 'common.netError'));
+      });
+  }, [me, t]);
   useFocusEffect(load);
   useEffect(() => {
-    const id = setInterval(load, 8000);
+    // na pozadí se neptáme (baterie, data)
+    const id = setInterval(() => AppState.currentState !== 'background' && load(), 8000);
     return () => clearInterval(id);
   }, [load]);
 
@@ -81,7 +89,11 @@ export function ConversationList({ activeId, onOpen }: { activeId?: string; onOp
       </View>
       <PushPrompt />
       {list === null ? (
-        <Loading />
+        failed ? (
+          <LoadFailed text={failed} onRetry={load} />
+        ) : (
+          <Loading />
+        )
       ) : (
         <FlatList
           data={shown}

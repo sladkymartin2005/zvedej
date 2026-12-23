@@ -15,9 +15,42 @@ export type R2Upload = { path: string; ref: string; url: string; thumbRef?: stri
 const NOT_CONFIGURED = 'r2_not_configured';
 // Edge funkce používá odkazy v URL filtrů IN. Neposílat stovky cest v jednom filtru.
 const SIGN_BATCH = 32;
-const UPLOAD_REFUSALS = ['too_large', 'quota', 'BANNED', 'restricted', 'bad_type', 'bad_size', 'unauthorized'];
 
-export function createR2(sb: SupabaseClient) {
+/** nahrání zrušil uživatel */
+export const ABORTED = 'ABORTED';
+/** kolikrát zkusit odeslání souboru při výpadku sítě nebo serveru */
+const PUT_TRIES = 3;
+
+export interface PutOptions {
+  /** 0–1 podle skutečně odeslaných dat */
+  onProgress?: (p: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Jedno odeslání souboru. XMLHttpRequest místo fetch: umí hlásit průběh na webu i v mobilní aplikaci. */
+function putOnce(url: string, body: Blob | ArrayBuffer, mimeType: string, { onProgress, signal }: PutOptions) {
+  return new Promise<number>((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error(ABORTED));
+    const xhr = new XMLHttpRequest();
+    const cancel = () => xhr.abort();
+    const finish = (fn: () => void) => {
+      signal?.removeEventListener('abort', cancel);
+      fn();
+    };
+    signal?.addEventListener('abort', cancel);
+    xhr.open('PUT', url);
+    xhr.setRequestHeader('content-type', normalizeMime(mimeType));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress?.(e.loaded / e.total);
+    };
+    xhr.onload = () => finish(() => resolve(xhr.status));
+    xhr.onerror = () => finish(() => resolve(0));
+    xhr.onabort = () => finish(() => reject(new Error(ABORTED)));
+    xhr.send(body as XMLHttpRequestBodyInit);
+  });
+}
+
+export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: number } = {}) {
   let disabled = false;
   const cache = new Map<string, { url: string; exp: number }>();
   const pending = new Map<string, Promise<void>>();
@@ -32,7 +65,8 @@ export function createR2(sb: SupabaseClient) {
       const j = await res.json().catch(() => null);
       if (j?.error) msg = String(j.error);
     }
-    if (msg === NOT_CONFIGURED) {
+    // R2 není nastavené nebo funkce není nasazená → aplikace jede bez něj
+    if (msg === NOT_CONFIGURED || res?.status === 404) {
       disabled = true;
       return null;
     }
@@ -71,12 +105,17 @@ export function createR2(sb: SupabaseClient) {
   /** Adresa k přehrání: běžná URL beze změny, odkaz r2:… → podepsaná adresa (po sign), jinak ''. */
   const url = (u: string | null | undefined): string => (isR2(u) ? (cache.get(u)?.url ?? '') : (u ?? ''));
 
-  async function resolve(refs: string[]) {
+  /** `fresh` = adresa z mezipaměti nefunguje (vypršela dřív, posunuté hodiny v telefonu) → vyžádat novou */
+  async function resolve(refs: string[], fresh = false) {
+    if (fresh) for (const ref of refs) cache.delete(ref);
     await sign(refs);
     return Object.fromEntries(refs.map((ref) => [ref, url(ref)]));
   }
 
-  /** Adresy pro nahrání; null = R2 není zapnuté nebo dostupné → nahrát postaru do Supabase Storage. */
+  /**
+   * Adresy pro nahrání; null = R2 na serveru není zapnuté → nahrát postaru do Supabase Storage.
+   * Výpadek sítě null nevrací: video by jinak potichu skončilo ve veřejném úložišti.
+   */
   async function prepareUpload(input: {
     kind: 'challenge' | 'training';
     mimeType: string;
@@ -84,18 +123,18 @@ export function createR2(sb: SupabaseClient) {
     thumbSize?: number | null;
     logId?: string;
   }) {
-    try {
-      return await call<R2Upload>({ action: 'upload', ...input, mimeType: normalizeMime(input.mimeType) });
-    } catch (e) {
-      // odmítnutí serverem (velikost, denní limit, blokace…) se ukáže uživateli, jiná chyba = postaru
-      if (UPLOAD_REFUSALS.includes((e as Error).message)) throw e;
-      return null;
-    }
+    return call<R2Upload>({ action: 'upload', ...input, mimeType: normalizeMime(input.mimeType) });
   }
 
-  async function put(url: string, body: Blob | ArrayBuffer, mimeType: string) {
-    const res = await fetch(url, { method: 'PUT', headers: { 'content-type': normalizeMime(mimeType) }, body });
-    if (!res.ok) throw new Error(`upload failed (${res.status})`);
+  /** Odešle soubor na podepsanou adresu; při výpadku to zkusí znovu (PUT jde bezpečně opakovat). */
+  async function put(url: string, body: Blob | ArrayBuffer, mimeType: string, opts: PutOptions = {}) {
+    for (let i = 1; ; i++) {
+      const status = await putOnce(url, body, mimeType, opts);
+      if (status >= 200 && status < 300) return;
+      const temporary = status === 0 || status === 429 || status >= 500;
+      if (!temporary || i === PUT_TRIES) throw new Error(status === 0 ? 'network' : `upload failed (${status})`);
+      await new Promise((r) => setTimeout(r, retryMs * i));
+    }
   }
 
   /** Smaže soubory, na které už neodkazuje žádné video (server to ověří). */

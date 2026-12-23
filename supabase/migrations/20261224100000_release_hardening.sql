@@ -884,6 +884,57 @@ create index if not exists monthly_winners_video on public.monthly_winners (vide
 create index if not exists video_reports_reporter on public.video_reports (reporter_id);
 create index if not exists workout_comments_author on public.workout_comments (author_id);
 
+-- důvod nahlášení videa může být stejně dlouhý jako u profilu a zprávy (aplikace pustí 500 znaků)
+alter table public.video_reports drop constraint if exists video_reports_reason_check;
+alter table public.video_reports add constraint video_reports_reason_check check (char_length(reason) <= 500);
+
+-- moderation-sync jde volat bez přihlášení (volá ji databáze). Procházet celé úložiště smí nejvýš jednou za
+-- zadanou dobu, aby cizí volání nemohla točit náklady. Funkci spustí jen service role.
+create table if not exists public.job_runs (name text primary key, ran_at timestamptz not null);
+alter table public.job_runs enable row level security;
+revoke all on public.job_runs from anon, authenticated;
+create or replace function public.claim_job(p_name text, p_minutes int) returns boolean
+language sql security definer set search_path = public
+as $$
+  with claimed as (
+    insert into public.job_runs as j (name, ran_at) values (p_name, clock_timestamp())
+    on conflict (name) do update set ran_at = excluded.ran_at
+     where j.ran_at < clock_timestamp() - make_interval(mins => p_minutes)
+    returning 1
+  )
+  select exists (select 1 from claimed)
+$$;
+revoke all on function public.claim_job(text, int) from public, anon, authenticated;
+grant execute on function public.claim_job(text, int) to service_role;
+
+-- soubory v Supabase Storage starší než den, na které už nic neodkazuje: vyměněná profilovka, zrušený účet,
+-- nedokončené nahrání. Maže je moderation-sync.
+create or replace function public.storage_orphans(p_limit int) returns table (bucket text, path text)
+language sql stable security definer set search_path = public
+as $$
+  select o.bucket_id, o.name
+    from storage.objects o
+   where o.created_at < now() - interval '1 day'
+     and o.name ~ '^[0-9a-f-]{36}/'
+     and case
+       when o.bucket_id = 'avatars' then not exists (
+         select 1 from public.profiles p
+          where p.id = split_part(o.name, '/', 1)::uuid
+            and right(split_part(p.avatar_url, '?', 1), length(o.name) + 1) = '/' || o.name)
+       when o.bucket_id in ('challenge-videos', 'moderated-videos') then not exists (
+         select 1 from public.challenge_videos v
+          where v.user_id = split_part(o.name, '/', 1)::uuid
+            and regexp_replace(v.storage_path, '\.[^.]+$', '') = regexp_replace(o.name, '\.[^.]+$', ''))
+       when o.bucket_id = 'training-videos' then not exists (
+         select 1 from public.training_videos tv
+          where tv.athlete_id = split_part(o.name, '/', 1)::uuid and tv.storage_path = o.name)
+       else false
+     end
+   limit p_limit
+$$;
+revoke all on function public.storage_orphans(int) from public, anon, authenticated;
+grant execute on function public.storage_orphans(int) to service_role;
+
 -- auth.uid() v pravidlech vyhodnotit jednou za dotaz, ne pro každý řádek (doporučení Supabase auth_rls_initplan)
 do $$
 declare

@@ -25,6 +25,7 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
 import { BRAND, radius, rounded } from '../../lib/theme';
 import { errorText } from '../../lib/errors';
+import { useAttempt } from '../../hooks/useRemote';
 
 const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
@@ -32,6 +33,7 @@ const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s
 export default function SettingsScreen() {
   const { t, settings, update, colors } = useSettings();
   const { session, profile, saveProfile } = useAuth();
+  const attempt = useAttempt();
   const { data, saveEverything } = useTraining();
   const needAccount = useRequireAccount();
   const [restSheet, setRestSheet] = useState(false);
@@ -226,14 +228,14 @@ export default function SettingsScreen() {
                     icon="eye-outline"
                     title={t('st.publicProfile')}
                     toggle={profile?.isPublic ?? true}
-                    onToggle={(isPublic) => saveProfile({ isPublic }).catch(() => {})}
+                    onToggle={(isPublic) => attempt(saveProfile({ isPublic }))}
                   />
                   <ListItem
                     icon="radio-button-on-outline"
                     title={t('soc.showActivity')}
                     subtitle={t('soc.showActivityHint')}
                     toggle={profile?.showActivity ?? true}
-                    onToggle={(showActivity) => saveProfile({ showActivity }).catch(() => {})}
+                    onToggle={(showActivity) => attempt(saveProfile({ showActivity }))}
                   />
                   <ListItem icon="ban-outline" title={t('safety.blockedUsers')} onPress={() => router.push('/blocked')} />
                 </ListGroup>
@@ -245,7 +247,7 @@ export default function SettingsScreen() {
                     title={t('coach.iAmCoach')}
                     subtitle={t('coach.iAmCoachHint')}
                     toggle={profile?.isCoach ?? false}
-                    onToggle={async (isCoach) => (await needAccount()) && saveProfile({ isCoach }).catch(() => {})}
+                    onToggle={async (isCoach) => (await needAccount()) && attempt(saveProfile({ isCoach }))}
                   />
                 </ListGroup>
 

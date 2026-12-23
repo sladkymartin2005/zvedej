@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { LogFeedback } from '../../components/coach/LogFeedback';
 import { formatTonnage } from '../../components/training/format';
-import { Card, Empty, Header, IconButton, Loading, Row, Screen, Stat, T } from '../../components/ui';
+import { Card, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, Stat, T } from '../../components/ui';
 import { exerciseName } from '../../data/exercises';
 import { api } from '../../lib/api';
 import { formatDate } from '../../lib/date';
@@ -13,21 +13,18 @@ import type { TrainingData } from '../../lib/types';
 import { formatBodyweight, formatWeight } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { radius, rounded } from '../../lib/theme';
+import { useRemote } from '../../hooks/useRemote';
 
 /** Trenér: trénink svěřence (jen ke čtení) s komentáři a videi. */
 export default function CoachLogScreen() {
   const { athlete, log: logId } = useLocalSearchParams<{ athlete: string; log: string }>();
   const { t, settings, locale, colors } = useSettings();
-  const [data, setData] = useState<TrainingData | null | undefined>(undefined);
+  const { data, failed, reload } = useRemote(
+    useCallback(async () => ({ training: await api.athleteTraining(athlete) }), [athlete]),
+  );
+  useEffect(reload, [reload]);
 
-  useEffect(() => {
-    api
-      .athleteTraining(athlete)
-      .then(setData)
-      .catch(() => setData(null));
-  }, [athlete]);
-
-  const log = data?.logs.find((l) => l.id === logId);
+  const log = data?.training?.logs.find((l) => l.id === logId);
 
   return (
     <Screen>
@@ -35,8 +32,12 @@ export default function CoachLogScreen() {
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={log ? formatDate(log.date, locale, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}
       />
-      {data === undefined ? (
-        <Loading />
+      {!data ? (
+        failed ? (
+          <LoadFailed text={failed} onRetry={reload} />
+        ) : (
+          <Loading />
+        )
       ) : !log ? (
         <Empty text={t('tr.noLogs')} />
       ) : (
@@ -68,7 +69,7 @@ export default function CoachLogScreen() {
           ) : null}
           {log.exercises.map((e) => (
             <Card key={e.id} style={{ gap: 6 }}>
-              <T v="h3">{exerciseName(e.exerciseId, settings.lang, data?.customExercises ?? [], e.customName)}</T>
+              <T v="h3">{exerciseName(e.exerciseId, settings.lang, data?.training?.customExercises ?? [], e.customName)}</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {e.sets.map((s, i) => (
                   <View

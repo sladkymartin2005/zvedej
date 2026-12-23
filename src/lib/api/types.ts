@@ -55,6 +55,8 @@ export interface UploadVideoInput {
   /** web: vybraný nebo zmenšený soubor – čte se přímo, bez fetch(blob:) (v Safari na iPhonu selhává) */
   file?: Blob | null;
   onProgress?: (p: number) => void;
+  /** zrušení nahrávání; hotová část se ze serveru smaže a video se nezveřejní */
+  signal?: AbortSignal;
 }
 
 export interface UserStats {
@@ -110,7 +112,7 @@ export interface Backend {
   /** Reels načtou pořadí celé výzvy, dočasné adresy se doplní až v okolí viditelného videa. */
   listVideos(month: string, sort: VideoSort, media?: 'deferred'): Promise<ChallengeVideo[]>;
   listUserVideos(userId: string, media?: 'deferred'): Promise<ChallengeVideo[]>;
-  resolveVideoRefs?(refs: string[]): Promise<Record<string, string>>;
+  resolveVideoRefs?(refs: string[], fresh?: boolean): Promise<Record<string, string>>;
   uploadVideo(userId: string, input: UploadVideoInput): Promise<ChallengeVideo>;
   deleteVideo(video: ChallengeVideo): Promise<void>;
   setLike(videoId: string, liked: boolean): Promise<void>;
@@ -223,7 +225,14 @@ export interface Backend {
   /** nepřečtené komentáře: klíč `${athleteId}:${logId}` → počet */
   unreadComments(): Promise<Record<string, number>>;
   listTrainingVideos(athleteId: string, logId: string): Promise<TrainingVideo[]>;
-  uploadTrainingVideo(athleteId: string, logId: string, uri: string, mimeType: string, file?: Blob | null): Promise<TrainingVideo>;
+  uploadTrainingVideo(
+    athleteId: string,
+    logId: string,
+    uri: string,
+    mimeType: string,
+    file?: Blob | null,
+    onProgress?: (p: number) => void,
+  ): Promise<TrainingVideo>;
   deleteTrainingVideo(video: TrainingVideo): Promise<void>;
 
   // souhlas rodičů, podmínky, odvolání

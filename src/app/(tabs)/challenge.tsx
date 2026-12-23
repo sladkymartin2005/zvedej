@@ -6,11 +6,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTopInset } from '../../lib/insets';
 import { ReelsPager } from '../../components/reels/ReelsPager';
-import { Avatar, Button, Chip, Field, ListItem, Row, Sheet, T } from '../../components/ui';
+import { Avatar, Button, Chip, Row, Sheet, T } from '../../components/ui';
 import { api, type VideoSort } from '../../lib/api';
 import { clubName } from '../../lib/clubs';
 import { currentMonthKey, formatMonth, timeLeftInMonth } from '../../lib/date';
-import { confirm, notify, toast } from '../../lib/dialog';
+import { notify, toast } from '../../lib/dialog';
 import { easedGradient } from '../../lib/gradient';
 import { useReducedMotion } from '../../lib/motion';
 import { BRAND, BLUE, radius, rounded } from '../../lib/theme';
@@ -19,14 +19,16 @@ import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
 import type { ChallengeTheme, ChallengeVideo, MonthlyWinner } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
-import { useRequireAccount } from '../../hooks/useRequireAccount';
+import { useVideoLikes } from '../../components/reels/useVideoLikes';
+import { VideoMenu } from '../../components/reels/VideoMenu';
+import { keepOrder, VIDEO_LIST_LIMIT } from '../../lib/challenge';
 import { errorText } from '../../lib/errors';
 
 type View_ = 'reels' | 'ranking' | 'winners';
 
 export default function ChallengeScreen() {
   const { t, settings, locale, colors } = useSettings();
-  const { session, profile } = useAuth();
+  const { session } = useAuth();
   const topInset = useTopInset();
   const { width, height } = useWindowDimensions();
   const desktop = useIsDesktop();
@@ -38,13 +40,11 @@ export default function ChallengeScreen() {
   const [sort, setSort] = useState<VideoSort>('random');
   const [theme, setTheme] = useState<ChallengeTheme | null>(null);
   const [videos, setVideos] = useState<ChallengeVideo[] | null>(null);
-  const [winners, setWinners] = useState<MonthlyWinner[]>([]);
+  const [winners, setWinners] = useState<MonthlyWinner[] | null>(null);
+  /** co se nepovedlo načíst (hláška pro uživatele); null = v pořádku */
+  const [failed, setFailed] = useState<string | null>(null);
   const [focused, setFocused] = useState(true);
   const [more, setMore] = useState<ChallengeVideo | null>(null);
-  // správce: odstranění videa s odůvodněním
-  const [removing, setRemoving] = useState<ChallengeVideo | null>(null);
-  const [removeReason, setRemoveReason] = useState('');
-  const [removeBusy, setRemoveBusy] = useState(false);
   const [startIndex, setStartIndex] = useState(0);
   const [pagerKey, setPagerKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -58,6 +58,8 @@ export default function ChallengeScreen() {
   const openView = (k: View_) => {
     setView(k);
     setChrome(true);
+    // z náhodného výběru se žebříček sestavit nedá, načtou se videa s nejvíc lajky
+    if (k === 'ranking' && videos && videos.length >= VIDEO_LIST_LIMIT) setSort('top');
   };
   useTabEnter('challenge', () => openView('reels'));
   const headerShown = view !== 'reels' || chrome;
@@ -73,13 +75,16 @@ export default function ChallengeScreen() {
     const id = ++loadId.current;
     try {
       const vs = await api.listVideos(month, sort, 'deferred');
-      if (id === loadId.current) setVideos(vs);
-    } catch {
-      if (id === loadId.current) setVideos((v) => v ?? []);
+      if (id !== loadId.current) return;
+      setFailed(null);
+      setVideos((prev) => (sort === 'random' ? keepOrder(prev, vs) : vs));
+    } catch (e) {
+      // už načtená videa zůstanou; prázdný seznam nesmí vypadat, že nikdo nic nenahrál
+      if (id === loadId.current) setFailed(errorText(e, t, 'common.netError'));
     } finally {
       if (id === loadId.current) setRefreshing(false);
     }
-  }, [month, sort]);
+  }, [month, sort, t]);
 
   // První video nečeká na doplňující informace ani na náhledy minulých ročníků.
   useFocusEffect(
@@ -94,17 +99,27 @@ export default function ChallengeScreen() {
     }, [month]),
   );
 
+  const [winnersTry, setWinnersTry] = useState(0);
+  const [winnersFailed, setWinnersFailed] = useState<string | null>(null);
   useFocusEffect(
     useCallback(() => {
       if (view !== 'winners') return;
       let current = true;
-      api.listWinners().then((value) => {
-        if (current) setWinners(value);
-      }).catch(() => {});
+      api
+        .listWinners()
+        .then((value) => {
+          if (!current) return;
+          setWinners(value);
+          setWinnersFailed(null);
+        })
+        .catch((e) => {
+          if (current) setWinnersFailed(errorText(e, t, 'common.netError'));
+        });
       return () => {
         current = false;
       };
-    }, [view]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [view, winnersTry, t]),
   );
 
   useFocusEffect(
@@ -124,19 +139,7 @@ export default function ChallengeScreen() {
     [videos],
   );
   const left = timeLeftInMonth();
-  const needAccount = useRequireAccount();
-
-  const onLike = async (v: ChallengeVideo, liked: boolean) => {
-    if (!(await needAccount())) return;
-    setVideos((list) =>
-      (list ?? []).map((x) => (x.id === v.id ? { ...x, likedByMe: liked, likesCount: x.likesCount + (liked ? 1 : -1) } : x)),
-    );
-    try {
-      await api.setLike(v.id, liked);
-    } catch {
-      setVideos((list) => (list ?? []).map((x) => (x.id === v.id ? v : x)));
-    }
-  };
+  const onLike = useVideoLikes(setVideos);
 
   const headerH = measuredH || topInset + 150;
 
@@ -151,7 +154,8 @@ export default function ChallengeScreen() {
               videos={videos}
               myUserId={session?.userId ?? null}
               initialIndex={startIndex}
-              showRank
+              // při výběru z velkého množství videí neznáme skutečné pořadí
+              showRank={sort === 'top' || videos.length < VIDEO_LIST_LIMIT}
               onLike={onLike}
               onMore={setMore}
               topInset={chrome ? headerH : topInset}
@@ -163,8 +167,9 @@ export default function ChallengeScreen() {
             <View style={[styles.empty, { paddingTop: headerH }]}>
               <Ionicons name="videocam-outline" size={56} color={BLUE[300]} />
               <T color="#FFF" style={{ textAlign: 'center' }}>
-                {videos ? t('ch.noVideos') : t('common.loading')}
+                {videos ? t('ch.noVideos') : (failed ?? t('common.loading'))}
               </T>
+              {!videos && failed && <Button icon="refresh" title={t('common.retry')} onPress={load} />}
               {videos && !myVideo && <Button icon="add" title={t('ch.upload')} onPress={() => router.push('/upload')} />}
             </View>
           ))}
@@ -178,9 +183,7 @@ export default function ChallengeScreen() {
               <RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor="#FFF" />
             }
             ListEmptyComponent={
-              <T color="#FFF" style={{ textAlign: 'center', padding: 24 }}>
-                {t('ch.noVideos')}
-              </T>
+              <ListNote text={videos ? t('ch.noVideos') : (failed ?? t('common.loading'))} retry={!videos && failed ? load : undefined} />
             }
             renderItem={({ item, index }) => (
               <Pressable
@@ -218,19 +221,23 @@ export default function ChallengeScreen() {
 
         {view === 'winners' && (
           <FlatList
-            data={winners}
+            data={winners ?? []}
             keyExtractor={(w) => w.month}
             numColumns={2}
             columnWrapperStyle={{ gap: 10 }}
             contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 12, paddingBottom: 24, gap: 10 }}
             ListEmptyComponent={
-              <T color="#FFF" style={{ textAlign: 'center', padding: 24 }}>
-                {t('ch.noWinners')}
-              </T>
+              <ListNote
+                text={winners ? t('ch.noWinners') : (winnersFailed ?? t('common.loading'))}
+                retry={!winners && winnersFailed ? () => setWinnersTry((n) => n + 1) : undefined}
+              />
             }
             renderItem={({ item }) => (
               <Pressable
                 style={[styles.winner, { width: (colW - 34) / 2 }]}
+                // smazaný účet: vítěz zůstává v síni bez jména a profilu
+                disabled={!item.author.id}
+                accessibilityRole="button"
                 onPress={() => router.push(`/user/${item.author.id}`)}
               >
                 {item.thumbnailUrl ? (
@@ -242,7 +249,7 @@ export default function ChallengeScreen() {
                 <Ionicons name="trophy" size={30} color="#F2C230" />
                 <Avatar uri={item.author.avatarUrl} name={`${item.author.firstName} ${item.author.lastName}`} size={56} ring />
                 <T color="#FFF" style={{ fontWeight: '800', textAlign: 'center' }} numberOfLines={2}>
-                  {item.author.firstName} {item.author.lastName}
+                  {item.author.id ? `${item.author.firstName} ${item.author.lastName}`.trim() : t('ch.deletedUser')}
                 </T>
                 <T v="caption" color="rgba(255,255,255,0.85)">
                   {formatMonth(item.month, locale)}
@@ -377,110 +384,14 @@ export default function ChallengeScreen() {
           </Animated.View>
         )}
 
-        <Sheet visible={!!more} onClose={() => setMore(null)}>
-          <View style={{ paddingHorizontal: 8 }}>
-            {more?.userId === session?.userId ? (
-              <ListItem
-                icon="trash-outline"
-                danger
-                title={t('ch.deleteVideo')}
-                onPress={async () => {
-                  const v = more!;
-                  setMore(null);
-                  if (
-                    !(await confirm(t('common.confirmDelete'), {
-                      ok: t('common.delete'),
-                      cancel: t('common.cancel'),
-                      destructive: true,
-                    }))
-                  )
-                    return;
-                  try {
-                    await api.deleteVideo(v);
-                    load();
-                  } catch (e) {
-                    notify(errorText(e, t));
-                  }
-                }}
-              />
-            ) : (
-              <ListItem
-                icon="flag-outline"
-                title={t('ch.report')}
-                onPress={async () => {
-                  const v = more!;
-                  setMore(null);
-                  await api.reportVideo(v.id, 'inappropriate').catch(() => {});
-                  notify(t('ch.reported'));
-                }}
-              />
-            )}
-            {more && profile?.isAdmin && more.userId !== session?.userId && (
-              <ListItem
-                icon="trash-outline"
-                danger
-                title={t('ch.adminRemove')}
-                onPress={() => {
-                  setRemoveReason('');
-                  setRemoving(more);
-                  setMore(null);
-                }}
-              />
-            )}
-            {more && (
-              <ListItem
-                icon="person-outline"
-                title={`${more.author.firstName} ${more.author.lastName}`}
-                onPress={() => {
-                  const id = more.author.id;
-                  setMore(null);
-                  router.push(`/user/${id}`);
-                }}
-              />
-            )}
-          </View>
-        </Sheet>
-
-        <Sheet visible={!!removing} onClose={() => !removeBusy && setRemoving(null)} title={t('ch.adminRemoveTitle')}>
-          <View style={{ paddingHorizontal: 16, gap: 12 }}>
-            <T v="small" muted>
-              {t('ch.adminRemoveHint')}
-            </T>
-            <Row style={{ flexWrap: 'wrap' }} gap={6}>
-              {(['offtopic', 'offensive', 'dangerous', 'spam'] as const).map((k) => {
-                const text = t(`ch.adminReason.${k}`);
-                return <Chip key={k} label={text} on={removeReason === text} onPress={() => setRemoveReason(text)} />;
-              })}
-            </Row>
-            <Field
-              placeholder={t('ch.adminReasonPh')}
-              value={removeReason}
-              onChangeText={setRemoveReason}
-              maxLength={500}
-              multiline
-            />
-            <Button
-              kind="danger"
-              title={t('common.delete')}
-              loading={removeBusy}
-              disabled={!removeReason.trim()}
-              onPress={async () => {
-                const v = removing!;
-                setRemoveBusy(true);
-                try {
-                  await api.adminRemoveVideo(v.id, removeReason.trim());
-                  setRemoving(null);
-                  load();
-                  notify(t('ch.adminRemoved'));
-                } catch (e) {
-                  notify(errorText(e, t));
-                } finally {
-                  setRemoveBusy(false);
-                }
-              }}
-            />
-          </View>
-        </Sheet>
+        <VideoMenu
+          video={more}
+          onClose={() => setMore(null)}
+          onChanged={(id) => {
+            setVideos((l) => (l ?? []).filter((x) => x.id !== id));
+            load();
+          }}
+        />
 
         <Sheet visible={rules} onClose={() => setRules(false)} title={t('ch.rules')}>
           <View style={{ paddingHorizontal: 16, gap: 12 }}>
@@ -513,6 +424,19 @@ export default function ChallengeScreen() {
           </View>
         </Sheet>
       </View>
+    </View>
+  );
+}
+
+/** Prázdný seznam: načítání, nic tu není, nebo chyba s tlačítkem Zkusit znovu. */
+function ListNote({ text, retry }: { text: string; retry?: () => void }) {
+  const { t } = useSettings();
+  return (
+    <View style={{ alignItems: 'center', gap: 14, padding: 24 }}>
+      <T color="#FFF" style={{ textAlign: 'center' }}>
+        {text}
+      </T>
+      {retry && <Button small icon="refresh" title={t('common.retry')} onPress={retry} />}
     </View>
   );
 }

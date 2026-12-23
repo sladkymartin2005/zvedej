@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
 import {
   Avatar,
@@ -12,6 +12,7 @@ import {
   IconButton,
   ListGroup,
   ListItem,
+  LoadFailed,
   Loading,
   Row,
   Screen,
@@ -23,25 +24,24 @@ import { formatCategory } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
 import type { Profile } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
+import { useRemote } from '../../hooks/useRemote';
 
 export default function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useSettings();
   const club = getClub(Number(id));
-  const [members, setMembers] = useState<Profile[] | null>(null);
-
-  useEffect(() => {
-    if (!club) return;
-    api
-      .searchProfiles('', club.id)
-      .then(setMembers)
-      .catch(() => setMembers([]));
-  }, [club]);
+  const clubId = club?.id;
+  const {
+    data: members,
+    failed,
+    reload,
+  } = useRemote<Profile[]>(useCallback(async () => (clubId ? api.searchProfiles('', clubId) : []), [clubId]));
+  useEffect(reload, [reload]);
 
   if (!club) {
     return (
       <Screen>
-        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} />} />
+        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />} />
         <Empty text={t('csv.noResults')} />
       </Screen>
     );
@@ -109,7 +109,11 @@ export default function ClubScreen() {
         </Card>
 
         {members === null ? (
-          <Loading />
+          failed ? (
+            <LoadFailed text={failed} onRetry={reload} />
+          ) : (
+            <Loading />
+          )
         ) : members.length === 0 ? (
           <Empty icon="people-outline" text={t('csv.noMembers')} />
         ) : (

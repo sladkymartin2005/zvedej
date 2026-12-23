@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Avatar, Banner, Button, Chip, Empty, Header, IconButton, Loading, Row, Screen, T } from '../../../components/ui';
+import { Avatar, Banner, Button, Chip, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, T } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { notify, toast } from '../../../lib/dialog';
 import { plural } from '../../../lib/i18n';
@@ -11,6 +11,7 @@ import { useSettings } from '../../../providers/SettingsProvider';
 import { useTraining } from '../../../providers/TrainingProvider';
 import { radius, rounded } from '../../../lib/theme';
 import { errorText } from '../../../lib/errors';
+import { acceptedTeam, useRemote } from '../../../hooks/useRemote';
 
 /** Trenér: poslání plánu vybraným svěřencům nebo celé skupině. */
 export default function AssignScreen() {
@@ -18,17 +19,14 @@ export default function AssignScreen() {
   const { t, colors, settings } = useSettings();
   const training = useTraining();
   const plan = training.data.plans.find((p) => p.id === planId);
-  const [team, setTeam] = useState<TeamMember[] | null>(null);
+  const { data: team, failed, reload } = useRemote(acceptedTeam);
   const [groups, setGroups] = useState<CoachGroup[]>([]);
   const [already, setAlready] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api
-      .coachTeam()
-      .then((tm) => setTeam(tm.filter((m) => m.status === 'accepted')))
-      .catch(() => setTeam([]));
+    reload();
     api
       .listGroups()
       .then(setGroups)
@@ -37,7 +35,7 @@ export default function AssignScreen() {
       .planAssignees(planId)
       .then((ids) => setAlready(new Set(ids)))
       .catch(() => {});
-  }, [planId]);
+  }, [planId, reload]);
 
   if (!plan) return null;
   const usesKg = plan.days.some((d) => d.exercises.some((e) => e.schemes.some((s) => s.load.type === 'kg')));
@@ -108,7 +106,11 @@ export default function AssignScreen() {
           {t('coach.athletes')}
         </T>
         {team === null ? (
-          <Loading />
+          failed ? (
+            <LoadFailed text={failed} onRetry={reload} />
+          ) : (
+            <Loading />
+          )
         ) : team.length === 0 ? (
           <Empty icon="people-outline" text={t('coach.emptyTeam')} />
         ) : (

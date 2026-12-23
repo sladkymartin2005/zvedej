@@ -12,6 +12,7 @@ import {
   Empty,
   Header,
   IconButton,
+  LoadFailed,
   Loading,
   PressScale,
   Row,
@@ -32,6 +33,7 @@ import { formatNumber } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
 import { useIsDesktop } from '../../lib/layout';
 import { useSettings } from '../../providers/SettingsProvider';
+import { useAttempt, useRemote } from '../../hooks/useRemote';
 
 type Tab = 'today' | 'athletes' | 'groups' | 'ranking';
 
@@ -40,15 +42,12 @@ export default function TeamScreen() {
   const { t } = useSettings();
   const desktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>('today');
-  const [team, setTeam] = useState<TeamMember[] | null>(null);
+  const { data: team, failed, reload: loadTeam } = useRemote(api.coachTeam);
   const [groups, setGroups] = useState<CoachGroup[]>([]);
   const [unread, setUnread] = useState<Record<string, number>>({});
 
   const load = useCallback(() => {
-    api
-      .coachTeam()
-      .then(setTeam)
-      .catch(() => setTeam([]));
+    loadTeam();
     api
       .listGroups()
       .then(setGroups)
@@ -57,7 +56,7 @@ export default function TeamScreen() {
       .unreadComments()
       .then(setUnread)
       .catch(() => {});
-  }, []);
+  }, [loadTeam]);
   useFocusEffect(load);
 
   return (
@@ -81,7 +80,11 @@ export default function TeamScreen() {
         />
       </View>
       {team === null ? (
-        <Loading />
+        failed ? (
+          <LoadFailed text={failed} onRetry={load} />
+        ) : (
+          <Loading />
+        )
       ) : tab === 'today' ? (
         <TeamOverview team={team} />
       ) : tab === 'athletes' ? (
@@ -100,6 +103,7 @@ export default function TeamScreen() {
 function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Record<string, number>; onChange: () => void }) {
   const { t, colors, settings } = useSettings();
   const { session } = useAuth();
+  const attempt = useAttempt();
   const accepted = team.filter((m) => m.status === 'accepted');
   const pending = team.filter((m) => m.status === 'pending');
 
@@ -241,7 +245,7 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
                   onPress={async () => {
                     if (!(await confirm(t('coach.cancelInviteQ', { name }), { ok: t('common.yes'), cancel: t('common.no') })))
                       return;
-                    await api.removeCoachLink(session?.userId ?? '', m.profile.id).catch(() => {});
+                    await attempt(api.removeCoachLink(session?.userId ?? '', m.profile.id));
                     onChange();
                   }}
                 />
