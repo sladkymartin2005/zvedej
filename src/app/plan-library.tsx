@@ -38,7 +38,6 @@ export default function PlanLibrary() {
   const [filter, setFilter] = useState<TemplateLevel | null>(null);
   const [open, setOpen] = useState<PlanTemplate | null>(null);
   const list = TEMPLATES.filter((tp) => (filter ? tp.level === filter : LEVELS.includes(tp.level)));
-  const hasMaxes = Object.values(training.data.maxes).some((v) => v > 0);
 
   const perWeek = (tp: PlanTemplate) => tp.build(settings.lang).days.length;
 
@@ -64,7 +63,6 @@ export default function PlanLibrary() {
             />
           ))}
         </ScrollView>
-        {!hasMaxes && <Banner text={t('lib.noMaxHint')} />}
         {list.map((tp) => {
           const built = tp.build(settings.lang);
           return (
@@ -100,7 +98,6 @@ export default function PlanLibrary() {
                     <Tag color={LEVEL_COLOR[tp.level]} text={t(`lib.level.${tp.level}` as TKey)} />
                     <T v="small" muted style={{ fontWeight: '700' }}>
                       {t('lib.perWeek', { n: perWeek(tp) })}
-                      {built.weeks ? ` · ${t('lib.weeks', { n: built.weeks })}` : ''}
                     </T>
                   </Row>
                 </View>
@@ -143,6 +140,10 @@ function Preview({
   if (!tp || !built) return null;
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
   const current = activePlan(training.data);
+  // upozornění na maxima jen u plánů, které s procenty opravdu počítají
+  const needsMaxes =
+    !Object.values(training.data.maxes).some((v) => v > 0) &&
+    built.days.some((d) => d.exercises.some((e) => e.schemes.some((s) => s.load.type === 'percent')));
 
   const use = async (activate: boolean) => {
     if (activate && current) {
@@ -163,6 +164,7 @@ function Preview({
     <Sheet visible onClose={onClose} title={built.name} full>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 12 }}>
         <T muted>{tp.desc(settings.lang)}</T>
+        {needsMaxes && <Banner text={t('lib.noMaxHint')} />}
         {built.weeklyIncrementPct ? (
           <T v="small" muted>
             {t('tr.progression')}: +{formatNumber(built.weeklyIncrementPct)} % / {t('common.week').toLowerCase()}
@@ -191,6 +193,7 @@ function Preview({
                 </T>
                 <T v="small" muted style={{ textAlign: 'right' }}>
                   {e.schemes.map((s) => schemeLabel(s, training.data, null, 1, settings.unit, 2.5)).join('\n')}
+                  {e.note ? ` · ${e.note}` : ''}
                 </T>
               </Row>
             ))}

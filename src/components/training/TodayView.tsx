@@ -227,6 +227,11 @@ export function TodayView() {
                             {schemeLabel(sc, data, plan, week, settings.unit, ROUND_KG)}
                           </T>
                         ))}
+                        {e.note ? (
+                          <T v="small" muted style={{ textAlign: 'right' }}>
+                            {e.note}
+                          </T>
+                        ) : null}
                       </View>
                     </Row>
                   ))}

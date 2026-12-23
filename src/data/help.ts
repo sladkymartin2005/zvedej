@@ -86,7 +86,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Knihovna plánů začátečníků',
-        a: 'Plány → Knihovna plánů začátečníků: hotové plány pro začátečníky a mírně pokročilé, třeba technika, silový blok nebo plán podle pocitu (RPE). Filtruj podle úrovně, otevři náhled všech dnů a klepni na „Začít podle plánu“ nebo „Nejdřív upravit“.',
+        a: 'Plány → Knihovna plánů začátečníků: hotové plány pro začátečníky a mírně pokročilé. Začátečnické jsou na 2, 3 nebo 4 tréninky týdně a nepotřebuješ k nim znát svá maxima. Filtruj podle úrovně, otevři náhled všech dnů a klepni na „Začít podle plánu“ nebo „Nejdřív upravit“.',
       },
       {
         q: 'Plán od trenéra',
@@ -274,7 +274,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Plán mi počítá divné váhy',
-        a: 'Váhy v procentech se počítají z maxim v Nástroje → Moje maxima. Zkontroluj, že máš maximum zadané u správného cviku (např. přemístění se počítá z nadhozu). Bez maxim zvol plán podle RPE.',
+        a: 'Váhy v procentech se počítají z maxim v Nástroje → Moje maxima. Zkontroluj, že máš maximum zadané u správného cviku (např. přemístění se počítá z nadhozu). Bez maxim zvol plán pro začátečníky nebo plán podle RPE.',
       },
       {
         q: 'Neukládá se mi trénink',
