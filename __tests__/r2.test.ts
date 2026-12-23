@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
+import { presign, r2Config } from '../supabase/functions/_shared/r2';
 import { createR2, isR2, normalizeMime, trainingRef } from '../src/lib/api/r2';
 
 type Invoke = (name: string, opts: { body: Record<string, unknown> }) => Promise<{ data: unknown; error: unknown }>;
@@ -164,5 +165,16 @@ describe('Odeslání souboru do R2', () => {
     ctl.abort();
     await expect(p).rejects.toThrow('ABORTED');
     expect(FakeXhr.aborted).toBe(1);
+  });
+});
+
+describe('Umístění úložiště videí', () => {
+  const env = (extra: Record<string, string>) => (k: string) =>
+    ({ R2_ACCOUNT_ID: 'ucet', R2_ACCESS_KEY_ID: 'klic', R2_SECRET_ACCESS_KEY: 'tajne', R2_BUCKET: 'videa', ...extra })[k];
+  it('bez nastavení se adresa nemění, s EU jurisdikcí vede do Evropské unie', async () => {
+    const host = async (extra: Record<string, string>) =>
+      new URL(await presign(r2Config(env(extra))!, 'GET', 'challenge/a/b.mp4', 60)).host;
+    expect(await host({})).toBe('ucet.r2.cloudflarestorage.com');
+    expect(await host({ R2_JURISDICTION: 'eu' })).toBe('ucet.eu.r2.cloudflarestorage.com');
   });
 });

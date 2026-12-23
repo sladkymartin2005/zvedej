@@ -13,6 +13,7 @@ const RULES: [RegExp, TKey][] = [
   [/BANNED/, 'err.banned'],
   [/\brestricted\b/, 'parent.neededForThis'],
   [/INVALID_AVATAR/, 'err.avatar'],
+  [/TEXT_NOT_ALLOWED/, 'err.text'],
   [/ALREADY_REGISTERED/, 'err.alreadyRegistered'],
   [/OWN_EMAIL/, 'err.ownEmail'],
   [/SELF_CONFIRM/, 'err.selfConfirm'],

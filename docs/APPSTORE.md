@@ -12,7 +12,8 @@ jako další lokalizace). Při změně názvu aplikace je potřeba upravit náze
 | Marketingová stránka (nepovinné) | https://sladkymartin2005.github.io/zvedej/ |
 | Podmínky použití (do popisu / EULA) | https://sladkymartin2005.github.io/zvedej/legal/terms |
 
-Google Play navíc chce odkaz na smazání účtu – stačí stránka kontaktu (smazání je i přímo v aplikaci: Nastavení → Smazat účet).
+Google Play navíc chce odkaz na smazání účtu: https://sladkymartin2005.github.io/zvedej/legal/deletion (v aplikaci Nastavení → Smazat účet).
+Pravidla komunity a výzvy: https://sladkymartin2005.github.io/zvedej/legal/rules
 
 ## Název a podtitul
 
@@ -43,7 +44,7 @@ POKROK
 
 NÁSTROJE
 • Kalkulačka kotoučů na osu
-• Sinclairovy body (koeficienty 2025–2028)
+• Sinclairovy body
 • Výpočet vah z procent maxima (20–150 %)
 
 TRENÉR A TÝM

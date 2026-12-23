@@ -205,11 +205,10 @@ const cs = {
   'ch.ranking': 'Pořadí',
   'ch.winners': 'Síň vítězů',
   'ch.noVideos': 'Tento měsíc zatím nikdo nenahrál video. Nahraj první.',
-  'ch.likes': 'lajků',
   'ch.winnerOf': 'Vzpěrač měsíce {month}',
   'ch.rules': 'Pravidla',
   'ch.rulesText':
-    'Každý měsíc 1. dne zveřejníme nové téma. Každý uživatel může nahrát jedno video z tréninku. Ostatní dávají lajky – kdo má poslední den v měsíci o půlnoci nejvíc lajků, stává se Vzpěračem měsíce. Při shodě vyhrává dříve nahrané video. Vlastnímu videu lajk dát nelze.',
+    'Každý měsíc 1. dne zveřejníme nové téma. Každý uživatel může nahrát jedno video z tréninku. Ostatní dávají lajky – kdo má poslední den v měsíci o půlnoci nejvíc lajků, stává se Vzpěračem měsíce. Při shodě vyhrává dříve nahrané video. Vlastnímu videu lajk dát nelze.\n\nZvedej jen váhy, které bezpečně zvládáš. Nebezpečné pokusy skryjeme, i když mají hodně lajků.',
   'ch.sort.top': 'Nejlepší',
   'ch.sort.new': 'Nejnovější',
   'ch.sort.random': 'Náhodně',
@@ -715,7 +714,7 @@ const cs = {
   'notice.appeal_upheld': 'Po přezkumu rozhodnutí zůstává v platnosti.',
   'safety.minorProtected': 'Nezletilým mohou psát jen přátelé a jejich trenér. Pošli nejdřív žádost o přátelství.',
   'terms.updatedTitle': 'Aktualizovali jsme podmínky',
-  'terms.updated': 'Změnili jsme Podmínky použití nebo Zásady ochrany osobních údajů. Pro další používání aplikace je prosím odsouhlas.',
+  'terms.updated': 'Změnili jsme podmínky použití nebo zásady ochrany osobních údajů. Přečti si je a podmínky prosím odsouhlas.',
   'terms.agree': 'Souhlasím',
   'terms.read': 'Nejdřív přečíst',
   'parent.title': 'Souhlas rodiče',
@@ -1234,6 +1233,9 @@ const cs = {
   'soc.reply': 'Odpovědět',
   'soc.messageMenu': 'Podržením otevřeš nabídku',
   'tr.coef': 'koef.',
+  'legal.rules': 'Pravidla komunity a výzvy',
+  'legal.deletion': 'Smazání účtu a dat',
+  'err.text': 'V textu je slovo, které sem nepatří. Uprav ho prosím.',
 };
 
 export type TKey = keyof typeof cs;
@@ -1433,11 +1435,10 @@ const en: Dict = {
   'ch.ranking': 'Ranking',
   'ch.winners': 'Hall of fame',
   'ch.noVideos': 'Nobody has uploaded a video this month yet. Upload the first one.',
-  'ch.likes': 'likes',
   'ch.winnerOf': 'Lifter of {month}',
   'ch.rules': 'Rules',
   'ch.rulesText':
-    'A new theme is published on the 1st of every month. Every user can upload one training video. Others give likes – whoever has the most likes at midnight on the last day of the month becomes Lifter of the Month. In case of a tie, the earlier upload wins. You cannot like your own video.',
+    'A new theme is published on the 1st of every month. Every user can upload one training video. Others give likes – whoever has the most likes at midnight on the last day of the month becomes Lifter of the Month. In case of a tie, the earlier upload wins. You cannot like your own video.\n\nLift only weights you can safely handle. We hide dangerous attempts no matter how many likes they have.',
   'ch.sort.top': 'Top',
   'ch.sort.new': 'Newest',
   'ch.sort.random': 'Random',
@@ -1940,7 +1941,7 @@ const en: Dict = {
   'notice.appeal_upheld': 'After review, the decision stands.',
   'safety.minorProtected': 'Only friends and their coach can message minors. Send a friend request first.',
   'terms.updatedTitle': 'We\'ve updated our terms',
-  'terms.updated': 'We changed the Terms of use or the Privacy policy. Please accept them to keep using the app.',
+  'terms.updated': 'We changed the terms of use or the privacy policy. Please read them and accept the terms.',
   'terms.agree': 'I agree',
   'terms.read': 'Read first',
   'parent.title': 'Parental consent',
@@ -2459,6 +2460,9 @@ const en: Dict = {
   'soc.reply': 'Reply',
   'soc.messageMenu': 'Press and hold for options',
   'tr.coef': 'coef.',
+  'legal.rules': 'Community and challenge rules',
+  'legal.deletion': 'Deleting your account and data',
+  'err.text': 'The text contains a word that does not belong here. Please change it.',
 };
 
 const sk: Dict = {
@@ -2655,11 +2659,10 @@ const sk: Dict = {
   'ch.ranking': 'Poradie',
   'ch.winners': 'Sieň víťazov',
   'ch.noVideos': 'Tento mesiac zatiaľ nikto nenahral video. Nahraj prvé.',
-  'ch.likes': 'lajkov',
   'ch.winnerOf': 'Vzpierač mesiaca {month}',
   'ch.rules': 'Pravidlá',
   'ch.rulesText':
-    'Každý mesiac 1. dňa zverejníme novú tému. Každý používateľ môže nahrať jedno video z tréningu. Ostatní dávajú lajky – kto má posledný deň v mesiaci o polnoci najviac lajkov, stáva sa Vzpieračom mesiaca. Pri zhode vyhráva skôr nahrané video. Vlastnému videu lajk dať nemožno.',
+    'Každý mesiac 1. dňa zverejníme novú tému. Každý používateľ môže nahrať jedno video z tréningu. Ostatní dávajú lajky – kto má posledný deň v mesiaci o polnoci najviac lajkov, stáva sa Vzpieračom mesiaca. Pri zhode vyhráva skôr nahrané video. Vlastnému videu lajk dať nemožno.\n\nDvíhaj len váhy, ktoré bezpečne zvládaš. Nebezpečné pokusy skryjeme, aj keď majú veľa lajkov.',
   'ch.sort.top': 'Najlepšie',
   'ch.sort.new': 'Najnovšie',
   'ch.sort.random': 'Náhodne',
@@ -3162,7 +3165,7 @@ const sk: Dict = {
   'notice.appeal_upheld': 'Po preskúmaní rozhodnutie zostáva v platnosti.',
   'safety.minorProtected': 'Neplnoletým môžu písať len priatelia a ich tréner. Pošli najprv žiadosť o priateľstvo.',
   'terms.updatedTitle': 'Aktualizovali sme podmienky',
-  'terms.updated': 'Zmenili sme Podmienky používania alebo Zásady ochrany osobných údajov. Na ďalšie používanie aplikácie ich prosím odsúhlas.',
+  'terms.updated': 'Zmenili sme podmienky používania alebo zásady ochrany osobných údajov. Prečítaj si ich a podmienky prosím odsúhlas.',
   'terms.agree': 'Súhlasím',
   'terms.read': 'Najprv prečítať',
   'parent.title': 'Súhlas rodiča',
@@ -3681,6 +3684,9 @@ const sk: Dict = {
   'soc.reply': 'Odpovedať',
   'soc.messageMenu': 'Podržaním otvoríš ponuku',
   'tr.coef': 'koef.',
+  'legal.rules': 'Pravidlá komunity a výzvy',
+  'legal.deletion': 'Zmazanie účtu a dát',
+  'err.text': 'V texte je slovo, ktoré sem nepatrí. Uprav ho prosím.',
 };
 
 export const DICTS: Record<Lang, Dict> = { cs, en, sk };
@@ -3701,7 +3707,7 @@ export function translate(lang: Lang, key: TKey, vars?: Record<string, string | 
 
 type Forms = { one: string; few: string; many: string };
 const PLURALS: Record<
-  'workout' | 'set' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet',
+  'workout' | 'set' | 'like' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet',
   Record<Lang, Forms>
 > = {
   week: {
@@ -3733,6 +3739,11 @@ const PLURALS: Record<
     cs: { one: 'cvik', few: 'cviky', many: 'cviků' },
     sk: { one: 'cvik', few: 'cviky', many: 'cvikov' },
     en: { one: 'exercise', few: 'exercises', many: 'exercises' },
+  },
+  like: {
+    cs: { one: 'lajk', few: 'lajky', many: 'lajků' },
+    sk: { one: 'lajk', few: 'lajky', many: 'lajkov' },
+    en: { one: 'like', few: 'likes', many: 'likes' },
   },
   set: {
     cs: { one: 'nástup', few: 'nástupy', many: 'nástupů' },

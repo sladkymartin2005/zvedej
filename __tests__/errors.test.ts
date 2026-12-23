@@ -34,6 +34,7 @@ describe('Hlášky pro uživatele', () => {
     ['BANNED', 'err.banned'],
     ['restricted', 'parent.neededForThis'],
     ['INVALID_AVATAR', 'err.avatar'],
+    ['TEXT_NOT_ALLOWED', 'err.text'],
     ['ALREADY_REGISTERED', 'err.alreadyRegistered'],
     ['OWN_EMAIL', 'err.ownEmail'],
     ['SELF_CONFIRM', 'err.selfConfirm'],

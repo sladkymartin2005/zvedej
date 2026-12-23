@@ -12,6 +12,7 @@ import { currentMonthKey } from '../../lib/date';
 import { easedGradient } from '../../lib/gradient';
 import type { ChallengeVideo } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
+import { plural } from '../../lib/i18n';
 import { Avatar, SwapIcon, T } from '../ui';
 import { radius } from '../../lib/theme';
 import { playWebReel } from './webPlayback';
@@ -339,7 +340,7 @@ function ReelItem({
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t(video.likedByMe ? 'ch.unlike' : 'ch.like')}, ${video.likesCount} ${t('ch.likes')}`}
+          accessibilityLabel={`${t(video.likedByMe ? 'ch.unlike' : 'ch.like')}, ${plural(settings.lang, 'like', video.likesCount)}`}
           {...pressed(video.likedByMe)}
           onPress={() => like(!video.likedByMe)}
           style={[styles.sideButton, { opacity: canLike ? 1 : 0.7 }]}

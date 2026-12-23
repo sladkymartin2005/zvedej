@@ -338,6 +338,7 @@ export default function SettingsScreen() {
                     onPress={() => router.push('/legal/privacy')}
                   />
                   <ListItem icon="reader-outline" title={t('legal.terms')} onPress={() => router.push('/legal/terms')} />
+                  <ListItem icon="people-circle-outline" title={t('legal.rules')} onPress={() => router.push('/legal/rules')} />
                   <ListItem icon="business-outline" title={t('legal.contact')} onPress={() => router.push('/legal/contact')} />
                   <ListItem icon="flag-outline" title={t('dsa.open')} onPress={() => router.push('/report-content')} />
                   <ListItem icon="globe-outline" title={t('st.csvWeb')} onPress={() => WebBrowser.openBrowserAsync(CSV_BASE)} />

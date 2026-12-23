@@ -1,0 +1,33 @@
+import { describe, expect, test } from '@jest/globals';
+import { readFileSync } from 'fs';
+import { LEGAL_DOCS, legalDoc } from '../src/data/legal';
+import { VIDEO_MAX_SECONDS } from '../src/lib/config';
+
+const text = (doc: (typeof LEGAL_DOCS)[number], lang: 'cs' | 'sk' | 'en') =>
+  legalDoc(doc, lang).map((s) => [s.h, ...s.p].join('\n')).join('\n');
+
+describe('Právní texty', () => {
+  test.each(LEGAL_DOCS)('%s má ve všech jazycích stejnou stavbu', (doc) => {
+    const shape = (lang: 'cs' | 'sk' | 'en') => legalDoc(doc, lang).map((s) => s.p.length);
+    expect(shape('sk')).toEqual(shape('cs'));
+    if (doc !== 'contact') expect(shape('en')).toEqual(shape('cs'));
+  });
+  test('zásady vyjmenují každého dodavatele, kterému aplikace posílá údaje', () => {
+    for (const lang of ['cs', 'sk', 'en'] as const)
+      for (const who of ['Supabase', 'Cloudflare', 'GitHub', 'Expo', 'Apple', 'Google', 'Turnstile']) expect(text('privacy', lang)).toContain(who);
+  });
+  test('texty tykají a nic neslibují navíc', () => {
+    for (const doc of LEGAL_DOCS) {
+      expect(text(doc, 'cs')).not.toMatch(/\b(vaše|vás|vám|můžete|souhlasíte|napište)\b/i);
+      for (const lang of ['cs', 'sk', 'en'] as const) expect(text(doc, lang)).not.toMatch(/100 ?%|undefined/);
+    }
+  });
+  test('délka videa v pravidlech odpovídá aplikaci', () => {
+    for (const lang of ['cs', 'sk', 'en'] as const) expect(text('rules', lang)).toContain(String(VIDEO_MAX_SECONDS));
+  });
+  test('každý dokument má na webu vlastní soubor, aby odkaz z obchodu s aplikacemi nevracel chybu 404', () => {
+    const build = JSON.parse(readFileSync('package.json', 'utf8')).scripts['build:web'];
+    const listed = /for d in ([a-z ]+);/.exec(build)?.[1].split(' ');
+    expect(listed?.sort()).toEqual([...LEGAL_DOCS].sort());
+  });
+});

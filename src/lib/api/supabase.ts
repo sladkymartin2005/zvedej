@@ -580,6 +580,11 @@ export function createSupabaseBackend(): Backend {
       return media === 'deferred' ? list : withPlayableUrls(list);
     },
     async uploadVideo(userId, input: UploadVideoInput) {
+      // nevhodné slovo v popisku odmítne databáze až po nahrání, proto se ptáme předem (výpadek dotazu nevadí)
+      if (input.caption.trim()) {
+        const { data } = await sb.rpc('text_allowed', { p_text: input.caption });
+        if (data === false) throw new Error('TEXT_NOT_ALLOWED');
+      }
       input.onProgress?.(0.05);
       const body = await step('čtení videa', readVideo(input.uri, input.file));
       const thumb = input.thumbnailUri ? await readVideo(input.thumbnailUri).catch(() => null) : null;
