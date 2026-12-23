@@ -13,3 +13,17 @@ export function matchesSearch(text: string, query: string) {
   }
   return false;
 }
+
+/**
+ * Slova pro hledání v profiles.search_text (malá písmena bez diakritiky), na pořadí jména a příjmení nezáleží.
+ * Vynechá znaky, které mají ve vzoru LIKE zvláštní význam.
+ */
+export function searchWords(q: string): string[] {
+  return q
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f%_*\\]/g, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 6);
+}

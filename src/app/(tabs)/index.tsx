@@ -81,7 +81,7 @@ export default function CsvScreen() {
 function SearchResults({ q }: { q: string }) {
   const { t, colors } = useSettings();
   const dq = useDebounced(q, 300);
-  const [result, setResult] = useState<{ q: string; list: Profile[] } | null>(null);
+  const [result, setResult] = useState<{ q: string; list: Profile[]; failed?: boolean } | null>(null);
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [filter, setFilter] = useState<'lifters' | 'clubs'>('lifters');
 
@@ -97,7 +97,7 @@ function SearchResults({ q }: { q: string }) {
     api
       .searchProfiles(dq)
       .then((list) => alive && setResult({ q: dq, list }))
-      .catch(() => alive && setResult({ q: dq, list: [] }));
+      .catch(() => alive && setResult({ q: dq, list: [], failed: true }));
     return () => {
       alive = false;
     };
@@ -129,7 +129,7 @@ function SearchResults({ q }: { q: string }) {
             contentContainerStyle={{ paddingBottom: 24 }}
             ListEmptyComponent={
               <T muted style={{ textAlign: 'center', padding: 24 }}>
-                {t('csv.noResults')}
+                {t(result?.failed ? 'common.error' : 'csv.noResults')}
               </T>
             }
             renderItem={({ item }) => (

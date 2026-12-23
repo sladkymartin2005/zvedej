@@ -27,6 +27,7 @@ import type {
 } from '../types';
 import type { Backend, Session, UploadVideoInput, VideoSort } from './types';
 import { fetchFeedCached } from './feeds';
+import { searchWords } from '../search';
 import { createR2, isR2, trainingRef } from './r2';
 
 type Row = Record<string, any>;
@@ -442,7 +443,11 @@ export function createSupabaseBackend(): Backend {
       return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
     },
     async searchProfiles(q, clubId) {
-      const { data, error } = await sb.rpc('search_profiles', { q: q || null, p_club: clubId ?? null, p_limit: 40 });
+      // přímý dotaz místo RPC search_profiles: ta čte všechny sloupce a od auditu N-03 na ně uživatel nemá právo
+      let query = sb.from('profiles').select(PROFILE_COLS).eq('is_public', true).neq('search_text', ' ');
+      if (clubId) query = query.eq('club_id', clubId);
+      for (const w of searchWords(q)) query = query.like('search_text', `%${w}%`);
+      const { data, error } = await query.order('last_name').order('first_name').limit(40);
       if (error) throw error;
       return (data ?? []).map(mapProfile);
     },
