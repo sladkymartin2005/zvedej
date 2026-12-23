@@ -1392,6 +1392,10 @@ export function createDemoBackend(): Backend {
         },
       ]);
     },
+    async mfaEnroll() {
+      throw new Error('demo');
+    },
+    async mfaVerify() {},
     async listAppeals(status) {
       const all = await get<ModerationAppeal[]>(K.appeals, []);
       return status === 'open' ? all.filter((a) => a.status === 'open') : all;

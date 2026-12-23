@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { usePreventRemove } from 'expo-router';
 
 import { confirm } from '../lib/dialog';
@@ -20,6 +21,16 @@ export function useUnsavedGuard(dirty: boolean, title: TKey = 'unsaved.title') {
       repeat();
     });
   });
+  // nová verze webu si s rozdělanou prací na obnovení stránky počká (public/pwa-boot.js)
+  const busy = dirty && !allowed;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !busy) return;
+    const w = window as Window & { __zvedejBusy?: number };
+    w.__zvedejBusy = (w.__zvedejBusy ?? 0) + 1;
+    return () => {
+      w.__zvedejBusy = (w.__zvedejBusy ?? 1) - 1;
+    };
+  }, [busy]);
   return useCallback(() => {
     setAllowed(true);
     disable();

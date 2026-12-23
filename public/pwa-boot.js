@@ -48,12 +48,27 @@ if (window.navigator.standalone) document.documentElement.classList.add('ios-pwa
   document.addEventListener('focusout', function () { setTimeout(fit, 400); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fit, 100); });
 })();
-// iOS Safari ignoruje user-scalable=no – zablokujeme gesto přiblížení dvěma prsty
+// ovládání klávesnicí: rámeček ukáže, kde zrovna jsem, ale po klepnutí prstem nebo myší nepřekáží
 (function () {
-  var block = function (e) { e.preventDefault(); };
+  var root = document.documentElement;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) root.classList.add('keys');
+    // mezerník: prohlížeč ji u vlastních přepínačů a záložek neumí
+    var el = e.target;
+    if (e.key === ' ' && el && el.getAttribute && el.tagName !== 'INPUT' && /^(switch|checkbox|radio|tab)$/.test(el.getAttribute('role') || '')) {
+      e.preventDefault();
+      el.click();
+    }
+  }, true);
+  document.addEventListener('pointerdown', function () { root.classList.remove('keys'); }, true);
+})();
+// iOS Safari ignoruje user-scalable=no – zablokujeme gesto přiblížení dvěma prsty (pokud si ho uživatel nezapnul v Nastavení)
+(function () {
+  var zoom = function () { return document.documentElement.classList.contains('zoom'); };
+  var block = function (e) { if (!zoom()) e.preventDefault(); };
   document.addEventListener('gesturestart', block, { passive: false });
   document.addEventListener('gesturechange', block, { passive: false });
-  document.addEventListener('touchmove', function (e) { if (e.scale && e.scale !== 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (e.scale && e.scale !== 1) block(e); }, { passive: false });
   // iOS po zavření klávesnice nechá celou stránku posunutou nahoru – vrátíme ji zpět
   var reset = function () {
     var a = document.activeElement;
@@ -78,7 +93,10 @@ if (window.navigator.standalone) document.documentElement.classList.add('ios-pwa
       .then(function (r) { return r.text(); })
       .then(function (html) {
         var m = html.match(/src="([^"]*\/entry-[^"]*)"/);
-        if (m && m[1] !== mine) location.reload();
+        // rozdělaný formulář, nahrávání videa ani psaní zprávy se obnovením nepřeruší; zkusí se příště
+        var a = document.activeElement;
+        var typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.value;
+        if (m && m[1] !== mine && !window.__zvedejBusy && !typing) location.reload();
       })
       .catch(function () {});
   };

@@ -242,6 +242,10 @@ export interface Backend {
   confirmParentConsent(token: string, parentName: string, parentEmail: string): Promise<boolean>;
   acceptTerms(version: string): Promise<void>;
   fileAppeal(noticeId: string, body: string): Promise<void>;
+  /** dvoufázové ověření správce: nový klíč do ověřovací aplikace */
+  mfaEnroll(): Promise<{ id: string; secret: string; uri: string }>;
+  /** kód z ověřovací aplikace; id null = už zapnuté ověření po přihlášení */
+  mfaVerify(id: string | null, code: string): Promise<void>;
   listAppeals(status: 'open' | 'all'): Promise<ModerationAppeal[]>;
   resolveAppeal(id: string, grant: boolean, decision: string): Promise<void>;
 

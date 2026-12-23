@@ -1,4 +1,4 @@
-# Po každém pushi do main sestaví webovou verzi (PWA) a nahraje ji do větve gh-pages.
+# Po každém pushi do main proběhne kontrola (ci.yml) a teprve když projde, sestaví webovou verzi (PWA) a nahraje ji do větve gh-pages.
 # GitHub Pages: Settings → Pages → Deploy from a branch → gh-pages / (root)
 name: Deploy web (GitHub Pages)
 
@@ -8,11 +8,23 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+# dvě nasazení po sobě se nesmí předběhnout, vyhraje novější
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

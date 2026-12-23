@@ -28,6 +28,7 @@ import { useGutterScroll } from '../lib/gutterScroll';
 import { CONTENT_MAX, CONTENT_WIDE_MAX, useColumns, useIsDesktop, useWideWidth } from '../lib/layout';
 import { FONTS, radius, rounded, concentric } from '../lib/theme';
 import { useSettings } from '../providers/SettingsProvider';
+import { HitArea } from './HitArea';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -487,6 +488,7 @@ export function IconButton({
       }}
       style={({ pressed }) => [{ padding: 4, opacity: pressed ? 0.5 : 1 }, style]}
     >
+      <HitArea slop={Math.max(6, Math.ceil((44 - size - 8) / 2))} />
       <Ionicons name={name} size={size} color={color ?? colors.text} />
     </Pressable>
   );
@@ -513,6 +515,7 @@ export function Field({
       )}
       <TextInput
         placeholderTextColor={colors.textMuted}
+        accessibilityLabel={label}
         {...props}
         onFocus={(e) => {
           setFocused(true);
@@ -563,6 +566,7 @@ export function SearchBar({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
         placeholderTextColor={colors.textMuted}
         onFocus={onFocus}
         autoFocus={autoFocus}
@@ -617,6 +621,7 @@ export function Segmented<K extends string>({
   }, [index, itemW, reduce, x]);
   return (
     <View
+      accessibilityRole="tablist"
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={[styles.segment, { backgroundColor: colors.segmentTrack }, desktop && styles.segmentDesktop, style]}
     >
@@ -675,6 +680,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
         { borderColor: on ? colors.supportFill : colors.border, backgroundColor: on ? colors.supportFill : colors.surface },
       ]}
     >
+      <HitArea slop={6} />
       {icon && <Ionicons name={icon} size={14} color={on ? colors.onPrimary : colors.text} />}
       <RNText style={{ color: on ? colors.onPrimary : colors.text, fontWeight: '600', fontSize: 13 }}>{label}</RNText>
     </Pressable>
@@ -846,6 +852,11 @@ export function ListGroup({ children, title }: { children: React.ReactNode; titl
   );
 }
 
+/** web: prvek je jen na dívání (nejde na něj klávesnice, čtečka ho přeskočí, klepnutí dostane řádek) */
+const hideFromWebFocus = (node: unknown) => {
+  if (Platform.OS === 'web') (node as HTMLElement | null)?.closest('div')?.setAttribute('inert', '');
+};
+
 export function ListItem({
   icon,
   title,
@@ -903,6 +914,10 @@ export function ListItem({
       {right}
       {toggle !== undefined && (
         <Switch
+          // řádek je sám přepínač: vnitřní už jen ukazuje stav, aby nešel vybrat klávesnicí a přečíst dvakrát
+          ref={onPress ? undefined : hideFromWebFocus}
+          accessible={!!onPress}
+          accessibilityLabel={title}
           value={toggle}
           onValueChange={(v) => {
             tap();

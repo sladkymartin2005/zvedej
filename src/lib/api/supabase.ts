@@ -207,7 +207,11 @@ async function step<T>(name: string, p: Promise<T>): Promise<T> {
     return await p;
   } catch (e) {
     const msg = String((e as Error)?.message ?? e);
-    if (/^(ABORTED|too_large|quota|BANNED|restricted|ONE_PER_MONTH)$/.test(msg) || msg.includes('23505') || msg.includes('duplicate'))
+    if (
+      /^(ABORTED|too_large|quota|BANNED|restricted|ONE_PER_MONTH)$/.test(msg) ||
+      msg.includes('23505') ||
+      msg.includes('duplicate')
+    )
       throw e;
     throw new Error(`${name}: ${msg}`);
   }
@@ -344,10 +348,12 @@ export function createSupabaseBackend(): Backend {
     // Supabase posílá celý filtr IN v URL. Dlouhé seznamy UUID rozdělíme.
     const groups: string[][] = [];
     for (let i = 0; i < videoIds.length; i += 80) groups.push(videoIds.slice(i, i + 80));
-    const results = await Promise.all(groups.map(async (ids) => {
-      const { data } = await sb.from('video_likes').select('video_id').eq('user_id', me).in('video_id', ids);
-      return (data ?? []).map((r: Row) => r.video_id as string);
-    }));
+    const results = await Promise.all(
+      groups.map(async (ids) => {
+        const { data } = await sb.from('video_likes').select('video_id').eq('user_id', me).in('video_id', ids);
+        return (data ?? []).map((r: Row) => r.video_id as string);
+      }),
+    );
     return new Set<string>(results.flat());
   }
 
@@ -461,6 +467,10 @@ export function createSupabaseBackend(): Backend {
       if (id === (await myId())) {
         const { data: admin } = await sb.rpc('is_admin');
         p.isAdmin = admin === true;
+        // počítá se z uloženého přihlášení, bez dotazu na server
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal?.nextLevel === 'aal2') p.adminMfa = aal.currentLevel === 'aal2' ? 'on' : 'locked';
+        else if (p.isAdmin) p.adminMfa = 'off';
         const { data: priv } = await sb.from('profile_private').select('*').eq('user_id', id).maybeSingle();
         p.bodyweight = priv?.bodyweight === null || priv?.bodyweight === undefined ? null : Number(priv.bodyweight);
         if (priv) {
@@ -679,13 +689,13 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       return withPlayableUrls(
         (data ?? []).map((r: Row) => ({
-        month: monthKey(r.month),
-        videoId: r.video_id,
-        likes: r.likes,
-        author: mapAuthor(r.author),
-        videoUrl: r.video?.video_url ?? '',
-        thumbnailUrl: r.video?.thumbnail_url ?? null,
-      })),
+          month: monthKey(r.month),
+          videoId: r.video_id,
+          likes: r.likes,
+          author: mapAuthor(r.author),
+          videoUrl: r.video?.video_url ?? '',
+          thumbnailUrl: r.video?.thumbnail_url ?? null,
+        })),
       );
     },
 
@@ -770,7 +780,10 @@ export function createSupabaseBackend(): Backend {
       }
       const ids = [...byUser.keys()];
       if (!ids.length) return [];
-      const [{ data: ps }, overview] = await Promise.all([sb.from('profiles').select(PROFILE_COLS).in('id', ids), this.friendsOverview()]);
+      const [{ data: ps }, overview] = await Promise.all([
+        sb.from('profiles').select(PROFILE_COLS).in('id', ids),
+        this.friendsOverview(),
+      ]);
       const friendIds = new Set(overview.friends.map((f) => f.id));
       return (ps ?? [])
         .map((p: Row) => {
@@ -1321,6 +1334,26 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.rpc('file_appeal', { p_notice: noticeId, p_body: body });
       if (error) throw error;
     },
+    async mfaEnroll() {
+      // nedokončené zapnutí z minula by nové zablokovalo
+      const { data: factors, error: listError } = await sb.auth.mfa.listFactors();
+      if (listError) throw listError;
+      for (const f of factors.all) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id });
+      const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Zvedej', friendlyName: 'Správce' });
+      if (error) throw error;
+      return { id: data.id, secret: data.totp.secret, uri: data.totp.uri };
+    },
+    async mfaVerify(id, code) {
+      let factorId = id;
+      if (!factorId) {
+        const { data, error } = await sb.auth.mfa.listFactors();
+        if (error) throw error;
+        factorId = data.totp[0]?.id ?? null;
+        if (!factorId) throw new Error('not signed in');
+      }
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+      if (error) throw error;
+    },
     async listAppeals(status) {
       const { data, error } = await sb.rpc('admin_list_appeals', { p_status: status === 'open' ? 'open' : null });
       if (error) throw error;
@@ -1358,7 +1391,11 @@ export function createSupabaseBackend(): Backend {
     async saveTraining(userId, data, rev) {
       const row = { data, updated_at: new Date().toISOString() };
       if (rev === null) {
-        const { data: made, error } = await sb.from('user_training').insert({ user_id: userId, ...row }).select('updated_at').single();
+        const { data: made, error } = await sb
+          .from('user_training')
+          .insert({ user_id: userId, ...row })
+          .select('updated_at')
+          .single();
         if (error?.code === '23505') return null; // řádek mezitím založilo jiné zařízení
         if (error) throw error;
         return made.updated_at as string;

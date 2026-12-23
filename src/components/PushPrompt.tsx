@@ -6,6 +6,7 @@ import { radius, rounded } from '../lib/theme';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { Button, Row, T } from './ui';
+import { HitArea } from './HitArea';
 
 /**
  * Výzva „Zapnout upozornění“ u zpráv a přátel (jen web, dokud se uživatel nerozhodne).
@@ -41,6 +42,7 @@ export function PushPrompt() {
             {state === 'home' ? t('push.homeScreen') : t('push.promptText')}
           </T>
           <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={dismiss} hitSlop={10}>
+            <HitArea slop={10} />
             <Ionicons name="close" size={18} color={colors.textMuted} />
           </Pressable>
         </Row>

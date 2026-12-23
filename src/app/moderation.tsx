@@ -20,6 +20,7 @@ import {
   Sheet,
   T,
 } from '../components/ui';
+import { AdminMfa } from '../components/safety/AdminMfa';
 import { api } from '../lib/api';
 import { isSafeWebUrl, safeMailto } from '../lib/safePath';
 import { confirm, notify, toast } from '../lib/dialog';
@@ -49,7 +50,10 @@ export default function ModerationScreen() {
   const [busy, setBusy] = useState(false);
 
   const { data: list, setData: setList, failed, reload: load } = useRemote(useCallback(() => api.listReports(filter), [filter]));
-  useEffect(load, [load]);
+  const isAdmin = !!profile?.isAdmin;
+  useEffect(() => {
+    if (isAdmin) load();
+  }, [isAdmin, load]);
 
   const fmt = (iso: string) =>
     new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(
@@ -73,14 +77,14 @@ export default function ModerationScreen() {
     }
   };
 
-  if (!profile?.isAdmin) {
+  if (!isAdmin) {
     return (
       <Screen>
         <Header
           left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
           title={t('mod.title')}
         />
-        <Empty icon="lock-closed-outline" text={t('mod.forbidden')} />
+        {profile?.adminMfa === 'locked' ? <AdminMfa /> : <Empty icon="lock-closed-outline" text={t('mod.forbidden')} />}
       </Screen>
     );
   }
@@ -92,6 +96,7 @@ export default function ModerationScreen() {
         title={t('mod.title')}
         right={<IconButton name="refresh" onPress={load} label={t('mod.refresh')} />}
       />
+      <AdminMfa />
       <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
         <Segmented
           value={section}
@@ -356,7 +361,9 @@ function AppealsList() {
               {t('mod.resolution')}: {a.noticeReason}
             </T>
           ) : null}
-          <View style={{ backgroundColor: colors.bg, ...rounded(radius.sm), padding: 10, borderWidth: 1, borderColor: colors.border }}>
+          <View
+            style={{ backgroundColor: colors.bg, ...rounded(radius.sm), padding: 10, borderWidth: 1, borderColor: colors.border }}
+          >
             <T v="small" selectable>
               {a.body}
             </T>

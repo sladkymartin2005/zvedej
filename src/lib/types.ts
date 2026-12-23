@@ -69,6 +69,8 @@ export interface Profile {
   isCoach?: boolean;
   /** Správce: vidí přehled nahlášení */
   isAdmin?: boolean;
+  /** Správce, dvoufázové ověření: vypnuté / zapnuté a zadané / čeká na kód (do té doby isAdmin neplatí) */
+  adminMfa?: 'off' | 'on' | 'locked';
   createdAt: string;
 }
 

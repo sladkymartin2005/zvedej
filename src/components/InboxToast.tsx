@@ -7,6 +7,7 @@ import { useReducedMotion } from '../lib/motion';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { T } from './ui';
+import { HitArea } from './HitArea';
 
 const SHOW_MS = 5000;
 
@@ -43,7 +44,15 @@ export function InboxToast() {
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: 0, right: 0, top: top + 8, alignItems: 'center', transform: [{ translateY: y }], zIndex: 1000 }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: top + 8,
+        alignItems: 'center',
+        transform: [{ translateY: y }],
+        zIndex: 1000,
+      }}
     >
       <Pressable
         accessibilityRole="button"
@@ -76,11 +85,7 @@ export function InboxToast() {
             justifyContent: 'center',
           }}
         >
-          <Ionicons
-            name={shown.kind === 'message' ? 'chatbubble-ellipses' : 'person-add'}
-            size={20}
-            color={colors.primaryText}
-          />
+          <Ionicons name={shown.kind === 'message' ? 'chatbubble-ellipses' : 'person-add'} size={20} color={colors.primaryText} />
         </View>
         <View style={{ flex: 1 }}>
           <T v="caption" muted numberOfLines={1}>
@@ -96,6 +101,7 @@ export function InboxToast() {
           )}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={hide} hitSlop={10}>
+          <HitArea slop={10} />
           <Ionicons name="close" size={18} color={colors.textMuted} />
         </Pressable>
       </Pressable>

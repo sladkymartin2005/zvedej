@@ -21,6 +21,7 @@ describe('Hlášky pro uživatele', () => {
     ['For security purposes, you can only request this after 42 seconds.', 'err.tooMany'],
     ['email rate limit exceeded', 'err.tooMany'],
     ['captcha protection: request disallowed (timeout-or-duplicate)', 'err.captcha'],
+    ['Invalid TOTP code entered', 'err.mfaCode'],
     ['Unable to validate email address: invalid format', 'err.email'],
     ['JWT expired', 'err.session'],
     ['not signed in', 'err.session'],

@@ -25,6 +25,7 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
 import { BRAND, radius, rounded } from '../../lib/theme';
 import { errorText } from '../../lib/errors';
+import { useIsDesktop } from '../../lib/layout';
 import { useAttempt } from '../../hooks/useRemote';
 
 const REST = [0, ...range(30, 600, 15)];
@@ -34,6 +35,7 @@ export default function SettingsScreen() {
   const { t, settings, update, colors } = useSettings();
   const { session, profile, saveProfile } = useAuth();
   const attempt = useAttempt();
+  const desktop = useIsDesktop();
   const { data, saveEverything } = useTraining();
   const needAccount = useRequireAccount();
   const [restSheet, setRestSheet] = useState(false);
@@ -142,6 +144,15 @@ export default function SettingsScreen() {
                       ]}
                     />
                   </View>
+                  {Platform.OS === 'web' && !desktop && (
+                    <ListItem
+                      icon="search-outline"
+                      title={t('st.zoom')}
+                      subtitle={t('st.zoomHint')}
+                      toggle={settings.zoom}
+                      onToggle={(zoom) => update({ zoom })}
+                    />
+                  )}
                 </ListGroup>
 
                 <ListGroup title={t('st.training')}>
@@ -251,7 +262,7 @@ export default function SettingsScreen() {
                   />
                 </ListGroup>
 
-                {profile?.isAdmin && (
+                {(profile?.isAdmin || profile?.adminMfa === 'locked') && (
                   <ListGroup title={t('mod.section')}>
                     <ListItem icon="shield-checkmark-outline" title={t('mod.title')} onPress={() => router.push('/moderation')} />
                   </ListGroup>

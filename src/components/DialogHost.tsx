@@ -7,6 +7,7 @@ import { spring, useReducedMotion } from '../lib/motion';
 import { radius, rounded } from '../lib/theme';
 import { useSettings } from '../providers/SettingsProvider';
 import { Button, Row, T } from './ui';
+import { HitArea } from './HitArea';
 
 /** Vykresluje potvrzovací okna, upozornění a toasty v barvách aplikace. */
 export function DialogHost() {
@@ -108,6 +109,7 @@ export function DialogHost() {
                 }}
                 style={({ pressed }) => [styles.toastAction, { opacity: pressed ? 0.6 : 1 }]}
               >
+                <HitArea slop={8} />
                 <T color="#FFF" style={{ fontWeight: '800' }}>
                   {toastMsg.action.label}
                 </T>

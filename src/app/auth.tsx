@@ -27,6 +27,7 @@ import type { Country } from '../lib/types';
 import { ParentNote } from '../components/ParentNote';
 import { useSettings } from '../providers/SettingsProvider';
 import { errorText } from '../lib/errors';
+import { HitArea } from '../components/HitArea';
 
 export default function AuthScreen() {
   const { t, colors, settings, update } = useSettings();
@@ -270,6 +271,7 @@ export default function AuthScreen() {
             accessibilityLabel={t('common.back')}
             style={styles.back}
           >
+            <HitArea slop={12} />
             <Ionicons name="chevron-back" size={26} color={colors.text} />
           </Pressable>
           {wordmark(150)}

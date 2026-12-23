@@ -30,6 +30,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
 import { useAttempt } from '../hooks/useRemote';
+import { HitArea } from '../components/HitArea';
 
 const add = () => router.push('/meet-edit');
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
@@ -224,6 +225,7 @@ function Best({
                 }}
                 style={[styles.year, { borderBottomColor: on ? colors.outline : 'transparent' }]}
               >
+                <HitArea slop={{ left: 12, right: 12 }} />
                 <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
                   {y}
                 </T>

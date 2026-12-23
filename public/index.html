@@ -77,15 +77,24 @@
           cursor: not-allowed !important;
         }
       }
-      /* počítač: ovládání klávesnicí ukáže, kde zrovna jsem, a posuvníky nejsou uprostřed stránky nápadné */
+      /* ovládání klávesnicí ukáže, kde zrovna jsem (třídu keys přidá pwa-boot.js po stisku Tab) */
+      html.keys [role]:focus,
+      html.keys [tabindex='0']:focus,
+      html.keys a:focus,
+      html.keys input:focus,
+      html.keys textarea:focus {
+        outline: 2px solid #3f6fae !important;
+        outline-offset: 2px;
+      }
+      html.keys[style*='dark'] [role]:focus,
+      html.keys[style*='dark'] [tabindex='0']:focus,
+      html.keys[style*='dark'] a:focus,
+      html.keys[style*='dark'] input:focus,
+      html.keys[style*='dark'] textarea:focus {
+        outline-color: #8cb8ee !important;
+      }
+      /* počítač: posuvníky nejsou uprostřed stránky nápadné */
       @media (hover: hover) and (pointer: fine) {
-        [role='button']:focus-visible,
-        [role='tab']:focus-visible,
-        [role='link']:focus-visible,
-        [role='switch']:focus-visible {
-          outline: 2px solid #3f6fae;
-          outline-offset: 2px;
-        }
         * {
           scrollbar-width: thin;
           scrollbar-color: rgba(125, 140, 165, 0.45) transparent;
@@ -186,10 +195,10 @@
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <noscript>Aplikace Zvedej potřebuje zapnutý JavaScript. Zapni ho v nastavení prohlížeče a načti stránku znovu.</noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
     <!-- r= zvýšit při změně souboru: telefon ho má uložený v mezipaměti -->
-    <script src="/zvedej/pwa-boot.js?r=2"></script>
+    <script src="/zvedej/pwa-boot.js?r=3"></script>
   </body>
 </html>

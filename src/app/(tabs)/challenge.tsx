@@ -23,6 +23,7 @@ import { useVideoLikes } from '../../components/reels/useVideoLikes';
 import { VideoMenu } from '../../components/reels/VideoMenu';
 import { keepOrder, VIDEO_LIST_LIMIT } from '../../lib/challenge';
 import { errorText } from '../../lib/errors';
+import { HitArea } from '../../components/HitArea';
 
 type View_ = 'reels' | 'ranking' | 'winners';
 
@@ -90,9 +91,12 @@ export default function ChallengeScreen() {
   useFocusEffect(
     useCallback(() => {
       let current = true;
-      api.getTheme(month).then((value) => {
-        if (current) setTheme(value);
-      }).catch(() => {});
+      api
+        .getTheme(month)
+        .then((value) => {
+          if (current) setTheme(value);
+        })
+        .catch(() => {});
       return () => {
         current = false;
       };
@@ -144,7 +148,13 @@ export default function ChallengeScreen() {
   const headerH = measuredH || topInset + 150;
 
   return (
-    <View style={{ flex: 1, backgroundColor: view === 'reels' ? (desktop ? colors.bg : '#233B59') : '#000', alignItems: desktop ? 'center' : undefined }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: view === 'reels' ? (desktop ? colors.bg : '#233B59') : '#000',
+        alignItems: desktop ? 'center' : undefined,
+      }}
+    >
       {/* na počítači jsou videa ve sloupci na výšku uprostřed (jako Instagram na webu) */}
       <View style={desktop ? { flex: 1, width: colW } : { flex: 1 }}>
         {view === 'reels' &&
@@ -183,7 +193,10 @@ export default function ChallengeScreen() {
               <RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor="#FFF" />
             }
             ListEmptyComponent={
-              <ListNote text={videos ? t('ch.noVideos') : (failed ?? t('common.loading'))} retry={!videos && failed ? load : undefined} />
+              <ListNote
+                text={videos ? t('ch.noVideos') : (failed ?? t('common.loading'))}
+                retry={!videos && failed ? load : undefined}
+              />
             }
             renderItem={({ item, index }) => (
               <Pressable
@@ -241,7 +254,12 @@ export default function ChallengeScreen() {
                 onPress={() => router.push(`/user/${item.author.id}`)}
               >
                 {item.thumbnailUrl ? (
-                  <Image source={{ uri: item.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                  <Image
+                    source={{ uri: item.thumbnailUrl }}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    transition={200}
+                  />
                 ) : (
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: BLUE[800] }]} />
                 )}
@@ -290,6 +308,7 @@ export default function ChallengeScreen() {
               style={[styles.circle, styles.glass]}
               hitSlop={6}
             >
+              <HitArea slop={6} />
               <T color="#FFF" style={{ fontWeight: '800', fontSize: 17 }}>
                 i
               </T>
@@ -305,6 +324,7 @@ export default function ChallengeScreen() {
                     accessibilityState={{ selected: on }}
                     hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                   >
+                    <HitArea slop={{ top: 10, bottom: 10, left: 6, right: 6 }} />
                     <T
                       v="body"
                       color={on ? '#FFF' : 'rgba(255,255,255,0.6)'}
@@ -324,6 +344,7 @@ export default function ChallengeScreen() {
               style={[styles.circle, myVideo ? styles.glass : styles.uploadBtn]}
               hitSlop={6}
             >
+              <HitArea slop={6} />
               <Ionicons name={myVideo ? 'checkmark' : 'add'} size={myVideo ? 20 : 24} color="#FFF" />
             </Pressable>
           </Row>
@@ -355,6 +376,7 @@ export default function ChallengeScreen() {
                     toast(t(`ch.sort.${next}`));
                   }}
                 >
+                  <HitArea slop={6} />
                   <Ionicons
                     name={sort === 'random' ? 'shuffle' : sort === 'top' ? 'trophy-outline' : 'time-outline'}
                     size={14}
@@ -370,7 +392,10 @@ export default function ChallengeScreen() {
         {view === 'reels' && (
           <Animated.View
             pointerEvents={headerShown ? 'none' : 'box-none'}
-            style={[styles.restore, { top: topInset + 8, opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}
+            style={[
+              styles.restore,
+              { top: topInset + 8, opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
+            ]}
           >
             <Pressable
               accessibilityRole="button"
@@ -379,6 +404,7 @@ export default function ChallengeScreen() {
               style={styles.restoreBtn}
               hitSlop={10}
             >
+              <HitArea slop={10} />
               <Ionicons name="trophy" size={16} color="#FFF" />
             </Pressable>
           </Animated.View>

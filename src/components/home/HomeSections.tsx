@@ -11,6 +11,7 @@ import { shortPlace } from '../../lib/place';
 import type { FeedItem } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, Skeleton, SkeletonGroup, T, type IconName } from '../ui';
+import { HitArea } from '../HitArea';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
 
@@ -23,6 +24,7 @@ function SectionTitle({ title, link, onLink, first }: { title: string; link?: st
       </T>
       {link ? (
         <Pressable onPress={onLink} hitSlop={12} accessibilityRole="link">
+          <HitArea slop={12} />
           <Text style={{ color: colors.primaryText, fontFamily: FONTS.bold, fontSize: 15 }}>{link}</Text>
         </Pressable>
       ) : null}

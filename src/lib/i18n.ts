@@ -1219,6 +1219,19 @@ const cs = {
   'notice.content_hidden': 'Tvoje video nahlásilo několik lidí, proto je teď skryté. Moderátor ho posoudí a dá ti vědět.',
   'notice.content_restored': 'Tvoje video jsme posoudili a je zase vidět.',
   'soc.profileGone': 'Tenhle profil neexistuje nebo ho nemůžeš vidět.',
+  'st.zoom': 'Přibližování dvěma prsty',
+  'st.zoomHint': 'Zapni si ho, když je pro tebe text malý.',
+  'mfa.enterTitle': 'Zadej ověřovací kód',
+  'mfa.enterText': 'Účet správce chrání dvoufázové ověření. Opiš šestimístný kód z ověřovací aplikace.',
+  'mfa.unlock': 'Odemknout správu',
+  'mfa.offText': 'Účet správce chrání jen heslo. Zapni si dvoufázové ověření, ať se k nahlášením nedostane nikdo cizí.',
+  'mfa.turnOn': 'Zapnout dvoufázové ověření',
+  'mfa.setupText': 'V telefonu otevři ověřovací aplikaci (třeba Google Authenticator nebo Hesla v iPhonu), přidej účet a naskenuj kód. Pak sem opiš šest číslic, které ukáže.',
+  'mfa.secret': 'Nejde naskenovat? Opiš tento klíč ručně a nikomu ho neposílej:',
+  'mfa.confirm': 'Ověřit a zapnout',
+  'mfa.done': 'Dvoufázové ověření je zapnuté',
+  'mfa.code': 'Kód (6 číslic)',
+  'err.mfaCode': 'Kód nesouhlasí nebo už vypršel. Opiš aktuální kód z ověřovací aplikace.',
 };
 
 export type TKey = keyof typeof cs;
@@ -2429,6 +2442,19 @@ const en: Dict = {
   'notice.content_hidden': 'Several people reported your video, so it is hidden for now. A moderator will review it and let you know.',
   'notice.content_restored': 'We reviewed your video and it is visible again.',
   'soc.profileGone': 'This profile does not exist or you cannot see it.',
+  'st.zoom': 'Pinch to zoom',
+  'st.zoomHint': 'Turn it on if the text is too small for you.',
+  'mfa.enterTitle': 'Enter your verification code',
+  'mfa.enterText': 'This admin account uses two-step verification. Enter the six-digit code from your authenticator app.',
+  'mfa.unlock': 'Unlock moderation',
+  'mfa.offText': 'Only a password protects this admin account. Turn on two-step verification to keep reports safe.',
+  'mfa.turnOn': 'Turn on two-step verification',
+  'mfa.setupText': 'Open an authenticator app on your phone (such as Google Authenticator or Passwords on iPhone), add an account and scan the code. Then type in the six digits it shows.',
+  'mfa.secret': 'Can\'t scan it? Type this key in by hand and never share it:',
+  'mfa.confirm': 'Verify and turn on',
+  'mfa.done': 'Two-step verification is on',
+  'mfa.code': 'Code (6 digits)',
+  'err.mfaCode': 'That code is wrong or has expired. Enter the current one from your authenticator app.',
 };
 
 const sk: Dict = {
@@ -3636,6 +3662,19 @@ const sk: Dict = {
   'notice.content_hidden': 'Tvoje video nahlásilo niekoľko ľudí, preto je teraz skryté. Moderátor ho posúdi a dá ti vedieť.',
   'notice.content_restored': 'Tvoje video sme posúdili a je znova viditeľné.',
   'soc.profileGone': 'Tento profil neexistuje alebo ho nemôžeš vidieť.',
+  'st.zoom': 'Približovanie dvoma prstami',
+  'st.zoomHint': 'Zapni si ho, keď je pre teba text malý.',
+  'mfa.enterTitle': 'Zadaj overovací kód',
+  'mfa.enterText': 'Účet správcu chráni dvojfázové overenie. Opíš šesťmiestny kód z overovacej aplikácie.',
+  'mfa.unlock': 'Odomknúť správu',
+  'mfa.offText': 'Účet správcu chráni len heslo. Zapni si dvojfázové overenie, nech sa k nahláseniam nedostane nikto cudzí.',
+  'mfa.turnOn': 'Zapnúť dvojfázové overenie',
+  'mfa.setupText': 'V telefóne otvor overovaciu aplikáciu (napríklad Google Authenticator alebo Heslá v iPhone), pridaj účet a naskenuj kód. Potom sem opíš šesť číslic, ktoré ukáže.',
+  'mfa.secret': 'Nejde naskenovať? Opíš tento kľúč ručne a nikomu ho neposielaj:',
+  'mfa.confirm': 'Overiť a zapnúť',
+  'mfa.done': 'Dvojfázové overenie je zapnuté',
+  'mfa.code': 'Kód (6 číslic)',
+  'err.mfaCode': 'Kód nesedí alebo už vypršal. Opíš aktuálny kód z overovacej aplikácie.',
 };
 
 export const DICTS: Record<Lang, Dict> = { cs, en, sk };
