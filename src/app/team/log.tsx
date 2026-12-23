@@ -45,7 +45,7 @@ export default function CoachLogScreen() {
           <Card style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
             <Stat value={logSetCount(log)} label={t('tr.set')} />
             <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('tr.tonnage')} />
-            {log.durationMin ? <Stat value={`${log.durationMin}′`} label="min" /> : null}
+            {log.durationMin ? <Stat value={log.durationMin} label="min" /> : null}
             {log.rpe ? <Stat value={String(log.rpe).replace('.', ',')} label="RPE" /> : null}
           </Card>
           {(log.feeling || log.bodyweight) && (

@@ -7,7 +7,7 @@ import { formatDate, todayISO, weekdayMon0 } from '../../lib/date';
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
-import { activePlan, copyRoutine, dayForDate, dayLabel, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, missingMaxes, planFinished, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
 import type { AssignedPlan, MyCoach, PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -18,6 +18,7 @@ import { WellnessCard } from '../wellness/WellnessCard';
 import { Banner, Button, Card, Chip, Columns, Row, T } from '../ui';
 import { DayExercises } from './DayExercises';
 import { schemeLabel } from './format';
+import { MissingMaxes } from './MissingMaxes';
 import { useColumns, useIsDesktop } from '../../lib/layout';
 import { radius, rounded } from '../../lib/theme';
 
@@ -315,7 +316,7 @@ export function TodayView() {
                           label={
                             d.nameAuto
                               ? label(d)
-                              : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}${d.weekdays.length ? ' · ' : ''}${label(d)}`
+                              : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}${d.weekdays.length ? ': ' : ''}${label(d)}`
                           }
                           on={day?.id === d.id}
                           onPress={() => {
@@ -328,6 +329,18 @@ export function TodayView() {
                   </View>
                 ) : null}
               </Card>
+            )}
+
+            {/* plán s procenty bez maxim: jinak by v tréninku byly samé nuly */}
+            {plan && day && !active && <MissingMaxes lifts={missingMaxes(day, data.maxes)} />}
+            {plan && planFinished(plan, now) && (
+              <Notice
+                icon="flag"
+                color={colors.primaryText}
+                title={t('tr.planDone')}
+                sub={t('tr.planDoneSub')}
+                onPress={() => router.push('/plans')}
+              />
             )}
 
             {/* 3) upozornění (souhlas rodičů, trenér, účet) – jen když nějaké jsou */}

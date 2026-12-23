@@ -218,7 +218,7 @@ export function WarmupDrillPicker({
                     />
                   ) : (
                     <T v="small" muted style={{ fontVariant: ['tabular-nums'] }}>
-                      {routineScheme(item.sets, item.reps)}
+                      {routineScheme(item.sets, item.reps, settings.lang)}
                     </T>
                   )}
                 </Pressable>

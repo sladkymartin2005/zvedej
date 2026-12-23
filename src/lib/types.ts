@@ -239,6 +239,8 @@ export interface TrainingPlan {
   weeks?: number | null;
   /** Automatická progrese procent za týden (např. 2.5) */
   weeklyIncrementPct?: number;
+  /** Strop procent v posledním týdnu plánu (odlehčení před závodem) */
+  lastWeekMaxPct?: number;
   /** Plán poslal trenér – svěřenec ho nemůže upravovat */
   fromCoach?: { coachId: string; coachName: string; assignmentId: string };
   createdAt: string;

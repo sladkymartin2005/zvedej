@@ -412,7 +412,7 @@ function PastEvents({ onPick, onCustom }: { onPick: (e: FeedItem) => void; onCus
           <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
             <ListItem
               title={item.title}
-              subtitle={[formatDate(item.date, locale), shortPlace(item.place)].filter(Boolean).join(' · ')}
+              subtitle={[formatDate(item.date, locale), shortPlace(item.place)].filter(Boolean).join(', ')}
               onPress={() => onPick(item)}
             />
           </View>

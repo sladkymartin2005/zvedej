@@ -7,9 +7,10 @@ import { WorkoutEditor } from '../../components/training/WorkoutEditor';
 import { LogFeedback } from '../../components/coach/LogFeedback';
 import { api } from '../../lib/api';
 import { useAuth } from '../../providers/AuthProvider';
-import { Button, Card, Empty, Field, Header, IconButton, Row, Screen, Stat, T } from '../../components/ui';
+import { Button, Card, Empty, Field, Header, IconButton, Row, Screen, Stat } from '../../components/ui';
 import { todayISO, formatDate, parseISODate } from '../../lib/date';
 import { undoToast } from '../../lib/dialog';
+import { pluralWord } from '../../lib/i18n';
 import { uid } from '../../lib/id';
 import { logRecords, logSetCount, logTonnage, weekStreak } from '../../lib/training';
 import { ShareSheet } from '../../components/share/ShareSheet';
@@ -63,9 +64,9 @@ export default function LogDetail() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Field value={log.title} onChangeText={(title) => setLog({ ...log, title })} />
         <Card style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-          <Stat value={logSetCount(log)} label={t('tr.set')} />
+          <Stat value={logSetCount(log)} label={pluralWord(settings.lang, 'set', logSetCount(log))} />
           <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('tr.tonnage')} />
-          {log.durationMin ? <Stat value={`${log.durationMin}′`} label="min" /> : null}
+          {log.durationMin ? <Stat value={log.durationMin} label="min" /> : null}
           {log.rpe ? <Stat value={log.rpe} label="RPE" /> : null}
         </Card>
         <WorkoutEditor exercises={log.exercises} onChange={(exercises) => setLog({ ...log, exercises })} />
@@ -111,9 +112,6 @@ export default function LogDetail() {
             undoToast(t('undo.log'), t('common.undo'), undo);
           }}
         />
-        <T v="caption" muted style={{ textAlign: 'center' }}>
-          {formatDate(log.createdAt, locale)}
-        </T>
       </ScrollView>
       <ShareSheet
         visible={sharing}

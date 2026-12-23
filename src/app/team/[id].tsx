@@ -195,7 +195,7 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
             <T v="h3">{current.name}</T>
             <T v="small" muted>
               {t('tr.since', { date: formatDate(current.startDate, locale) })}
-              {current.fromCoach && current.fromCoach.coachId === session?.userId ? ` · ${t('coach.fromYou')}` : ''}
+              {current.fromCoach && current.fromCoach.coachId === session?.userId ? ` (${t('coach.fromYou')})` : ''}
             </T>
           </>
         ) : (

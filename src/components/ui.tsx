@@ -245,7 +245,7 @@ export function Header({
           </T>
         )}
       </View>
-      <View style={[styles.headerSide, { alignItems: 'flex-end' }, alignLeft && { width: 'auto' }]}>{right}</View>
+      <View style={[styles.headerSide, { justifyContent: 'flex-end' }, alignLeft && { width: 'auto' }]}>{right}</View>
     </View>
   );
 }
@@ -544,15 +544,18 @@ export function SearchBar({
   onChangeText,
   placeholder,
   onFocus,
+  onClose,
   autoFocus,
 }: {
   value: string;
   onChangeText: (s: string) => void;
   placeholder: string;
   onFocus?: () => void;
+  /** otevřené hledání: křížek je vidět pořád, smaže text a hledání zavře */
+  onClose?: () => void;
   autoFocus?: boolean;
 }) {
-  const { colors } = useSettings();
+  const { colors, t } = useSettings();
   return (
     <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -567,7 +570,15 @@ export function SearchBar({
         returnKeyType="search"
         style={[{ flex: 1, color: colors.text, fontSize: 16, paddingVertical: 0, minHeight: 22 }, webNoOutline]}
       />
-      {value.length > 0 && <IconButton name="close-circle" size={18} color={colors.textMuted} onPress={() => onChangeText('')} />}
+      {(onClose || value.length > 0) && (
+        <IconButton
+          name="close-circle"
+          size={18}
+          color={colors.textMuted}
+          label={onClose ? t('common.close') : t('common.delete')}
+          onPress={onClose ?? (() => onChangeText(''))}
+        />
+      )}
     </View>
   );
 }

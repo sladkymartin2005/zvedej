@@ -256,7 +256,7 @@ function WorkoutBody({
       <View style={{ flexDirection: 'row', gap: 10 * u }}>
         <Big u={u} txt={txt} value={String(logSetCount(log))} label={labels.sets} />
         <Big u={u} txt={txt} value={formatTonnage(tonnage, 'kg')} label={labels.tonnage} />
-        {log.durationMin ? <Big u={u} txt={txt} value={`${log.durationMin}′`} label={labels.minutes} /> : null}
+        {log.durationMin ? <Big u={u} txt={txt} value={String(log.durationMin)} label={labels.minutes} /> : null}
       </View>
 
       {streak > 0 ? (

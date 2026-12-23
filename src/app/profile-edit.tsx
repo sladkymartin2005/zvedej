@@ -104,6 +104,12 @@ export default function ProfileEdit() {
         title={t('pr.edit')}
         right={<Button small title={t('common.save')} onPress={save} loading={busy} />}
       />
+      {/* chyba hned pod tlačítkem Uložit, ať je vidět i bez posouvání */}
+      {err && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <Banner icon="alert-circle-outline" text={err} />
+        </View>
+      )}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', gap: 8 }}>
@@ -194,28 +200,33 @@ export default function ProfileEdit() {
             ))}
           </Row>
 
-          <T v="label" muted>
-            {t('pr.ageGroup')}
-          </T>
-          <Row style={{ flexWrap: 'wrap' }} gap={6}>
-            {groups.map((g) => (
-              <Chip
-                key={g}
-                label={ageGroupLabel(g, p.gender, settings.lang)}
-                on={p.ageGroup === g}
-                onPress={() =>
-                  setAuto({
-                    ageGroup: g as AgeGroupId,
-                    // dorost má jiné kategorie – nevalidní kategorii zrušíme
-                    weightCategory:
-                      p.gender && p.weightCategory && categoriesFor(p.gender, g).includes(p.weightCategory)
-                        ? p.weightCategory
-                        : null,
-                  })
-                }
-              />
-            ))}
-          </Row>
+          {/* jediná možná kategorie, která už je vybraná, se nenabízí */}
+          {(groups.length > 1 || p.ageGroup !== groups[0]) && (
+            <>
+              <T v="label" muted>
+                {t('pr.ageGroup')}
+              </T>
+              <Row style={{ flexWrap: 'wrap' }} gap={6}>
+                {groups.map((g) => (
+                  <Chip
+                    key={g}
+                    label={ageGroupLabel(g, p.gender, settings.lang)}
+                    on={p.ageGroup === g}
+                    onPress={() =>
+                      setAuto({
+                        ageGroup: g as AgeGroupId,
+                        // dorost má jiné kategorie – nevalidní kategorii zrušíme
+                        weightCategory:
+                          p.gender && p.weightCategory && categoriesFor(p.gender, g).includes(p.weightCategory)
+                            ? p.weightCategory
+                            : null,
+                      })
+                    }
+                  />
+                ))}
+              </Row>
+            </>
+          )}
 
           <T v="label" muted>
             {t('pr.weightCategory')}
@@ -261,9 +272,6 @@ export default function ProfileEdit() {
               </T>
             </T>
           ) : null}
-
-          {err && <Banner icon="alert-circle-outline" text={err} />}
-          <Button title={t('common.save')} onPress={save} loading={busy} />
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -303,7 +311,7 @@ export default function ProfileEdit() {
         decimals
         onClose={() => setBwSheet(false)}
         onSave={(bodyweight) => setAuto({ bodyweight })}
-        onClear={() => set({ bodyweight: null })}
+        onClear={p.bodyweight ? () => set({ bodyweight: null }) : undefined}
       />
     </Screen>
   );

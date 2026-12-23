@@ -7,14 +7,24 @@ import { useBottomInset } from '../lib/insets';
 import { WeightSheet } from '../components/training/ToolsView';
 import { WorkoutEditor } from '../components/training/WorkoutEditor';
 import { Celebration, type CelebrationData } from '../components/training/Celebration';
+import { MissingMaxes } from '../components/training/MissingMaxes';
 import { WarmupCard } from '../components/training/WarmupCard';
 import { FormBanner } from '../components/training/FormBanner';
 import { formatTonnage } from '../components/training/format';
-import { logRecords, logSetCount, logTonnage, weekStreak } from '../lib/training';
+import {
+  fillMissingWeights,
+  logRecords,
+  logSetCount,
+  logTonnage,
+  missingMaxes,
+  weekStreak,
+  workoutFromDay,
+} from '../lib/training';
 import { Button, Chip, Empty, Field, Header, IconButton, Row, Screen, Sheet, T } from '../components/ui';
 import { ITEM_H, range, Wheel } from '../components/WheelPicker';
 import { exerciseName } from '../data/exercises';
 import { toast, undoToast } from '../lib/dialog';
+import { parseISODate } from '../lib/date';
 import type { TKey } from '../lib/i18n';
 import { endRestActivity, markRestOver, onLiveActivityDone, startRestActivity } from '../lib/liveActivity';
 import {
@@ -28,7 +38,7 @@ import {
 import { playRestSound, primeRestSound } from '../lib/restSound';
 import { radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
-import { formatBodyweight, formatWeight } from '../lib/units';
+import { formatBodyweight, formatWeight, ROUND_KG } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
@@ -171,7 +181,7 @@ export default function WorkoutScreen() {
         if (await ensureNotificationPermission()) {
           notifId = await scheduleRestEnd({
             seconds: ms / 1000,
-            title: `${next.name} · ${formatWeight(next.kg, settings.unit)}`,
+            title: `${next.name}, ${formatWeight(next.kg, settings.unit)}`,
             body: `${t('tr.restOver')} – ${next.reps}× ${formatWeight(next.kg, settings.unit)}`,
             sound: settings.restSound,
             data: { exerciseId: next.exerciseId, loggedExId: next.loggedExId, setIndex: next.setIndex },
@@ -195,7 +205,7 @@ export default function WorkoutScreen() {
         );
         showRestOngoing({
           title: `${t('tr.rest')} → ${endsAt}`,
-          body: `${t('tr.upNext')}: ${next.name} · ${load}`,
+          body: `${t('tr.upNext')}: ${next.name}, ${load}`,
           data: { exerciseId: next.exerciseId, loggedExId: next.loggedExId, setIndex: next.setIndex },
         });
       }
@@ -316,7 +326,12 @@ export default function WorkoutScreen() {
     );
   }
 
-  const elapsed = active.notStarted ? 0 : Math.floor((clock - new Date(active.startedAt).getTime()) / 1000);
+  const elapsed = active.notStarted ? 0 : Math.max(0, Math.floor((clock - new Date(active.startedAt).getTime()) / 1000));
+  // trénink z plánu, kterému chybí maxima: váhy jdou doplnit bez odchodu z tréninku
+  const plan = training.data.plans.find((p) => p.id === active.planId);
+  const planDay = plan?.days.find((d) => d.id === active.dayId);
+  const noWeight = active.exercises.some((e) => e.sets.some((s) => !s.kg && !s.done));
+  const lifts = planDay && noWeight ? missingMaxes(planDay, training.data.maxes) : [];
   const left = rest && !rest.over ? Math.max(0, rest.until - now) : 0;
 
   return (
@@ -338,6 +353,15 @@ export default function WorkoutScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 170, gap: 12 }}>
         <OfflineBadge compact />
         <FormBanner />
+        <MissingMaxes
+          lifts={lifts}
+          onSet={(id, kg) => {
+            if (!plan || !planDay) return;
+            const maxes = { ...training.data.maxes, [id]: kg };
+            const planned = workoutFromDay(planDay, plan, { ...training.data, maxes }, ROUND_KG, parseISODate(active.date));
+            training.updateActive((w) => ({ ...w, exercises: fillMissingWeights(w.exercises, planned) }));
+          }}
+        />
         <WarmupCard />
         <WorkoutEditor
           suggestDate={active.date}
@@ -419,7 +443,7 @@ export default function WorkoutScreen() {
                   </T>
                   {rest.next && (
                     <T v="small" color="#FFF" numberOfLines={1} style={{ fontWeight: '700' }}>
-                      {rest.next.name} · {formatWeight(rest.next.kg, settings.unit)}
+                      {rest.next.name}, {formatWeight(rest.next.kg, settings.unit)}
                     </T>
                   )}
                 </View>
@@ -540,7 +564,7 @@ export default function WorkoutScreen() {
           decimals
           onClose={() => setBwSheet(false)}
           onSave={setBw}
-          onClear={() => setBw(null)}
+          onClear={bw ? () => setBw(null) : undefined}
         />
       </Sheet>
     </Screen>

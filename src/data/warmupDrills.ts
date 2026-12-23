@@ -1,4 +1,4 @@
-import type { Lang } from '../lib/i18n';
+import { plural, type Lang } from '../lib/i18n';
 
 /**
  * Katalog cviků do rozcvičky: rozehřátí, mobilita, protažení a aktivace – žádné soutěžní disciplíny.
@@ -72,6 +72,6 @@ export const WARMUP_DRILLS: WarmupDrill[] = [
 
 export const drillName = (dr: WarmupDrill, lang: Lang) => dr.name[lang] ?? dr.name.cs;
 
-/** „2 × 10“, u výdrží a časových položek bez opakování jen „2 ×“. */
-export const routineScheme = (sets: number, reps: number) =>
-  reps > 1 ? `${sets} × ${reps}` : sets > 1 ? `${sets} ×` : '';
+/** „2 × 10“, u výdrží a časových položek bez opakování „2 nástupy“. */
+export const routineScheme = (sets: number, reps: number, lang: Lang) =>
+  reps > 1 ? `${sets} × ${reps}` : sets > 1 ? plural(lang, 'set', sets) : '';

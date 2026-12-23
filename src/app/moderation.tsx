@@ -137,7 +137,7 @@ export default function ModerationScreen() {
                       <T style={{ fontWeight: '800' }}>{t(`mod.kind.${r.kind}` as TKey)}</T>
                       {r.status !== 'open' && (
                         <T v="caption" muted>
-                          · {t(`mod.status.${r.status}` as TKey)}
+                          {t(`mod.status.${r.status}` as TKey)}
                         </T>
                       )}
                     </Row>
@@ -154,7 +154,7 @@ export default function ModerationScreen() {
                         </T>
                       ) : null}
                       <T v="small" muted>
-                        {t('mod.notifier')}: {[r.notifierName, r.notifierEmail].filter(Boolean).join(' · ') || t('dsa.anonymous')}
+                        {t('mod.notifier')}: {[r.notifierName, r.notifierEmail].filter(Boolean).join(', ') || t('dsa.anonymous')}
                       </T>
                       {safeMailto(r.notifierEmail, t('mod.replySubject')) ? (
                         <Button

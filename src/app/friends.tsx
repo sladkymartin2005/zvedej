@@ -39,11 +39,11 @@ export default function FriendsScreen() {
     load();
   };
 
-  const person = (p: Profile, actions?: React.ReactNode, sub?: string) => {
+  const person = (p: Profile, actions?: React.ReactNode, sub?: string, below?: React.ReactNode) => {
     const club = getClub(p.clubId);
     const seen = presence[p.id];
     const activity = activityLabel(seen, t);
-    return (
+    const row = (
       <Row style={{ paddingVertical: 8 }} gap={12}>
         <Pressable
           onPress={() => router.push(`/user/${p.id}`)}
@@ -76,6 +76,14 @@ export default function FriendsScreen() {
         </Pressable>
         {actions}
       </Row>
+    );
+    return below ? (
+      <View style={{ paddingBottom: 10 }}>
+        {row}
+        {below}
+      </View>
+    ) : (
+      row
     );
   };
 
@@ -154,12 +162,7 @@ export default function FriendsScreen() {
           renderItem={({ item }) =>
             person(
               item.p,
-              item.kind === 'in' ? (
-                <Row gap={6}>
-                  <Button small title={t('soc.accept')} onPress={() => respond(item.p.id, true)} />
-                  <Button small kind="secondary" title={t('soc.decline')} onPress={() => respond(item.p.id, false)} />
-                </Row>
-              ) : (
+              item.kind === 'in' ? undefined : (
                 <Button
                   small
                   kind="ghost"
@@ -171,6 +174,19 @@ export default function FriendsScreen() {
                 />
               ),
               item.kind === 'in' ? t('soc.incoming') : t('soc.requestSent'),
+              // tlačítka pod jménem, ať se vejde celé jméno i klub
+              item.kind === 'in' ? (
+                <Row gap={8}>
+                  <Button small title={t('soc.accept')} onPress={() => respond(item.p.id, true)} style={{ flex: 1 }} />
+                  <Button
+                    small
+                    kind="secondary"
+                    title={t('soc.decline')}
+                    onPress={() => respond(item.p.id, false)}
+                    style={{ flex: 1 }}
+                  />
+                </Row>
+              ) : undefined,
             )
           }
         />

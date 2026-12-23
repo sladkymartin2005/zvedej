@@ -4,7 +4,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { teamToday, type TeamTodayRow } from '../../lib/coach';
 import { formatDate, parseISODate, todayISO, weekdayMon0 } from '../../lib/date';
-import type { TKey } from '../../lib/i18n';
+import { plural, type TKey } from '../../lib/i18n';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import { logSetCount, logTonnage } from '../../lib/training';
 import type { TeamMember } from '../../lib/types';
@@ -52,7 +52,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
             {r.pain?.area
               ? t('well.painOf', { area: t(`well.area.${r.pain.area}` as TKey), level: r.pain.level ?? 0 })
               : t('team.feltBad')}
-            {r.pain?.note ? ` · „${r.pain.note}“` : ''}
+            {r.pain?.note ? ` „${r.pain.note}“` : ''}
           </Item>
         )}
       </Section>
@@ -61,7 +61,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
         {(r) => (
           <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.warning} badge={String(r.readiness)}>
             {r.wellness
-              ? `${t('well.sleep')} ${r.wellness.sleepHours === null ? '—' : formatNumber(r.wellness.sleepHours, 1)} h · ${t('well.energy')} ${r.wellness.energy}/5`
+              ? `${t('well.sleep')} ${r.wellness.sleepHours === null ? '—' : formatNumber(r.wellness.sleepHours, 1)} h, ${t('well.energy')} ${r.wellness.energy}/5`
               : ''}
           </Item>
         )}
@@ -81,7 +81,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
             {r.today
               .map(
                 (l) =>
-                  `${l.title} · ${logSetCount(l)} ${t('tr.set').toLowerCase()} · ${formatTonnage(logTonnage(l), settings.unit)}${l.rpe ? ` · RPE ${l.rpe}` : ''}`,
+                  `${l.title}, ${plural(settings.lang, 'set', logSetCount(l))}, ${formatTonnage(logTonnage(l), settings.unit)}${l.rpe ? `, RPE\u00a0${String(l.rpe).replace('.', ',')}` : ''}`,
               )
               .join('\n')}
           </Item>

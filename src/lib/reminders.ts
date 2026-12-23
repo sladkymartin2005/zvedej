@@ -60,7 +60,7 @@ export function trainingReminders(
         id: `t-${iso}`,
         at: when,
         title: opts.texts.planned.replace('{day}', dayLabel(pd, opts.weekdayName, weekdayMon0(day))),
-        body: names.join(' · ') || plan.name,
+        body: names.join(', ') || plan.name,
         url: '/training',
       });
     } else if (habit.has(weekdayMon0(day))) {

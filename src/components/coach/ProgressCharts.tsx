@@ -11,7 +11,7 @@ import { weekReadiness, wellnessSeries } from '../../lib/wellness';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { formatTonnage } from '../training/format';
-import { Card, Chip, Columns, Row, Segmented, T } from '../ui';
+import { Card, Chip, Columns, Empty, Row, Segmented, T } from '../ui';
 import { BarChart } from './Charts';
 
 const H = 170;
@@ -63,6 +63,9 @@ export function ProgressCharts({
   const avg = active.length ? total / active.length : 0;
   const w = (kg: number) => `${formatNumber(toDisplay(kg, unit), unit === 'kg' ? 1 : 0)} ${unit}`;
 
+  if (!lifts.length && !data.logs.length && !data.wellness?.length)
+    return <Empty icon="trending-up-outline" text={t('prog.empty')} />;
+
   return (
     <Columns
       equal
@@ -92,16 +95,18 @@ export function ProgressCharts({
             <Big label={t('prog.topLift')} value={topLift ? w(topLift) : '—'} />
           </Row>
           {maxes.length || best.length ? (
-            <TimeChart maxes={maxes} best={best} />
+            <>
+              <TimeChart maxes={maxes} best={best} />
+              <Row gap={16} style={{ flexWrap: 'wrap' }}>
+                <Legend color="accent" dashed text={t('prog.legendMax')} />
+                <Legend color="support" text={t('prog.legendBest')} />
+              </Row>
+            </>
           ) : (
             <T v="small" muted>
-              {t('prog.noMaxData')}
+              {lifts.length ? t('prog.noMaxData') : t('prog.empty')}
             </T>
           )}
-          <Row gap={16} style={{ flexWrap: 'wrap' }}>
-            <Legend color="accent" dashed text={t('prog.legendMax')} />
-            <Legend color="support" text={t('prog.legendBest')} />
-          </Row>
           <T v="caption" muted>
             {t('prog.maxHint')}
           </T>

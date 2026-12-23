@@ -2,7 +2,8 @@ import React, { useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { toast } from '../../lib/dialog';
-import { plural } from '../../lib/i18n';
+import { plural, pluralWord } from '../../lib/i18n';
+import { logSetCount } from '../../lib/training';
 import { shareViewAsImage } from '../../lib/shareImage';
 import type { WorkoutLog } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
@@ -87,9 +88,9 @@ export function ShareSheet({
             labels={{
               workoutDone: t('share.workoutDone'),
               record: t('share.record'),
-              sets: t('tr.set'),
+              sets: pluralWord(settings.lang, 'set', logSetCount(log)),
               tonnage: t('tr.tonnage'),
-              minutes: t('cel.minutes'),
+              minutes: pluralWord(settings.lang, 'minute', log.durationMin ?? 0),
               weeksInRow: `${plural(settings.lang, 'week', streak)} ${t('cel.inRow')}`,
               previous: t('share.previous'),
               more: t('share.more'),

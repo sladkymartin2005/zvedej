@@ -50,10 +50,10 @@ export function PlansView() {
         <T v="small" muted>
           {formatDate(p.startDate, locale)}
           {p.endDate ? ` – ${formatDate(p.endDate, locale)}` : ''}
-          {p.endDate ? ` · ${t('tr.ranWeeks', { n: weeksBetween(p.startDate, p.endDate) })}` : ''}
+          {p.endDate ? `, ${t('tr.ranWeeks', { n: weeksBetween(p.startDate, p.endDate) })}` : ''}
         </T>
         <T v="small" muted>
-          {plural(settings.lang, 'trainingDay', p.days.length)} · {plural(settings.lang, 'exercise', exCount)}
+          {plural(settings.lang, 'trainingDay', p.days.length)}, {plural(settings.lang, 'exercise', exCount)}
         </T>
       </Card>
     );

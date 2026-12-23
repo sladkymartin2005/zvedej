@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, Header, IconButton, Row, Screen, SearchBar, SwapIcon, T } from '../components/ui';
 import { HELP } from '../data/help';
 import { BRAND, FONTS, radius, rounded } from '../lib/theme';
@@ -18,7 +18,9 @@ export default function HelpScreen() {
   const nq = norm(q.trim());
   const sections = HELP.map((s) => ({
     ...s,
-    items: nq ? s.items.filter((i) => norm(`${s.title} ${i.q} ${i.a}`).includes(nq)) : s.items,
+    items: s.items.filter(
+      (i) => !(i.nativeOnly && Platform.OS === 'web') && (!nq || norm(`${s.title} ${i.q} ${i.a}`).includes(nq)),
+    ),
   })).filter((s) => s.items.length > 0);
 
   return (

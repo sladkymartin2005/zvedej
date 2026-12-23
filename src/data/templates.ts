@@ -60,7 +60,7 @@ export interface PlanTemplate {
   goal: TemplateGoal;
   /** krátký popis pro knihovnu plánů */
   desc: (lang: 'cs' | 'en' | 'sk') => string;
-  build: (lang: 'cs' | 'en' | 'sk') => Pick<TrainingPlan, 'name' | 'days' | 'weeks' | 'weeklyIncrementPct' | 'note'>;
+  build: (lang: 'cs' | 'en' | 'sk') => Pick<TrainingPlan, 'name' | 'days' | 'weeks' | 'weeklyIncrementPct' | 'lastWeekMaxPct' | 'note'>;
 }
 
 /** Cvik s náročností RPE místo procent (pro ty, kdo nemají zadaná maxima). */
@@ -433,12 +433,13 @@ export const TEMPLATES: PlanTemplate[] = [
     build: (l) => ({
       name: dn(l, 'Příprava na závod 6 týdnů', 'Competition prep 6 weeks', 'Príprava na preteky 6 týždňov'),
       weeks: 6,
-      weeklyIncrementPct: 2,
+      weeklyIncrementPct: 1,
+      lastWeekMaxPct: 75,
       note: dn(
         l,
-        'Poslední týden před závodem: jen 2 lehké tréninky do 70–80 %, žádné maximální pokusy.',
-        'Final week before the meet: just 2 light sessions up to 70–80%, no max attempts.',
-        'Posledný týždeň pred pretekmi: len 2 ľahké tréningy do 70–80 %, žiadne maximálne pokusy.',
+        'Poslední týden před závodem: váhy se samy sníží nejvýš na 75 %. Odtrénuj jen první 2 tréninky a pak odpočívej.',
+        'Final week before the meet: weights drop to 75% at most. Do only the first 2 sessions, then rest.',
+        'Posledný týždeň pred pretekmi: váhy sa samy znížia najviac na 75 %. Odtrénuj len prvé 2 tréningy a potom oddychuj.',
       ),
       days: [
         day(

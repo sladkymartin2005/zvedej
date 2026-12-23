@@ -30,7 +30,7 @@ export function trainingDoc(data: TrainingData, lang: Lang, unit: Unit, owner: s
         })
         .join('');
       return `<section><h3>${esc(l.title)} <span>${esc(formatDate(l.date, locale))}</span></h3>
-        <p class="meta">${esc(t('tr.log.sets'))}: ${logSetCount(l)} · ${esc(t('tr.tonnage'))}: ${esc(formatWeight(logTonnage(l), unit))}${l.rpe ? ` · RPE ${l.rpe}` : ''}${l.durationMin ? ` · ${l.durationMin} min` : ''}</p>
+        <p class="meta">${esc(t('tr.log.sets'))}: ${logSetCount(l)}, ${esc(t('tr.tonnage'))}: ${esc(formatWeight(logTonnage(l), unit))}${l.rpe ? `, RPE ${l.rpe}` : ''}${l.durationMin ? `, ${l.durationMin} min` : ''}</p>
         <table>${exs}</table>${l.notes ? `<p class="note">${esc(l.notes)}</p>` : ''}</section>`;
     })
     .join('');
@@ -45,7 +45,7 @@ export function trainingDoc(data: TrainingData, lang: Lang, unit: Unit, owner: s
     td{padding:3px 0;border-bottom:1px solid #EEF3F9} td.r{text-align:right;font-weight:700} .note{font-style:italic;margin:4px 0}
     section{break-inside:avoid}`;
   const body = `<h1>Zvedej – ${esc(t('tab.training'))}</h1>
-  <p class="sub">${esc(owner)} · ${esc(formatDate(new Date().toISOString(), locale))}</p><div class="bar"></div>
+  <p class="sub">${esc(owner)}, ${esc(formatDate(new Date().toISOString(), locale))}</p><div class="bar"></div>
   ${maxRows ? `<h2>${esc(t('tr.maxes'))}</h2><table>${maxRows}</table>` : ''}
   <h2>${esc(t('tr.log'))} (${logs.length})</h2>${logHtml || `<p>${esc(t('tr.noLogs'))}</p>`}`;
   return { css, body };

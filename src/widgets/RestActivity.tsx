@@ -67,7 +67,7 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
       {check}
     </HStack>
   ) : (
-    // stejné rozložení jako panel pauzy v aplikaci: Pauza, velký odpočet, cvik · váha, pruh
+    // stejné rozložení jako panel pauzy v aplikaci: Pauza, velký odpočet, cvik, váha, pruh
     <VStack alignment="leading" spacing={10} modifiers={[padding({ all: 16 }), activityBackgroundTint(BLUE)]}>
       <HStack>
         <VStack alignment="leading" spacing={0}>
@@ -78,7 +78,7 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
             modifiers={[font({ size: 44, weight: 'black' }), monospacedDigit(), foregroundStyle('#FFFFFF')]}
           />
           <Text modifiers={[font({ size: 16, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1)]}>
-            {props.exercise} · {props.load}
+            {props.exercise}, {props.load}
           </Text>
         </VStack>
         <Spacer />
@@ -125,7 +125,7 @@ const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) =>
         />
       </HStack>
       <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.7)]}>
-        {props.exercise} · {props.load}
+        {props.exercise}, {props.load}
       </Text>
       <ProgressView timerInterval={{ lower, upper }} countsDown modifiers={[tint(RED)]} />
     </VStack>

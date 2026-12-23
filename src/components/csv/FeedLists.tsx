@@ -56,8 +56,8 @@ export function CalendarSections() {
         value={tab}
         onChange={setTab}
         options={[
-          { key: 'upcoming', label: `${t('csv.upcoming')} · ${upcoming.length}` },
-          { key: 'past', label: `${t('csv.past')} · ${past.length}` },
+          { key: 'upcoming', label: `${t('csv.upcoming')} (${upcoming.length})` },
+          { key: 'past', label: `${t('csv.past')} (${past.length})` },
         ]}
       />
       <FlatList

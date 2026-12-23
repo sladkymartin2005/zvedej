@@ -13,12 +13,17 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { Button, PressScale, Row, Sheet, T } from '../ui';
 import { RoutineEditor, newRoutine } from './RoutineEditor';
 
-/** Popis položky: „Overhead squat · 2 × 5 · 20 kg“ / „Kolo nebo veslo 5 min“. */
-export function routineItemLabel(it: RoutineItem, lang: Lang, custom?: { id: string; name: string }[]) {
+/** Název položky rozcvičky: „Overhead squat“ / „Kolo nebo veslo 5 min“. */
+export function routineItemName(it: RoutineItem, lang: Lang, custom?: { id: string; name: string }[]) {
   const name = it.exerciseId ? exerciseName(it.exerciseId, lang, custom) : (it.text ?? '');
-  const scheme = routineScheme(it.sets, it.reps);
+  // „30 s“ a „5 min“ se nesmí rozdělit na dva řádky
+  return name.replace(/(\d) (s|min)(?=$|[ ,(])/g, '$1\u00a0$2');
+}
+
+/** Rozpis položky do sloupce vedle názvu: „2 × 5 @ 20 kg“. */
+export function routineItemScheme(it: RoutineItem, lang: Lang) {
   const kg = it.kg ? `${formatNumber(it.kg, 1)} kg` : '';
-  return [name, scheme, kg].filter(Boolean).join(' · ');
+  return [routineScheme(it.sets, it.reps, lang), kg].filter(Boolean).join(' @ ');
 }
 
 /** Výběr rozcvičky / doplňků (moje uložené + předlohy). */
@@ -129,7 +134,7 @@ function RoutineCard({
         ) : null}
       </Row>
       <T v="small" muted numberOfLines={2}>
-        {r.items.map((it) => routineItemLabel(it, settings.lang, training.data.customExercises)).join(', ')}
+        {r.items.map((it) => routineItemName(it, settings.lang, training.data.customExercises)).join(', ')}
       </T>
     </PressScale>
   );

@@ -6,7 +6,7 @@ import { TrainingHero } from '../../components/home/TrainingHero';
 import { CompetitionsSection, FoldersSection } from '../../components/home/HomeSections';
 import { ClubBadge } from '../../components/ClubBadge';
 import { LionLogo } from '../../components/Logo';
-import { Avatar, Columns, IconButton, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
+import { Avatar, Columns, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
@@ -63,9 +63,14 @@ export default function CsvScreen() {
           </Row>
         )}
         <View style={desktop ? { width: 352 } : { flex: 1 }}>
-          <SearchBar value={q} onChangeText={setQ} placeholder={t('csv.searchPlaceholder')} onFocus={() => setSearching(true)} />
+          <SearchBar
+            value={q}
+            onChangeText={setQ}
+            placeholder={t('csv.searchPlaceholder')}
+            onFocus={() => setSearching(true)}
+            onClose={searching ? closeSearch : undefined}
+          />
         </View>
-        {searching && <IconButton name="close" label={t('common.close')} onPress={closeSearch} />}
       </Row>
 
       {searching ? (
@@ -156,7 +161,7 @@ function SearchResults({ q }: { q: string }) {
                 title={`${item.firstName} ${item.lastName}`}
                 subtitle={[clubName(item.clubId), item.weightCategory ? formatCategory(item.weightCategory) : null]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(', ')}
                 onPress={() => router.push(`/user/${item.id}`)}
                 left={<Avatar uri={item.avatarUrl} name={`${item.firstName} ${item.lastName}`} size={40} />}
               />
@@ -173,7 +178,7 @@ function SearchResults({ q }: { q: string }) {
             <ListItem
               left={<ClubBadge club={item} size={34} />}
               title={item.name}
-              subtitle={`${item.city} · ${t(item.region === 'cechy' ? 'csv.region.cechy' : 'csv.region.morava')}`}
+              subtitle={`${item.city}, ${t(item.region === 'cechy' ? 'csv.region.cechy' : 'csv.region.morava')}`}
               value={counts[item.id] ? `${counts[item.id]}` : undefined}
               right={counts[item.id] ? <Ionicons name="person" size={14} color={colors.textMuted} /> : undefined}
               onPress={() => router.push(`/club/${item.id}`)}

@@ -30,7 +30,14 @@ export function upcomingPlan(data: TrainingData, date = todayISO()) {
 }
 
 export function planWeek(plan: TrainingPlan, date = new Date()) {
-  return weekNumberSince(plan.startDate, date);
+  const week = weekNumberSince(plan.startDate, date);
+  // plán s danou délkou zůstane po skončení na posledním týdnu
+  return plan.weeks ? Math.min(week, plan.weeks) : week;
+}
+
+/** Má plán všechny naplánované týdny za sebou? */
+export function planFinished(plan: TrainingPlan, date = new Date()) {
+  return !!plan.weeks && weekNumberSince(plan.startDate, date) > plan.weeks;
 }
 
 export function dayForDate(plan: TrainingPlan, date = new Date()): PlanDay | null {
@@ -51,7 +58,26 @@ export function nextDay(plan: TrainingPlan, date = new Date()) {
 export function effectivePercent(load: LoadSpec, plan: TrainingPlan | null, week: number) {
   if (load.type !== 'percent') return null;
   const inc = plan?.weeklyIncrementPct ?? 0;
-  return load.value + inc * Math.max(0, week - 1);
+  const weeks = plan?.weeks || null;
+  const w = weeks ? Math.min(week, weeks) : week;
+  const pct = load.value + inc * Math.max(0, w - 1);
+  // odlehčený poslední týden (příprava na závod)
+  return plan?.lastWeekMaxPct && weeks && w === weeks ? Math.min(pct, plan.lastWeekMaxPct) : pct;
+}
+
+/** Cviky, ze kterých den plánu počítá procenta, ale maximum k nim chybí. */
+export function missingMaxes(day: PlanDay, maxes: Record<string, number>) {
+  const of = day.exercises.flatMap((e) => e.schemes.flatMap((s) => (s.load.type === 'percent' ? [s.load.of] : [])));
+  return [...new Set(of)].filter((id) => !maxes[id]);
+}
+
+/** Doplní váhy z plánu tam, kde v tréninku zatím žádná není (po zadání maxima). */
+export function fillMissingWeights(exercises: LoggedExercise[], planned: LoggedExercise[]): LoggedExercise[] {
+  return exercises.map((e) => {
+    const p = planned.find((x) => x.exerciseId === e.exerciseId);
+    if (!p) return e;
+    return { ...e, sets: e.sets.map((s, i) => (s.kg || s.done ? s : { ...s, kg: p.sets[i]?.kg ?? 0 })) };
+  });
 }
 
 export function schemeKg(
@@ -149,7 +175,7 @@ export function exerciseHistory(data: TrainingData, exerciseId: string) {
 }
 
 export function describeLoad(load: LoadSpec, opts: { pct?: number | null; kgText?: string | null }) {
-  if (load.type === 'percent') return `${opts.pct ?? load.value} %${opts.kgText ? ` · ${opts.kgText}` : ''}`;
+  if (load.type === 'percent') return `${opts.pct ?? load.value} %${opts.kgText ? ` (${opts.kgText})` : ''}`;
   if (load.type === 'kg') return opts.kgText ?? `${load.value} kg`;
   if (load.type === 'rpe') return `RPE ${load.value}`;
   return '';
