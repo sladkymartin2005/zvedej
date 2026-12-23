@@ -48,7 +48,7 @@ moderace v [vydani/moderace.md](vydani/moderace.md).
    Datum a kopii každé smlouvy uložit, bez toho se nepočítá za uzavřenou.
 3. **Záznamy o činnostech zpracování** (GDPR čl. 30): tabulka je hotová ve vydani/osobni-udaje.md, doplnit údaje správce.
 4. **Postup při úniku dat** (GDPR čl. 33 a 34) i se vzory oznámení je ve vydani/provoz.md. Zálohy: bezplatný tarif Supabase
-   nezálohuje, zapnout Pro nebo dělat ruční zálohy.
+   nezálohuje, proto běží vlastní zašifrovaná noční záloha (vydani/provoz.md, část 3).
 5. **E-mail pro souhlas rodičů**: v Supabase → Edge Functions nasadit `parent-consent-mail` a nastavit tajné
    proměnné `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL`. Bez nich aplikace nabídne dítěti odkaz ke sdílení rodiči.
 6. **Moderace**: pravidelně (ideálně denně) projít Nahlášení a Odvolání. Oznámení z veřejného formuláře (typ „Oznámení zvenku“) vyřiď a oznamovateli pošli rozhodnutí e-mailem (tlačítko v přehledu). Spusť migraci `20261210000000_dsa_notice.sql`. ⚠️ Obsah ohrožující děti

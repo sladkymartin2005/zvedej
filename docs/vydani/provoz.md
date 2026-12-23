@@ -5,7 +5,7 @@
 **Před spuštěním**
 - [ ] Doplnit provozovatele a kontaktní e-mail (`OPERATOR` v `src/data/legal/index.ts`) a schránku opravdu číst.
 - [ ] Zapnout dvoufázové ověření: Nastavení → Správa (oba správci) a účty Supabase, Cloudflare, GitHub, Expo, Apple a Google.
-- [ ] Supabase Pro (denní zálohy), nebo první ruční záloha a připomínka v kalendáři.
+- [ ] Noční zálohy běží (GitHub → Actions → Záloha databáze je zelená), nebo Supabase Pro.
 - [ ] Projít [vydani.md](vydani.md) od začátku.
 
 **První den**
@@ -22,7 +22,7 @@
 | Jak často | Co |
 | --- | --- |
 | Denně | Správa: nahlášení a odvolání |
-| Týdně | Supabase Usage a Logs; bez tarifu Pro ruční záloha |
+| Týdně | Supabase Usage a Logs; poslední noční záloha je zelená (GitHub → Actions → Záloha databáze) |
 | 20. v měsíci | Zadat téma výzvy na další měsíc |
 | Měsíčně | Supabase Advisors, `npm audit`, `npx expo install --check`, kdo má přístup správce |
 | Čtvrtletně | Zkouška obnovy ze zálohy do prázdné databáze |
@@ -43,35 +43,41 @@ vlastní testovací účty. Doporučení: druhý bezplatný projekt Supabase pro
 
 | | Cíl | Dnes |
 | --- | --- | --- |
-| O kolik dat nejvýš přijdeme (RPO) | 24 hodin | **Neomezeně**, bezplatný tarif nezálohuje |
+| O kolik dat nejvýš přijdeme (RPO) | 24 hodin | Zhruba den, když noční záloha proběhla |
 | Za jak dlouho zase běžíme (RTO) | 4 hodiny | Nevyzkoušeno na ostrém projektu |
 
-Tarif Pro zálohuje denně a drží 7 dní. Zálohy **neobsahují soubory** (fotky, videa), jen záznamy o nich. Smazáním projektu
-zmizí i zálohy. Videa v R2 zálohu nemají: výpadek disku je neohrozí, smazání omylem vrátit nejde.
+**Noční záloha** (`.github/workflows/zaloha.yml`, `supabase/zaloha/zaloha.sh`): každou noc po třetí hodině se stáhnou schémata
+`public`, `auth` a `storage` a naplánované úlohy, zašifrují se a uloží do soukromého bucketu `zvedej-zalohy` na Cloudflare R2 (jurisdikce EU).
+Stejný běh pak soubor stáhne zpátky, dešifruje a obnoví do prázdné databáze, která po skončení zmizí. Zálohy starší než 29 dní
+maže (zásady slibují 30 dní), ale až po ověřené nové. Ručně: GitHub → Actions → Záloha databáze → Run workflow.
 
-**Ruční záloha** (heslo k databázi: Supabase → Connect; nepsat ho do příkazu ani do souboru v repozitáři):
+Tajné hodnoty (GitHub → Settings → Secrets and variables → Actions):
+
+| Název | Co to je |
+| --- | --- |
+| `SUPABASE_DB_PASSWORD` | Heslo k databázi (Supabase → Database → Settings, jde tam i změnit) |
+| `BACKUP_PASSPHRASE` | Šifrovací heslo, aspoň 20 znaků. **Musí být i ve správci hesel, bez něj zálohu nikdo neotevře** |
+| `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | Token R2 s právem Object Read & Write jen pro `zvedej-zalohy` |
+
+Na co myslet:
+- Zálohy **neobsahují soubory** (fotky, videa), jen záznamy o nich, ani hodnoty z Vaultu a Edge Function Secrets.
+- Po změně šifrovacího hesla jdou starší zálohy otevřít jen tím původním.
+- GitHub plánované úlohy ve veřejném repozitáři po 60 dnech bez aktivity vypne. Zapnou se zpátky v Actions.
+
+**Obnova ze souboru** (soubor stáhnout v Cloudflare → R2 → `zvedej-zalohy`; potřeba je PostgreSQL 17):
 
 ```bash
-read -rs DATABASE_URL && export DATABASE_URL
-pg_dump "$DATABASE_URL" --schema=public --schema=auth --schema=storage --no-owner | gzip \
-  | openssl enc -aes-256-cbc -pbkdf2 -salt -out zvedej-$(date +%F).sql.gz.enc
-unset DATABASE_URL
-```
-
-Soubor dát na dvě místa mimo Supabase, heslo do správce hesel, staré zálohy po 30 dnech mazat (slibují to zásady).
-
-**Zkouška obnovy** do prázdné místní databáze:
-
-```bash
+read -rs BACKUP_PASSPHRASE && export BACKUP_PASSPHRASE
 createdb obnova
-openssl enc -d -aes-256-cbc -pbkdf2 -in zvedej-RRRR-MM-DD.sql.gz.enc | gunzip | psql -d obnova
+TEST_DATABASE_URL=postgresql://localhost/obnova supabase/zaloha/zaloha.sh obnova zvedej-RRRR-MM-DD-HHMMSS.tar.enc
 ```
 
-Potom porovnat počty řádků v `profiles`, `user_training`, `messages` a `challenge_videos`. Databázi po zkoušce smazat, jsou v ní
-skutečné údaje. Postup je vyzkoušený jen na vymyšlených datech: záloha i obnova prošly bez chyby a počty seděly.
+Jen dešifrovat: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in SOUBOR | tar -x` vytvoří
+`databaze.dump` (pro `pg_restore`) a `cron.sql`. V místní databázi jsou skutečné údaje, po zkoušce ji smazat.
 
-**Obnova ostrého provozu:** Supabase → Database → Backups → Restore (projekt během obnovy nejede), nebo nový projekt, obnovit
-zálohu, nasadit Edge Functions, vyplnit jejich tajné hodnoty a změnit adresu ve webu a v aplikaci. Po obnově znovu smazat účty,
+**Obnova ostrého provozu:** nový projekt Supabase, z `databaze.dump` obnovit celé `public` a z `auth` a `storage` jen data
+(tabulky v nich zakládá Supabase), vlastní triggery na `auth.users` a pravidla na `storage.objects` podle migrací, spustit
+`cron.sql`, nasadit Edge Functions, vyplnit jejich tajné hodnoty a změnit adresu ve webu a v aplikaci. Po obnově znovu smazat účty,
 které lidé zrušili až po pořízení zálohy.
 
 ## 4. Sledování
@@ -157,7 +163,7 @@ video o 10 MB a videa se rok nemažou. Skutečnost ukáže až provoz.
 
 K tomu Apple Developer Program 99 $ ročně (asi 2 260 Kč) a Google Play jednou 25 $ (asi 570 Kč).
 
-- **Bezplatný Supabase** by 100 lidem kapacitou stačil, ale nemá zálohy a po týdnu bez provozu se uspí.
+- **Bezplatný Supabase** by 100 lidem kapacitou stačil, ale nemá vlastní zálohy (nahrazuje je noční záloha) a po týdnu bez provozu se uspí.
 - **Kdyby videa byla větší** (50 MB, nahrává každý třetí): 10 000 lidí nahraje asi 150 GB za měsíc, po roce úložiště asi 33 $ měsíčně.
 - **Strop výdajů:** v Supabase nechat zapnutý Spend Cap, v Cloudflare nastavit upozornění na útratu.
 - **GitHub Pages** má orientační limit 100 GB přenosu měsíčně. Nová verze webu má i s uložením pro práci bez signálu asi
