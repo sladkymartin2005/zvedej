@@ -111,7 +111,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Časovač pauzy',
-        a: 'Po odškrtnutí běží dole odpočet (délku nastavíš v Nastavení). Tlačítky −30 s / +30 s ho upravíš. Na konci zazní zvuk a ukáže se další nástup, který jde odškrtnout přímo z lišty.',
+        a: 'Po odškrtnutí běží dole odpočet (délku nastavíš v Nastavení). Tlačítky −30 s / +30 s ho upravíš. Na konci celá obrazovka zčervená s nápisem „Do toho!“. Klepnutím ji zavřeš a dole najdeš další nástup, který jde odškrtnout přímo z lišty.',
       },
       {
         q: 'Rozcvička',

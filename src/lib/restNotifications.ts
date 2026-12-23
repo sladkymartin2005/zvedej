@@ -2,7 +2,6 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { installNotificationHandler } from './push';
-import type { RestSound } from './restSound';
 
 /**
  * Oznámení o konci pauzy (zobrazí se i na zamčené obrazovce).
@@ -16,23 +15,30 @@ export const ACTION_DONE = 'DONE';
 /** prodloužení pauzy o 30 s (např. z hodinek) */
 export const ACTION_EXTEND = 'EXTEND30';
 
+const CHANNEL_END = 'rest-end';
+const CHANNEL_ONGOING = 'rest-ongoing';
+
 const supported = Platform.OS === 'ios' || Platform.OS === 'android';
 let ready = false;
 
-export async function setupRestNotifications(actionTitle: string, extendTitle = '+30 s') {
+export async function setupRestNotifications(actionTitle: string, extendTitle: string, names: { end: string; ongoing: string }) {
   if (!supported || ready) return ready;
   try {
     // ve spuštěné aplikaci pauzu ukazuje přímo obrazovka tréninku (ostatní oznámení jako banner)
     installNotificationHandler();
     if (Platform.OS === 'android') {
-      for (const s of ['gong', 'whistle', 'bell', 'none']) {
-        await Notifications.setNotificationChannelAsync(`rest-${s}`, {
-          name: `Pauza (${s})`,
-          importance: AndroidImportance.HIGH,
-          sound: s === 'none' ? null : `${s}.wav`,
-          lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
-        });
-      }
+      // konec pauzy zní jako každé jiné oznámení telefonu, trvalé oznámení během pauzy je tiché
+      await Notifications.setNotificationChannelAsync(CHANNEL_END, {
+        name: names.end,
+        importance: AndroidImportance.HIGH,
+        lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+      });
+      await Notifications.setNotificationChannelAsync(CHANNEL_ONGOING, {
+        name: names.ongoing,
+        importance: AndroidImportance.HIGH,
+        sound: null,
+        lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+      });
     }
     await Notifications.setNotificationCategoryAsync(REST_CATEGORY, [
       { identifier: ACTION_DONE, buttonTitle: actionTitle, options: { opensAppToForeground: false } },
@@ -69,7 +75,6 @@ export async function scheduleRestEnd(opts: {
   seconds: number;
   title: string;
   body: string;
-  sound: RestSound;
   data: RestNotificationData;
 }) {
   if (!supported || !ready || opts.seconds < 1) return null;
@@ -79,14 +84,14 @@ export async function scheduleRestEnd(opts: {
         title: opts.title,
         body: opts.body,
         categoryIdentifier: REST_CATEGORY,
-        sound: opts.sound === 'none' ? false : `${opts.sound}.wav`,
+        sound: true,
         data: opts.data as unknown as Record<string, unknown>,
         interruptionLevel: 'timeSensitive',
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: Math.round(opts.seconds),
-        channelId: `rest-${opts.sound}`,
+        channelId: CHANNEL_END,
       },
     });
   } catch {
@@ -123,7 +128,7 @@ export async function showRestOngoing(opts: { title: string; body: string; data:
         sound: false,
         data: opts.data as unknown as Record<string, unknown>,
       },
-      trigger: { channelId: 'rest-none' } as Notifications.NotificationTriggerInput,
+      trigger: { channelId: CHANNEL_ONGOING } as Notifications.NotificationTriggerInput,
     });
   } catch {}
 }

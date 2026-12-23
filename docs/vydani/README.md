@@ -10,7 +10,7 @@ slabin. Tabulku nálezů a rozhodnutí má Martin v samostatném dokumentu mimo 
 | [moderace.md](moderace.md) | Vyřizování nahlášení, lhůty, vzory odůvodnění, nebezpečné výzvy | Při každém nahlášení |
 | [osobni-udaje.md](osobni-udaje.md) | Jaké údaje máme, proč, jak dlouho a u koho; záznamy podle čl. 30, posouzení vlivu, žádosti lidí | Před spuštěním a při každé nové funkci s údaji |
 | [opravneni.md](opravneni.md) | Kdo smí co vidět a měnit | Při úpravě databáze |
-| [prava-a-licence.md](prava-a-licence.md) | Jméno, logo, písma, zvuky, knihovny, loga klubů | Před vydáním a při přidání cizího obsahu |
+| [prava-a-licence.md](prava-a-licence.md) | Jméno, logo, písma, knihovny, loga klubů | Před vydáním a při přidání cizího obsahu |
 | [testy.md](testy.md) | Co se zkoušelo, čím a s jakým výsledkem; co se zkusit nedalo | Před vydáním |
 
 Texty pro uživatele (zásady, podmínky, pravidla komunity, smazání účtu, kontakt) jsou v `src/data/legal/`

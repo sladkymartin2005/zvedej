@@ -31,7 +31,7 @@ Android: otevři odkaz v Chrome → menu ⋮ → **Přidat na plochu / Instalova
 |---|---|---|
 | 2.1 | Záložka Trénink → nový trénink, přidej cviky a série, ulož | Trénink je v deníku se správným datem |
 | 2.2 | Rychlý zápis | Záznam se uloží bez otevírání celého tréninku |
-| 2.3 | Odpočet mezi sériemi, zamkni telefon | Po odpočtu přijde zvuk / upozornění |
+| 2.3 | Odpočet mezi sériemi | Displej během pauzy nezhasne, na konci celá obrazovka zčervená s nápisem „Do toho!“ a klepnutím zmizí. Na zamčeném telefonu upozorní jen iOS/Android aplikace, web ne |
 | 2.4 | Pokrok (grafy), wellness, rutiny, plány | Data odpovídají zapsaným tréninkům |
 | 2.5 | Zavři aplikaci a otevři znovu | Nic se neztratilo |
 

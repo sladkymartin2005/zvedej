@@ -5,7 +5,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { Appearance, Platform } from 'react-native';
 import { LOCALES, translate, type Lang, type TKey } from '../lib/i18n';
 import { darkPalette, lightPalette, type Palette } from '../lib/theme';
-import type { RestSound } from '../lib/restSound';
+import { restoreSettings } from '../lib/savedSettings';
 import { setDecimalSeparator, type Unit } from '../lib/units';
 
 export type ThemeMode = 'light' | 'dark';
@@ -16,7 +16,6 @@ export interface Settings {
   unit: Unit;
   barKg: number;
   restSec: number;
-  restSound: RestSound;
   restNotify: boolean;
   haptics: boolean;
   /** web: přibližování celé aplikace dvěma prsty (pro slabší zrak) */
@@ -49,7 +48,6 @@ const DEFAULTS: Settings = {
   unit: 'kg',
   barKg: 20,
   restSec: 120,
-  restSound: 'bell',
   restNotify: true,
   haptics: true,
   zoom: false,
@@ -84,11 +82,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (raw) {
-          const saved = JSON.parse(raw);
-          // dřívější volba „Systém“ už neexistuje – převezmeme aktuální vzhled telefonu
-          if (saved.theme !== 'light' && saved.theme !== 'dark') saved.theme = Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
-          // zvuk „Pípnutí“ byl nahrazen píšťalkou
-          if (saved.restSound === 'beep') saved.restSound = 'whistle';
+          const saved = restoreSettings(JSON.parse(raw), Appearance.getColorScheme() === 'dark' ? 'dark' : 'light');
           setSettings((s) => ({ ...s, ...saved }));
         }
       })
