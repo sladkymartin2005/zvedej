@@ -133,6 +133,7 @@ select t.login('c');
 select t.denied('cizí konverzaci nečtu', $$select 1 from public.messages where recipient_id = t.id('a')$$);
 select t.login('a');
 select t.denied('přijatou zprávu nepřepíšu', $$with u as (update public.messages set body = 'podvrh' where recipient_id = t.id('a') returning body) select 1 from u where body = 'podvrh'$$);
+select t.checked('r2:challenge/' || t.id('a') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('a'), t.id('a') || '/v1.mp4', 'r2:challenge/' || t.id('a') || '/v1.mp4');
 select t.login('b');
 select t.eq('video přihlášený vidí', $$select count(*)::text from public.challenge_videos where user_id = t.id('a')$$, '1');
@@ -155,6 +156,7 @@ select t.denied('nezjistím, že mě někdo zablokoval', $$select 1 from public.
 
 -- ---------------------------------------------------------------- host
 select t.logout();
+select t.checked('r2:challenge/' || t.id('teen') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('teen'), t.id('teen') || '/v1.mp4', 'r2:challenge/' || t.id('teen') || '/v1.mp4');
 select t.login('host');
 select t.eq('host vidí video dospělého', $$select count(*)::text from public.challenge_videos where user_id = t.id('a')$$, '1');
@@ -194,6 +196,7 @@ select t.eq('odkaz platí jen jednou', $$select public.confirm_parent_consent(cu
 select t.login('dite');
 select t.eq('po souhlasu omezení končí', 'select public.is_restricted()::text', 'false');
 select t.allowed('po souhlasu pošle žádost', $$insert into public.friendships (requester_id, addressee_id) values (t.id('dite'), t.id('a'))$$);
+select t.checked('r2:challenge/' || t.id('dite') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('dite'), t.id('dite') || '/v1.mp4', 'r2:challenge/' || t.id('dite') || '/v1.mp4');
 update public.profiles set is_public = true where id = t.id('dite');
 select t.login('spravce');

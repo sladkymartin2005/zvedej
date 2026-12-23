@@ -1,4 +1,5 @@
 import { api } from './api';
+import type { PushPrefs } from './api/types';
 import { HAS_BACKEND } from './config';
 import { isSafeAppPath } from './safePath';
 
@@ -62,7 +63,7 @@ function keyBytes(base64url: string) {
 let lastEndpoint: string | null = null;
 
 /** Přihlásí prohlížeč k odběru a uloží ho k účtu (jen s udělením povolení, bez dotazu). */
-export async function registerDevice(lang: string, prefs: { coach: boolean; messages: boolean }, _names: { social: string; reminders: string }) {
+export async function registerDevice(lang: string, prefs: PushPrefs, _names: { social: string; reminders: string }) {
   if (!(await hasNotificationPermission())) return;
   try {
     const reg = await navigator.serviceWorker.ready;

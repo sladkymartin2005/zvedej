@@ -44,6 +44,9 @@ describe('Hlášky pro uživatele', () => {
     ['MESSAGE_REQUEST_LIMIT', 'soc.limit'],
     ['MINOR_PROTECTED', 'safety.minorProtected'],
     ['UNDER_AGE', 'auth.underAge'],
+    ['REAUTH_REQUIRED', 'err.reauth'],
+    ['UPLOAD_NOT_CHECKED', 'err.notVideo'],
+    ['not_a_video', 'err.notVideo'],
   ] as [string, TKey][])('chyba z databáze %s', (message, key) => {
     expect(errorKey(db(message))).toBe(key);
   });

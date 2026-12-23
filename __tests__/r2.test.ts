@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { presign, r2Config } from '../supabase/functions/_shared/r2';
+import { looksLikeUpload } from '../supabase/functions/_shared/sniff';
 import { createR2, isR2, normalizeMime, trainingRef } from '../src/lib/api/r2';
 
 type Invoke = (name: string, opts: { body: Record<string, unknown> }) => Promise<{ data: unknown; error: unknown }>;
@@ -82,6 +83,20 @@ describe('R2 videa', () => {
       fakeSb(async () => ({ data: null, error: { message: 'x', context: { json: async () => ({ error: 'quota' }) } } })),
     );
     await expect(r2.prepareUpload({ kind: 'challenge', mimeType: 'video/mp4', size: 10 })).rejects.toThrow('quota');
+  });
+
+  it('po nahrání nechá server ověřit obsah a odmítnutý soubor ohlásí', async () => {
+    const calls: unknown[] = [];
+    const r2 = createR2(fakeSb(async (_n, { body }) => (calls.push(body), { data: { ok: true }, error: null })));
+    await r2.check(['r2:challenge/u/1.mp4', null]);
+    expect(calls).toEqual([{ action: 'check', refs: ['r2:challenge/u/1.mp4'] }]);
+    const bad = createR2(
+      fakeSb(async () => ({
+        data: null,
+        error: { message: 'x', context: new Response(JSON.stringify({ error: 'not_a_video' }), { status: 422 }) },
+      })),
+    );
+    await expect(bad.check(['r2:challenge/u/1.mp4'])).rejects.toThrow('not_a_video');
   });
 
   it('když funkce na serveru není nasazená, nahraje se postaru', async () => {
@@ -176,5 +191,26 @@ describe('Umístění úložiště videí', () => {
       new URL(await presign(r2Config(env(extra))!, 'GET', 'challenge/a/b.mp4', 60)).host;
     expect(await host({})).toBe('ucet.r2.cloudflarestorage.com');
     expect(await host({ R2_JURISDICTION: 'eu' })).toBe('ucet.eu.r2.cloudflarestorage.com');
+  });
+});
+
+describe('Obsah nahraného souboru', () => {
+  const bytes = (...parts: (string | number[])[]) =>
+    new Uint8Array(parts.flatMap((p) => (typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : p)));
+
+  it('pozná video z iPhonu, Androidu i prohlížeče', () => {
+    expect(looksLikeUpload('u/1.mp4', bytes([0, 0, 0, 24], 'ftypisom'))).toBe(true);
+    expect(looksLikeUpload('u/1.mov', bytes([0, 0, 0, 20], 'ftypqt  '))).toBe(true);
+    expect(looksLikeUpload('u/1.mov', bytes([0, 0, 0, 8], 'wide', [0, 0, 1, 0], 'mdat'))).toBe(true);
+    expect(looksLikeUpload('u/1.webm', bytes([0x1a, 0x45, 0xdf, 0xa3, 1]))).toBe(true);
+  });
+  it('náhled musí být obrázek JPEG', () => {
+    expect(looksLikeUpload('u/1.jpg', bytes([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
+    expect(looksLikeUpload('u/1.jpg', bytes([0, 0, 0, 24], 'ftypisom'))).toBe(false);
+  });
+  it('cokoli jiného odmítne', () => {
+    for (const x of ['<!doctype html><script>', 'PK\x03\x04 archiv', '%PDF-1.7', 'MZ program', ''])
+      expect(looksLikeUpload('u/1.mp4', bytes(x))).toBe(false);
+    expect(looksLikeUpload('u/1.mp4', bytes([0xff, 0xd8, 0xff, 0xe0]))).toBe(false);
   });
 });

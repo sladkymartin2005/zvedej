@@ -49,6 +49,14 @@ grant all on storage.objects, storage.buckets to anon, authenticated, service_ro
 create function storage.foldername(name text) returns text[] language sql immutable
 as $$ select (string_to_array(name, '/'))[1 : array_length(string_to_array(name, '/'), 1) - 1] $$;
 
+-- Realtime: soukromý kanál se ověřuje pravidly nad touto tabulkou, téma kanálu je v nastavení spojení
+create schema realtime;
+grant usage on schema realtime to anon, authenticated, service_role;
+create table realtime.messages (id uuid primary key default gen_random_uuid(), topic text not null, extension text not null, payload jsonb);
+alter table realtime.messages enable row level security;
+grant select, insert on realtime.messages to anon, authenticated;
+create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+
 -- pg_cron: úlohy se jen zapíšou, nespouštějí se
 create schema cron;
 create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);

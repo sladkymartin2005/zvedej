@@ -19,6 +19,9 @@ const RULES: [RegExp, TKey][] = [
   [/SELF_CONFIRM/, 'err.selfConfirm'],
   [/INVALID_EMAIL|validate email|invalid format/i, 'err.email'],
   [/UNDER_AGE/, 'auth.underAge'],
+  [/REAUTH_REQUIRED/, 'err.reauth'],
+  // obsah nahraného souboru (funkce r2-video a databáze)
+  [/not_a_video|UPLOAD_NOT_CHECKED/, 'err.notVideo'],
   // přihlášení (Supabase Auth, anglicky)
   [/invalid login credentials/i, 'err.login'],
   [/email not confirmed/i, 'err.emailNotConfirmed'],

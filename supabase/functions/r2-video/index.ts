@@ -3,6 +3,7 @@
 //
 //   { action: 'upload', kind: 'challenge' | 'training', mimeType, size, thumbSize?, logId? }
 //      → { path, ref, url, thumbRef?, thumbUrl? }   url = dočasná adresa pro PUT (10 min, velikost a typ podepsané)
+//   { action: 'check', refs: string[] }  → { ok: true }   po nahrání: soubory jsou opravdu video a náhled, jinak 422 a smazat
 //   { action: 'sign', refs: string[] }  → { urls: { [ref]: url } }   dočasné adresy pro přehrání (1 h)
 //   { action: 'cleanup', refs?: string[] }  smaže vlastní soubory, na které už neodkazuje žádné video
 //
@@ -15,6 +16,7 @@
 // Dokud chybí, funkce vrací 503 { error: 'r2_not_configured' } a aplikace nahrává jako dřív do Supabase Storage.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { presign, r2Config, r2Delete, r2List, R2_PREFIX } from '../_shared/r2.ts';
+import { looksLikeUpload, SNIFF_BYTES } from '../_shared/sniff.ts';
 
 const MAX_VIDEO = 50 * 1024 * 1024; // stejně jako VIDEO_MAX_MB v aplikaci
 const MAX_THUMB = 2 * 1024 * 1024;
@@ -108,6 +110,29 @@ Deno.serve(async (req) => {
       });
     }
     return json(out);
+  }
+
+  // ---------------------------------------------------------------- kontrola obsahu
+  // Databáze přijme jen video, které tudy prošlo (tabulka checked_uploads).
+  if (b.action === 'check') {
+    const files = (Array.isArray(b.refs) ? b.refs : []).slice(0, 2).map(parseRef);
+    if (!files.length || files.some((p) => p?.owner !== me)) return json({ error: 'bad request' }, 400);
+    for (const p of files as Parsed[]) {
+      const res = await fetch(await presign(cfg, 'GET', p.key, 60), { headers: { range: `bytes=0-${SNIFF_BYTES - 1}` } });
+      if (!res.ok) {
+        await res.body?.cancel();
+        return json({ error: res.status === 404 ? 'not_uploaded' : 'storage' }, res.status === 404 ? 404 : 502);
+      }
+      if (!looksLikeUpload(p.path, new Uint8Array(await res.arrayBuffer()))) {
+        await Promise.all((files as Parsed[]).map((f) => r2Delete(cfg, f.key)));
+        return json({ error: 'not_a_video' }, 422);
+      }
+    }
+    const { error } = await admin
+      .from('checked_uploads')
+      .upsert((files as Parsed[]).map((p) => ({ ref: R2_PREFIX + p.key, user_id: me })));
+    if (error) return json({ error: error.message }, 500);
+    return json({ ok: true });
   }
 
   // ---------------------------------------------------------------- přehrání

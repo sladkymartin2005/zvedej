@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
+import { DeleteAccountSheet } from '../../components/DeleteAccountSheet';
 import { AppIcon } from '../../components/Logo';
 import { NotificationSettings } from '../../components/NotificationSettings';
 import { Banner, Button, Columns, Header, ListGroup, ListItem, Row, Screen, Segmented, Sheet, T } from '../../components/ui';
@@ -38,6 +39,7 @@ export default function SettingsScreen() {
   const { data, saveEverything } = useTraining();
   const needAccount = useRequireAccount();
   const [restSheet, setRestSheet] = useState(false);
+  const [deleteSheet, setDeleteSheet] = useState(false);
   const [rest, setRest] = useState(settings.restSec);
 
   const exportData = async () => {
@@ -294,6 +296,7 @@ export default function SettingsScreen() {
                     danger
                     title={t('st.deleteAccount')}
                     onPress={async () => {
+                      if (!session?.isAnonymous) return setDeleteSheet(true);
                       if (
                         !(await confirm(t('st.deleteAccountQ'), {
                           ok: t('common.delete'),
@@ -356,6 +359,8 @@ export default function SettingsScreen() {
           </View>
         </Screen>
       </View>
+
+      <DeleteAccountSheet visible={deleteSheet} onClose={() => setDeleteSheet(false)} />
 
       <Sheet visible={restSheet} onClose={() => setRestSheet(false)} title={t('st.restTimer')}>
         <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>

@@ -334,11 +334,16 @@ export function createSupabaseBackend(): Backend {
     }
   }
 
-  async function myId() {
-    const stored = await storedSession();
-    if (stored) return stored.userId;
-    const { data } = await sb.auth.getSession();
-    return data.session?.user.id ?? null;
+  const currentSession = async () => (await storedSession()) ?? toSession((await sb.auth.getSession()).data.session);
+  const myId = async () => (await currentSession())?.userId ?? null;
+
+  async function signIn(email: string, password: string, captchaToken?: string | null) {
+    const { error } = await sb.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
+    if (error) throw error;
   }
 
   async function likedSet(videoIds: string[]) {
@@ -360,12 +365,7 @@ export function createSupabaseBackend(): Backend {
   return {
     mode: 'supabase',
 
-    async getSession() {
-      const stored = await storedSession();
-      if (stored) return stored;
-      const { data } = await sb.auth.getSession();
-      return toSession(data.session);
-    },
+    getSession: currentSession,
     onAuthChange(cb) {
       const { data } = sb.auth.onAuthStateChange((e, s) => {
         // první událost je bez signálu prázdná, i když přihlášení trvá – skutečné odhlášení je SIGNED_OUT
@@ -374,14 +374,7 @@ export function createSupabaseBackend(): Backend {
       });
       return () => data.subscription.unsubscribe();
     },
-    async signIn(email, password, captchaToken) {
-      const { error } = await sb.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-        options: captchaToken ? { captchaToken } : undefined,
-      });
-      if (error) throw error;
-    },
+    signIn,
     async signUp({ email, password, firstName, lastName, birthDate, termsAcceptedAt, country, termsVersion, captchaToken }) {
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
@@ -444,8 +437,11 @@ export function createSupabaseBackend(): Backend {
       await sb.auth.signOut({ scope: 'local' });
       await clearLocalUserData(me);
     },
-    async deleteAccount() {
-      const me = await myId();
+    async deleteAccount(password, captchaToken) {
+      const session = await currentSession();
+      const me = session?.userId ?? null;
+      // nejdřív heslo: když nesedí, nesmaže se vůbec nic (server ho vyžaduje také)
+      if (session?.email && !session.isAnonymous) await signIn(session.email, password ?? '', captchaToken);
       if (me) {
         for (const bucket of ['avatars', 'challenge-videos', 'training-videos']) {
           const { data } = await sb.storage.from(bucket).list(me, { limit: 1000 });
@@ -621,6 +617,12 @@ export function createSupabaseBackend(): Backend {
       if (input.signal?.aborted) {
         await r2.cleanup([up.ref, up.thumbRef]);
         throw new Error(ABORTED);
+      }
+      try {
+        await step('kontrola', r2.check([up.ref, thumbRef]));
+      } catch (e) {
+        await r2.cleanup([up.ref, up.thumbRef]);
+        throw e;
       }
       const { data, error } = await sb
         .from('challenge_videos')
@@ -816,15 +818,20 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       return (data ?? []).map(mapMessage).reverse();
     },
-    async sendMessage(userId, body, replyTo) {
+    async sendMessage(userId, body, replyTo, id) {
       const me = await myId();
       if (!me) throw new Error('not signed in');
-      const row = { sender_id: me, recipient_id: userId, body: body.trim() };
+      const row = { id, sender_id: me, recipient_id: userId, body: body.trim() };
       const insert = (r: Row) => sb.from('messages').insert(r).select('*').single();
       let { data, error } = await insert(replyTo ? { ...row, reply_to: replyTo } : row);
       // databáze bez migrace message_replies sloupec nezná: zpráva odejde aspoň bez citace
       if (replyTo && error?.code === 'PGRST204') ({ data, error } = await insert(row));
-      if (error) throw error;
+      if (error) {
+        // odpověď se mohla ztratit cestou, i když zpráva na server dorazila
+        const sent = await sb.from('messages').select('*').eq('id', id).eq('sender_id', me).retry(false).maybeSingle();
+        if (!sent.data) throw error;
+        data = sent.data;
+      }
       return mapMessage(data);
     },
     async markRead(userId) {
@@ -862,7 +869,8 @@ export function createSupabaseBackend(): Backend {
       myId().then((id) => {
         if (closed || !id) return;
         me = id;
-        ch = sb.channel(`typing:${[id, userId].sort().join(':')}`, { config: { broadcast: { self: false } } });
+        // soukromý kanál: server do něj pustí jen ty dva (pravidla nad realtime.messages)
+        ch = sb.channel(`typing:${[id, userId].sort().join(':')}`, { config: { private: true, broadcast: { self: false } } });
         ch.on('broadcast', { event: 'typing' }, ({ payload }) => {
           if (payload?.from === userId) onTyping(!!payload.typing);
         })
@@ -1051,6 +1059,7 @@ export function createSupabaseBackend(): Backend {
         p_lang: lang,
         p_coach: prefs.coach,
         p_messages: prefs.messages,
+        p_hide_text: !prefs.messageText,
       });
       if (error) throw error;
     },
@@ -1069,6 +1078,7 @@ export function createSupabaseBackend(): Backend {
         p_lang: lang,
         p_coach: prefs.coach,
         p_messages: prefs.messages,
+        p_hide_text: !prefs.messageText,
       });
       if (error) throw error;
     },
@@ -1265,6 +1275,7 @@ export function createSupabaseBackend(): Backend {
       if (up) {
         // Cloudflare R2
         await step('R2', r2.put(up.url, body, mimeType, { onProgress }));
+        await step('kontrola', r2.check([up.ref]));
         const { data, error } = await sb
           .from('training_videos')
           .insert({ athlete_id: athleteId, log_id: logId, storage_path: up.path, in_r2: true })

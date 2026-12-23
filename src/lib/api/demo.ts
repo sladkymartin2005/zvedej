@@ -862,7 +862,7 @@ export function createDemoBackend(): Backend {
         .filter((m) => m.senderId === userId || m.recipientId === userId)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
-    async sendMessage(userId, body, replyTo) {
+    async sendMessage(userId, body, replyTo, id) {
       const me = (await session())?.userId;
       if (!me) throw new Error('not signed in');
       const [msgs, fr] = await Promise.all([messageRows(me), friendRows(me)]);
@@ -872,13 +872,13 @@ export function createDemoBackend(): Backend {
       if ((await blockedIds(me)).includes(userId)) throw new Error('BLOCKED');
       if (!isFriend && !theyReplied && sent >= 3) throw new Error('MESSAGE_REQUEST_LIMIT');
       const m: Message = {
-        id: uuid(),
+        id,
         senderId: me,
         recipientId: userId,
         body: body.trim(),
         createdAt: new Date().toISOString(),
         readAt: null,
-        replyTo: replyTo ?? null,
+        replyTo,
       };
       await set(K.messages(me), [...msgs, m]);
       return m;

@@ -25,15 +25,20 @@ begin
 end $$;
 
 -- přihlášení: další příkazy běží s právy tohoto účtu
-create function t.login(p_key text, p_aal text default 'aal1') returns void language plpgsql as $$
+create function t.login(p_key text, p_aal text default 'aal1', p_password_ago interval default null) returns void language plpgsql as $$
 declare v uuid := t.id(p_key); v_anon boolean;
 begin
   perform set_config('role', 'none', false);
   select is_anonymous into v_anon from auth.users where id = v;
   perform set_config('request.jwt.claims',
-    json_build_object('sub', v, 'role', 'authenticated', 'is_anonymous', v_anon, 'aal', p_aal)::text, false);
+    json_build_object('sub', v, 'role', 'authenticated', 'is_anonymous', v_anon, 'aal', p_aal,
+      'amr', case when p_password_ago is null then '[]'::json
+             else json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now() - p_password_ago)::bigint)) end)::text, false);
   perform set_config('role', 'authenticated', false);
 end $$;
+-- funkce r2-video ověřila, že nahraný soubor je video
+create function t.checked(p_ref text) returns void language sql security definer
+as $$ insert into public.checked_uploads (ref, user_id) values (p_ref, split_part(p_ref, '/', 2)::uuid) on conflict do nothing $$;
 -- nepřihlášený návštěvník
 create function t.visitor() returns void language plpgsql as $$
 begin

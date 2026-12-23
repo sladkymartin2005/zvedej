@@ -197,7 +197,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: 'Smazání v aplikaci nebo na webu',
       p: [
-        'Přihlas se, otevři Nastavení → Smazat účet a potvrď. Funguje to v telefonu i ve webové verzi aplikace Zvedej, nic instalovat nemusíš.',
+        'Přihlas se, otevři Nastavení → Smazat účet a potvrď to heslem. Funguje to v telefonu i ve webové verzi aplikace Zvedej, nic instalovat nemusíš.',
         'Data si můžeš předtím stáhnout: Nastavení → Stáhnout všechna moje data. Smazání nejde vrátit.',
       ],
     },
