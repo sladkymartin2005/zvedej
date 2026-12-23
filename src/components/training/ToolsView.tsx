@@ -22,7 +22,7 @@ import {
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button, Card, Chip, Field, ListGroup, ListItem, Row, SectionTitle, Sheet, T } from '../ui';
+import { Button, Card, Chip, Columns, Field, ListGroup, ListItem, Row, SectionTitle, Sheet, T } from '../ui';
 import { range, Wheel } from '../WheelPicker';
 import { ExercisePicker } from './ExercisePicker';
 
@@ -183,44 +183,56 @@ export function ToolsView() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
-      <View style={{ gap: 6 }}>
-        <SectionTitle>{t('tr.maxes')}</SectionTitle>
-        <T v="small" muted>
-          {t('tr.maxesHint')}
-        </T>
-      </View>
-      <ListGroup>
-        {lifts.map((id) => (
-          <ListItem
-            key={id}
-            title={exerciseName(id, settings.lang, data.customExercises)}
-            value={data.maxes[id] ? formatWeight(data.maxes[id], settings.unit) : '—'}
-            onPress={() => setEditMax(id)}
-          />
-        ))}
-      </ListGroup>
-      <Row gap={8} style={{ marginTop: -6, flexWrap: 'wrap' }}>
-        <Button small kind="secondary" icon="add" title={t('tr.addMaxExercise')} onPress={() => setPicker(true)} />
-        <Button
-          small
-          kind="secondary"
-          icon="trending-up"
-          title={t('prog.maxChartBtn')}
-          onPress={() => router.push('/progress')}
-        />
-      </Row>
+      <Columns
+        equal
+        gap={16}
+        main={
+          <>
+            <View style={{ gap: 6 }}>
+              <SectionTitle>{t('tr.maxes')}</SectionTitle>
+              <T v="small" muted>
+                {t('tr.maxesHint')}
+              </T>
+            </View>
+            <ListGroup>
+              {lifts.map((id) => (
+                <ListItem
+                  key={id}
+                  title={exerciseName(id, settings.lang, data.customExercises)}
+                  value={data.maxes[id] ? formatWeight(data.maxes[id], settings.unit) : '—'}
+                  onPress={() => setEditMax(id)}
+                />
+              ))}
+            </ListGroup>
+            <Row gap={8} style={{ marginTop: -6, flexWrap: 'wrap' }}>
+              <Button small kind="secondary" icon="add" title={t('tr.addMaxExercise')} onPress={() => setPicker(true)} />
+              <Button
+                small
+                kind="secondary"
+                icon="trending-up"
+                title={t('prog.maxChartBtn')}
+                onPress={() => router.push('/progress')}
+              />
+            </Row>
 
-      <ListGroup>
-        <ListItem
-          icon="body-outline"
-          title={t('rt.title')}
-          subtitle={t('rt.toolsHint')}
-          onPress={() => router.push('/routines')}
-        />
-      </ListGroup>
-      <PlateCalculator />
-      <SinclairCalc />
-      <Converter />
+            <ListGroup>
+              <ListItem
+                icon="body-outline"
+                title={t('rt.title')}
+                subtitle={t('rt.toolsHint')}
+                onPress={() => router.push('/routines')}
+              />
+            </ListGroup>
+          </>
+        }
+        side={
+          <>
+            <PlateCalculator />
+            <SinclairCalc />
+            <Converter />
+          </>
+        }
+      />
 
       <ExercisePicker
         visible={picker}

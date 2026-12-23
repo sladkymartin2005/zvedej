@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { formatDate, todayISO, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
+import { useIsDesktop } from '../../lib/layout';
 import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, copyRoutine, dayForDate, dayLabel, planWeek, weekStreak, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
@@ -30,6 +31,7 @@ function nextDay(plan: TrainingPlan, now: Date) {
  */
 export function TrainingHero() {
   const { t, settings, locale } = useSettings();
+  const desktop = useIsDesktop();
   const training = useTraining();
   const { data, active } = training;
   const now = new Date();
@@ -60,7 +62,15 @@ export function TrainingHero() {
   if (active) {
     eyebrow = t('home.activeTitle');
     title = active.title;
-    action = <Button icon="play" title={t('tr.continue')} onPress={() => router.push('/workout')} style={styles.start} textColor={BRAND} />;
+    action = (
+      <Button
+        icon="play"
+        title={t('tr.continue')}
+        onPress={() => router.push('/workout')}
+        style={styles.start}
+        textColor={BRAND}
+      />
+    );
   } else if (plan && day) {
     eyebrow = t('home.waiting');
     title = `${dayLabel(day, wdName, weekdayMon0(now))} · ${plural(settings.lang, 'exercise', day.exercises.length)}`;
@@ -72,7 +82,11 @@ export function TrainingHero() {
           const lo = kgs.length ? Math.min(...kgs) : null;
           const hi = kgs.length ? Math.max(...kgs) : null;
           const w =
-            lo === null ? null : lo === hi ? formatWeight(lo, settings.unit) : `${formatWeight(lo, settings.unit, { suffix: false })}–${formatWeight(hi, settings.unit)}`;
+            lo === null
+              ? null
+              : lo === hi
+                ? formatWeight(lo, settings.unit)
+                : `${formatWeight(lo, settings.unit, { suffix: false })}–${formatWeight(hi, settings.unit)}`;
           return (
             <View key={e.id} style={styles.chip}>
               <Text style={styles.chipText} numberOfLines={1}>
@@ -91,18 +105,39 @@ export function TrainingHero() {
     title = t('tr.restTitle');
     body = next ? <Text style={styles.sub}>{t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) })}</Text> : null;
     action = (
-      <Button kind="secondary" icon="calendar-outline" title={t('home.openPlan')} onPress={() => router.push('/training')} style={styles.light} textColor={BRAND} />
+      <Button
+        kind="secondary"
+        icon="calendar-outline"
+        title={t('home.openPlan')}
+        onPress={() => router.push('/training')}
+        style={styles.light}
+        textColor={BRAND}
+      />
     );
   } else {
     eyebrow = date;
     title = t('home.startTitle');
     body = <Text style={styles.sub}>{t('home.startText')}</Text>;
     action = (
-      <Button icon="add" title={t('tr.createPlan')} onPress={() => router.push('/plan/new')} style={styles.start} textColor={BRAND} />
+      <Button
+        icon="add"
+        title={t('tr.createPlan')}
+        onPress={() => router.push('/plan/new')}
+        style={styles.start}
+        textColor={BRAND}
+      />
     );
   }
 
-  const footer = plan && !active ? [plan.weeks ? t('tr.weekOfTotal', { n: planWeek(plan, now), total: plan.weeks }) : null, streak > 0 ? `${plural(settings.lang, 'week', streak)} ${t('cel.inRow')}` : null].filter(Boolean).join(' · ') : null;
+  const footer =
+    plan && !active
+      ? [
+          plan.weeks ? t('tr.weekOfTotal', { n: planWeek(plan, now), total: plan.weeks }) : null,
+          streak > 0 ? `${plural(settings.lang, 'week', streak)} ${t('cel.inRow')}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null;
 
   return (
     <View style={styles.card}>
@@ -111,11 +146,16 @@ export function TrainingHero() {
         {title}
       </Text>
       {body}
-      <View style={{ marginTop: 20 }}>{action}</View>
-      {footer ? <Text style={styles.footer}>{footer}</Text> : null}
+      {/* na počítači je tlačítko jen tak široké, jak potřebuje */}
+      <View style={[{ marginTop: 20 }, desktop && styles.actionDesktop]}>{action}</View>
+      {footer ? <Text style={[styles.footer, desktop && { textAlign: 'left' }]}>{footer}</Text> : null}
       {!plan && !active ? (
         // hlavní je vlastní plán, hotový z knihovny je až druhá možnost
-        <Text style={styles.link} onPress={() => router.push('/plan-library')} accessibilityRole="link">
+        <Text
+          style={[styles.link, desktop && { textAlign: 'left' }]}
+          onPress={() => router.push('/plan-library')}
+          accessibilityRole="link"
+        >
           {t('home.orPickReady')} <Ionicons name="arrow-forward" size={13} color="rgba(255,255,255,0.85)" />
         </Text>
       ) : null}
@@ -129,9 +169,16 @@ const styles = StyleSheet.create({
   title: { color: '#FFF', fontFamily: FONTS.black, fontSize: 30, lineHeight: 36, letterSpacing: -0.5, marginTop: 4 },
   sub: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21, marginTop: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  chip: { backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },
+  chip: {
+    backgroundColor: 'rgba(255,255,255,0.13)',
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    maxWidth: '100%',
+  },
   chipText: { color: '#FFF', fontSize: 13.5, fontWeight: '600' },
   chipMuted: { color: 'rgba(255,255,255,0.62)', fontWeight: '500' },
+  actionDesktop: { alignSelf: 'flex-start', minWidth: 240 },
   start: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
   light: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
   footer: { color: 'rgba(255,255,255,0.62)', fontSize: 12.5, textAlign: 'center', marginTop: 12 },

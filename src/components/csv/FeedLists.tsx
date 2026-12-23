@@ -9,7 +9,7 @@ import { formatDate, todayISO } from '../../lib/date';
 import type { EventCategory, FeedItem, ResultItem } from '../../lib/types';
 import { radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Banner, Card, Empty, Loading, Row, Segmented, T } from '../ui';
+import { Banner, Card, Empty, GridCell, Loading, Row, Segmented, T, useCardGrid } from '../ui';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
 
@@ -37,6 +37,7 @@ function SnapshotBanner() {
 export function CalendarSections() {
   const { t, colors, locale } = useSettings();
   const feed = useFeed('calendar');
+  const grid = useCardGrid(12);
   const today = todayISO();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const { upcoming, past } = useMemo(() => {
@@ -60,7 +61,8 @@ export function CalendarSections() {
         ]}
       />
       <FlatList
-        key={tab}
+        {...grid.list}
+        key={`${tab}-${grid.list.key}`}
         data={data}
         keyExtractor={(i) => i.id}
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
@@ -74,7 +76,11 @@ export function CalendarSections() {
         }
         ListEmptyComponent={feed.loading ? <Loading /> : <Empty icon="calendar-outline" text={t('csv.empty')} />}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-        renderItem={({ item }) => <EventCard item={item} locale={locale} past={tab === 'past'} />}
+        renderItem={({ item }) => (
+          <GridCell>
+            <EventCard item={item} locale={locale} past={tab === 'past'} />
+          </GridCell>
+        )}
         ListFooterComponent={
           data.length ? (
             <T v="caption" muted style={{ textAlign: 'center', marginTop: 16 }}>
@@ -91,8 +97,11 @@ export function CalendarSections() {
 export function ResultsList() {
   const { t, colors, locale } = useSettings();
   const results = useResults();
+  const grid = useCardGrid(12);
   return (
     <FlatList
+      {...grid.list}
+      key={grid.list.key}
       data={results.items}
       keyExtractor={(i) => i.id}
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 32 }}
@@ -106,7 +115,11 @@ export function ResultsList() {
         </View>
       }
       ListEmptyComponent={results.loading ? <Loading /> : <Empty icon="trophy-outline" text={t('csv.empty')} />}
-      renderItem={({ item }) => <ResultCard item={item} locale={locale} />}
+      renderItem={({ item }) => (
+        <GridCell>
+          <ResultCard item={item} locale={locale} />
+        </GridCell>
+      )}
     />
   );
 }
@@ -178,10 +191,7 @@ export function ResultCard({ item, locale }: { item: ResultItem; locale: string 
   const cat: EventCategory = lower.includes('mčr') ? 'mcr' : 'liga';
   const color = colors[cat];
   return (
-    <Card
-      onPress={() => open(item.link)}
-      style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}
-    >
+    <Card onPress={() => open(item.link)} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
       <View style={[styles.dateBox, { backgroundColor: color }]}>
         <Ionicons name="trophy" size={26} color="#FFF" />
       </View>
@@ -203,9 +213,12 @@ export function ResultCard({ item, locale }: { item: ResultItem; locale: string 
 export function NewsList() {
   const { t, colors, locale } = useSettings();
   const feed = useFeed('news');
+  const grid = useCardGrid(12);
   return (
     <View style={{ flex: 1 }}>
       <FlatList
+        {...grid.list}
+        key={grid.list.key}
         data={feed.items}
         keyExtractor={(i) => i.id}
         contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
@@ -220,33 +233,35 @@ export function NewsList() {
           ) : undefined
         }
         renderItem={({ item }) => (
-          <Card onPress={() => open(item.link)} style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-            {item.image && (
-              <Image
-                source={{ uri: item.image }}
-                style={{ width: '100%', height: 170, backgroundColor: colors.surfaceAlt }}
-                contentFit="cover"
-                transition={200}
-              />
-            )}
-            <View style={{ padding: 14, gap: 6 }}>
-              <T v="caption" color={colors.primaryText} style={{ fontWeight: '700' }}>
-                {formatDate(item.date, locale, { day: 'numeric', month: 'long', year: 'numeric' })}
-              </T>
-              <T v="h3">{item.title}</T>
-              {item.excerpt && (
-                <T v="small" muted numberOfLines={4}>
-                  {tidyExcerpt(item.excerpt)}
-                </T>
+          <GridCell>
+            <Card onPress={() => open(item.link)} style={{ padding: 0, overflow: 'hidden', gap: 0, flexGrow: 1 }}>
+              {item.image && (
+                <Image
+                  source={{ uri: item.image }}
+                  style={{ width: '100%', height: 170, backgroundColor: colors.surfaceAlt }}
+                  contentFit="cover"
+                  transition={200}
+                />
               )}
-              <Row gap={4}>
-                <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }}>
-                  {t('csv.readMore')}
+              <View style={{ padding: 14, gap: 6 }}>
+                <T v="caption" color={colors.primaryText} style={{ fontWeight: '700' }}>
+                  {formatDate(item.date, locale, { day: 'numeric', month: 'long', year: 'numeric' })}
                 </T>
-                <Ionicons name="arrow-forward" size={14} color={colors.primaryText} />
-              </Row>
-            </View>
-          </Card>
+                <T v="h3">{item.title}</T>
+                {item.excerpt && (
+                  <T v="small" muted numberOfLines={4}>
+                    {tidyExcerpt(item.excerpt)}
+                  </T>
+                )}
+                <Row gap={4}>
+                  <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }}>
+                    {t('csv.readMore')}
+                  </T>
+                  <Ionicons name="arrow-forward" size={14} color={colors.primaryText} />
+                </Row>
+              </View>
+            </Card>
+          </GridCell>
         )}
       />
     </View>

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { springConfig, useReducedMotion } from '../../lib/motion';
 import { useBottomInset } from '../../lib/insets';
 import { LionLogo } from '../../components/Logo';
@@ -12,8 +12,8 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import type { TKey } from '../../lib/i18n';
 import { emitTabEnter } from '../../lib/tabReset';
-import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
-import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
+import { useIsDesktop } from '../../lib/layout';
+import { BRAND, radius } from '../../lib/theme';
 import { CountBadge } from '../../components/SocialButtons';
 import { useInbox } from '../../providers/InboxProvider';
 
@@ -23,106 +23,9 @@ const ICONS: Record<string, { on: IconName; off: IconName; label: TKey }> = {
   settings: { on: 'settings', off: 'settings-outline', label: 'tab.settings' },
 };
 
-/** Spodní lišta ve stylu Instagramu – jen ikony, aktivní ikona je plná. */
-function InstaTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
-  const bottomInset = useBottomInset();
-  const { colors, t, tap } = useSettings();
-  const { profile } = useAuth();
-  const desktop = useIsDesktop();
-  // postranní panel na počítači zůstává světlý i u videí (Martin 2026-12-23)
-  const dark = !desktop && state.routes[state.index]?.name === 'challenge';
-  const fg = dark ? '#FFFFFF' : colors.text;
-  if (!desktop) return <FloatingTabBar state={state} emitter={emitter} navigateToTab={navigateToTab} />;
-
-  return (
-    <View
-      style={[
-        desktop ? [styles.side, { borderRightColor: dark ? '#222' : colors.border }] : styles.bar,
-        {
-          // iPhony s tlačítkem nemají spodní odsazení – ikony by byly nalepené u okraje displeje
-          paddingBottom: desktop ? 16 : Math.max(bottomInset, 22),
-          backgroundColor: dark ? '#000000' : colors.tabBar,
-          borderTopColor: dark ? '#222' : colors.border,
-        },
-      ]}
-    >
-      {/* na počítači: postranní panel s názvem aplikace nahoře */}
-      {desktop && <Text style={[styles.brand, { color: colors.title }]}>
-          Zvedej!
-        </Text>}
-      {state.routes.map((route, index) => {
-        const focused = state.index === index;
-        const onPress = () => {
-          tap();
-          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (event.defaultPrevented) return;
-          // sekce se otevře na výchozí záložce – i při klepnutí na ikonu sekce, ve které už jsem
-          emitTabEnter(route.name);
-          if (!focused) navigateToTab(route.key);
-        };
-        let icon: React.ReactNode;
-        let label: string;
-        if (route.name === 'index') {
-          label = t('tab.csv');
-          icon = (
-            <View style={{ opacity: focused ? 1 : 0.6 }}>
-              <LionLogo height={30} />
-            </View>
-          );
-        } else if (route.name === 'profile') {
-          label = t('tab.profile');
-          icon = (
-            <View style={[styles.avatarWrap, { borderColor: focused ? fg : 'transparent' }]}>
-              <Avatar uri={profile?.avatarUrl} name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`} size={26} />
-            </View>
-          );
-        } else {
-          const i = ICONS[route.name];
-          label = t(i.label);
-          icon = <Ionicons name={focused ? i.on : i.off} size={27} color={focused && !dark ? colors.support : fg} />;
-        }
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: focused }}
-            onPress={onPress}
-            style={(state) =>
-              desktop
-                ? [
-                    styles.sideItem,
-                    // na webu Pressable hlásí i najetí myší
-                    ((state as { hovered?: boolean }).hovered || focused) && {
-                      backgroundColor: dark ? '#1A1A1A' : colors.surface,
-                    },
-                  ]
-                : styles.item
-            }
-          >
-            {desktop ? (
-              <TourTarget id={`tab-${route.name}`} style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <View style={styles.sideIcon}>{icon}</View>
-                <Text style={[styles.sideLabel, { color: fg, fontWeight: focused ? '800' : '500' }]}>{label}</Text>
-              </TourTarget>
-            ) : (
-              <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', gap: 4, paddingHorizontal: 6 }}>
-                {icon}
-                <View style={[styles.dot, { backgroundColor: focused ? (dark ? '#FFF' : colors.primary) : 'transparent' }]} />
-              </TourTarget>
-            )}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 /** Pružina pro rozměry (šířka/poloha) – ty nejdou animovat v nativním vlákně. */
 const layoutSpring = (v: Animated.Value, to: number, response: number, damping: number) =>
   Animated.spring(v, { toValue: to, ...springConfig(response, damping), useNativeDriver: false });
-
-/** Záložka uprostřed lišty jako velké červené tlačítko (hlavní akce aplikace). */
 
 /**
  * Plovoucí spodní lišta (telefon): Svaz, Videa, Tréninky, Profil, Nastavení.
@@ -183,14 +86,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
         ]}
       >
         {itemW > 0 && (
-          <Blob
-            left={L}
-            right={w - R}
-            index={state.index}
-            hidden={current === 'training'}
-            color={blob}
-            reduce={reduce}
-          />
+          <Blob left={L} right={w - R} index={state.index} hidden={current === 'training'} color={blob} reduce={reduce} />
         )}
         {state.routes.map((route, index) => {
           const focused = state.index === index;
@@ -350,7 +246,7 @@ const SIDE = 2;
 /** poměrná šířka záložek (výchozí 1); bez popisků jsou všechny stejně široké */
 const TAB_WEIGHT: Record<string, number> = {};
 export default function TabsLayout() {
-  // na počítači (široké okno v prohlížeči) je navigace vlevo, na telefonu dole
+  // na počítači (široké okno v prohlížeči) je navigace vlevo (DesktopSidebar), na telefonu dole
   const desktop = useIsDesktop();
   const { colors } = useSettings();
   // nejčastěji otevíranou záložku Tréninky připravíme dopředu, aby se po klepnutí ukázala hned
@@ -364,10 +260,10 @@ export default function TabsLayout() {
   }, []);
   return (
     <Tabs
-      tabBar={(p) => <InstaTabBar {...p} />}
+      tabBar={(p) => (desktop ? null : <FloatingTabBar {...p} />)}
       screenOptions={{
         headerShown: false,
-        tabBarPosition: desktop ? 'left' : 'bottom',
+        tabBarPosition: 'bottom',
         // pozadí kolem sloupce s obsahem na počítači
         sceneStyle: { backgroundColor: colors.bg },
       }}
@@ -382,14 +278,7 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 8,
-  },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44 },
   avatarWrap: { borderWidth: 2, borderRadius: 20, borderCurve: 'continuous', padding: 1 },
-  dot: { width: 4, height: 4, borderRadius: 2 },
   pill: {
     flexDirection: 'row',
     height: 62,
@@ -412,15 +301,4 @@ const styles = StyleSheet.create({
   },
   trainingBoxOn: { transform: [{ scale: 1.06 }], boxShadow: '0 0 0 3px rgba(165,15,21,0.22), 0 4px 12px rgba(165,15,21,0.45)' },
   pillLabel: { fontSize: 10.5, letterSpacing: -0.1 },
-  side: {
-    width: SIDEBAR_WIDTH,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    paddingTop: 28,
-    paddingHorizontal: 12,
-    gap: 4,
-  },
-  brand: { fontSize: 32, fontFamily: FONTS.logo, paddingHorizontal: 12, marginBottom: 24 },
-  sideItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 12, ...rounded(radius.md) },
-  sideIcon: { width: 40, alignItems: 'center' },
-  sideLabel: { fontSize: 17 },
 });

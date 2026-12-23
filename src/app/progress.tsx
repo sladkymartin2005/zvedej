@@ -11,13 +11,13 @@ export default function ProgressScreen() {
   const { t } = useSettings();
   const { data } = useTraining();
   return (
-    <Screen>
+    <Screen wide>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={t('prog.title')}
       />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-        <ProgressCharts data={data} />
+        <ProgressCharts data={data} columns />
       </ScrollView>
     </Screen>
   );

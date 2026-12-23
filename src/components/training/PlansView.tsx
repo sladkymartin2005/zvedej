@@ -4,6 +4,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { formatDate, todayISO, weeksBetween } from '../../lib/date';
 import { plural } from '../../lib/i18n';
+import { useIsDesktop } from '../../lib/layout';
 import type { TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
@@ -13,6 +14,7 @@ import { LibraryLink } from './LibraryLink';
 export function PlansView() {
   const { t, colors, locale, settings } = useSettings();
   const training = useTraining();
+  const desktop = useIsDesktop();
   const today = todayISO();
   const plans = [...training.data.plans].sort((a, b) => b.startDate.localeCompare(a.startDate));
   const running = plans.filter((p) => p.status === 'active' && (!p.endDate || p.endDate >= today));
@@ -59,7 +61,12 @@ export function PlansView() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
-      <Button icon="add" title={t('tr.createPlan')} onPress={() => router.push('/plan/new')} />
+      <Button
+        icon="add"
+        title={t('tr.createPlan')}
+        onPress={() => router.push('/plan/new')}
+        style={desktop && { alignSelf: 'flex-start', minWidth: 260 }}
+      />
       <LibraryLink />
       {running.length > 0 && <SectionTitle>{t('tr.active')}</SectionTitle>}
       {running.map((p) => (

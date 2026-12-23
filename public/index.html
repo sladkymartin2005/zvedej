@@ -77,6 +77,20 @@
           cursor: not-allowed !important;
         }
       }
+      /* počítač: ovládání klávesnicí ukáže, kde zrovna jsem, a posuvníky nejsou uprostřed stránky nápadné */
+      @media (hover: hover) and (pointer: fine) {
+        [role='button']:focus-visible,
+        [role='tab']:focus-visible,
+        [role='link']:focus-visible,
+        [role='switch']:focus-visible {
+          outline: 2px solid #3f6fae;
+          outline-offset: 2px;
+        }
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(125, 140, 165, 0.45) transparent;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,

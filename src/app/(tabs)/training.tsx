@@ -6,8 +6,9 @@ import { LogView } from '../../components/training/LogView';
 import { TodayView } from '../../components/training/TodayView';
 import { ToolsView } from '../../components/training/ToolsView';
 import { OfflineBadge } from '../../components/OfflineBadge';
-import { Header, Screen, Segmented, T } from '../../components/ui';
+import { Button, Header, Screen, Segmented, T } from '../../components/ui';
 import { TourTarget } from '../../components/tour/TourTarget';
+import { useIsDesktop } from '../../lib/layout';
 import { radius, rounded } from '../../lib/theme';
 import { useTabEnter } from '../../lib/tabReset';
 import { useAuth } from '../../providers/AuthProvider';
@@ -19,35 +20,53 @@ export default function TrainingScreen() {
   const { t, colors } = useSettings();
   const { profile } = useAuth();
   const coach = !!profile?.isCoach;
+  const desktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>('today');
   useTabEnter('training', () => setTab('today'));
   return (
-    <Screen>
-      <Header title={t('tab.training')} />
+    <Screen wide>
+      <Header
+        title={t('tab.training')}
+        right={
+          desktop ? (
+            // počítač: Plány jako tlačítko v záhlaví; Tým je v navigaci vlevo
+            <TourTarget id="tr-plans">
+              <Button
+                icon="calendar"
+                title={t('tr.sheetPlans')}
+                onPress={() => router.push('/plans')}
+                style={{ backgroundColor: colors.supportFill, minHeight: 44 }}
+              />
+            </TourTarget>
+          ) : undefined
+        }
+      />
       {/* Plány (a u trenéra Tým) jako samostatná tlačítka mezi nadpisem a přepínačem */}
-      <TourTarget id="tr-plans" style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 10 }}>
-        <BigLink
-          icon="calendar"
-          title={t('tr.sheetPlans')}
-          sub={t('tr.plansSub')}
-          color={colors.supportFill}
-          onPress={() => router.push('/plans')}
-          compact={coach}
-        />
-        {coach && (
+      {!desktop && (
+        <TourTarget id="tr-plans" style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 10 }}>
           <BigLink
-            icon="people"
-            title={t('coach.team')}
-            sub={t('coach.teamSub')}
-            color={colors.accent}
-            onPress={() => router.push('/team')}
-            compact
+            icon="calendar"
+            title={t('tr.sheetPlans')}
+            sub={t('tr.plansSub')}
+            color={colors.supportFill}
+            onPress={() => router.push('/plans')}
+            compact={coach}
           />
-        )}
-      </TourTarget>
+          {coach && (
+            <BigLink
+              icon="people"
+              title={t('coach.team')}
+              sub={t('coach.teamSub')}
+              color={colors.accent}
+              onPress={() => router.push('/team')}
+              compact
+            />
+          )}
+        </TourTarget>
+      )}
       <View style={{ paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
         <OfflineBadge />
-        <TourTarget id="tr-seg">
+        <TourTarget id="tr-seg" style={desktop && { maxWidth: 520 }}>
           <Segmented
             value={tab}
             onChange={setTab}

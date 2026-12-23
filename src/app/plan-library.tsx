@@ -8,6 +8,7 @@ import { Banner, Button, Chip, Header, IconButton, PressScale, Row, Screen, Shee
 import { exerciseName } from '../data/exercises';
 import { TEMPLATES, type PlanTemplate, type TemplateGoal, type TemplateLevel } from '../data/templates';
 import { confirm, toast } from '../lib/dialog';
+import { useColumns, useIsDesktop } from '../lib/layout';
 import type { TKey } from '../lib/i18n';
 import { BRAND, FONTS, lightPalette, radius, rounded } from '../lib/theme';
 import { activePlan, dayLabel } from '../lib/training';
@@ -35,6 +36,8 @@ const GOAL_ICON: Record<TemplateGoal, React.ComponentProps<typeof Ionicons>['nam
 export default function PlanLibrary() {
   const { t, settings, colors } = useSettings();
   const training = useTraining();
+  const desktop = useIsDesktop();
+  const columns = useColumns();
   const [filter, setFilter] = useState<TemplateLevel | null>(null);
   const [open, setOpen] = useState<PlanTemplate | null>(null);
   const list = TEMPLATES.filter((tp) => (filter ? tp.level === filter : LEVELS.includes(tp.level)));
@@ -42,9 +45,10 @@ export default function PlanLibrary() {
   const perWeek = (tp: PlanTemplate) => tp.build(settings.lang).days.length;
 
   return (
-    <Screen>
+    <Screen wide>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+        title={desktop ? t('lib.title') : undefined}
         // dlouhý nadpis: menší písmo, aby se vešel na jeden řádek i na iPhonu
         center={
           <T v="h3" style={{ fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
@@ -63,56 +67,66 @@ export default function PlanLibrary() {
             />
           ))}
         </ScrollView>
-        {list.map((tp) => {
-          const built = tp.build(settings.lang);
-          return (
-            <PressScale
-              key={tp.id}
-              onPress={() => setOpen(tp)}
-              scaleTo={0.98}
-              style={{
-                backgroundColor: colors.surface,
-                ...rounded(radius.lg),
-                borderWidth: 1,
-                borderColor: colors.outline,
-                padding: 16,
-                gap: 8,
-              }}
-            >
-              <Row gap={12}>
-                <View
+        <View style={columns ? { flexDirection: 'row', flexWrap: 'wrap', margin: -6 } : { gap: 12 }}>
+          {list.map((tp) => {
+            const built = tp.build(settings.lang);
+            return (
+              <LibraryCell key={tp.id}>
+                <PressScale
+                  onPress={() => setOpen(tp)}
+                  scaleTo={0.98}
                   style={{
-                    width: 44,
-                    height: 44,
-                    ...rounded(radius.md),
-                    backgroundColor: colors.supportFill,
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    backgroundColor: colors.surface,
+                    ...rounded(radius.lg),
+                    borderWidth: 1,
+                    borderColor: colors.outline,
+                    padding: 16,
+                    gap: 8,
+                    flexGrow: 1,
                   }}
                 >
-                  <Ionicons name={GOAL_ICON[tp.goal]} size={22} color="#FFF" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T v="h3">{built.name}</T>
-                  <Row gap={8} style={{ marginTop: 4 }}>
-                    <Tag color={LEVEL_COLOR[tp.level]} text={t(`lib.level.${tp.level}` as TKey)} />
-                    <T v="small" muted style={{ fontWeight: '700' }}>
-                      {t('lib.perWeek', { n: perWeek(tp) })}
-                    </T>
+                  <Row gap={12}>
+                    <View
+                      style={{
+                        width: 44,
+                        height: 44,
+                        ...rounded(radius.md),
+                        backgroundColor: colors.supportFill,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name={GOAL_ICON[tp.goal]} size={22} color="#FFF" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T v="h3">{built.name}</T>
+                      <Row gap={8} style={{ marginTop: 4 }}>
+                        <Tag color={LEVEL_COLOR[tp.level]} text={t(`lib.level.${tp.level}` as TKey)} />
+                        <T v="small" muted style={{ fontWeight: '700' }}>
+                          {t('lib.perWeek', { n: perWeek(tp) })}
+                        </T>
+                      </Row>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                   </Row>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-              </Row>
-              <T v="small" muted numberOfLines={3}>
-                {tp.desc(settings.lang)}
-              </T>
-            </PressScale>
-          );
-        })}
+                  <T v="small" muted numberOfLines={3}>
+                    {tp.desc(settings.lang)}
+                  </T>
+                </PressScale>
+              </LibraryCell>
+            );
+          })}
+        </View>
       </ScrollView>
       <Preview tp={open} onClose={() => setOpen(null)} training={training} />
     </Screen>
   );
+}
+
+/** na počítači dvě karty vedle sebe, stejně vysoké */
+function LibraryCell({ children }: { children: React.ReactNode }) {
+  const columns = useColumns();
+  return <View style={columns ? { width: '50%', padding: 6 } : undefined}>{children}</View>;
 }
 
 function Tag({ color, text }: { color: string; text: string }) {

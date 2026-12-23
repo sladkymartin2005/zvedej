@@ -24,7 +24,8 @@ import {
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { attachPullToClose } from '../lib/pullToClose';
 import { project, rubberband, spring, useReducedMotion } from '../lib/motion';
-import { CONTENT_MAX, CONTENT_WIDE_MAX, useIsDesktop } from '../lib/layout';
+import { useGutterScroll } from '../lib/gutterScroll';
+import { CONTENT_MAX, CONTENT_WIDE_MAX, useColumns, useIsDesktop, useWideWidth } from '../lib/layout';
 import { FONTS, radius, rounded, concentric } from '../lib/theme';
 import { useSettings } from '../providers/SettingsProvider';
 
@@ -102,11 +103,14 @@ export function Screen({
   contentStyle,
   refreshControl,
   wide,
+  start,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
-  /** na počítači širší obsah (např. dva sloupce) */
+  /** na počítači širší obsah do dvou sloupců (v užším okně zůstane jeden) */
   wide?: boolean;
+  /** na počítači běžná šířka, ale zarovnaná vlevo jako `wide` – sekce z navigace tak mají nadpis na stejném místě */
+  start?: boolean;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
@@ -116,33 +120,86 @@ export function Screen({
   const top = useTopInset();
   const bottom = useBottomInset();
   const desktop = useIsDesktop();
+  const columns = useColumns();
+  const frame = useWideWidth();
+  const gutter = useGutterScroll(desktop);
   return (
-    <View
-      style={[
-        {
-          flex: 1,
-          backgroundColor: colors.bg,
-          paddingTop: edges.includes('top') ? top : 0,
-          paddingBottom: edges.includes('bottom') ? bottom : 0,
-        },
-        // na počítači je obsah ve sloupci uprostřed, aby řádky nebyly přes celou obrazovku
-        desktop && { width: '100%', maxWidth: wide ? CONTENT_WIDE_MAX : CONTENT_MAX, alignSelf: 'center' },
-        style,
-      ]}
-    >
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={[{ padding: 16, paddingBottom: 40, gap: 14 }, contentStyle]}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={refreshControl}
-        >
-          {children}
-        </ScrollView>
-      ) : (
-        children
-      )}
+    <View ref={gutter} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View
+        style={[
+          {
+            flex: 1,
+            backgroundColor: colors.bg,
+            paddingTop: edges.includes('top') ? top : 0,
+            paddingBottom: edges.includes('bottom') ? bottom : 0,
+          },
+          // na počítači je obsah ve sloupci uprostřed, aby řádky nebyly přes celou obrazovku
+          desktop && {
+            width: '100%',
+            maxWidth: (wide || start) && columns ? CONTENT_WIDE_MAX : CONTENT_MAX,
+            alignSelf: 'center',
+          },
+          start && columns && { paddingRight: Math.max(0, frame - CONTENT_MAX) },
+          style,
+        ]}
+      >
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={[{ padding: 16, paddingBottom: 40, gap: 14 }, contentStyle]}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          children
+        )}
+      </View>
     </View>
   );
+}
+
+/**
+ * Na počítači dva sloupce: hlavní obsah a užší vedlejší. `equal` = oba stejně široké.
+ * V užším okně a na telefonu jsou části pod sebou.
+ */
+export function Columns({
+  main,
+  side,
+  equal,
+  enabled = true,
+  gap = 14,
+}: {
+  main: React.ReactNode;
+  side: React.ReactNode;
+  equal?: boolean;
+  enabled?: boolean;
+  gap?: number;
+}) {
+  const columns = useColumns() && enabled;
+  return (
+    <View style={columns ? { flexDirection: 'row', alignItems: 'flex-start', gap: 24 } : { gap }}>
+      <View style={[{ gap }, columns && { flex: 1, minWidth: 0 }]}>{main}</View>
+      <View style={[{ gap }, columns && (equal ? { flex: 1, minWidth: 0 } : { width: 352 })]}>{side}</View>
+    </View>
+  );
+}
+
+/** Seznam karet na počítači ve dvou sloupcích: vlastnosti pro FlatList a obal jedné karty. */
+export function useCardGrid(gap: number) {
+  const columns = useColumns();
+  return {
+    columns,
+    // FlatList neumí změnit počet sloupců za běhu, proto jiný klíč
+    list: columns ? { key: 'grid', numColumns: 2, columnWrapperStyle: { gap } } : { key: 'list' },
+  };
+}
+
+/** Jedna karta v mřížce: lichá poslední se neroztáhne přes celou šířku. */
+export function GridCell({ children }: { children: React.ReactNode }) {
+  const columns = useColumns();
+  if (!columns) return <>{children}</>;
+  return <View style={styles.gridCell}>{children}</View>;
 }
 
 export function Header({
@@ -160,6 +217,24 @@ export function Header({
   alignLeft?: boolean;
 }) {
   const { colors } = useSettings();
+  const desktop = useIsDesktop();
+  // počítač: velký nadpis vlevo nad obsahem, bez linky přes celou šířku
+  if (desktop && !alignLeft)
+    return (
+      <View style={styles.headerDesktop}>
+        {left}
+        <View style={{ flex: 1, alignItems: 'flex-start' }}>
+          {title !== undefined ? (
+            <T v="h1" numberOfLines={1}>
+              {title}
+            </T>
+          ) : (
+            center
+          )}
+        </View>
+        {right}
+      </View>
+    );
   return (
     <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.bg }]}>
       <View style={[styles.headerSide, alignLeft && { width: 'auto' }]}>{left}</View>
@@ -356,7 +431,9 @@ export function Button({
         : kind === 'danger'
           ? colors.danger
           : 'transparent';
-  const fg = textColor ?? (kind === 'primary' || kind === 'danger' ? colors.onPrimary : kind === 'secondary' ? colors.support : colors.primaryText);
+  const fg =
+    textColor ??
+    (kind === 'primary' || kind === 'danger' ? colors.onPrimary : kind === 'secondary' ? colors.support : colors.primaryText);
   return (
     <PressScale
       disabled={disabled || showSpinner}
@@ -508,6 +585,7 @@ export function Segmented<K extends string>({
 }) {
   const { colors, tap } = useSettings();
   const reduce = useReducedMotion();
+  const desktop = useIsDesktop();
   const index = Math.max(
     0,
     options.findIndex((o) => o.key === value),
@@ -529,7 +607,7 @@ export function Segmented<K extends string>({
   return (
     <View
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={[styles.segment, { backgroundColor: colors.segmentTrack }, style]}
+      style={[styles.segment, { backgroundColor: colors.segmentTrack }, desktop && styles.segmentDesktop, style]}
     >
       {itemW > 0 && (
         <Animated.View
@@ -1110,6 +1188,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  gridCell: { flex: 1, maxWidth: '50%' },
+  headerDesktop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 60,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 4,
+  },
   headerSide: { width: 72, flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerCenter: { flex: 1, alignItems: 'center' },
   card: { ...rounded(radius.lg), borderWidth: 1.5, padding: 14, gap: 8 },
@@ -1140,6 +1228,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   segment: { flexDirection: 'row', padding: 3, ...rounded(radius.md) },
+  /** na počítači se přepínač neroztahuje přes celý obsah */
+  segmentDesktop: { width: '100%', maxWidth: 520 },
   segmentThumb: { position: 'absolute', top: 3, bottom: 3, left: 3, ...rounded(concentric(radius.md, 3)) },
   segmentItem: {
     flex: 1,

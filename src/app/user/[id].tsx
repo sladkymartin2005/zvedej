@@ -22,7 +22,7 @@ export default function UserScreen() {
   }, [id]);
 
   return (
-    <Screen>
+    <Screen wide>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={profile ? `${profile.firstName} ${profile.lastName}` : ''}

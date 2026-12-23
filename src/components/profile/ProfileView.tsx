@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
@@ -10,6 +10,7 @@ import { formatMonth } from '../../lib/date';
 import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatBodyweight, formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
+import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
 import { BLUE, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
 import { Banner, Empty, Row, T } from '../ui';
@@ -21,7 +22,9 @@ import { TrainingPrs } from './TrainingPrs';
 
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
   const { t, colors, settings, locale } = useSettings();
-  const { width } = useWindowDimensions();
+  const desktop = useIsDesktop();
+  const columns = useColumns();
+  const width = useWideWidth();
   const [stats, setStats] = useState<UserStats>({ videos: 0, likes: 0, wins: 0 });
   const [videos, setVideos] = useState<ChallengeVideo[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -30,7 +33,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const total = profile.prSnatch && profile.prCleanJerk ? profile.prSnatch + profile.prCleanJerk : null;
   const sinclair =
     total && profile.gender && profile.bodyweight ? sinclairTotal(profile.gender, profile.bodyweight, Math.round(total)) : null;
-  const tile = Math.floor((width - 4) / 3);
+  // na počítači jsou videa v pravém sloupci vedle rekordů, jinak přes celou šířku pod nimi
+  const tile = Math.floor(((columns ? width - SIDE_W - 16 : desktop ? width - 32 : width) - 4) / 3);
   const category = [
     profile.ageGroup ? ageGroupLabel(profile.ageGroup, profile.gender, settings.lang) : null,
     profile.weightCategory
@@ -82,108 +86,134 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         />
       }
     >
-      {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
-      <View style={[styles.body, own && !incomplete && { paddingBottom: 0 }]}>
-        <View style={{ gap: 10 }}>
-          <Row gap={16}>
-            <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
-            <PhotoAvatar uri={profile.avatarUrl} name={name} size={80} />
-          </Row>
-          {club || category ? (
-            <Row gap={10}>
-              {club ? (
-                <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
-                  <ClubBadge club={club} size={26} />
-                </Pressable>
-              ) : null}
-              <T style={styles.meta}>
-                {club ? <T style={styles.meta} onPress={openClub}>{club.name}</T> : null}
-                {club && category ? <T style={styles.meta} muted>{' \u00A0/\u00A0 '}</T> : null}
-                {category}
-              </T>
+      <View style={columns ? { flexDirection: 'row', alignItems: 'flex-start' } : undefined}>
+        {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
+        <View
+          style={[
+            styles.body,
+            own && !incomplete && { paddingBottom: 0 },
+            desktop && { paddingHorizontal: 16 },
+            columns && { width: SIDE_W, paddingRight: 32 },
+          ]}
+        >
+          <View style={{ gap: 10 }}>
+            <Row gap={16}>
+              <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
+              <PhotoAvatar uri={profile.avatarUrl} name={name} size={80} />
             </Row>
-          ) : null}
-          {profile.motto ? (
-            <T muted style={{ fontStyle: 'italic' }}>
-              „{profile.motto}“
-            </T>
-          ) : null}
-        </View>
-
-        {/* závodní rekordy mezi dvěma silnými linkami */}
-        <View style={{ gap: 6 }}>
-          <T style={styles.heading}>{t('pr.prs')}</T>
-          <View style={[styles.lines, { borderColor: colors.outline }]}>
-            <Lift label={t('pr.snatch')} value={profile.prSnatch} />
-            <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-            <Lift label={t('pr.cj')} value={profile.prCleanJerk} />
-            {sinclair !== null ? (
-              <>
-                <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-                <LiftCell label={t('pr.sinclair')} text={formatNumber(sinclair, 1)} color={colors.nameText} />
-              </>
+            {club || category ? (
+              <Row gap={10}>
+                {club ? (
+                  <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
+                    <ClubBadge club={club} size={26} />
+                  </Pressable>
+                ) : null}
+                <T style={styles.meta}>
+                  {club ? (
+                    <T style={styles.meta} onPress={openClub}>
+                      {club.name}
+                    </T>
+                  ) : null}
+                  {club && category ? (
+                    <T style={styles.meta} muted>
+                      {' \u00A0/\u00A0 '}
+                    </T>
+                  ) : null}
+                  {category}
+                </T>
+              </Row>
+            ) : null}
+            {profile.motto ? (
+              <T muted style={{ fontStyle: 'italic' }}>
+                „{profile.motto}“
+              </T>
             ) : null}
           </View>
-          {/* u vlastního profilu jen tehdy, když ji vidí i ostatní */}
-          {profile.bodyweight && profile.showBodyweight ? (
-            <T v="small" muted>
-              {`${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`}
-            </T>
-          ) : null}
-        </View>
 
-        {own ? (
-          <View>
-            <TrainingPrs />
-            {/* na cizím profilu je historie jen u přátel (SocialActions) */}
-            <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
+          {/* závodní rekordy mezi dvěma silnými linkami */}
+          <View style={{ gap: 6 }}>
+            <T style={styles.heading}>{t('pr.prs')}</T>
+            <View style={[styles.lines, { borderColor: colors.outline }]}>
+              <Lift label={t('pr.snatch')} value={profile.prSnatch} />
+              <View style={[styles.vsep, { backgroundColor: colors.border }]} />
+              <Lift label={t('pr.cj')} value={profile.prCleanJerk} />
+              {sinclair !== null ? (
+                <>
+                  <View style={[styles.vsep, { backgroundColor: colors.border }]} />
+                  <LiftCell label={t('pr.sinclair')} text={formatNumber(sinclair, 1)} color={colors.nameText} />
+                </>
+              ) : null}
+            </View>
+            {/* u vlastního profilu jen tehdy, když ji vidí i ostatní */}
+            {profile.bodyweight && profile.showBodyweight ? (
+              <T v="small" muted>
+                {`${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`}
+              </T>
+            ) : null}
           </View>
-        ) : (
-          <SocialActions userId={profile.id} />
-        )}
-        {incomplete && <Banner text={t('pr.completeProfile')} />}
-      </View>
 
-      <Row style={[styles.gridHeader, { borderColor: colors.border }]}>
-        <T v="label">{own ? t('pr.myVideos') : t('pr.videos')}</T>
-        <Row gap={12}>
-          <Count icon="videocam-outline" n={stats.videos} label={t('pr.videos')} />
-          <Count icon="heart-outline" n={stats.likes} label={t('pr.likes')} />
-          {stats.wins > 0 && <Count icon="trophy-outline" n={stats.wins} label={t('pr.wins')} />}
-        </Row>
-      </Row>
-      {videos.length === 0 ? (
-        <Empty icon="videocam-outline" text={t('pr.noVideos')} />
-      ) : (
-        <View style={styles.grid}>
-          {videos.map((v, i) => (
-            <Pressable
-              key={v.id}
-              style={{ width: tile, height: tile * 1.5, backgroundColor: BLUE[900] }}
-              onPress={() => router.push({ pathname: '/videos', params: { user: profile.id, index: String(i) } })}
-            >
-              {v.thumbnailUrl ? (
-                <Image source={{ uri: v.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-              ) : (
-                <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-                  <Ionicons name="play" size={28} color="rgba(255,255,255,0.6)" />
-                </View>
-              )}
-              <View style={styles.tileMeta}>
-                <Row gap={3}>
-                  <Ionicons name="heart" size={12} color="#FFF" />
-                  <T v="caption" color="#FFF" style={{ fontWeight: '700' }}>
-                    {v.likesCount}
-                  </T>
-                </Row>
-                <T v="caption" color="#FFF" numberOfLines={1}>
-                  {formatMonth(v.month, locale)}
-                </T>
-              </View>
-            </Pressable>
-          ))}
+          {own ? (
+            <View>
+              <TrainingPrs />
+              {/* na cizím profilu je historie jen u přátel (SocialActions) */}
+              <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
+            </View>
+          ) : (
+            <SocialActions userId={profile.id} />
+          )}
+          {incomplete && <Banner text={t('pr.completeProfile')} />}
         </View>
-      )}
+
+        <View style={[columns && { flex: 1, minWidth: 0, paddingRight: 16 }, desktop && !columns && { paddingHorizontal: 16 }]}>
+          <Row
+            style={[
+              styles.gridHeader,
+              { borderColor: colors.border },
+              desktop && { paddingHorizontal: 0 },
+              columns && { borderTopWidth: 0, paddingTop: 16 },
+            ]}
+          >
+            <T v="label">{own ? t('pr.myVideos') : t('pr.videos')}</T>
+            <Row gap={12}>
+              <Count icon="videocam-outline" n={stats.videos} label={t('pr.videos')} />
+              <Count icon="heart-outline" n={stats.likes} label={t('pr.likes')} />
+              {stats.wins > 0 && <Count icon="trophy-outline" n={stats.wins} label={t('pr.wins')} />}
+            </Row>
+          </Row>
+          {videos.length === 0 ? (
+            <Empty icon="videocam-outline" text={t('pr.noVideos')} />
+          ) : (
+            <View style={styles.grid}>
+              {videos.map((v, i) => (
+                <Pressable
+                  key={v.id}
+                  style={{ width: tile, height: tile * 1.5, backgroundColor: BLUE[900] }}
+                  onPress={() => router.push({ pathname: '/videos', params: { user: profile.id, index: String(i) } })}
+                >
+                  {v.thumbnailUrl ? (
+                    <Image source={{ uri: v.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                  ) : (
+                    <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+                      <Ionicons name="play" size={28} color="rgba(255,255,255,0.6)" />
+                    </View>
+                  )}
+                  <View style={styles.tileMeta}>
+                    <Row gap={3}>
+                      <Ionicons name="heart" size={12} color="#FFF" />
+                      <T v="caption" color="#FFF" style={{ fontWeight: '700' }}>
+                        {v.likesCount}
+                      </T>
+                    </Row>
+                    <T v="caption" color="#FFF" numberOfLines={1}>
+                      {formatMonth(v.month, locale)}
+                    </T>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -218,6 +248,9 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
     </View>
   );
 }
+
+/** šířka levého sloupce se jménem a rekordy na počítači */
+const SIDE_W = 460;
 
 const ITALIC = [{ skewX: '-9deg' }] as const;
 

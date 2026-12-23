@@ -3,16 +3,19 @@ import React from 'react';
 import { ProfileView } from '../../components/profile/ProfileView';
 import { SocialButtons } from '../../components/SocialButtons';
 import { Header, IconButton, Loading, Screen } from '../../components/ui';
+import { useIsDesktop } from '../../lib/layout';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 
 export default function ProfileTab() {
   const { t } = useSettings();
+  const desktop = useIsDesktop();
   const { profile, refreshProfile } = useAuth();
   return (
-    <Screen>
+    <Screen wide>
       <Header
-        left={<SocialButtons />}
+        // na počítači jsou zprávy a přátelé v navigaci vlevo
+        left={desktop ? undefined : <SocialButtons />}
         title={t('tab.profile')}
         right={
           <IconButton

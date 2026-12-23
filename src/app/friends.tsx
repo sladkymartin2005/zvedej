@@ -6,6 +6,7 @@ import { ClubBadge } from '../components/ClubBadge';
 import { Avatar, Button, Empty, Header, IconButton, Loading, Row, Screen, Segmented, T } from '../components/ui';
 import { api } from '../lib/api';
 import { getClub } from '../lib/clubs';
+import { useIsDesktop } from '../lib/layout';
 import { confirm } from '../lib/dialog';
 import type { FriendsOverview, Profile } from '../lib/types';
 import { activityLabel, isOnline } from '../lib/presence';
@@ -15,6 +16,7 @@ import { useSettings } from '../providers/SettingsProvider';
 
 export default function FriendsScreen() {
   const { t, colors } = useSettings();
+  const desktop = useIsDesktop();
   const [tab, setTab] = useState<'friends' | 'requests'>('friends');
   const [data, setData] = useState<FriendsOverview | null>(null);
 
@@ -83,11 +85,16 @@ export default function FriendsScreen() {
     : [];
 
   return (
-    <Screen>
+    <Screen start>
       <Header
-        left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+        // na počítači je obrazovka přímo v navigaci vlevo, šipka zpět tam nemá smysl
+        left={desktop ? undefined : <IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={t('soc.friends')}
-        right={<IconButton name="chatbubbles-outline" onPress={() => router.push('/messages')} label={t('soc.messages')} />}
+        right={
+          desktop ? undefined : (
+            <IconButton name="chatbubbles-outline" onPress={() => router.push('/messages')} label={t('soc.messages')} />
+          )
+        }
       />
       <View style={{ padding: 16, paddingBottom: 6 }}>
         <Segmented

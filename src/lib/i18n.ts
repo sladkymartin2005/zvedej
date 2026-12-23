@@ -378,6 +378,7 @@ const cs = {
   'soc.messages': 'Zprávy',
   'soc.messageRequests': 'Žádosti o zprávy',
   'soc.noMessages': 'Zatím žádné zprávy. Napiš někomu z profilu vzpěrače.',
+  'soc.pickChat': 'Vyber konverzaci ze seznamu vlevo.',
   'soc.noMessageRequests': 'Žádné nové žádosti o zprávy.',
   'soc.requestHint': 'Tento uživatel není tvůj přítel. Zpráva je v žádostech, dokud neodpovíš nebo žádost nepřijmeš.',
   'soc.notFriendHint':
@@ -1552,6 +1553,7 @@ const en: Dict = {
   'soc.messages': 'Messages',
   'soc.messageRequests': 'Message requests',
   'soc.noMessages': "No messages yet. Write to someone from a lifter's profile.",
+  'soc.pickChat': 'Pick a conversation from the list on the left.',
   'soc.noMessageRequests': 'No new message requests.',
   'soc.requestHint': 'This user is not your friend. The message stays in requests until you reply or accept.',
   'soc.notFriendHint':
@@ -2724,6 +2726,7 @@ const sk: Dict = {
   'soc.messages': 'Správy',
   'soc.messageRequests': 'Žiadosti o správy',
   'soc.noMessages': 'Zatiaľ žiadne správy. Napíš niekomu z profilu vzpierača.',
+  'soc.pickChat': 'Vyber konverzáciu zo zoznamu vľavo.',
   'soc.noMessageRequests': 'Žiadne nové žiadosti o správy.',
   'soc.requestHint': 'Tento používateľ nie je tvoj priateľ. Správa je v žiadostiach, kým neodpovieš alebo žiadosť neprijmeš.',
   'soc.notFriendHint':

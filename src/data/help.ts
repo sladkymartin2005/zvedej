@@ -32,7 +32,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Spodní lišta',
-        a: 'Lev = Svaz (závody a novinky) · činka = Tréninky · tlačítko přehrát = Výzva měsíce · ozubené kolo = Nastavení · tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek.',
+        a: 'Lev = Svaz (závody a novinky) · činka = Tréninky · tlačítko přehrát = Výzva měsíce · ozubené kolo = Nastavení · tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek. Na počítači je místo lišty panel vlevo, kde najdeš i Zprávy a Přátele.',
       },
       {
         q: 'Jazyk, jednotky, vzhled',
