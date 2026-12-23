@@ -65,10 +65,10 @@ export function WorkoutEditor({
             <Row>
               <View style={{ flex: 1 }}>
                 <T style={{ fontSize: 19, fontWeight: '800', lineHeight: 25 }}>{name}</T>
+                {e.note ? <T v="small">{e.note}</T> : null}
                 <Pulse trigger={doneCount}>
                   <T v="caption" muted={doneCount < e.sets.length} color={doneCount === e.sets.length && e.sets.length ? colors.success : undefined}>
                     {doneCount}/{plural(settings.lang, 'set', e.sets.length)}
-                    {e.note ? ` · ${e.note}` : ''}
                   </T>
                 </Pulse>
               </View>
