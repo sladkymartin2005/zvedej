@@ -12,7 +12,8 @@ import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { BLUE, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
-import { Avatar, Banner, Empty, Row, T } from '../ui';
+import { Banner, Empty, Row, T } from '../ui';
+import { PhotoAvatar } from './PhotoAvatar';
 import { ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
 import { SocialActions } from './SocialActions';
@@ -86,7 +87,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         <View style={{ gap: 10 }}>
           <Row gap={16}>
             <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
-            <Avatar uri={profile.avatarUrl} name={name} size={80} />
+            <PhotoAvatar uri={profile.avatarUrl} name={name} size={80} />
           </Row>
           {club || category ? (
             <Row gap={10}>
