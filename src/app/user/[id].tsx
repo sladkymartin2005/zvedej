@@ -1,25 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { ProfileView } from '../../components/profile/ProfileView';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import { useSession } from '../../hooks/useSession';
-import { Empty, Header, IconButton, Loading, Screen } from '../../components/ui';
+import { Empty, Header, IconButton, LoadFailed, Loading, Screen } from '../../components/ui';
 import { api } from '../../lib/api';
-import type { Profile } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
+import { useRemote } from '../../hooks/useRemote';
 
 export default function UserScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useSettings();
   const me = useSession();
-  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
-
-  useEffect(() => {
-    api
-      .getProfile(id)
-      .then(setProfile)
-      .catch(() => setProfile(null));
-  }, [id]);
+  // { profile: null } = účet neexistuje nebo ho nesmím vidět
+  const { data, failed, reload } = useRemote(useCallback(async () => ({ profile: await api.getProfile(id) }), [id]));
+  useEffect(reload, [reload]);
+  const profile = data?.profile;
 
   return (
     <Screen wide>
@@ -32,12 +28,16 @@ export default function UserScreen() {
           ) : undefined
         }
       />
-      {profile === undefined ? (
-        <Loading />
+      {!data ? (
+        failed ? (
+          <LoadFailed text={failed} onRetry={reload} />
+        ) : (
+          <Loading />
+        )
       ) : profile ? (
         <ProfileView profile={profile} own={false} />
       ) : (
-        <Empty text={t('csv.noResults')} />
+        <Empty icon="person-outline" text={t('soc.profileGone')} />
       )}
     </Screen>
   );

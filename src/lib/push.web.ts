@@ -79,15 +79,23 @@ export async function registerDevice(lang: string, prefs: { coach: boolean; mess
   }
 }
 
-/** Před odhlášením: prohlížeč už nemá dostávat oznámení odhlášeného účtu. */
+/** Jak dlouho smí úklid oznámení zdržet odhlášení. */
+const FORGET_MS = 3000;
+
+/**
+ * Před odhlášením: prohlížeč už nemá dostávat oznámení odhlášeného účtu.
+ * Odběr se ruší nejdřív v prohlížeči (platí i bez signálu), pak na serveru.
+ * Bez service workeru by `ready` nikdy neskončilo, proto čekáme jen omezeně.
+ */
 export async function forgetDevice() {
-  try {
+  const work = async () => {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     const endpoint = sub?.endpoint ?? lastEndpoint;
+    await sub?.unsubscribe().catch(() => false);
     if (endpoint) await api.unregisterPushToken(endpoint);
-    await sub?.unsubscribe();
-  } catch {}
+  };
+  await Promise.race([work().catch(() => {}), new Promise<void>((done) => setTimeout(done, FORGET_MS))]);
   lastEndpoint = null;
 }
 

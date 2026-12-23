@@ -10,7 +10,9 @@ import { FONTS, radius, rounded } from '../../lib/theme';
 import type { TrainingVideo, WorkoutComment } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Avatar, Button, Card, Row, T, WEB_ONE_ROW, webNoOutline } from '../ui';
+import { Avatar, Button, Card, LoadFailed, Row, T, WEB_ONE_ROW, webNoOutline } from '../ui';
+import { errorText } from '../../lib/errors';
+import { useAttempt } from '../../hooks/useRemote';
 
 const MAX_MB = 80;
 
@@ -29,17 +31,23 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const attempt = useAttempt();
+  const [failed, setFailed] = useState<string | null>(null);
+
   const load = useCallback(() => {
     api
       .listComments(athleteId, logId)
-      .then(setComments)
-      .catch(() => setComments([]));
+      .then((c) => {
+        setComments(c);
+        setFailed(null);
+      })
+      .catch((e) => setFailed(errorText(e, t, 'common.netError')));
     api
       .listTrainingVideos(athleteId, logId)
       .then(setVideos)
       .catch(() => {});
     api.markCommentsRead(athleteId, logId).catch(() => {});
-  }, [athleteId, logId]);
+  }, [athleteId, logId, t]);
   useEffect(load, [load]);
 
   const send = async () => {
@@ -50,8 +58,8 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
       const c = await api.addComment(athleteId, logId, body);
       setComments((l) => [...(l ?? []), c]);
       setText('');
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setSending(false);
     }
@@ -81,8 +89,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
       );
       setVideos((l) => [...l, v]);
     } catch (e) {
-      const msg = String((e as Error)?.message ?? '');
-      notify(msg ? `${t('common.error')} (${msg})` : t('common.error'));
+      notify(errorText(e, t));
     } finally {
       setUploading(false);
     }
@@ -133,7 +140,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                         }))
                       )
                         return;
-                      await api.deleteTrainingVideo(v).catch(() => {});
+                      if (!(await attempt(api.deleteTrainingVideo(v)))) return;
                       setVideos((l) => l.filter((x) => x.id !== v.id));
                     }}
                   />
@@ -151,7 +158,11 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
           <T v="h3">{t('coach.comments')}</T>
         </Row>
         {comments === null ? (
-          <ActivityIndicator color={colors.primaryText} />
+          failed ? (
+            <LoadFailed text={failed} onRetry={load} />
+          ) : (
+            <ActivityIndicator color={colors.primaryText} />
+          )
         ) : comments.length === 0 ? (
           <T v="small" muted>
             {isAthlete ? t('coach.commentsEmptyAthlete') : t('coach.commentsEmptyCoach')}
@@ -199,7 +210,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                           }))
                         )
                           return;
-                        await api.deleteComment(c.id).catch(() => {});
+                        if (!(await attempt(api.deleteComment(c.id)))) return;
                         setComments((l) => (l ?? []).filter((x) => x.id !== c.id));
                       }}
                     >

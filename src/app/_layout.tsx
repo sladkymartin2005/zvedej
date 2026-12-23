@@ -54,7 +54,7 @@ export default function RootLayout() {
 }
 
 function App() {
-  const { ready, colors, isDark } = useSettings();
+  const { ready, colors, isDark, settings } = useSettings();
   const auth = useAuth();
   const desktop = useIsDesktop();
   const [splashDone, setSplashDone] = useState(false);
@@ -88,6 +88,20 @@ function App() {
       document.body.style.backgroundColor = pageBg;
     }
   }, [colors.bg, isDark, splashLeaving]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    // čtečka obrazovky podle jazyka stránky volí výslovnost
+    document.documentElement.lang = settings.lang;
+    // přibližování je kvůli vzhledu aplikace vypnuté; kdo ho potřebuje, zapne si ho v Nastavení (WCAG 1.4.4)
+    document
+      .querySelector('meta[name="viewport"]')
+      ?.setAttribute(
+        'content',
+        `width=device-width, initial-scale=1, ${settings.zoom ? '' : 'maximum-scale=1, user-scalable=no, '}viewport-fit=cover`,
+      );
+    document.documentElement.classList.toggle('zoom', settings.zoom);
+  }, [settings.lang, settings.zoom]);
 
   const leaving = useCallback(() => setSplashLeaving(true), []);
   const done = useCallback(() => setSplashDone(true), []);

@@ -29,6 +29,8 @@ import { formatNumber, formatWeight, toDisplay } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
+import { useAttempt } from '../hooks/useRemote';
+import { HitArea } from '../components/HitArea';
 
 const add = () => router.push('/meet-edit');
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
@@ -72,6 +74,7 @@ function FriendHistory({ userId }: { userId: string }) {
 function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender | null; name?: string; own: boolean }) {
   const { t, settings, colors } = useSettings();
   const { profile, saveProfile } = useAuth();
+  const attempt = useAttempt();
   const sections = useMemo(() => meetsByYear(meets), [meets]);
   const [picked, setPicked] = useState<string | null>(null);
   const [tab, setTab] = useState<'list' | 'chart'>('list');
@@ -175,7 +178,7 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
                       subtitle={t('pr.showBodyweightHint')}
                       wrap
                       toggle={profile?.showBodyweight ?? false}
-                      onToggle={(showBodyweight) => saveProfile({ showBodyweight }).catch(() => {})}
+                      onToggle={(showBodyweight) => attempt(saveProfile({ showBodyweight }))}
                     />
                   </View>
                 ) : null}
@@ -207,14 +210,14 @@ function Best({
   return (
     <View style={{ gap: 12 }}>
       {years.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
+        <ScrollView role="tablist" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
           {years.map((y) => {
             const on = y === year;
             return (
               <Pressable
                 key={y}
                 accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 hitSlop={{ left: 12, right: 12 }}
                 onPress={() => {
                   tap();
@@ -222,6 +225,7 @@ function Best({
                 }}
                 style={[styles.year, { borderBottomColor: on ? colors.outline : 'transparent' }]}
               >
+                <HitArea slop={{ left: 12, right: 12 }} />
                 <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
                   {y}
                 </T>

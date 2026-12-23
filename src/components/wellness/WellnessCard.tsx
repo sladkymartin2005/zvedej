@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { toast } from '../../lib/dialog';
-import { todayISO } from '../../lib/date';
 import { readiness, wellnessFor } from '../../lib/wellness';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
@@ -17,7 +17,8 @@ export function WellnessCard() {
   const training = useTraining();
   const { data } = training;
   const [open, setOpen] = useState(false);
-  const today = wellnessFor(data);
+  const date = useToday();
+  const today = wellnessFor(data, date);
 
   if (!data.wellnessConsentAt)
     return (
@@ -74,7 +75,7 @@ export function WellnessCard() {
         <CheckIn
           compact
           initial={null}
-          date={todayISO()}
+          date={date}
           onSave={(e) => {
             training.saveWellness(e);
             setOpen(false);

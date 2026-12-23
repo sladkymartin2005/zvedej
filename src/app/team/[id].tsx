@@ -9,9 +9,9 @@ import {
   Banner,
   Button,
   Card,
-  Empty,
   Header,
   IconButton,
+  LoadFailed,
   Loading,
   Row,
   Screen,
@@ -29,6 +29,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { radius, rounded } from '../../lib/theme';
+import { useAttempt, useRemote } from '../../hooks/useRemote';
 
 type Tab = 'log' | 'charts' | 'plans';
 
@@ -39,7 +40,18 @@ export default function AthleteScreen() {
   const { session } = useAuth();
   const [tab, setTab] = useState<Tab>('log');
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [data, setData] = useState<TrainingData | null | undefined>(undefined);
+  const {
+    data,
+    failed,
+    reload: loadData,
+  } = useRemote<TrainingData>(
+    useCallback(
+      async () =>
+        (await api.athleteTraining(id)) ?? { version: 1, plans: [], logs: [], maxes: {}, customExercises: [], updatedAt: '' },
+      [id],
+    ),
+  );
+  const attempt = useAttempt();
   const [unread, setUnread] = useState<Record<string, number>>({});
 
   useFocusEffect(
@@ -48,15 +60,12 @@ export default function AthleteScreen() {
         .getProfile(id)
         .then(setProfile)
         .catch(() => {});
-      api
-        .athleteTraining(id)
-        .then((d) => setData(d ?? { version: 1, plans: [], logs: [], maxes: {}, customExercises: [], updatedAt: '' }))
-        .catch(() => setData(null));
+      loadData();
       api
         .unreadComments()
         .then(setUnread)
         .catch(() => {});
-    }, [id]),
+    }, [id, loadData]),
   );
 
   const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() : '';
@@ -115,8 +124,7 @@ export default function AthleteScreen() {
                 }))
               )
                 return;
-              await api.removeCoachLink(session?.userId ?? '', id).catch(() => {});
-              router.back();
+              if (await attempt(api.removeCoachLink(session?.userId ?? '', id))) router.back();
             }}
           />
         }
@@ -133,10 +141,12 @@ export default function AthleteScreen() {
           ]}
         />
       </View>
-      {data === undefined ? (
-        <Loading />
-      ) : data === null ? (
-        <Empty icon="lock-closed-outline" text={t('coach.noAccess')} />
+      {!data ? (
+        failed ? (
+          <LoadFailed text={failed} onRetry={loadData} />
+        ) : (
+          <Loading />
+        )
       ) : tab === 'log' ? (
         <LogList
           logs={data.logs}
@@ -165,6 +175,7 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
   const { t, colors, locale } = useSettings();
   const training = useTraining();
   const { session } = useAuth();
+  const attempt = useAttempt();
   const current = activePlan(data);
   const [assigned, setAssigned] = useState<TrainingPlan[] | null>(null);
 
@@ -228,7 +239,7 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
                   }))
                 )
                   return;
-                await api.unassignPlan(p.id, athleteId).catch(() => {});
+                if (!(await attempt(api.unassignPlan(p.id, athleteId)))) return;
                 setAssigned((l) => (l ?? []).filter((x) => x.id !== p.id));
               }}
             />

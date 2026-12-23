@@ -1,6 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../lib/insets';
 import { plural, pluralWord, type TKey } from '../../lib/i18n';
@@ -15,6 +26,7 @@ import type { WorkoutLog } from '../../lib/types';
 import { raisesMax } from '../../lib/training';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useTraining } from '../../providers/TrainingProvider';
+import { HitArea } from '../HitArea';
 
 const COLORS = [FLAG.red, '#FFFFFF', '#F1B100', '#4F86C9', FLAG.red, '#FFFFFF'];
 const PIECES = 46;
@@ -109,9 +121,17 @@ export function Celebration({
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND }]} />
       {/* konfety padají za obsahem – nepřekryjí text ani tlačítka; při omezeném pohybu nejsou */}
-      {!reduce &&
-        Array.from({ length: PIECES }, (_, i) => <Piece key={i} i={i} width={width} height={height} />)}
-      <View style={[styles.wrap, { paddingTop: insets.top + (compact ? 20 : 40), paddingBottom: bottomInset + (compact ? 14 : 24), gap: compact ? 12 : 22 }]}>
+      {!reduce && Array.from({ length: PIECES }, (_, i) => <Piece key={i} i={i} width={width} height={height} />)}
+      <View
+        style={[
+          styles.wrap,
+          {
+            paddingTop: insets.top + (compact ? 20 : 40),
+            paddingBottom: bottomInset + (compact ? 14 : 24),
+            gap: compact ? 12 : 22,
+          },
+        ]}
+      >
         {/* obsah se na malém telefonu posouvá, tlačítka dole jsou vidět vždy */}
         <ScrollView
           style={styles.scroll}
@@ -130,7 +150,9 @@ export function Celebration({
           <View style={styles.stats}>
             <Stat value={String(data.sets)} label={pluralWord(settings.lang, 'set', data.sets)} />
             <Stat value={data.tonnage} label={t('tr.tonnage')} />
-            {data.minutes ? <Stat value={String(data.minutes)} label={pluralWord(settings.lang, 'minute', data.minutes)} /> : null}
+            {data.minutes ? (
+              <Stat value={String(data.minutes)} label={pluralWord(settings.lang, 'minute', data.minutes)} />
+            ) : null}
           </View>
 
           {data.streak > 0 && (
@@ -223,6 +245,7 @@ function RecordRow({ record, customExercises }: { record: ShareRecord; customExe
           onPress={() => setMax(record.exerciseId, record.kg)}
           style={({ pressed }) => [styles.maxButton, { opacity: pressed ? 0.7 : 1 }]}
         >
+          <HitArea slop={6} />
           <Text style={styles.maxButtonText}>{t('tr.updateMax')}</Text>
         </Pressable>
       ) : null}

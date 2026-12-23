@@ -38,7 +38,7 @@ import {
 import { playRestSound, primeRestSound } from '../lib/restSound';
 import { radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
-import { formatBodyweight, formatWeight, ROUND_KG } from '../lib/units';
+import { formatBodyweight, formatNumber, formatWeight, ROUND_KG } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
@@ -489,7 +489,7 @@ export default function WorkoutScreen() {
                 onChange={setRpe}
                 width={130}
                 rows={3}
-                format={(v) => String(v).replace('.', ',')}
+                format={(v) => formatNumber(v)}
               />
             </View>
             {/* políčko hmotnosti v jedné rovině s vybraným řádkem náročnosti */}

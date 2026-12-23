@@ -1,4 +1,5 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
+import { presign, r2Config } from '../supabase/functions/_shared/r2';
 import { createR2, isR2, normalizeMime, trainingRef } from '../src/lib/api/r2';
 
 type Invoke = (name: string, opts: { body: Record<string, unknown> }) => Promise<{ data: unknown; error: unknown }>;
@@ -51,6 +52,15 @@ describe('R2 videa', () => {
     expect(calls.flat()).toHaveLength(400 + calls[0].length);
   });
 
+  it('když adresa přestane platit, vyžádá si novou i před koncem mezipaměti', async () => {
+    let n = 0;
+    const ref = 'r2:challenge/a/b.mp4';
+    const r2 = createR2(fakeSb(async () => ({ data: { urls: { [ref]: `https://signed/${++n}` }, expiresIn: 3600 }, error: null })));
+    expect((await r2.resolve([ref]))[ref]).toBe('https://signed/1');
+    expect((await r2.resolve([ref]))[ref]).toBe('https://signed/1');
+    expect((await r2.resolve([ref], true))[ref]).toBe('https://signed/2');
+  });
+
   it('bez nastaveného R2 vrátí null (nahrává se postaru) a dál se neptá', async () => {
     let n = 0;
     const r2 = createR2(
@@ -74,8 +84,97 @@ describe('R2 videa', () => {
     await expect(r2.prepareUpload({ kind: 'challenge', mimeType: 'video/mp4', size: 10 })).rejects.toThrow('quota');
   });
 
-  it('když funkce chybí nebo nejde, nahraje se postaru', async () => {
-    const r2 = createR2(fakeSb(async () => ({ data: null, error: { message: 'Failed to send a request' } })));
+  it('když funkce na serveru není nasazená, nahraje se postaru', async () => {
+    const r2 = createR2(
+      fakeSb(async () => ({
+        data: null,
+        error: { message: 'x', context: { status: 404, json: async () => ({ code: 'NOT_FOUND', message: 'Requested function was not found' }) } },
+      })),
+    );
     expect(await r2.prepareUpload({ kind: 'challenge', mimeType: 'video/mp4', size: 10 })).toBeNull();
+  });
+
+  it('výpadek sítě video potichu nepošle do veřejného úložiště, ale ohlásí chybu', async () => {
+    const r2 = createR2(fakeSb(async () => ({ data: null, error: { message: 'Failed to send a request' } })));
+    await expect(r2.prepareUpload({ kind: 'challenge', mimeType: 'video/mp4', size: 10 })).rejects.toThrow();
+  });
+});
+
+/** Náhrada XMLHttpRequest: každé odeslání dopadne podle scénáře. */
+type Outcome = number | 'network' | 'hang';
+class FakeXhr {
+  static script: Outcome[] = [];
+  static sent = 0;
+  static aborted = 0;
+  upload: { onprogress?: (e: unknown) => void } = {};
+  status = 0;
+  onload?: () => void;
+  onerror?: () => void;
+  onabort?: () => void;
+  open() {}
+  setRequestHeader() {}
+  abort() {
+    FakeXhr.aborted++;
+    this.onabort?.();
+  }
+  send() {
+    FakeXhr.sent++;
+    const o = FakeXhr.script.shift() ?? 200;
+    if (o === 'hang') return;
+    setTimeout(() => {
+      this.upload.onprogress?.({ lengthComputable: true, loaded: 5, total: 10 });
+      if (o === 'network') return this.onerror?.();
+      this.status = o;
+      this.onload?.();
+    }, 0);
+  }
+}
+
+describe('Odeslání souboru do R2', () => {
+  const real = globalThis.XMLHttpRequest;
+  const setup = (...script: Outcome[]) => {
+    Object.assign(FakeXhr, { script, sent: 0, aborted: 0 });
+    globalThis.XMLHttpRequest = FakeXhr as never;
+    return createR2(fakeSb(async () => ({ data: null, error: null })), { retryMs: 1 });
+  };
+  afterEach(() => {
+    globalThis.XMLHttpRequest = real;
+  });
+  const body = new ArrayBuffer(10);
+
+  it('hlásí průběh', async () => {
+    const seen: number[] = [];
+    await setup(200).put('https://r2/x', body, 'video/mp4', { onProgress: (p) => seen.push(p) });
+    expect(seen).toContain(0.5);
+  });
+  it('po výpadku sítě to zkusí znovu', async () => {
+    await setup('network', 503, 200).put('https://r2/x', body, 'video/mp4');
+    expect(FakeXhr.sent).toBe(3);
+  });
+  it('odmítnutí serverem neopakuje', async () => {
+    await expect(setup(403).put('https://r2/x', body, 'video/mp4')).rejects.toThrow('403');
+    expect(FakeXhr.sent).toBe(1);
+  });
+  it('po třech výpadcích skončí hláškou o síti', async () => {
+    await expect(setup('network', 'network', 'network', 200).put('https://r2/x', body, 'video/mp4')).rejects.toThrow(/network/i);
+    expect(FakeXhr.sent).toBe(3);
+  });
+  it('jde zrušit', async () => {
+    const ctl = new AbortController();
+    const p = setup('hang').put('https://r2/x', body, 'video/mp4', { signal: ctl.signal });
+    ctl.abort();
+    await expect(p).rejects.toThrow('ABORTED');
+    expect(FakeXhr.aborted).toBe(1);
+  });
+});
+
+describe('Umístění úložiště videí', () => {
+  const env = (extra: Record<string, string>) => (k: string) =>
+    ({ R2_ACCOUNT_ID: 'ucet', R2_ACCESS_KEY_ID: 'klic', R2_SECRET_ACCESS_KEY: 'tajne', R2_BUCKET: 'videa', ...extra })[k];
+  it('bez nastavení se adresa nemění, s EU jurisdikcí vede do Evropské unie', async () => {
+    const host = async (extra: Record<string, string>) =>
+      new URL(await presign(r2Config(env(extra))!, 'GET', 'challenge/a/b.mp4', 60)).host;
+    expect(await host({})).toBe('ucet.r2.cloudflarestorage.com');
+    expect(await host({ R2_JURISDICTION: 'eu' })).toBe('ucet.eu.r2.cloudflarestorage.com');
   });
 });

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { LEGAL_UPDATED } from '../../data/legal';
 import { api } from '../../lib/api';
@@ -8,15 +8,16 @@ import { useSettings } from '../../providers/SettingsProvider';
 
 /**
  * Když se změní podmínky nebo zásady (LEGAL_UPDATED), požádá přihlášeného uživatele
- * o nový souhlas. Uživatel si může texty nejdřív přečíst.
+ * o nový souhlas. Uživatel si může texty nejdřív přečíst, proto se přes ně samotné neptá.
  */
 export function TermsGate() {
   const { session, profile, refreshProfile } = useAuth();
   const { t } = useSettings();
   const asked = useRef<string | null>(null);
+  const reading = usePathname().startsWith('/legal');
 
   useEffect(() => {
-    if (!session || session.isAnonymous || !profile) return;
+    if (reading || !session || session.isAnonymous || !profile) return;
     if (profile.termsVersion === LEGAL_UPDATED || asked.current === profile.id) return;
     asked.current = profile.id;
     (async () => {
@@ -33,7 +34,7 @@ export function TermsGate() {
       await api.acceptTerms(LEGAL_UPDATED).catch(() => {});
       refreshProfile();
     })();
-  }, [session, profile, refreshProfile, t]);
+  }, [reading, session, profile, refreshProfile, t]);
 
   return null;
 }

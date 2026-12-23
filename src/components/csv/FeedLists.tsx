@@ -3,9 +3,10 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { SNAPSHOT_AT } from '../../data/feedSnapshot';
 import { useFeed, useResults } from '../../hooks/useFeed';
-import { formatDate, todayISO } from '../../lib/date';
+import { formatDate } from '../../lib/date';
 import type { EventCategory, FeedItem, ResultItem } from '../../lib/types';
 import { radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -38,7 +39,7 @@ export function CalendarSections() {
   const { t, colors, locale } = useSettings();
   const feed = useFeed('calendar');
   const grid = useCardGrid(12);
-  const today = todayISO();
+  const today = useToday();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const { upcoming, past } = useMemo(() => {
     const end = (i: FeedItem) => i.endDate ?? i.date ?? '';

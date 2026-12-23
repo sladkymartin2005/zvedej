@@ -81,9 +81,9 @@ export function DesktopSidebar() {
     return (
       <Pressable
         key={section}
-        accessibilityRole="tab"
+        accessibilityRole="link"
         accessibilityLabel={badge ? `${label}: ${badge}` : label}
-        aria-selected={on}
+        {...({ 'aria-current': on ? 'page' : undefined } as object)}
         onPress={onPress}
         style={(state) => [
           styles.item,
@@ -113,7 +113,7 @@ export function DesktopSidebar() {
   // host (bez účtu) zprávy, přátele ani tým nemá
   const member = !!session && !session.isAnonymous;
   return (
-    <View accessibilityRole="tablist" style={[styles.side, { backgroundColor: colors.tabBar, borderRightColor: colors.border }]}>
+    <View role="navigation" style={[styles.side, { backgroundColor: colors.tabBar, borderRightColor: colors.border }]}>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Zvedej!"

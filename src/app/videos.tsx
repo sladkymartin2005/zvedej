@@ -4,16 +4,17 @@ import { View, useWindowDimensions } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useIsDesktop } from '../lib/layout';
 import { ReelsPager } from '../components/reels/ReelsPager';
-import { IconButton, Loading } from '../components/ui';
+import { useVideoLikes } from '../components/reels/useVideoLikes';
+import { VideoMenu } from '../components/reels/VideoMenu';
+import { Button, IconButton, Loading, T } from '../components/ui';
 import { api } from '../lib/api';
+import { errorText } from '../lib/errors';
 import type { ChallengeVideo } from '../lib/types';
 import { useAuth } from '../providers/AuthProvider';
-import { useRequireAccount } from '../hooks/useRequireAccount';
 import { useSettings } from '../providers/SettingsProvider';
 
 /** Videa jednoho uživatele ve formátu reels (otevřené z profilu). */
 export default function VideosScreen() {
-  const needAccount = useRequireAccount();
   const { user, index } = useLocalSearchParams<{ user: string; index?: string }>();
   const { session } = useAuth();
   const bottomInset = useBottomInset();
@@ -21,7 +22,11 @@ export default function VideosScreen() {
   const [videos, setVideos] = useState<ChallengeVideo[] | null>(null);
   const [focused, setFocused] = useState(true);
   const desktop = useIsDesktop();
-  const { colors } = useSettings();
+  const { colors, t } = useSettings();
+  const [more, setMore] = useState<ChallengeVideo | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const onLike = useVideoLikes(setVideos);
   const { height } = useWindowDimensions();
 
   useFocusEffect(
@@ -36,22 +41,31 @@ export default function VideosScreen() {
     api
       .listUserVideos(user, 'deferred')
       .then((list) => {
-        if (current) setVideos(list);
+        if (!current) return;
+        setFailed(null);
+        setVideos(list);
       })
-      .catch(() => {
-        if (current) setVideos([]);
+      .catch((e) => {
+        if (current) setFailed(errorText(e, t, 'common.netError'));
       });
     return () => {
       current = false;
     };
-  }, [user]);
+  }, [user, attempt, t]);
 
   return (
     <View style={{ flex: 1, backgroundColor: desktop ? colors.bg : '#233B59', alignItems: desktop ? 'center' : undefined }}>
       {/* na počítači videa ve sloupci na výšku uprostřed */}
       <View style={desktop ? { flex: 1, width: Math.max(360, Math.round((height * 9) / 16)) } : { flex: 1 }}>
-        {videos === null ? (
+        {videos === null && !failed ? (
           <Loading />
+        ) : !videos?.length ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}>
+            <T color={desktop ? undefined : '#FFF'} style={{ textAlign: 'center' }}>
+              {failed ?? t('ch.noUserVideos')}
+            </T>
+            {failed && <Button icon="refresh" title={t('common.retry')} onPress={() => setAttempt((n) => n + 1)} />}
+          </View>
         ) : (
           <ReelsPager
             videos={videos}
@@ -59,21 +73,24 @@ export default function VideosScreen() {
             myUserId={session?.userId ?? null}
             initialIndex={Number(index ?? 0)}
             bottomInset={bottomInset}
-            onLike={async (v, liked) => {
-              if (!(await needAccount())) return;
-              setVideos((l) =>
-                (l ?? []).map((x) =>
-                  x.id === v.id ? { ...x, likedByMe: liked, likesCount: x.likesCount + (liked ? 1 : -1) } : x,
-                ),
-              );
-              await api.setLike(v.id, liked).catch(() => setVideos((l) => (l ?? []).map((x) => (x.id === v.id ? v : x))));
-            }}
+            onLike={onLike}
+            onMore={setMore}
           />
         )}
       </View>
+      <VideoMenu
+        video={more}
+        onClose={() => setMore(null)}
+        onChanged={(id) => {
+          const left = (videos ?? []).filter((x) => x.id !== id);
+          setVideos(left);
+          if (!left.length) router.back();
+        }}
+      />
       <IconButton
         name="chevron-back"
-        color="#FFF"
+        label={t('common.back')}
+        color={desktop ? colors.text : '#FFF'}
         size={30}
         onPress={() => router.back()}
         style={{ position: 'absolute', top: topInset + 8, left: 10 }}

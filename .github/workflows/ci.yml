@@ -1,15 +1,26 @@
-# Kontrola kvality při každém pushi a pull requestu: typy, lint, testy.
+# Kontrola kvality u každého pull requestu a před každým nasazením webu (deploy-web.yml ji volá):
+# typy, lint, testy aplikace a testy databáze. Na samotný push do větve se nespouští, ať neběží dvakrát.
 name: CI
 
 on:
-  push:
   pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -21,3 +32,24 @@ jobs:
         run: npx expo lint --no-cache
       - name: Testy
         run: npx jest --ci
+
+  # migrace na prázdnou databázi a kontrola oprávnění s vymyšlenými účty (supabase/tests)
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: supabase/tests/run.sh

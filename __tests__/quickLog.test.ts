@@ -1,5 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
-import { matchExercise, parseQuickLog } from '../src/lib/quickLog';
+import { exerciseName } from '../src/data/exercises';
+import { logToText, matchExercise, parseQuickLog } from '../src/lib/quickLog';
+import type { WorkoutLog } from '../src/lib/types';
 
 const sets = (s: { reps: number; kg: number }[]) => s.map((x) => `${x.reps}x${x.kg}`).join(' ');
 
@@ -41,5 +43,43 @@ describe('Rychlý zápis tréninku', () => {
     expect(matchExercise('benč')).toBe('bench_press');
     expect(matchExercise('mrtvák')).toBe('deadlift');
     expect(matchExercise('Trh z visu')).toBe('hang_snatch');
+  });
+  test('desetinná čárka bez „kg“ zůstane součástí váhy', () => {
+    expect(sets(parseQuickLog('Trh 82,5x2x3')[0].sets)).toBe('2x82.5 2x82.5 2x82.5');
+    expect(sets(parseQuickLog('Trh 82,5x2, 87,5x1')[0].sets)).toBe('2x82.5 1x87.5');
+    // čárka mezi dvěma skupinami oddělovačem zůstává, i bez mezery
+    expect(sets(parseQuickLog('Trh 70x2,75x2')[0].sets)).toBe('2x70 2x75');
+  });
+  test('v librách se čísla berou jako libry, napsané „kg“ jako kila', () => {
+    const [p] = parseQuickLog('Snatch 154x2', [], {}, 'lb');
+    expect(p.sets[0].kg).toBeCloseTo(69.85, 2);
+    expect(parseQuickLog('Snatch 154 lb x2', [], {}, 'kg')[0].sets[0].kg).toBeCloseTo(69.85, 2);
+    expect(parseQuickLog('Snatch 70 kg x2', [], {}, 'lb')[0].sets[0]).toEqual({ reps: 2, kg: 70, done: true });
+    // procenta se počítají z maxima v kilech, na jednotce nezávisí
+    expect(sets(parseQuickLog('Snatch 1x1@80%', [], { snatch: 100 }, 'lb')[0].sets)).toBe('1x80');
+  });
+  test.each(['kg', 'lb'] as const)('poslední trénink převedený na text a zpět je stejný (%s)', (unit) => {
+    const ex = (exerciseId: string, list: [number, number, boolean?][]) => ({
+      id: exerciseId,
+      exerciseId,
+      sets: list.map(([reps, kg, done = true]) => ({ reps, kg, done })),
+    });
+    const exercises = [
+      ex('snatch', [[2, 70], [2, 70], [1, 82.5]]),
+      ex('back_ext', [[25, 0], [25, 0], [25, 0]]), // víc než 20 opakování bez zátěže
+      ex('strict_press', [[10, 15]]), // lehčí než prázdná osa
+      ex('pullups', [[10, 0], [8, 0], [8, 5, false]]), // neodškrtnutá série se nepočítá
+    ];
+    const text = logToText({ exercises } as WorkoutLog, (e) => exerciseName(e.exerciseId, 'cs', []), unit);
+    const back = parseQuickLog(text, [], {}, unit);
+    expect(back.map((p) => p.exerciseId)).toEqual(exercises.map((e) => e.exerciseId));
+    back.forEach((p, i) => {
+      const want = exercises[i].sets.filter((s) => s.done);
+      expect(p.sets.map((s) => s.reps)).toEqual(want.map((s) => s.reps));
+      p.sets.forEach((s, k) => expect(s.kg).toBeCloseTo(want[k].kg, 1));
+    });
+  });
+  test('vlastní cvik se jménem bez písmen nespolkne všechny neznámé', () => {
+    expect(matchExercise('kotrmelce', [{ id: 'x', name: '!!!' }])).toBeNull();
   });
 });

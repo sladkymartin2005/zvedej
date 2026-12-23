@@ -55,6 +55,8 @@ export interface UploadVideoInput {
   /** web: vybraný nebo zmenšený soubor – čte se přímo, bez fetch(blob:) (v Safari na iPhonu selhává) */
   file?: Blob | null;
   onProgress?: (p: number) => void;
+  /** zrušení nahrávání; hotová část se ze serveru smaže a video se nezveřejní */
+  signal?: AbortSignal;
 }
 
 export interface UserStats {
@@ -110,7 +112,7 @@ export interface Backend {
   /** Reels načtou pořadí celé výzvy, dočasné adresy se doplní až v okolí viditelného videa. */
   listVideos(month: string, sort: VideoSort, media?: 'deferred'): Promise<ChallengeVideo[]>;
   listUserVideos(userId: string, media?: 'deferred'): Promise<ChallengeVideo[]>;
-  resolveVideoRefs?(refs: string[]): Promise<Record<string, string>>;
+  resolveVideoRefs?(refs: string[], fresh?: boolean): Promise<Record<string, string>>;
   uploadVideo(userId: string, input: UploadVideoInput): Promise<ChallengeVideo>;
   deleteVideo(video: ChallengeVideo): Promise<void>;
   setLike(videoId: string, liked: boolean): Promise<void>;
@@ -120,8 +122,12 @@ export interface Backend {
   listWinners(): Promise<MonthlyWinner[]>;
 
   // tréninky
-  loadTraining(userId: string): Promise<TrainingData | null>;
-  saveTraining(userId: string, data: TrainingData): Promise<void>;
+  /** tréninky ze serveru se značkou verze (`rev`); null = server zatím nic nemá */
+  loadTraining(userId: string): Promise<{ data: TrainingData; rev: string } | null>;
+  /** jen značka verze – levné zjištění, zda něco přibylo na jiném zařízení */
+  trainingRev(userId: string): Promise<string | null>;
+  /** zapíše nad verzí `rev`; null = mezitím zapsalo jiné zařízení a data se musí nejdřív spojit */
+  saveTraining(userId: string, data: TrainingData, rev: string | null): Promise<string | null>;
 
   // přátelé
   friendsOverview(): Promise<FriendsOverview>;
@@ -219,7 +225,14 @@ export interface Backend {
   /** nepřečtené komentáře: klíč `${athleteId}:${logId}` → počet */
   unreadComments(): Promise<Record<string, number>>;
   listTrainingVideos(athleteId: string, logId: string): Promise<TrainingVideo[]>;
-  uploadTrainingVideo(athleteId: string, logId: string, uri: string, mimeType: string, file?: Blob | null): Promise<TrainingVideo>;
+  uploadTrainingVideo(
+    athleteId: string,
+    logId: string,
+    uri: string,
+    mimeType: string,
+    file?: Blob | null,
+    onProgress?: (p: number) => void,
+  ): Promise<TrainingVideo>;
   deleteTrainingVideo(video: TrainingVideo): Promise<void>;
 
   // souhlas rodičů, podmínky, odvolání
@@ -229,6 +242,10 @@ export interface Backend {
   confirmParentConsent(token: string, parentName: string, parentEmail: string): Promise<boolean>;
   acceptTerms(version: string): Promise<void>;
   fileAppeal(noticeId: string, body: string): Promise<void>;
+  /** dvoufázové ověření správce: nový klíč do ověřovací aplikace */
+  mfaEnroll(): Promise<{ id: string; secret: string; uri: string }>;
+  /** kód z ověřovací aplikace; id null = už zapnuté ověření po přihlášení */
+  mfaVerify(id: string | null, code: string): Promise<void>;
   listAppeals(status: 'open' | 'all'): Promise<ModerationAppeal[]>;
   resolveAppeal(id: string, grant: boolean, decision: string): Promise<void>;
 

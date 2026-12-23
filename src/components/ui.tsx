@@ -28,6 +28,8 @@ import { useGutterScroll } from '../lib/gutterScroll';
 import { CONTENT_MAX, CONTENT_WIDE_MAX, useColumns, useIsDesktop, useWideWidth } from '../lib/layout';
 import { FONTS, radius, rounded, concentric } from '../lib/theme';
 import { useSettings } from '../providers/SettingsProvider';
+import { HitArea } from './HitArea';
+import { pressed } from '../lib/a11y';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -48,7 +50,7 @@ const VARIANTS: Record<Variant, TextStyle> = {
 /** Čísla se stejnou šířkou číslic, aby počítadla, váhy a časy při změně neposkakovala. */
 export const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };
 
-/** Nadpisy se zalamují vyváženě, aby na posledním řádku nezůstalo jedno slovo. */
+/** Nadpisy se zalamují vyváženě, aby na posledním řádku nezůstalo jedno slovo. Jednořádkové ne: `text-wrap` by zrušil zkrácení. */
 const BALANCED: TextStyle = (Platform.OS === 'web' ? { textWrap: 'balance' } : {}) as TextStyle;
 const HEADING = new Set<Variant>(['h1', 'h2', 'h3']);
 
@@ -81,7 +83,7 @@ export function T({
       textBreakStrategy={heading ? 'balanced' : undefined}
       style={[
         VARIANTS[v],
-        heading && BALANCED,
+        heading && rest.numberOfLines !== 1 && BALANCED,
         (heading || tabular) && TABULAR,
         { color: color ?? (muted ? colors.textMuted : heading ? colors.title : colors.text) },
         style,
@@ -282,7 +284,7 @@ export function PressScale({
   disabled,
   accessibilityLabel,
   accessibilityRole = 'button',
-  accessibilityState,
+  busy,
 }: {
   children: React.ReactNode;
   onPress?: () => void;
@@ -291,7 +293,7 @@ export function PressScale({
   disabled?: boolean;
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'tab' | 'link';
-  accessibilityState?: { disabled?: boolean; busy?: boolean; selected?: boolean };
+  busy?: boolean;
 }) {
   const [scale] = React.useState(() => new Animated.Value(1));
   // odezva hned při dotyku; pružina bez překmitu, kterou jde kdykoli otočit
@@ -300,7 +302,8 @@ export function PressScale({
     <AnimatedPressable
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !!disabled, ...accessibilityState }}
+      aria-disabled={!!disabled}
+      aria-busy={busy}
       disabled={disabled}
       onPress={onPress}
       onPressIn={() => to(scaleTo)}
@@ -373,8 +376,22 @@ export function SwapIcon({ name, size = 24, color }: { name: IconName; size?: nu
   );
 }
 
-export function Row({ children, style, gap = 8 }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+export function Row({
+  children,
+  style,
+  gap = 8,
+  role,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  gap?: number;
+  role?: 'tablist';
+}) {
+  return (
+    <View role={role} style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>
+      {children}
+    </View>
+  );
 }
 
 export function Spacer({ h = 8 }: { h?: number }) {
@@ -438,7 +455,7 @@ export function Button({
     <PressScale
       disabled={disabled || showSpinner}
       accessibilityLabel={title}
-      accessibilityState={{ busy: showSpinner }}
+      busy={showSpinner}
       onPress={press}
       style={[styles.btn, small && styles.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 }, style]}
     >
@@ -487,6 +504,7 @@ export function IconButton({
       }}
       style={({ pressed }) => [{ padding: 4, opacity: pressed ? 0.5 : 1 }, style]}
     >
+      <HitArea slop={Math.max(6, Math.ceil((44 - size - 8) / 2))} />
       <Ionicons name={name} size={size} color={color ?? colors.text} />
     </Pressable>
   );
@@ -513,6 +531,7 @@ export function Field({
       )}
       <TextInput
         placeholderTextColor={colors.textMuted}
+        accessibilityLabel={label}
         {...props}
         onFocus={(e) => {
           setFocused(true);
@@ -563,6 +582,7 @@ export function SearchBar({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
         placeholderTextColor={colors.textMuted}
         onFocus={onFocus}
         autoFocus={autoFocus}
@@ -617,6 +637,7 @@ export function Segmented<K extends string>({
   }, [index, itemW, reduce, x]);
   return (
     <View
+      accessibilityRole="tablist"
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={[styles.segment, { backgroundColor: colors.segmentTrack }, desktop && styles.segmentDesktop, style]}
     >
@@ -638,7 +659,7 @@ export function Segmented<K extends string>({
           <Pressable
             key={o.key}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             onPress={() => {
               tap();
               onChange(o.key);
@@ -664,7 +685,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: !!on }}
+      {...pressed(!!on)}
       hitSlop={6}
       onPress={() => {
         tap();
@@ -675,6 +696,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
         { borderColor: on ? colors.supportFill : colors.border, backgroundColor: on ? colors.supportFill : colors.surface },
       ]}
     >
+      <HitArea slop={6} />
       {icon && <Ionicons name={icon} size={14} color={on ? colors.onPrimary : colors.text} />}
       <RNText style={{ color: on ? colors.onPrimary : colors.text, fontWeight: '600', fontSize: 13 }}>{label}</RNText>
     </Pressable>
@@ -695,6 +717,8 @@ function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name
     <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" transition={150} />
   ) : (
     <View
+      // jméno je vždy napsané vedle, iniciály by čtečka četla navíc
+      aria-hidden
       style={{
         width: size,
         height: size,
@@ -798,6 +822,18 @@ export function Empty({ icon = 'albums-outline', text, action }: { icon?: IconNa
   );
 }
 
+/** Načtení ze serveru se nepovedlo: proč a tlačítko Zkusit znovu. */
+export function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
+  const { t } = useSettings();
+  return (
+    <Empty
+      icon="cloud-offline-outline"
+      text={text}
+      action={<Button small icon="refresh" title={t('common.retry')} onPress={onRetry} />}
+    />
+  );
+}
+
 export function Banner({ text, icon = 'information-circle-outline' }: { text: string; icon?: IconName }) {
   const { colors } = useSettings();
   return (
@@ -833,6 +869,11 @@ export function ListGroup({ children, title }: { children: React.ReactNode; titl
     </View>
   );
 }
+
+/** web: prvek je jen na dívání (nejde na něj klávesnice, čtečka ho přeskočí, klepnutí dostane řádek) */
+const hideFromWebFocus = (node: unknown) => {
+  if (Platform.OS === 'web') (node as HTMLElement | null)?.closest('div')?.setAttribute('inert', '');
+};
 
 export function ListItem({
   icon,
@@ -891,6 +932,10 @@ export function ListItem({
       {right}
       {toggle !== undefined && (
         <Switch
+          // řádek je sám přepínač: vnitřní už jen ukazuje stav, aby nešel vybrat klávesnicí a přečíst dvakrát
+          ref={onPress ? undefined : hideFromWebFocus}
+          accessible={!!onPress}
+          accessibilityLabel={title}
           value={toggle}
           onValueChange={(v) => {
             tap();
@@ -910,7 +955,7 @@ export function ListItem({
   return (
     <Pressable
       accessibilityRole={toggle !== undefined && !onPress ? 'switch' : 'button'}
-      accessibilityState={toggle !== undefined ? { checked: toggle } : undefined}
+      aria-checked={toggle}
       onPress={() => {
         tap();
         press();
@@ -1143,7 +1188,7 @@ export function SkeletonGroup({ children }: { children: React.ReactNode }) {
   const opacity = React.useMemo(() => v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }), [v]);
   return (
     <PulseContext.Provider value={reduce ? null : opacity}>
-      <View accessibilityRole="progressbar" accessibilityLabel={t('common.loading')} accessibilityState={{ busy: true }}>
+      <View accessibilityRole="progressbar" accessibilityLabel={t('common.loading')} aria-busy={true}>
         {children}
       </View>
     </PulseContext.Provider>

@@ -19,6 +19,7 @@ import { ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
 import { SocialActions } from './SocialActions';
 import { TrainingPrs } from './TrainingPrs';
+import { HitArea } from '../HitArea';
 
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
   const { t, colors, settings, locale } = useSettings();
@@ -105,6 +106,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
               <Row gap={10}>
                 {club ? (
                   <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
+                    <HitArea slop={8} />
                     <ClubBadge club={club} size={26} />
                   </Pressable>
                 ) : null}

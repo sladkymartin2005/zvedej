@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { formatDate, todayISO, weekdayMon0 } from '../../lib/date';
+import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
@@ -30,7 +31,8 @@ export function TodayView() {
   const { data, active } = training;
   const plan = activePlan(data);
   const upcoming = upcomingPlan(data);
-  const now = new Date();
+  const today = useToday();
+  const now = parseISODate(today);
   const todayWd = weekdayMon0(now);
   const week = plan ? planWeek(plan, now) : 1;
   const todayDay = plan ? dayForDate(plan, now) : null;
@@ -68,7 +70,7 @@ export function TodayView() {
   const start = (p: TrainingPlan | null, d: PlanDay | null) => {
     if (active) return router.push('/workout');
     training.startWorkout({
-      date: todayISO(),
+      date: today,
       planId: p?.id ?? null,
       dayId: d?.id ?? null,
       title: d ? label(d) : t('tr.freeWorkout'),
@@ -80,7 +82,7 @@ export function TodayView() {
     router.push('/workout');
   };
 
-  const dateText = formatDate(todayISO(), locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateText = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const isToday = !!todayDay && day?.id === todayDay.id;
 
   /* 6) jiné možnosti (s plánem; bez plánu jsou v hlavní kartě) */

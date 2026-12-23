@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
 import { ScrollView, View } from 'react-native';
-import { formatDate, todayISO, weeksBetween } from '../../lib/date';
+import { useToday } from '../../hooks/useToday';
+import { formatDate, weeksBetween } from '../../lib/date';
 import { plural } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
 import type { TrainingPlan } from '../../lib/types';
@@ -15,7 +16,7 @@ export function PlansView() {
   const { t, colors, locale, settings } = useSettings();
   const training = useTraining();
   const desktop = useIsDesktop();
-  const today = todayISO();
+  const today = useToday();
   const plans = [...training.data.plans].sort((a, b) => b.startDate.localeCompare(a.startDate));
   const running = plans.filter((p) => p.status === 'active' && (!p.endDate || p.endDate >= today));
   const drafts = plans.filter((p) => p.status === 'draft');

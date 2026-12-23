@@ -15,6 +15,7 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Card, IconButton, Row, T } from '../ui';
 import { ExercisePicker } from './ExercisePicker';
 import { SetSheet } from './SchemeSheet';
+import { HitArea } from '../HitArea';
 
 export function WorkoutEditor({
   exercises,
@@ -67,7 +68,11 @@ export function WorkoutEditor({
                 <T style={{ fontSize: 19, fontWeight: '800', lineHeight: 25 }}>{name}</T>
                 {e.note ? <T v="small">{e.note}</T> : null}
                 <Pulse trigger={doneCount}>
-                  <T v="caption" muted={doneCount < e.sets.length} color={doneCount === e.sets.length && e.sets.length ? colors.success : undefined}>
+                  <T
+                    v="caption"
+                    muted={doneCount < e.sets.length}
+                    color={doneCount === e.sets.length && e.sets.length ? colors.success : undefined}
+                  >
                     {doneCount}/{plural(settings.lang, 'set', e.sets.length)}
                   </T>
                 </Pulse>
@@ -115,13 +120,15 @@ export function WorkoutEditor({
                       />
                       <T v="small" style={{ flex: 1 }}>
                         {sug.kind === 'up'
-                          ? t('sug.up', { rpe: sug.rpe ?? '—', kg: formatWeight(sug.lastKg, settings.unit) })
+                          ? t('sug.up', {
+                              what: `${sug.rpe === null ? '' : `RPE ${formatNumber(sug.rpe)}, `}${formatWeight(sug.lastKg, settings.unit)}`,
+                            })
                           : t('sug.hold', { kg: formatWeight(sug.lastKg, settings.unit) })}
                       </T>
                       {sug.kind === 'up' && (
                         <Button
                           small
-                          title={`+${formatNumber(sug.deltaKg, 1)} kg`}
+                          title={`+${formatWeight(sug.deltaKg, settings.unit)}`}
                           onPress={() => {
                             tap('success');
                             patchEx(e.id, (x) => adjustUndone(x, heavier));
@@ -235,7 +242,16 @@ const styles = StyleSheet.create({
   check: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', top: 0, left: 0, width: 36, height: 36, borderRadius: 18, borderWidth: 2 },
   focusRing: { position: 'absolute', top: -1, left: -1, right: -1, bottom: -1, borderWidth: 2, ...rounded(radius.md + 1) },
-  checkFill: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  checkFill: {
+    position: 'absolute',
+    top: -2,
+    left: -2,
+    right: -2,
+    bottom: -2,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
 
 /**
@@ -266,12 +282,13 @@ function SetCheck({ done, color, onToggle }: { done: boolean; color: string; onT
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: done }}
+      aria-checked={done}
       hitSlop={10}
       onPressIn={() => !reduce && spring(press, 0.86, { response: 0.15 }).start()}
       onPressOut={() => !reduce && spring(press, 1, { response: 0.3 }).start()}
       onPress={onToggle}
     >
+      <HitArea slop={10} />
       <Animated.View
         pointerEvents="none"
         style={[

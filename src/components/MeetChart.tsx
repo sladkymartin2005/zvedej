@@ -19,6 +19,7 @@ import type { Gender, Meet } from '../lib/types';
 import { formatNumber, toDisplay } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
 import { T } from './ui';
+import { pressed } from '../lib/a11y';
 
 /** nejmenší výška grafu, jinak vyplní zbytek obrazovky */
 const MIN_H = 240;
@@ -139,7 +140,7 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
                   <Pressable
                     key={m.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: m === cur }}
+                    {...pressed(m === cur)}
                     accessibilityLabel={`${formatDate(m.date, locale)} ${m.name || m.place}`}
                     onPress={() => setSel(m.id)}
                     style={{ position: 'absolute', top: 0, bottom: 0, left, width: right - left }}
@@ -163,7 +164,6 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
             <Pressable
               key={k}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
               aria-checked={on}
               accessibilityLabel={t(LIFT_LABEL[k])}
               onPress={() => {

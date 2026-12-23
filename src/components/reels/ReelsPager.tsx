@@ -12,11 +12,13 @@ import { currentMonthKey } from '../../lib/date';
 import { easedGradient } from '../../lib/gradient';
 import type { ChallengeVideo } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
+import { plural } from '../../lib/i18n';
 import { Avatar, SwapIcon, T } from '../ui';
 import { radius } from '../../lib/theme';
 import { playWebReel } from './webPlayback';
 import { coverSize, reelMode, reelUrl } from './reelWindow';
 import { useReelSources } from './useReelSources';
+import { pressed } from '../../lib/a11y';
 
 type Size = { width: number; height: number };
 const BACKDROP = ['#344F70', '#526780', '#233B59'] as const;
@@ -174,7 +176,7 @@ function ReelItem({
   soundOn: boolean;
   onSoundOn: (on: boolean) => void;
 }) {
-  const { t, colors, tap } = useSettings();
+  const { t, colors, tap, settings } = useSettings();
   const [muted, setMuted] = useState(!soundOn);
   const toggleSound = useRef<(() => void) | null>(null);
   const [heart] = useState(() => new Animated.Value(0));
@@ -186,14 +188,32 @@ function ReelItem({
       lastTap.current = 0;
     };
   }, [active]);
-  const [paused, setPaused] = useState(false);
+  // bez automatického přehrávání čeká video na klepnutí
+  const startPaused = settings.autoplay === false;
+  const [paused, setPaused] = useState(startPaused);
   const [wasActive, setWasActive] = useState(active);
+  // chyba přehrávače: jednou se potichu zkusí nová adresa (stará mohla vypršet), pak se řekne
+  const renewed = useRef(false);
+  const [broken, setBroken] = useState(false);
+  const onError = useCallback(() => {
+    if (renewed.current) return setBroken(true);
+    renewed.current = true;
+    retry();
+  }, [retry]);
+  const tryAgain = () => {
+    renewed.current = false;
+    setBroken(false);
+    retry();
+  };
   const canLike = !mine && video.month === currentMonthKey();
 
   // po odscrollování se pauza zruší, aby se video příště přehrálo
   if (wasActive !== active) {
     setWasActive(active);
-    if (!active) setPaused(false);
+    if (!active) {
+      setPaused(startPaused);
+      setBroken(false);
+    }
   }
 
   // Vlastní video (a videa minulých měsíců) lajknout nejde – řekneme proč, ať to nepůsobí rozbitě.
@@ -237,7 +257,7 @@ function ReelItem({
           <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" />
         </>
       )}
-      {active && !!uri && (
+      {active && !!uri && !broken && (
         <ReelVideo
           key={uri}
           uri={uri}
@@ -247,22 +267,36 @@ function ReelItem({
           onSoundOn={onSoundOn}
           onMuted={setMuted}
           toggleRef={toggleSound}
+          onError={onError}
         />
       )}
-      <Pressable style={StyleSheet.absoluteFill} onPress={onPress} accessibilityLabel={t('ch.reels')} />
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={t('ch.playPause')}
+      />
       {active && uri === undefined && (
         <View pointerEvents="none" style={styles.center}>
           <ActivityIndicator color="#FFF" />
         </View>
       )}
-      {active && uri === '' && (
-        <Pressable style={styles.center} onPress={retry} accessibilityRole="button" accessibilityLabel={t('common.retry')}>
+      {active && (uri === '' || broken) && (
+        <Pressable
+          style={[styles.center, styles.failed]}
+          onPress={tryAgain}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('ch.playFailed')}. ${t('common.retry')}`}
+        >
           <Ionicons name="refresh" size={40} color="#FFF" />
-          <T color="#FFF">{t('common.retry')}</T>
+          <T color="#FFF">{t('ch.playFailed')}</T>
+          <T color="#FFF" style={{ fontWeight: '800' }}>
+            {t('common.retry')}
+          </T>
         </Pressable>
       )}
 
-      {paused && (
+      {paused && !broken && uri !== '' && (
         <View pointerEvents="none" style={styles.center}>
           <Ionicons name="play" size={72} color="rgba(255,255,255,0.85)" />
         </View>
@@ -299,17 +333,17 @@ function ReelItem({
             accessibilityRole="button"
             accessibilityLabel={t(muted ? 'ch.soundOn' : 'ch.soundOff')}
             onPress={() => toggleSound.current?.()}
-            style={{ alignItems: 'center' }}
-            hitSlop={8}
+            style={styles.sideButton}
           >
             <Ionicons name={muted ? 'volume-mute-outline' : 'volume-medium-outline'} size={24} color="rgba(255,255,255,0.9)" />
           </Pressable>
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="like"
+          accessibilityLabel={`${t(video.likedByMe ? 'ch.unlike' : 'ch.like')}, ${plural(settings.lang, 'like', video.likesCount)}`}
+          {...pressed(video.likedByMe)}
           onPress={() => like(!video.likedByMe)}
-          style={{ alignItems: 'center', opacity: canLike ? 1 : 0.7 }}
+          style={[styles.sideButton, { opacity: canLike ? 1 : 0.7 }]}
         >
           <SwapIcon name={video.likedByMe ? 'heart' : 'heart-outline'} size={36} color={video.likedByMe ? colors.like : '#FFF'} />
           <T v="small" color="#FFF" style={{ fontWeight: '800' }}>
@@ -317,7 +351,12 @@ function ReelItem({
           </T>
         </Pressable>
         {onMore && (
-          <Pressable accessibilityRole="button" onPress={() => onMore(video)} style={{ alignItems: 'center' }} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('ch.more')}
+            onPress={() => onMore(video)}
+            style={styles.sideButton}
+          >
             <Ionicons name="ellipsis-horizontal" size={28} color="#FFF" />
           </Pressable>
         )}
@@ -326,6 +365,8 @@ function ReelItem({
       {/* autor a popisek */}
       <View style={[styles.meta, { bottom: bottomInset + 20 }]}>
         <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={name}
           onPress={() => router.push(`/user/${video.author.id}`)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
         >
@@ -359,6 +400,7 @@ function ReelVideo({
   onSoundOn,
   onMuted,
   toggleRef,
+  onError,
 }: {
   uri: string;
   box: Size;
@@ -367,13 +409,16 @@ function ReelVideo({
   onSoundOn: (on: boolean) => void;
   onMuted: (muted: boolean) => void;
   toggleRef: React.MutableRefObject<(() => void) | null>;
+  onError: () => void;
 }) {
-  const { settings } = useSettings();
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
     p.muted = !soundOn;
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  useEffect(() => {
+    if (status === 'error') onError();
+  }, [status, onError]);
   const view = useRef<VideoView>(null);
   const [size, setSize] = useState<Size | null>(null);
   const measureVideo = useCallback(() => {
@@ -421,7 +466,7 @@ function ReelVideo({
   });
 
   useEffect(() => {
-    if (!(playing && settings.autoplay !== false)) {
+    if (!playing) {
       player.pause();
       return;
     }
@@ -436,7 +481,7 @@ function ReelVideo({
       applyMuted(player, el, true);
       onMuted(true);
     });
-  }, [playing, player, settings.autoplay, soundOn, onMuted]);
+  }, [playing, player, soundOn, onMuted]);
 
   return (
     <View pointerEvents="none" style={styles.center}>
@@ -481,7 +526,10 @@ const styles = StyleSheet.create({
   webVideo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'transparent' },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  side: { position: 'absolute', right: 12, alignItems: 'center', gap: 22 },
+  side: { position: 'absolute', right: 6, alignItems: 'center', gap: 12 },
+  // dotyková plocha aspoň 48 × 48 (na webu hitSlop neplatí)
+  sideButton: { alignItems: 'center', justifyContent: 'center', minWidth: 48, minHeight: 48 },
+  failed: { gap: 6 },
   meta: { position: 'absolute', left: 14, right: 80, gap: 8 },
   rank: {
     position: 'absolute',

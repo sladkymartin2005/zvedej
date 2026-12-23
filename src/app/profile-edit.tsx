@@ -21,6 +21,7 @@ import type { AgeGroupId, Gender, Profile } from '../lib/types';
 import { formatBodyweight, formatNumber, parseNum, toDisplay, toStoredKg } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
+import { errorText } from '../lib/errors';
 
 const THIS_YEAR = new Date().getFullYear();
 const YEARS = range(1930, THIS_YEAR - 15).reverse();
@@ -86,10 +87,8 @@ export default function ProfileEdit() {
       });
       allowLeave();
       close();
-    } catch (e: any) {
-      const msg: string = e?.message ?? '';
-      // Safari „Load failed“, Chrome „Failed to fetch“ = požadavek vůbec neodešel
-      setErr(/load failed|failed to fetch|network/i.test(msg) ? t('common.netError') : msg || t('common.error'));
+    } catch (e) {
+      setErr(errorText(e, t));
     } finally {
       setBusy(false);
     }

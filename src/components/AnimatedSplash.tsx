@@ -28,7 +28,7 @@ const SHADOW_OPACITY = [1, 0.25];
 export const SPLASH_BG = '#FFFFFF';
 /** slogan v hlavní červené aplikace (BRAND v theme.ts) */
 const SLOGAN_COLOR = BRAND;
-const BY_COLOR = '#6B7A90';
+const BY_COLOR = '#66758A';
 const SHADOW_COLOR = '#D5DCE6';
 /** mezera mezi logem a sloganem a výška řádku sloganu */
 const SLOGAN_GAP = 19;

@@ -1,11 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '../lib/api';
 import { addDays, nextMonday, startOfWeek, toISODate, todayISO } from '../lib/date';
 import { uid } from '../lib/id';
 import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
-import { clonePlan, EMPTY_TRAINING, mergeAssignedPlans, mergeTraining, sameTraining } from '../lib/training';
+import {
+  clonePlan,
+  mergeAssignedPlans,
+  withActivePlan,
+  withArchivedPlan,
+  withPlanFrom,
+} from '../lib/training';
+import { TrainingStore } from '../lib/trainingStore';
 import type {
   CustomDrill,
   LoggedExercise,
@@ -51,11 +58,12 @@ interface Ctx {
   active: ActiveWorkout | null;
   savePlan: (p: TrainingPlan) => void;
   deletePlan: (id: string) => void;
-  activatePlan: (id: string) => void;
+  /** `start` = začátek vybraný v průvodci, bez něj se začíná nejdřív dnes */
+  activatePlan: (id: string, start?: string) => void;
   archivePlan: (id: string) => void;
-  /** Zkopíruje plán a nový aktivuje od příštího pondělí; vrací id nového plánu */
-  changeFromNextWeek: (id: string) => string;
-  duplicatePlan: (id: string) => string;
+  /** Upravený plán platí jako kopie od příštího pondělí, uložený doběhne do neděle; vrací id kopie */
+  changeFromNextWeek: (edited: TrainingPlan) => string;
+  duplicatePlan: (src: TrainingPlan) => string;
   setMax: (exerciseId: string, kg: number | null) => void;
   /** přidá cvik do sekce Moje maxima */
   addMaxLift: (exerciseId: string) => void;
@@ -93,6 +101,8 @@ interface Ctx {
   removeWithUndo: (kind: RemovableKind, id: string) => () => void;
   /** vrátí zahozený rozpracovaný trénink */
   restoreWorkout: (w: ActiveWorkout) => void;
+  /** před odhlášením: dokončí smazání a odešle, co čeká. false = něco by se odhlášením ztratilo */
+  saveEverything: () => Promise<boolean>;
 }
 
 /** jak dlouho jde smazání vrátit (o něco déle, než svítí zpráva „Vrátit“) */
@@ -100,141 +110,100 @@ const UNDO_MS = 5600;
 
 const TrainingContext = createContext<Ctx | null>(null);
 
-const dataKey = (u: string) => `zvedej:training:${u}`;
+/** Zapíše čas změny jedné položky, aby se při spojení dvou zařízení poznala ta novější. */
+function stamped(d: TrainingData, ...keys: string[]) {
+  const now = new Date().toISOString();
+  return { ...d.stamps, ...Object.fromEntries(keys.map((k) => [k, now])) };
+}
+
 const activeKey = (u: string) => `zvedej:training:active:${u}`;
-const pendingKey = (u: string) => `zvedej:training:pending:${u}`;
+/** jak často se po návratu do aplikace ptát serveru na změny z jiného zařízení */
+const RECHECK_MS = 60000;
+
+/** jak dlouho při odhlášení čekat na odeslání (slabý signál) */
+const SAVE_WAIT_MS = 6000;
+
+const newStore = () =>
+  new TrainingStore(
+    AsyncStorage,
+    api.mode === 'supabase' ? { load: api.loadTraining, save: api.saveTraining, rev: api.trainingRev } : null,
+  );
 
 export function TrainingProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
   const userId = session?.userId ?? 'anon';
-  const [data, setData] = useState<TrainingData>(EMPTY_TRAINING);
-  const [active, setActive] = useState<ActiveWorkout | null>(null);
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const ready = loadedFor === userId;
-  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const syncRef = useRef<(() => Promise<void>) | null>(null);
-  const dataRef = useRef<TrainingData>(EMPTY_TRAINING);
-  const flushing = useRef(false);
-  const flushRef = useRef<(() => Promise<void>) | null>(null);
-  // 'synced' = vše na serveru, 'pending' = změny čekají v telefonu na odeslání (např. bez signálu)
-  const [syncState, setSyncState] = useState<'synced' | 'pending'>('synced');
+  const [store] = useState(newStore);
+  const { data, state: syncState, loadedFor } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const [active, setActiveState] = useState<ActiveWorkout | null>(null);
+  const activeRef = useRef<ActiveWorkout | null>(null);
+  const [activeFor, setActiveFor] = useState<string | null>(null);
+  const ready = loadedFor === userId && activeFor === userId;
   const canSync = api.mode === 'supabase' && userId !== 'anon';
 
-  /** Odešle neodeslané změny; při chybě (bez signálu) to zkusí znovu za 30 s a hned po připojení. */
-  const flush = useCallback(async () => {
-    if (!canSync || flushing.current) return;
-    const pending = await AsyncStorage.getItem(pendingKey(userId)).catch(() => null);
-    if (!pending) {
-      setSyncState('synced');
-      return;
-    }
-    flushing.current = true;
+  const syncCoachPlans = useCallback(async () => {
+    if (userId === 'anon') return;
     try {
-      const sent = dataRef.current;
-      await api.saveTraining(userId, sent);
-      // mezitím mohla přibýt další změna – příznak smažeme jen když se nic nezměnilo
-      if (dataRef.current === sent) {
-        await AsyncStorage.removeItem(pendingKey(userId)).catch(() => {});
-        setSyncState('synced');
-      } else {
-        if (syncTimer.current) clearTimeout(syncTimer.current);
-        syncTimer.current = setTimeout(() => flushRef.current?.(), 1500);
-      }
+      const assigned = await api.myAssignedPlans();
+      if (store.loadedFor === userId) store.mutate((d) => mergeAssignedPlans(d, assigned));
     } catch {
-      setSyncState('pending');
-      if (syncTimer.current) clearTimeout(syncTimer.current);
-      syncTimer.current = setTimeout(() => flushRef.current?.(), 30000);
-    } finally {
-      flushing.current = false;
+      // bez signálu – plány od trenéra se stáhnou příště
     }
-  }, [canSync, userId]);
-  useEffect(() => {
-    flushRef.current = flush;
-  }, [flush]);
+  }, [store, userId]);
 
   useEffect(() => {
     let alive = true;
+    activeRef.current = null;
     (async () => {
-      let local = EMPTY_TRAINING;
+      let stored: ActiveWorkout | null = null;
       try {
-        const raw = await AsyncStorage.getItem(dataKey(userId));
-        if (raw) local = { ...EMPTY_TRAINING, ...JSON.parse(raw) };
         const a = await AsyncStorage.getItem(activeKey(userId));
-        if (alive) setActive(a ? JSON.parse(a) : null);
-      } catch {}
-      if (alive) {
-        dataRef.current = local;
-        setData(local);
-        setLoadedFor(userId);
+        stored = a ? JSON.parse(a) : null;
+      } catch {
+        // poškozený zápis – rozpracovaný trénink nejde obnovit
       }
-      if (api.mode === 'supabase' && userId !== 'anon') {
-        try {
-          const remote = await api.loadTraining(userId);
-          const merged = mergeTraining(local, remote);
-          if (alive && !sameTraining(merged, local)) {
-            local = merged;
-            dataRef.current = merged;
-            setData(merged);
-            AsyncStorage.setItem(dataKey(userId), JSON.stringify(merged)).catch(() => {});
-          }
-          // v telefonu je něco, co server nemá (zapsáno bez signálu) → odeslat
-          if (!remote || !sameTraining(merged, remote)) await AsyncStorage.setItem(pendingKey(userId), '1').catch(() => {});
-        } catch {}
-        if (alive) flushRef.current?.();
-      }
-      if (alive && userId !== 'anon') syncRef.current?.();
+      if (!alive) return;
+      activeRef.current = stored;
+      setActiveState(stored);
+      setActiveFor(userId);
     })();
+    store.open(userId).then(() => {
+      if (alive) syncCoachPlans();
+    });
     return () => {
       alive = false;
     };
-  }, [userId]);
+  }, [store, userId, syncCoachPlans]);
 
   // po obnovení připojení nebo návratu do aplikace hned odešli, co čeká
   useEffect(() => {
     if (!canSync) return;
+    let last = Date.now();
+    const wake = () => {
+      if (Date.now() - last < RECHECK_MS) return store.flush();
+      last = Date.now();
+      return store.recheck();
+    };
     const sub = Network.addNetworkStateListener((e) => {
-      if (e.isConnected) flushRef.current?.();
+      if (e.isConnected) store.flush();
     });
     const app = AppState.addEventListener('change', (st) => {
-      if (st === 'active') flushRef.current?.();
+      if (st === 'active') wake();
     });
-    const online = () => flushRef.current?.();
+    const online = () => store.flush();
     if (Platform.OS === 'web' && typeof window !== 'undefined') window.addEventListener('online', online);
     return () => {
       sub.remove();
       app.remove();
       if (Platform.OS === 'web' && typeof window !== 'undefined') window.removeEventListener('online', online);
     };
-  }, [canSync]);
+  }, [store, canSync]);
 
-  const persist = useCallback(
-    (next: TrainingData) => {
-      dataRef.current = next;
-      AsyncStorage.setItem(dataKey(userId), JSON.stringify(next)).catch(() => {});
-      if (canSync) {
-        AsyncStorage.setItem(pendingKey(userId), '1').catch(() => {});
-        setSyncState('pending');
-        if (syncTimer.current) clearTimeout(syncTimer.current);
-        syncTimer.current = setTimeout(() => flushRef.current?.(), 1500);
-      }
-    },
-    [userId, canSync],
-  );
-
-  const mutate = useCallback(
-    (fn: (d: TrainingData) => TrainingData) => {
-      setData((d) => {
-        const next = { ...fn(d), updatedAt: new Date().toISOString() };
-        persist(next);
-        return next;
-      });
-    },
-    [persist],
-  );
+  const mutate = useCallback((fn: (d: TrainingData) => TrainingData) => store.mutate(fn), [store]);
 
   const setActivePersist = useCallback(
     (w: ActiveWorkout | null) => {
-      setActive(w);
+      activeRef.current = w;
+      setActiveState(w);
       if (w) AsyncStorage.setItem(activeKey(userId), JSON.stringify(w)).catch(() => {});
       else AsyncStorage.removeItem(activeKey(userId)).catch(() => {});
     },
@@ -243,6 +212,26 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
 
   // záznamy čekající na smazání (zatím jen skryté, aby šly vrátit)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const removals = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; run: () => void }>());
+  /** dokončí čekající smazání hned (aplikace odchází na pozadí, odhlášení) */
+  const commitRemovals = useCallback(() => {
+    for (const r of [...removals.current.values()]) {
+      clearTimeout(r.timer);
+      r.run();
+    }
+  }, []);
+  useEffect(() => {
+    const waiting = removals.current;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') commitRemovals();
+    });
+    return () => {
+      sub.remove();
+      // jiný účet: nedokončené smazání se už nesmí zapsat do cizích dat
+      for (const r of waiting.values()) clearTimeout(r.timer);
+      waiting.clear();
+    };
+  }, [userId, commitRemovals]);
   const visible = useMemo<TrainingData>(() => {
     if (!hidden.size) return data;
     return {
@@ -284,46 +273,24 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       savePlan: (p) => mutate((d) => replacePlan(d, { ...p, updatedAt: new Date().toISOString() })),
       deletePlan: (id) =>
         mutate((d) => ({ ...d, plans: d.plans.filter((p) => p.id !== id), deleted: [...(d.deleted ?? []), id] })),
-      activatePlan: (id) =>
+      activatePlan: (id, start) => mutate((d) => withActivePlan(d, id, todayISO(), start)),
+      archivePlan: (id) => mutate((d) => withArchivedPlan(d, id)),
+      changeFromNextWeek: (edited) => {
+        let id = edited.id;
         mutate((d) => {
-          const today = todayISO();
-          const yesterday = toISODate(addDays(new Date(), -1));
-          return {
-            ...d,
-            plans: d.plans.map((p) => {
-              if (p.id === id)
-                return { ...p, status: 'active', startDate: p.startDate > today ? p.startDate : today, endDate: null };
-              if (p.status === 'active' && p.startDate <= today)
-                return { ...p, status: 'archived', endDate: p.startDate <= yesterday ? yesterday : p.startDate };
-              return p;
-            }),
-          };
-        }),
-      archivePlan: (id) =>
-        mutate((d) => ({
-          ...d,
-          plans: d.plans.map((p) => (p.id === id ? { ...p, status: 'archived', endDate: p.endDate ?? todayISO() } : p)),
-        })),
-      changeFromNextWeek: (id) => {
-        const src = data.plans.find((p) => p.id === id);
-        if (!src) return id;
-        const start = nextMonday();
-        const endOld = toISODate(addDays(start, -1));
-        const copy = clonePlan(src, { status: 'active', startDate: toISODate(start), endDate: null });
-        mutate((d) => ({
-          ...d,
-          plans: [...d.plans.map((p) => (p.id === id ? { ...p, endDate: endOld } : p)), copy],
-        }));
-        return copy.id;
+          const r = withPlanFrom(d, edited, toISODate(nextMonday()));
+          id = r.id;
+          return r.data;
+        });
+        return id;
       },
-      duplicatePlan: (id) => {
-        const src = data.plans.find((p) => p.id === id);
-        if (!src) return id;
+      duplicatePlan: (src) => {
         const copy = clonePlan(src, {
           status: 'draft',
           name: `${src.name} (2)`,
           startDate: toISODate(startOfWeek(new Date())),
           endDate: null,
+          statusAt: undefined,
         });
         mutate((d) => ({ ...d, plans: [...d.plans, copy] }));
         return copy.id;
@@ -331,9 +298,10 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       setMax: (exerciseId, kg) =>
         mutate((d) => {
           const maxes = { ...d.maxes };
+          const stamps = stamped(d, `max:${exerciseId}`);
           if (kg && kg > 0) maxes[exerciseId] = kg;
           else delete maxes[exerciseId];
-          if (!kg || kg <= 0) return { ...d, maxes };
+          if (!kg || kg <= 0) return { ...d, maxes, stamps };
           // historie pro graf vývoje maxim (jeden záznam za den a cvik)
           const date = todayISO();
           const prev = d.maxHistory ?? [];
@@ -346,14 +314,19 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
             ...seeded.filter((h) => !(h.exerciseId === exerciseId && h.date === date)),
             { exerciseId, kg, date },
           ];
-          return { ...d, maxes, maxHistory };
+          return { ...d, maxes, maxHistory, stamps };
         }),
       addMaxLift: (exerciseId) => mutate((d) => ({ ...d, maxLifts: Array.from(new Set([...(d.maxLifts ?? []), exerciseId])) })),
       removeMaxLift: (exerciseId) =>
         mutate((d) => {
           const maxes = { ...d.maxes };
           delete maxes[exerciseId];
-          return { ...d, maxes, maxLifts: (d.maxLifts ?? []).filter((x) => x !== exerciseId) };
+          return {
+            ...d,
+            maxes,
+            maxLifts: (d.maxLifts ?? []).filter((x) => x !== exerciseId),
+            stamps: stamped(d, `max:${exerciseId}`),
+          };
         }),
       addCustomExercise: (name) => {
         const id = uid('cx');
@@ -361,21 +334,17 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         return id;
       },
       startWorkout: (w) => setActivePersist({ ...w, id: uid('wl'), startedAt: new Date().toISOString() }),
-      beginWorkout: () =>
-        setActive((w) => {
-          if (!w?.notStarted) return w;
-          const next = { ...w, notStarted: false, startedAt: new Date().toISOString() };
-          AsyncStorage.setItem(activeKey(userId), JSON.stringify(next)).catch(() => {});
-          return next;
-        }),
-      updateActive: (fn) =>
-        setActive((w) => {
-          if (!w) return w;
-          const next = fn(w);
-          AsyncStorage.setItem(activeKey(userId), JSON.stringify(next)).catch(() => {});
-          return next;
-        }),
+      beginWorkout: () => {
+        const w = activeRef.current;
+        if (w?.notStarted) setActivePersist({ ...w, notStarted: false, startedAt: new Date().toISOString() });
+      },
+      updateActive: (fn) => {
+        const w = activeRef.current;
+        if (w) setActivePersist(fn(w));
+      },
       finishWorkout: (extra) => {
+        // z ref, ne ze stavu: dvojí klepnutí na „Dokončit“ nesmí trénink zapsat dvakrát
+        const active = activeRef.current;
         if (!active) return null;
         const log: WorkoutLog = {
           id: active.id,
@@ -424,7 +393,11 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           meets: [...(d.meets ?? []).filter((x) => x.id !== m.id), { ...m, updatedAt: new Date().toISOString() }],
         })),
       setPrOrigin: (prOrigin) => mutate((d) => ({ ...d, prOrigin })),
-      saveLog: (log) => mutate((d) => ({ ...d, logs: [...d.logs.filter((l) => l.id !== log.id), log] })),
+      saveLog: (log) =>
+        mutate((d) => ({
+          ...d,
+          logs: [...d.logs.filter((l) => l.id !== log.id), { ...log, updatedAt: new Date().toISOString() }],
+        })),
       deleteLog: (id) => mutate((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id), deleted: [...(d.deleted ?? []), id] })),
       saveWellness: (e) =>
         mutate((d) => ({
@@ -434,41 +407,35 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       setWellnessConsent: (on) =>
         mutate((d) =>
           on
-            ? { ...d, wellnessConsentAt: new Date().toISOString() }
-            : { ...d, wellnessConsentAt: null, wellness: [], wellnessShareCoach: false },
+            ? { ...d, wellnessConsentAt: new Date().toISOString(), stamps: stamped(d, 'consent') }
+            : { ...d, wellnessConsentAt: null, wellness: [], wellnessShareCoach: false, stamps: stamped(d, 'consent', 'share') },
         ),
-      setWellnessShareCoach: (on) => mutate((d) => ({ ...d, wellnessShareCoach: on })),
+      setWellnessShareCoach: (on) => mutate((d) => ({ ...d, wellnessShareCoach: on, stamps: stamped(d, 'share') })),
       removeWithUndo: (kind, id) => {
         setHidden((h) => new Set(h).add(id));
-        const timer = setTimeout(() => {
+        const run = () => {
+          removals.current.delete(id);
           remove(kind, id);
           unhide(id);
-        }, UNDO_MS);
+        };
+        removals.current.set(id, { timer: setTimeout(run, UNDO_MS), run });
         return () => {
-          clearTimeout(timer);
+          const r = removals.current.get(id);
+          if (r) clearTimeout(r.timer);
+          removals.current.delete(id);
           unhide(id);
         };
       },
       restoreWorkout: (w) => setActivePersist(w),
-      syncCoachPlans: async () => {
-        if (userId === 'anon') return;
-        try {
-          const assigned = await api.myAssignedPlans();
-          setData((d) => {
-            const next = mergeAssignedPlans(d, assigned);
-            if (next === d) return d;
-            const out = { ...next, updatedAt: new Date().toISOString() };
-            persist(out);
-            return out;
-          });
-        } catch {}
+      saveEverything: async () => {
+        commitRemovals();
+        // rozpracovaný trénink je jen v telefonu
+        if (activeRef.current && !activeRef.current.notStarted) return false;
+        return Promise.race([store.flush(), new Promise<boolean>((done) => setTimeout(() => done(false), SAVE_WAIT_MS))]);
       },
+      syncCoachPlans,
     };
-  }, [data, visible, syncState, ready, active, mutate, setActivePersist, userId, persist]);
-
-  useEffect(() => {
-    syncRef.current = value.syncCoachPlans;
-  }, [value]);
+  }, [visible, syncState, ready, active, mutate, setActivePersist, store, syncCoachPlans, commitRemovals]);
 
   return <TrainingContext.Provider value={value}>{children}</TrainingContext.Provider>;
 }

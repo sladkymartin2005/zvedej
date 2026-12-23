@@ -5,6 +5,7 @@ import { Banner, Button, Field, Header, IconButton, Screen, T } from '../compone
 import { api } from '../lib/api';
 import { notify, toast } from '../lib/dialog';
 import { useSettings } from '../providers/SettingsProvider';
+import { errorText } from '../lib/errors';
 
 /** Odvolání proti rozhodnutí moderátora (DSA čl. 20) */
 export default function AppealScreen() {
@@ -22,7 +23,7 @@ export default function AppealScreen() {
       router.back();
     } catch (e) {
       const m = String((e as Error)?.message ?? '');
-      notify(m.includes('ALREADY') ? t('appeal.already') : m.includes('TOO_LATE') ? t('appeal.tooLate') : t('common.error'));
+      notify(m.includes('ALREADY') ? t('appeal.already') : m.includes('TOO_LATE') ? t('appeal.tooLate') : errorText(e, t));
     } finally {
       setBusy(false);
     }

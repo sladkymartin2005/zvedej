@@ -19,6 +19,8 @@ export interface Settings {
   restSound: RestSound;
   restNotify: boolean;
   haptics: boolean;
+  /** web: přibližování celé aplikace dvěma prsty (pro slabší zrak) */
+  zoom: boolean;
   autoplay: boolean;
   muted: boolean;
   /** připomínka tréninku v plánovaný den */
@@ -50,6 +52,7 @@ const DEFAULTS: Settings = {
   restSound: 'bell',
   restNotify: true,
   haptics: true,
+  zoom: false,
   autoplay: true,
   muted: false,
   notifyTraining: false,

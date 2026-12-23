@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { ConsentSheet } from '../components/coach/ConsentSheet';
 import {
@@ -12,6 +12,7 @@ import {
   IconButton,
   ListGroup,
   ListItem,
+  LoadFailed,
   Loading,
   Row,
   Screen,
@@ -19,26 +20,22 @@ import {
 } from '../components/ui';
 import { api } from '../lib/api';
 import { confirm, toast } from '../lib/dialog';
-import type { MyCoach, Profile } from '../lib/types';
+import type { Profile } from '../lib/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
+import { useAttempt, useRemote } from '../hooks/useRemote';
 
 /** Svěřenec: moji trenéři, pozvánky a co trenér vidí. */
 export default function CoachesScreen() {
   const { t } = useSettings();
   const { session } = useAuth();
   const training = useTraining();
-  const [list, setList] = useState<MyCoach[] | null>(null);
+  const { data: list, failed, reload: load } = useRemote(api.myCoaches);
+  const attempt = useAttempt();
   const [consent, setConsent] = useState<Profile | null>(null);
   const me = session?.userId ?? '';
 
-  const load = useCallback(() => {
-    api
-      .myCoaches()
-      .then(setList)
-      .catch(() => setList([]));
-  }, []);
   useFocusEffect(load);
 
   const pending = (list ?? []).filter((c) => c.status === 'pending');
@@ -51,7 +48,11 @@ export default function CoachesScreen() {
         title={t('coach.myCoaches')}
       />
       {list === null ? (
-        <Loading />
+        failed ? (
+          <LoadFailed text={failed} onRetry={load} />
+        ) : (
+          <Loading />
+        )
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
           {pending.map((c) => {
@@ -73,7 +74,7 @@ export default function CoachesScreen() {
                     kind="secondary"
                     title={t('soc.decline')}
                     onPress={async () => {
-                      await api.removeCoachLink(c.profile.id, me).catch(() => {});
+                      await attempt(api.removeCoachLink(c.profile.id, me));
                       load();
                     }}
                   />
@@ -101,7 +102,7 @@ export default function CoachesScreen() {
                     subtitle={t('coach.shareBwHint')}
                     toggle={c.shareBodyweight}
                     onToggle={async (v) => {
-                      await api.setCoachShare(c.profile.id, v).catch(() => {});
+                      await attempt(api.setCoachShare(c.profile.id, v));
                       load();
                     }}
                   />
@@ -118,8 +119,7 @@ export default function CoachesScreen() {
                         }))
                       )
                         return;
-                      await api.removeCoachLink(c.profile.id, me).catch(() => {});
-                      toast(t('coach.left'));
+                      if (await attempt(api.removeCoachLink(c.profile.id, me))) toast(t('coach.left'));
                       load();
                       training.syncCoachPlans();
                     }}

@@ -7,7 +7,8 @@ export function useReelSources(videos: ChallengeVideo[], active: number, focused
   const group = Math.floor(active / GROUP_SIZE);
   const refs = useMemo(() => reelRefs(videos, group), [videos, group]);
   const [signed, setSigned] = useState<Record<string, string>>({});
-  const [attempt, setAttempt] = useState(0);
+  // pokus o obnovení: `fresh` = přeskočit adresy z mezipaměti
+  const [attempt, setAttempt] = useState({ n: 0, fresh: false });
 
   useEffect(() => {
     const resolve = api.resolveVideoRefs;
@@ -15,9 +16,14 @@ export function useReelSources(videos: ChallengeVideo[], active: number, focused
     let current = true;
     // Rychlé přejetí několika skupin nemusí spustit požadavek na každou z nich.
     const timer = setTimeout(() => {
-      resolve(refs).then((urls) => {
-        if (current) setSigned(urls);
-      });
+      resolve(refs, attempt.fresh)
+        .then((urls) => {
+          if (current) setSigned(urls);
+        })
+        .catch(() => {
+          // prázdná adresa = u videa se ukáže Zkusit znovu
+          if (current) setSigned(Object.fromEntries(refs.map((r) => [r, ''])));
+        });
     }, group === 0 ? 0 : 50);
     return () => {
       current = false;
@@ -27,7 +33,7 @@ export function useReelSources(videos: ChallengeVideo[], active: number, focused
 
   const retry = useCallback(() => {
     setSigned({});
-    setAttempt((n) => n + 1);
+    setAttempt((a) => ({ n: a.n + 1, fresh: true }));
   }, []);
 
   return { signed, retry };

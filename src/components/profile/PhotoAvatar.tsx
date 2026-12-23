@@ -6,6 +6,7 @@ import { useTopInset } from '../../lib/insets';
 import { useReducedMotion } from '../../lib/motion';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar } from '../ui';
+import { HitArea } from '../HitArea';
 
 interface Origin {
   /** střed a velikost profilové fotky na obrazovce */
@@ -99,7 +100,14 @@ function PhotoViewer({ uri, name, origin, onClose }: { uri: string; name: string
         </Animated.View>
       </Pressable>
       <Animated.View style={[styles.close, { top: top + 10, opacity: open }]}>
-        <Pressable onPress={close} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.closeBtn}>
+        <Pressable
+          onPress={close}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          style={styles.closeBtn}
+        >
+          <HitArea slop={10} />
           <Ionicons name="close" size={24} color="#FFF" />
         </Pressable>
       </Animated.View>

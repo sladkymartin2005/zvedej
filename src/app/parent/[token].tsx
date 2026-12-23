@@ -1,32 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Button, Card, Empty, Field, Header, Loading, Screen, T } from '../../components/ui';
+import { Button, Card, Empty, Field, Header, LoadFailed, Loading, Screen, T } from '../../components/ui';
 import { OPERATOR } from '../../data/legal';
 import { api } from '../../lib/api';
 import { notify } from '../../lib/dialog';
 import { useSettings } from '../../providers/SettingsProvider';
+import { errorText } from '../../lib/errors';
+import { useRemote } from '../../hooks/useRemote';
 
 /** Stránka pro rodiče (bez přihlášení): přehled, co aplikace dělá, a potvrzení souhlasu. */
 export default function ParentConsentScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { t, colors } = useSettings();
-  const [info, setInfo] = useState<{ childFirstName: string; birthYear: number | null; confirmed: boolean } | null | undefined>(
-    undefined,
-  );
+  const { data, failed, reload } = useRemote(useCallback(async () => ({ info: await api.parentConsentInfo(token) }), [token]));
+  const info = data?.info;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [isParent, setIsParent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
-  useEffect(() => {
-    api
-      .parentConsentInfo(token)
-      .then(setInfo)
-      .catch(() => setInfo(null));
-  }, [token]);
+  useEffect(reload, [reload]);
 
   const confirm = async () => {
     if (name.trim().length < 3 || !email.includes('@')) return notify(t('parent.fillAll'));
@@ -35,8 +31,8 @@ export default function ParentConsentScreen() {
     try {
       if (await api.confirmParentConsent(token, name.trim(), email.trim())) setDone(true);
       else notify(t('parent.invalid'));
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }
@@ -45,8 +41,12 @@ export default function ParentConsentScreen() {
   return (
     <Screen>
       <Header title={t('parent.title')} />
-      {info === undefined ? (
-        <Loading />
+      {!data ? (
+        failed ? (
+          <LoadFailed text={failed} onRetry={reload} />
+        ) : (
+          <Loading />
+        )
       ) : !info ? (
         <Empty icon="alert-circle-outline" text={t('parent.invalid')} />
       ) : done || info.confirmed ? (
@@ -96,7 +96,7 @@ export default function ParentConsentScreen() {
           />
           <Pressable
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: isParent }}
+            aria-checked={isParent}
             onPress={() => setIsParent(!isParent)}
             style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
           >

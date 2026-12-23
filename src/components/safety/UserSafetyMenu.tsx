@@ -5,6 +5,7 @@ import { confirm, toast } from '../../lib/dialog';
 import { useSettings } from '../../providers/SettingsProvider';
 import { IconButton, ListGroup, ListItem, Sheet } from '../ui';
 import { ReportSheet, type ReportTarget } from './ReportSheet';
+import { useAttempt } from '../../hooks/useRemote';
 
 /**
  * Tlačítko „⋯“ v hlavičce cizího profilu nebo chatu: nahlásit a zablokovat/odblokovat.
@@ -22,6 +23,7 @@ export function UserSafetyMenu({
   const { t } = useSettings();
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const attempt = useAttempt();
   const [report, setReport] = useState<ReportTarget | null>(null);
 
   const refresh = useCallback(() => {
@@ -38,8 +40,7 @@ export function UserSafetyMenu({
   const toggleBlock = async () => {
     setOpen(false);
     if (blocked) {
-      await api.unblockUser(userId).catch(() => {});
-      toast(t('safety.unblocked'));
+      if (await attempt(api.unblockUser(userId))) toast(t('safety.unblocked'));
     } else {
       const ok = await confirm(t('safety.blockConfirm', { name }), {
         ok: t('safety.block'),
@@ -47,8 +48,7 @@ export function UserSafetyMenu({
         destructive: true,
       });
       if (!ok) return;
-      await api.blockUser(userId).catch(() => {});
-      toast(t('safety.blocked'));
+      if (await attempt(api.blockUser(userId))) toast(t('safety.blocked'));
     }
     refresh();
   };

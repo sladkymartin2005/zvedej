@@ -68,7 +68,7 @@ export default function HelpScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ expanded: isOpen }}
+                aria-expanded={isOpen}
                 onPress={() => setOpen(isOpen ? null : s.id)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}
               >

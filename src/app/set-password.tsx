@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { PASSWORD_MIN } from '../lib/config';
 import { notify, toast } from '../lib/dialog';
 import { useSettings } from '../providers/SettingsProvider';
+import { errorText } from '../lib/errors';
 
 /** Po potvrzení e-mailu si bývalý host nastaví heslo. */
 export default function SetPasswordScreen() {
@@ -24,7 +25,7 @@ export default function SetPasswordScreen() {
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (e) {
-      notify(String((e as Error)?.message ?? '') || t('common.error'));
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

@@ -9,7 +9,7 @@ Co aplikace řeší sama a co je potřeba zapnout v Supabase a Cloudflare po zal
 | Data na sdíleném telefonu | Při odhlášení a smazání účtu se z telefonu smažou tréninky, rozpracovaný trénink, neodeslané změny i regenerace (`src/lib/localData.ts`). Na serveru zůstávají. |
 | Upozornění | Klepnutí na upozornění otevře jen vnitřní obrazovku aplikace, nikdy cizí adresu (`src/lib/safePath.ts`). |
 | Webová verze (CSP) | Skripty, styly, písma a service worker jen z vlastní domény; připojení jen k Supabase a Cloudflare Turnstile (`public/index.html`). |
-| Přístup k datům | RLS na všech tabulkách, citlivé údaje v oddělené tabulce, soukromá videa pro trenéra přes podepsané odkazy. |
+| Přístup k datům | RLS na všech tabulkách, k tomu práva jen na to, co aplikace používá; přehled ve [vydani/opravneni.md](vydani/opravneni.md). Kontroly: `supabase/tests/run.sh`. |
 | Nahrávání | Velikost a typ souborů hlídá úložiště (fotky 5 MB, videa 50 MB (limit bezplatného tarifu Supabase), jen obrázky / videa), soubory jen do vlastní složky, nejvýš 20 videí za 24 hodin (`20261211000000_security.sql`). |
 | Formulář DSA | Nejvýš 30 oznámení za hodinu celkem a 5 z jednoho e-mailu; se zapnutou CAPTCHA se token ověřuje na serveru (edge funkce `submit-report`). |
 | CAPTCHA | Cloudflare Turnstile u registrace, přihlášení, hosta, obnovy hesla a formuláře DSA – zapne se nastavením klíče (viz níže). |
@@ -30,7 +30,8 @@ Co aplikace řeší sama a co je potřeba zapnout v Supabase a Cloudflare po zal
 ### 2. Přihlašování (Supabase → Authentication)
 - **Password security**: minimální délka 8, zapnout „Leaked password protection“ (kontrola uniklých hesel).
 - **Rate limits**: ponechat výchozí, e-maily posílat přes vlastní SMTP (Resend), ne přes vestavěnou službu.
-- **Multi-factor**: zapnout TOTP a **správci** (účet s `is_admin`) si ho nastaví v aplikaci autentizátoru.
+- **Multi-factor**: zapnout TOTP. **Správci** (účet s `is_admin`) si ho zapnou v aplikaci: Nastavení → Správa. Od té chvíle mají
+  správcovská práva až po zadání kódu, hlídá to i databáze.
 - **Sessions**: zapnout „Detect and revoke potentially compromised refresh tokens“.
 - **URL Configuration**: Site URL a Redirect URLs jen na adresu webu a schéma aplikace `zvedej://`.
 
@@ -38,19 +39,9 @@ Co aplikace řeší sama a co je potřeba zapnout v Supabase a Cloudflare po zal
 - Supabase → Advisors → **Security Advisor** a **Performance Advisor** spustit po každé migraci a opravit vše červené.
 - Klíč `service_role` nikdy nedávat do aplikace ani do GitHubu – jen do secrets edge funkcí.
 
-### 4. Zálohy a obnova
-- Automatické denní zálohy s obnovou z administrace mají v Supabase placené plány (ověř aktuální ceník). Do spuštění pro veřejnost doporučeno **Pro plán**, jinak aspoň týdenní ruční export:
-  ```bash
-  npx supabase db dump --db-url "$DATABASE_URL" -f zaloha-$(date +%F).sql
-  ```
-  Zálohy ukládej šifrovaně mimo Supabase (např. na disk s heslem).
-- Jednou za čtvrt roku vyzkoušej obnovu do testovacího projektu.
+### 4. Zálohy, obnova a únik dat
+Postupy, vzory oznámení a výměna klíčů jsou ve [vydani/provoz.md](vydani/provoz.md).
 
-### 5. Únik dat (GDPR čl. 33)
-1. Okamžitě zneplatni klíče (Supabase → Settings → API → Roll keys) a odhlaš všechny relace.
-2. Zjisti rozsah (Logs, Advisors), zapiš časovou osu.
-3. Do **72 hodin** nahlas ÚOOÚ (www.uoou.cz), při vysokém riziku informuj i dotčené uživatele.
-
-### 6. Pravidelně
+### 5. Pravidelně
 - Měsíčně `npm audit` a `npx expo install --check`, aktualizovat opravné verze.
 - Denně projít Nastavení → Správa (nahlášení, odvolání).

@@ -16,7 +16,7 @@ import { exportTrainingPdf } from '../../lib/exportPdf';
 import { shareJson } from '../../lib/exportJson';
 import { todayISO } from '../../lib/date';
 import { playRestSound, type RestSound } from '../../lib/restSound';
-import { CSV_BASE, FEEDBACK_EMAIL } from '../../lib/config';
+import { CSV_BASE, FEEDBACK_EMAIL, WEB_URL } from '../../lib/config';
 import { confirm, notify } from '../../lib/dialog';
 import { LANG_LABELS, type Lang } from '../../lib/i18n';
 import { useAuth } from '../../providers/AuthProvider';
@@ -24,6 +24,9 @@ import { useSettings, type ThemeMode } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
 import { BRAND, radius, rounded } from '../../lib/theme';
+import { errorText } from '../../lib/errors';
+import { useIsDesktop } from '../../lib/layout';
+import { useAttempt } from '../../hooks/useRemote';
 
 const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
@@ -31,7 +34,9 @@ const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s
 export default function SettingsScreen() {
   const { t, settings, update, colors } = useSettings();
   const { session, profile, saveProfile } = useAuth();
-  const { data } = useTraining();
+  const attempt = useAttempt();
+  const desktop = useIsDesktop();
+  const { data, saveEverything } = useTraining();
   const needAccount = useRequireAccount();
   const [restSheet, setRestSheet] = useState(false);
   const [rest, setRest] = useState(settings.restSec);
@@ -40,8 +45,8 @@ export default function SettingsScreen() {
     try {
       const owner = profile ? `${profile.firstName} ${profile.lastName}`.trim() : '';
       await exportTrainingPdf(data, settings.lang, settings.unit, owner || 'Zvedej');
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     }
   };
 
@@ -49,8 +54,8 @@ export default function SettingsScreen() {
     try {
       const all = await api.exportMyData();
       await shareJson(all, `zvedej-data-${todayISO()}.json`);
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     }
   };
 
@@ -139,6 +144,15 @@ export default function SettingsScreen() {
                       ]}
                     />
                   </View>
+                  {Platform.OS === 'web' && !desktop && (
+                    <ListItem
+                      icon="search-outline"
+                      title={t('st.zoom')}
+                      subtitle={t('st.zoomHint')}
+                      toggle={settings.zoom}
+                      onToggle={(zoom) => update({ zoom })}
+                    />
+                  )}
                 </ListGroup>
 
                 <ListGroup title={t('st.training')}>
@@ -225,14 +239,14 @@ export default function SettingsScreen() {
                     icon="eye-outline"
                     title={t('st.publicProfile')}
                     toggle={profile?.isPublic ?? true}
-                    onToggle={(isPublic) => saveProfile({ isPublic }).catch(() => {})}
+                    onToggle={(isPublic) => attempt(saveProfile({ isPublic }))}
                   />
                   <ListItem
                     icon="radio-button-on-outline"
                     title={t('soc.showActivity')}
                     subtitle={t('soc.showActivityHint')}
                     toggle={profile?.showActivity ?? true}
-                    onToggle={(showActivity) => saveProfile({ showActivity }).catch(() => {})}
+                    onToggle={(showActivity) => attempt(saveProfile({ showActivity }))}
                   />
                   <ListItem icon="ban-outline" title={t('safety.blockedUsers')} onPress={() => router.push('/blocked')} />
                 </ListGroup>
@@ -244,11 +258,11 @@ export default function SettingsScreen() {
                     title={t('coach.iAmCoach')}
                     subtitle={t('coach.iAmCoachHint')}
                     toggle={profile?.isCoach ?? false}
-                    onToggle={async (isCoach) => (await needAccount()) && saveProfile({ isCoach }).catch(() => {})}
+                    onToggle={async (isCoach) => (await needAccount()) && attempt(saveProfile({ isCoach }))}
                   />
                 </ListGroup>
 
-                {profile?.isAdmin && (
+                {(profile?.isAdmin || profile?.adminMfa === 'locked') && (
                   <ListGroup title={t('mod.section')}>
                     <ListItem icon="shield-checkmark-outline" title={t('mod.title')} onPress={() => router.push('/moderation')} />
                   </ListGroup>
@@ -278,12 +292,19 @@ export default function SettingsScreen() {
                     icon="log-out-outline"
                     title={t('st.logout')}
                     onPress={async () => {
-                      const q = session?.isAnonymous ? t('guest.logoutWarning') : `${t('st.logout')}?`;
+                      // host o data přijde vždy; přihlášený jen když se něco nestihlo odeslat
+                      const guest = !!session?.isAnonymous;
+                      const saved = guest || (await saveEverything());
+                      const q = guest ? t('guest.logoutWarning') : saved ? `${t('st.logout')}?` : t('st.logoutUnsaved');
                       if (
-                        await confirm(q, { ok: t('st.logout'), cancel: t('common.cancel'), destructive: !!session?.isAnonymous })
+                        await confirm(q, {
+                          ok: saved ? t('st.logout') : t('st.logoutAnyway'),
+                          cancel: t('common.cancel'),
+                          destructive: guest || !saved,
+                        })
                       ) {
                         await forgetDevice();
-                        api.signOut();
+                        await api.signOut();
                       }
                     }}
                   />
@@ -302,8 +323,9 @@ export default function SettingsScreen() {
                         return;
                       try {
                         await api.deleteAccount();
-                      } catch (e: any) {
-                        notify(e?.message ?? t('common.error'));
+                        await forgetDevice();
+                      } catch (e) {
+                        notify(errorText(e, t));
                       }
                     }}
                   />
@@ -316,8 +338,14 @@ export default function SettingsScreen() {
                     onPress={() => router.push('/legal/privacy')}
                   />
                   <ListItem icon="reader-outline" title={t('legal.terms')} onPress={() => router.push('/legal/terms')} />
+                  <ListItem icon="people-circle-outline" title={t('legal.rules')} onPress={() => router.push('/legal/rules')} />
                   <ListItem icon="business-outline" title={t('legal.contact')} onPress={() => router.push('/legal/contact')} />
                   <ListItem icon="flag-outline" title={t('dsa.open')} onPress={() => router.push('/report-content')} />
+                  <ListItem
+                    icon="code-slash-outline"
+                    title={t('st.licences')}
+                    onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}licence.txt`)}
+                  />
                   <ListItem icon="globe-outline" title={t('st.csvWeb')} onPress={() => WebBrowser.openBrowserAsync(CSV_BASE)} />
                   {FEEDBACK_EMAIL ? (
                     <ListItem

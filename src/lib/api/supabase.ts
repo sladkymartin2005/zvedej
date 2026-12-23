@@ -21,6 +21,7 @@ import type {
   FriendStatus,
   Meet,
   Message,
+  ModerationAppeal,
   MonthlyWinner,
   Profile,
   TrainingData,
@@ -29,11 +30,14 @@ import type {
 import type { Backend, Session, UploadVideoInput, VideoSort } from './types';
 import { fetchFeedCached } from './feeds';
 import { searchWords } from '../search';
-import { createR2, isR2, trainingRef } from './r2';
+import { randomPage, randomStart, shuffle, VIDEO_LIST_LIMIT } from '../challenge';
+import { ABORTED, createR2, isR2, trainingRef } from './r2';
 
 type Row = Record<string, any>;
 
 const AUTHOR_COLS = 'id, first_name, last_name, avatar_url, club_id';
+/** odkud se vybírají náhodná videa; do ukončení aplikace stejné, aby se seznam po návratu neměnil */
+const videoStart = randomStart();
 const REEL_COLS = `id,user_id,month,video_url,thumbnail_url,caption,likes_count,created_at,author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`;
 // is_admin, banned_at a ban_reason databáze ostatním nevydá (audit N-03) – vybíráme proto sloupce výslovně
 const PROFILE_COLS =
@@ -203,7 +207,11 @@ async function step<T>(name: string, p: Promise<T>): Promise<T> {
     return await p;
   } catch (e) {
     const msg = String((e as Error)?.message ?? e);
-    if (/^(too_large|quota|BANNED|restricted|ONE_PER_MONTH)$/.test(msg) || msg.includes('23505') || msg.includes('duplicate'))
+    if (
+      /^(ABORTED|too_large|quota|BANNED|restricted|ONE_PER_MONTH)$/.test(msg) ||
+      msg.includes('23505') ||
+      msg.includes('duplicate')
+    )
       throw e;
     throw new Error(`${name}: ${msg}`);
   }
@@ -219,10 +227,14 @@ function extFromMime(mime: string, fallback: string) {
   return m;
 }
 
+/** Pod tímto klíčem si knihovna Supabase ukládá přihlášení (výchozí název). */
+const authStorageKey = (url: string) => `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+
 export function createSupabaseBackend(): Backend {
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
       storage: AsyncStorage,
+      storageKey: authStorageKey(SUPABASE_URL),
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
@@ -238,6 +250,22 @@ export function createSupabaseBackend(): Backend {
       v.thumbnailUrl = v.thumbnailUrl ? r2.url(v.thumbnailUrl) || null : null;
     }
     return list;
+  }
+
+  /** Dočasné odkazy pro správce – i ke skrytým videím. */
+  async function withAdminVideoUrls<T extends { videoUrl?: string | null }>(list: T[], isHidden: (x: T) => boolean) {
+    await r2.sign(list.map((r) => r.videoUrl));
+    for (const r of list) if (isR2(r.videoUrl)) r.videoUrl = r2.url(r.videoUrl) || null;
+    // starší videa mimo R2: skrytá leží v neveřejném bucketu moderated-videos (odkaz na 1 h)
+    const prefix = '/object/public/challenge-videos/';
+    const hidden = list.filter((r) => isHidden(r) && r.videoUrl?.includes(prefix));
+    if (!hidden.length) return;
+    const paths = hidden.map((r) => decodeURIComponent(r.videoUrl!.split(prefix)[1]));
+    const { data: signed } = await sb.storage.from('moderated-videos').createSignedUrls(paths, 60 * 60);
+    hidden.forEach((r, i) => {
+      const url = signed?.[i]?.signedUrl;
+      if (url && !signed?.[i]?.error) r.videoUrl = url;
+    });
   }
 
   /** Nahrání do Supabase Storage (dokud není zapnuté R2). */
@@ -291,7 +319,24 @@ export function createSupabaseBackend(): Backend {
         }
       : null;
 
+  /**
+   * Přihlášení uložené v zařízení. `sb.auth.getSession()` po hodině obnovuje token přes síť: bez signálu
+   * čeká až 30 s a pak vrátí „nepřihlášen“. O tom, kdo je přihlášený, proto rozhoduje uložený záznam;
+   * neplatné přihlášení zruší knihovna sama (událost SIGNED_OUT) a data stejně hlídá server.
+   */
+  async function storedSession(): Promise<Session | null> {
+    try {
+      const raw = await AsyncStorage.getItem(authStorageKey(SUPABASE_URL));
+      const s = raw ? JSON.parse(raw) : null;
+      return s?.refresh_token && s?.user?.id ? toSession(s) : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function myId() {
+    const stored = await storedSession();
+    if (stored) return stored.userId;
     const { data } = await sb.auth.getSession();
     return data.session?.user.id ?? null;
   }
@@ -303,10 +348,12 @@ export function createSupabaseBackend(): Backend {
     // Supabase posílá celý filtr IN v URL. Dlouhé seznamy UUID rozdělíme.
     const groups: string[][] = [];
     for (let i = 0; i < videoIds.length; i += 80) groups.push(videoIds.slice(i, i + 80));
-    const results = await Promise.all(groups.map(async (ids) => {
-      const { data } = await sb.from('video_likes').select('video_id').eq('user_id', me).in('video_id', ids);
-      return (data ?? []).map((r: Row) => r.video_id as string);
-    }));
+    const results = await Promise.all(
+      groups.map(async (ids) => {
+        const { data } = await sb.from('video_likes').select('video_id').eq('user_id', me).in('video_id', ids);
+        return (data ?? []).map((r: Row) => r.video_id as string);
+      }),
+    );
     return new Set<string>(results.flat());
   }
 
@@ -314,11 +361,17 @@ export function createSupabaseBackend(): Backend {
     mode: 'supabase',
 
     async getSession() {
+      const stored = await storedSession();
+      if (stored) return stored;
       const { data } = await sb.auth.getSession();
       return toSession(data.session);
     },
     onAuthChange(cb) {
-      const { data } = sb.auth.onAuthStateChange((_e, s) => cb(toSession(s)));
+      const { data } = sb.auth.onAuthStateChange((e, s) => {
+        // první událost je bez signálu prázdná, i když přihlášení trvá – skutečné odhlášení je SIGNED_OUT
+        if (e === 'INITIAL_SESSION' && !s) return;
+        cb(toSession(s));
+      });
       return () => data.subscription.unsubscribe();
     },
     async signIn(email, password, captchaToken) {
@@ -374,6 +427,8 @@ export function createSupabaseBackend(): Backend {
     async setPassword(password) {
       const { error } = await sb.auth.updateUser({ password, data: { needs_password: false } });
       if (error) throw error;
+      // nové heslo ukončí přihlášení jinde (např. když se k účtu dostal někdo cizí)
+      await sb.auth.signOut({ scope: 'others' }).catch(() => {});
       await sb.auth.refreshSession();
     },
     async resetPassword(email, captchaToken) {
@@ -385,7 +440,8 @@ export function createSupabaseBackend(): Backend {
     },
     async signOut() {
       const me = await myId();
-      await sb.auth.signOut();
+      // jen tohle zařízení: funguje i bez signálu a neodhlásí ostatní
+      await sb.auth.signOut({ scope: 'local' });
       await clearLocalUserData(me);
     },
     async deleteAccount() {
@@ -398,7 +454,7 @@ export function createSupabaseBackend(): Backend {
       }
       const { error } = await sb.rpc('delete_my_account');
       if (error) throw error;
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
       await clearLocalUserData(me);
     },
 
@@ -411,6 +467,10 @@ export function createSupabaseBackend(): Backend {
       if (id === (await myId())) {
         const { data: admin } = await sb.rpc('is_admin');
         p.isAdmin = admin === true;
+        // počítá se z uloženého přihlášení, bez dotazu na server
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal?.nextLevel === 'aal2') p.adminMfa = aal.currentLevel === 'aal2' ? 'on' : 'locked';
+        else if (p.isAdmin) p.adminMfa = 'off';
         const { data: priv } = await sb.from('profile_private').select('*').eq('user_id', id).maybeSingle();
         p.bodyweight = priv?.bodyweight === null || priv?.bodyweight === undefined ? null : Number(priv.bodyweight);
         if (priv) {
@@ -483,21 +543,29 @@ export function createSupabaseBackend(): Backend {
     },
     resolveVideoRefs: r2.resolve,
     async listVideos(month, sort: VideoSort, media) {
-      let q = sb
-        .from('challenge_videos')
-        .select(REEL_COLS)
-        .eq('month', monthDate(month))
-        .eq('hidden', false)
-        .limit(200);
-      q =
-        sort === 'new'
-          ? q.order('created_at', { ascending: false })
-          : q.order('likes_count', { ascending: false }).order('created_at');
-      const { data, error } = await q;
-      if (error) throw error;
-      const liked = await likedSet((data ?? []).map((r: Row) => r.id));
-      const list = (data ?? []).map((r: Row) => mapVideo(r, liked));
-      if (sort === 'random') list.sort(() => Math.random() - 0.5);
+      const query = (limit: number) =>
+        sb.from('challenge_videos').select(REEL_COLS).eq('month', monthDate(month)).eq('hidden', false).limit(limit);
+      const rows = async (q: ReturnType<typeof query>): Promise<Row[]> => {
+        const { data, error } = await q;
+        if (error) throw error;
+        return data ?? [];
+      };
+      const data =
+        sort === 'random'
+          ? shuffle(
+              await randomPage(
+                (r, limit) => rows(('from' in r ? query(limit).gte('id', r.from) : query(limit).lt('id', r.before)).order('id')),
+                videoStart,
+                VIDEO_LIST_LIMIT,
+              ),
+            )
+          : await rows(
+              sort === 'new'
+                ? query(VIDEO_LIST_LIMIT).order('created_at', { ascending: false })
+                : query(VIDEO_LIST_LIMIT).order('likes_count', { ascending: false }).order('created_at'),
+            );
+      const liked = await likedSet(data.map((r) => r.id));
+      const list = data.map((r) => mapVideo(r, liked));
       return media === 'deferred' ? list : withPlayableUrls(list);
     },
     async listUserVideos(userId, media) {
@@ -512,6 +580,11 @@ export function createSupabaseBackend(): Backend {
       return media === 'deferred' ? list : withPlayableUrls(list);
     },
     async uploadVideo(userId, input: UploadVideoInput) {
+      // nevhodné slovo v popisku odmítne databáze až po nahrání, proto se ptáme předem (výpadek dotazu nevadí)
+      if (input.caption.trim()) {
+        const { data } = await sb.rpc('text_allowed', { p_text: input.caption });
+        if (data === false) throw new Error('TEXT_NOT_ALLOWED');
+      }
       input.onProgress?.(0.05);
       const body = await step('čtení videa', readVideo(input.uri, input.file));
       const thumb = input.thumbnailUri ? await readVideo(input.thumbnailUri).catch(() => null) : null;
@@ -526,15 +599,28 @@ export function createSupabaseBackend(): Backend {
       );
       if (!up) return step('Supabase', uploadVideoToStorage(userId, input, body));
       // Cloudflare R2
-      input.onProgress?.(0.2);
-      await step('R2', r2.put(up.url, body, input.mimeType));
-      input.onProgress?.(0.85);
+      try {
+        await step(
+          'R2',
+          r2.put(up.url, body, input.mimeType, {
+            signal: input.signal,
+            onProgress: (p) => input.onProgress?.(0.05 + 0.85 * p),
+          }),
+        );
+      } catch (e) {
+        await r2.cleanup([up.ref]);
+        throw e;
+      }
       let thumbRef: string | null = null;
       if (thumb && up.thumbUrl && up.thumbRef) {
         try {
           await r2.put(up.thumbUrl, thumb, 'image/jpeg');
           thumbRef = up.thumbRef;
         } catch {}
+      }
+      if (input.signal?.aborted) {
+        await r2.cleanup([up.ref, up.thumbRef]);
+        throw new Error(ABORTED);
       }
       const { data, error } = await sb
         .from('challenge_videos')
@@ -548,8 +634,19 @@ export function createSupabaseBackend(): Backend {
         .select(`*, author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`)
         .single();
       if (error) {
-        await r2.cleanup([up.ref, up.thumbRef]);
-        throw error;
+        // odpověď se mohla ztratit cestou, i když se video uložilo – pak je nahrané a chybu nehlásíme
+        const { data: saved } = await sb
+          .from('challenge_videos')
+          .select(REEL_COLS)
+          .eq('user_id', userId)
+          .eq('video_url', up.ref)
+          .maybeSingle();
+        if (!saved) {
+          await r2.cleanup([up.ref, up.thumbRef]);
+          throw error;
+        }
+        input.onProgress?.(1);
+        return (await withPlayableUrls([mapVideo(saved, new Set())]))[0];
       }
       input.onProgress?.(1);
       const [v] = await withPlayableUrls([mapVideo(data, new Set())]);
@@ -597,13 +694,13 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       return withPlayableUrls(
         (data ?? []).map((r: Row) => ({
-        month: monthKey(r.month),
-        videoId: r.video_id,
-        likes: r.likes,
-        author: mapAuthor(r.author),
-        videoUrl: r.video?.video_url ?? '',
-        thumbnailUrl: r.video?.thumbnail_url ?? null,
-      })),
+          month: monthKey(r.month),
+          videoId: r.video_id,
+          likes: r.likes,
+          author: mapAuthor(r.author),
+          videoUrl: r.video?.video_url ?? '',
+          thumbnailUrl: r.video?.thumbnail_url ?? null,
+        })),
       );
     },
 
@@ -688,7 +785,10 @@ export function createSupabaseBackend(): Backend {
       }
       const ids = [...byUser.keys()];
       if (!ids.length) return [];
-      const [{ data: ps }, overview] = await Promise.all([sb.from('profiles').select(PROFILE_COLS).in('id', ids), this.friendsOverview()]);
+      const [{ data: ps }, overview] = await Promise.all([
+        sb.from('profiles').select(PROFILE_COLS).in('id', ids),
+        this.friendsOverview(),
+      ]);
       const friendIds = new Set(overview.friends.map((f) => f.id));
       return (ps ?? [])
         .map((p: Row) => {
@@ -893,21 +993,8 @@ export function createSupabaseBackend(): Backend {
     async listReports(status) {
       const { data, error } = await sb.rpc('admin_list_reports', { p_status: status === 'open' ? 'open' : null });
       if (error) throw error;
-      const reports = (data ?? []).map(mapReport);
-      // videa v R2: správce dostane dočasný odkaz i ke skrytému videu
-      await r2.sign(reports.map((r: ContentReport) => r.videoUrl));
-      for (const r of reports as ContentReport[]) if (isR2(r.videoUrl)) r.videoUrl = r2.url(r.videoUrl) || null;
-      // Skrytá videa leží v neveřejném bucketu moderated-videos – správce dostane dočasný odkaz (1 h).
-      const prefix = '/object/public/challenge-videos/';
-      const hidden = reports.filter((r: ContentReport) => r.videoHidden && r.videoUrl?.includes(prefix));
-      if (hidden.length) {
-        const paths = hidden.map((r: ContentReport) => decodeURIComponent(r.videoUrl!.split(prefix)[1]));
-        const { data: signed } = await sb.storage.from('moderated-videos').createSignedUrls(paths, 60 * 60);
-        hidden.forEach((r: ContentReport, i: number) => {
-          const url = signed?.[i]?.signedUrl;
-          if (url && !signed?.[i]?.error) r.videoUrl = url;
-        });
-      }
+      const reports: ContentReport[] = (data ?? []).map(mapReport);
+      await withAdminVideoUrls(reports, (r) => !!r.videoHidden);
       return reports;
     },
     async adminRemoveVideo(videoId, reason) {
@@ -1172,12 +1259,12 @@ export function createSupabaseBackend(): Backend {
         }),
       );
     },
-    async uploadTrainingVideo(athleteId, logId, uri, mimeType, file) {
+    async uploadTrainingVideo(athleteId, logId, uri, mimeType, file, onProgress) {
       const body = await step('čtení videa', readVideo(uri, file));
       const up = await step('příprava', r2.prepareUpload({ kind: 'training', mimeType, size: sizeOf(body), logId }));
       if (up) {
         // Cloudflare R2
-        await step('R2', r2.put(up.url, body, mimeType));
+        await step('R2', r2.put(up.url, body, mimeType, { onProgress }));
         const { data, error } = await sb
           .from('training_videos')
           .insert({ athlete_id: athleteId, log_id: logId, storage_path: up.path, in_r2: true })
@@ -1252,10 +1339,30 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.rpc('file_appeal', { p_notice: noticeId, p_body: body });
       if (error) throw error;
     },
+    async mfaEnroll() {
+      // nedokončené zapnutí z minula by nové zablokovalo
+      const { data: factors, error: listError } = await sb.auth.mfa.listFactors();
+      if (listError) throw listError;
+      for (const f of factors.all) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id });
+      const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Zvedej', friendlyName: 'Správce' });
+      if (error) throw error;
+      return { id: data.id, secret: data.totp.secret, uri: data.totp.uri };
+    },
+    async mfaVerify(id, code) {
+      let factorId = id;
+      if (!factorId) {
+        const { data, error } = await sb.auth.mfa.listFactors();
+        if (error) throw error;
+        factorId = data.totp[0]?.id ?? null;
+        if (!factorId) throw new Error('not signed in');
+      }
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+      if (error) throw error;
+    },
     async listAppeals(status) {
       const { data, error } = await sb.rpc('admin_list_appeals', { p_status: status === 'open' ? 'open' : null });
       if (error) throw error;
-      return (data ?? []).map((r: Row) => ({
+      const appeals: ModerationAppeal[] = (data ?? []).map((r: Row) => ({
         id: r.id,
         userId: r.user_id,
         userName: r.user_name ?? '',
@@ -1266,7 +1373,10 @@ export function createSupabaseBackend(): Backend {
         decision: r.decision,
         createdAt: r.created_at,
         userBanned: !!r.user_banned,
+        videoUrl: r.video_url ?? null,
       }));
+      await withAdminVideoUrls(appeals, () => true);
+      return appeals;
     },
     async resolveAppeal(id, grant, decision) {
       const { error } = await sb.rpc('admin_resolve_appeal', { p_appeal: id, p_grant: grant, p_decision: decision || null });
@@ -1274,13 +1384,35 @@ export function createSupabaseBackend(): Backend {
     },
 
     async loadTraining(userId) {
-      const { data, error } = await sb.from('user_training').select('data').eq('user_id', userId).maybeSingle();
+      const { data, error } = await sb.from('user_training').select('data, updated_at').eq('user_id', userId).maybeSingle();
       if (error) throw error;
-      return (data?.data as TrainingData) ?? null;
+      return data ? { data: data.data as TrainingData, rev: data.updated_at as string } : null;
     },
-    async saveTraining(userId, data) {
-      const { error } = await sb.from('user_training').upsert({ user_id: userId, data, updated_at: new Date().toISOString() });
+    async trainingRev(userId) {
+      const { data, error } = await sb.from('user_training').select('updated_at').eq('user_id', userId).maybeSingle();
       if (error) throw error;
+      return (data?.updated_at as string | undefined) ?? null;
+    },
+    async saveTraining(userId, data, rev) {
+      const row = { data, updated_at: new Date().toISOString() };
+      if (rev === null) {
+        const { data: made, error } = await sb
+          .from('user_training')
+          .insert({ user_id: userId, ...row })
+          .select('updated_at')
+          .single();
+        if (error?.code === '23505') return null; // řádek mezitím založilo jiné zařízení
+        if (error) throw error;
+        return made.updated_at as string;
+      }
+      const { data: rows, error } = await sb
+        .from('user_training')
+        .update(row)
+        .eq('user_id', userId)
+        .eq('updated_at', rev)
+        .select('updated_at');
+      if (error) throw error;
+      return (rows?.[0]?.updated_at as string | undefined) ?? null;
     },
 
     async fetchFeed(kind) {

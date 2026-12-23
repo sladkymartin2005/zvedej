@@ -197,6 +197,64 @@ export function clonePlan(p: TrainingPlan, patch: Partial<TrainingPlan>): Traini
   };
 }
 
+const dayBefore = (iso: string) => toISODate(addDays(parseISODate(iso), -1));
+
+/**
+ * Spustí plán. Začíná-li až později, dosavadní plán doběhne do dne před ním, jinak skončí včera.
+ * `start` = začátek vybraný uživatelem (může být i zpětně); bez něj platí začátek plánu, nejdřív dnešek.
+ */
+export function withActivePlan(d: TrainingData, id: string, today = todayISO(), start?: string): TrainingData {
+  const target = d.plans.find((p) => p.id === id);
+  if (!target) return d;
+  const statusAt = new Date().toISOString();
+  const from = start ?? (target.startDate > today ? target.startDate : today);
+  return {
+    ...d,
+    plans: d.plans.map((p) => {
+      if (p.id === id) return { ...p, status: 'active', startDate: from, endDate: null, statusAt };
+      if (p.status !== 'active' || p.startDate > today) return p;
+      if (from > today) return p.endDate && p.endDate < from ? p : { ...p, endDate: dayBefore(from), statusAt };
+      return { ...p, status: 'archived', endDate: p.startDate < today ? dayBefore(today) : p.startDate, statusAt };
+    }),
+  };
+}
+
+export function withArchivedPlan(d: TrainingData, id: string, today = todayISO()): TrainingData {
+  const statusAt = new Date().toISOString();
+  return {
+    ...d,
+    plans: d.plans.map((p) => (p.id === id ? { ...p, status: 'archived', endDate: p.endDate ?? today, statusAt } : p)),
+  };
+}
+
+/** Kopie plánu, která od daného dne naváže na rozběhnutý blok (procenta i zbývající týdny). Dokončený blok začne znovu. */
+export function continuedPlan(p: TrainingPlan, startISO: string): TrainingPlan {
+  const passed = weekNumberSince(p.startDate, parseISODate(startISO)) - 1;
+  const done = p.weeks && passed >= p.weeks ? 0 : passed;
+  const shift = (p.weeklyIncrementPct ?? 0) * done;
+  const copy = clonePlan(p, { status: 'active', startDate: startISO, endDate: null, statusAt: new Date().toISOString() });
+  return {
+    ...copy,
+    weeks: p.weeks ? p.weeks - done : p.weeks,
+    days: copy.days.map((d) => ({
+      ...d,
+      exercises: d.exercises.map((e) => ({
+        ...e,
+        schemes: e.schemes.map((s) =>
+          s.load.type === 'percent' ? { ...s, load: { ...s.load, value: Math.round((s.load.value + shift) * 100) / 100 } } : s,
+        ),
+      })),
+    })),
+  };
+}
+
+/** „Změnit od příštího týdne“: upravená podoba platí od daného dne, uložený plán beze změny doběhne do dne před ním. */
+export function withPlanFrom(d: TrainingData, edited: TrainingPlan, startISO: string) {
+  const copy = continuedPlan(edited, startISO);
+  const plans = d.plans.map((p) => (p.id === edited.id ? { ...p, endDate: dayBefore(startISO), statusAt: copy.statusAt } : p));
+  return { data: { ...d, plans: [...plans, copy] }, id: copy.id };
+}
+
 export function mergeTraining(local: TrainingData, remote: TrainingData | null): TrainingData {
   if (!remote) return local;
   // Sloučení po záznamech (tréninky a plány se z offline zařízení neztratí):
@@ -215,8 +273,9 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
     }
     return [...m.values()];
   };
-  const logs = byId(older.logs ?? [], newer.logs ?? [], (_o, n) => n);
-  const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
+  const logs = byId(older.logs ?? [], newer.logs ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
+  const planAt = (p: TrainingPlan) => ((p.statusAt ?? '') > (p.updatedAt ?? '') ? p.statusAt! : (p.updatedAt ?? ''));
+  const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => (planAt(o) > planAt(n) ? o : n));
   const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (_o, n) => n);
   const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const customDrills = byId(older.customDrills ?? [], newer.customDrills ?? [], (_o, n) => n);
@@ -229,10 +288,28 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
     const cur = well.get(w.date);
     if (!cur || (w.updatedAt ?? '') >= (cur.updatedAt ?? '')) well.set(w.date, w);
   }
-  // odvolaný souhlas (v novější verzi) maže i záznamy
-  const wellness = newer.wellnessConsentAt === null ? [] : [...well.values()];
+  // maxima a souhlasy: rozhoduje čas změny té jedné položky, ne celých dat
+  const stamps: Record<string, string> = { ...older.stamps };
+  for (const [k, v] of Object.entries(newer.stamps ?? {})) if (v >= (stamps[k] ?? '')) stamps[k] = v;
+  const latest = (key: string) => ((older.stamps?.[key] ?? '') > (newer.stamps?.[key] ?? '') ? older : newer);
+  const maxes: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(older.maxes ?? {}), ...Object.keys(newer.maxes ?? {})])) {
+    const kg = latest(`max:${id}`).maxes?.[id];
+    if (kg) maxes[id] = kg;
+  }
+  // odvolaný souhlas maže i záznamy; starší verze čas odvolání neměla, pak platí novější data
+  const consentAt = (d: TrainingData) => d.stamps?.consent ?? d.wellnessConsentAt ?? '';
+  const stamped = older.stamps?.consent || newer.stamps?.consent;
+  const consent = stamped && consentAt(older) > consentAt(newer) ? older : newer;
+  const wellness = consent.wellnessConsentAt === null ? [] : [...well.values()];
   return {
     ...newer,
+    maxes,
+    ...(consent.wellnessConsentAt !== undefined && { wellnessConsentAt: consent.wellnessConsentAt }),
+    ...(latest('share').wellnessShareCoach !== undefined && {
+      wellnessShareCoach: consent.wellnessConsentAt === null ? false : latest('share').wellnessShareCoach,
+    }),
+    ...(Object.keys(stamps).length > 0 && { stamps }),
     logs,
     plans,
     customExercises,
@@ -248,7 +325,16 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
 
 /** Jsou data stejná (pro rozhodnutí, zda ukládat / odesílat)? */
 export function sameTraining(a: TrainingData, b: TrainingData) {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return a === b || stable(a) === stable(b);
+}
+
+/** Zápis nezávislý na pořadí klíčů (databáze si je řadí po svém). */
+function stable(v: unknown): string {
+  return JSON.stringify(v, (_k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as object).sort(([p], [q]) => (p < q ? -1 : 1)))
+      : x,
+  );
 }
 
 /** Název tréninkového dne. U automaticky pojmenovaných dnů se řídí dnem v týdnu, ve kterém trénink otevíráš. */
@@ -293,6 +379,7 @@ export function mergeAssignedPlans(data: TrainingData, assigned: AssignedPlan[])
       fromCoach: { coachId: a.coachId, coachName: a.coachName, assignmentId: a.id },
       updatedAt: a.updatedAt,
       createdAt: existing?.createdAt ?? a.updatedAt,
+      ...(existing?.statusAt && { statusAt: existing.statusAt }),
     };
     if (existing) plans[i] = next;
     else plans.push(next);

@@ -58,7 +58,7 @@ export function WarmupCard() {
                 <Pressable
                   key={it.id}
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
+                  aria-checked={on}
                   onPress={() => {
                     tap(on ? 'light' : 'success');
                     training.updateActive((a) =>

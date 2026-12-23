@@ -11,6 +11,7 @@ import type { Profile } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { radius, rounded } from '../../lib/theme';
+import { errorText } from '../../lib/errors';
 
 /** Pozvání svěřenců: odkaz, QR kód do posilovny a vyhledání podle jména. */
 export default function InviteScreen() {
@@ -109,8 +110,8 @@ export default function InviteScreen() {
                         await api.inviteAthlete(p.id);
                         setLinked((s) => new Set([...s, p.id]));
                         toast(t('coach.inviteSent'));
-                      } catch {
-                        notify(t('common.error'));
+                      } catch (e) {
+                        notify(errorText(e, t));
                       }
                     }}
                   />

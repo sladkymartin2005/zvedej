@@ -36,6 +36,8 @@ import { formatNumber, formatWeight, fromDisplay, parseNum, toDisplay, toStoredK
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
+import { HitArea } from '../components/HitArea';
+import { pressed } from '../lib/a11y';
 
 const digits = (s: string) => s.replace(/[^0-9]/g, '');
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
@@ -235,13 +237,14 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
                     <Pressable
                       key={r}
                       accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
+                      {...pressed(on)}
                       accessibilityLabel={`${t('meet.rankValue', { n: r })}, ${t(`meet.medal.${r}`)}`}
                       hitSlop={8}
                       // druhé klepnutí výběr zruší
                       onPress={() => set({ rank: on ? null : r })}
                       style={[styles.medal, { opacity: on || !isMedal(m.rank) ? 1 : 0.3 }]}
                     >
+                      <HitArea slop={8} />
                       <Medal rank={r} size={44} />
                       <View style={[styles.mark, { backgroundColor: on ? colors.text : 'transparent' }]} />
                     </Pressable>

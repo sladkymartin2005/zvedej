@@ -2,8 +2,10 @@
 // Používají ho edge funkce r2-video (nahrávání a přehrávání videí) a moderation-sync (úklid).
 // Tajné údaje jsou v Supabase Edge Function Secrets:
 //   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+// Nepovinně R2_JURISDICTION=eu, když má bucket při založení zvolenou jurisdikci EU (pak má jinou adresu
+// a Cloudflare zaručí, že soubory neopustí Evropskou unii; dodatečně to u bucketu změnit nejde).
 
-export type R2Config = { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string };
+export type R2Config = { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string; jurisdiction?: string };
 
 export function r2Config(env: (k: string) => string | undefined): R2Config | null {
   const accountId = env('R2_ACCOUNT_ID')?.trim();
@@ -11,12 +13,12 @@ export function r2Config(env: (k: string) => string | undefined): R2Config | nul
   const secretAccessKey = env('R2_SECRET_ACCESS_KEY')?.trim();
   const bucket = env('R2_BUCKET')?.trim();
   if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
-  return { accountId, accessKeyId, secretAccessKey, bucket };
+  return { accountId, accessKeyId, secretAccessKey, bucket, jurisdiction: env('R2_JURISDICTION')?.trim().toLowerCase() || undefined };
 }
 
 const enc = new TextEncoder();
 
-async function hmac(key: ArrayBuffer | Uint8Array, data: string): Promise<ArrayBuffer> {
+async function hmac(key: BufferSource, data: string): Promise<ArrayBuffer> {
   const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return crypto.subtle.sign('HMAC', k, enc.encode(data));
 }
@@ -97,7 +99,7 @@ async function sign(i: SignInput) {
 /** Pro test podpisu proti vzorovým datům AWS. */
 export const _signForTest = sign;
 
-const hostOf = (c: R2Config) => `${c.accountId}.r2.cloudflarestorage.com`;
+const hostOf = (c: R2Config) => `${c.accountId}.${c.jurisdiction ? `${c.jurisdiction}.` : ''}r2.cloudflarestorage.com`;
 
 /** Dočasná podepsaná adresa: GET (přehrání) nebo PUT (nahrání; velikost a typ jsou součástí podpisu). */
 export async function presign(

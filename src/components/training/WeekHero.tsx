@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import Svg, { Circle } from 'react-native-svg';
 import { addDays, parseISODate, startOfWeek, toISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
@@ -50,7 +51,7 @@ function Ring({ progress, size = 86, stroke = 9 }: { progress: number; size?: nu
  */
 export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPlan | null }) {
   const { t, settings } = useSettings();
-  const now = new Date();
+  const now = parseISODate(useToday());
   const today = weekdayMon0(now);
   // memoizaci řeší React Compiler
   const stats = weekStats(data);
@@ -123,14 +124,14 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   big: { color: '#FFF', fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
   sub: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '500' },
-  ton: { color: 'rgba(255,255,255,0.65)', fontSize: 13, marginTop: 4 },
+  ton: { color: 'rgba(255,255,255,0.78)', fontSize: 13, marginTop: 4 },
   ringWrap: { alignItems: 'center', gap: 4 },
   ringCenter: { position: 'absolute', top: 0, height: 86, width: 86, alignItems: 'center', justifyContent: 'center' },
   ringText: { color: '#FFF', fontSize: 26, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  ringOf: { color: 'rgba(255,255,255,0.6)', fontSize: 16, fontFamily: FONTS.semi },
+  ringOf: { color: 'rgba(255,255,255,0.78)', fontSize: 16, fontFamily: FONTS.semi },
   ringLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontFamily: FONTS.semi, letterSpacing: 0.4 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
-  dayName: { color: 'rgba(255,255,255,0.65)', fontSize: 12, fontFamily: FONTS.semi },
+  dayName: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontFamily: FONTS.semi },
   dot: {
     width: 30,
     height: 30,

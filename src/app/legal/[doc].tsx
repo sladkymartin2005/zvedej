@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { Banner, Button, Header, IconButton, Screen, T } from '../../components/ui';
-import { LEGAL_UPDATED, OPERATOR, legalDoc, type LegalDoc } from '../../data/legal';
+import { LEGAL_DOCS, LEGAL_UPDATED, OPERATOR, legalDoc, type LegalDoc } from '../../data/legal';
+import type { TKey } from '../../lib/i18n';
 import { useSettings } from '../../providers/SettingsProvider';
 
-/** Zásady ochrany osobních údajů / Podmínky použití (dostupné i bez přihlášení). */
+/** Zásady, podmínky, pravidla komunity, smazání účtu a kontakt (dostupné i bez přihlášení). */
 export default function LegalScreen() {
   const { doc } = useLocalSearchParams<{ doc: string }>();
   const { t, settings, locale } = useSettings();
-  const kind: LegalDoc = doc === 'terms' ? 'terms' : doc === 'contact' ? 'contact' : 'privacy';
-  const title = kind === 'terms' ? t('legal.terms') : kind === 'contact' ? t('legal.contact') : t('legal.privacy');
+  const kind = LEGAL_DOCS.find((d) => d === doc) ?? ('privacy' satisfies LegalDoc);
+  const title = t(`legal.${kind}` as TKey);
   const sections = legalDoc(kind, settings.lang);
   const draft = OPERATOR.name.startsWith('[');
   const updated = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(
@@ -29,8 +30,11 @@ export default function LegalScreen() {
         }
         title={title}
       />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
-        <T v="h2">{title}</T>
+      <ScrollView
+        // dlouhý text bez tlačítek: bez výběru by ho klávesnice neuměla posouvat
+        {...(Platform.OS === 'web' ? { tabIndex: 0 as const } : {})}
+        contentContainerStyle={{ padding: 20, gap: 18, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+      >
         <T v="small" muted>
           {t('legal.updated')} {updated}
         </T>
@@ -45,7 +49,7 @@ export default function LegalScreen() {
             ))}
           </View>
         ))}
-        {kind !== 'privacy' && (
+        {(kind === 'terms' || kind === 'rules' || kind === 'contact') && (
           <Button
             kind="secondary"
             icon="flag-outline"

@@ -69,6 +69,8 @@ export interface Profile {
   isCoach?: boolean;
   /** Správce: vidí přehled nahlášení */
   isAdmin?: boolean;
+  /** Správce, dvoufázové ověření: vypnuté / zapnuté a zadané / čeká na kód (do té doby isAdmin neplatí) */
+  adminMfa?: 'off' | 'on' | 'locked';
   createdAt: string;
 }
 
@@ -108,7 +110,16 @@ export interface ContentReport {
 
 export interface ModerationNotice {
   id: string;
-  kind: 'content_removed' | 'banned' | 'unbanned' | 'appeal_upheld' | 'appeal_granted' | 'report_actioned' | 'report_dismissed';
+  kind:
+    | 'content_removed'
+    | 'content_hidden'
+    | 'content_restored'
+    | 'banned'
+    | 'unbanned'
+    | 'appeal_upheld'
+    | 'appeal_granted'
+    | 'report_actioned'
+    | 'report_dismissed';
   reason: string | null;
   createdAt: string;
 }
@@ -245,6 +256,8 @@ export interface TrainingPlan {
   fromCoach?: { coachId: string; coachName: string; assignmentId: string };
   createdAt: string;
   updatedAt: string;
+  /** kdy se naposledy změnil stav (spuštění, archivace) – `updatedAt` u plánu od trenéra patří trenérovi */
+  statusAt?: string;
 }
 
 export interface LoggedSet {
@@ -279,6 +292,8 @@ export interface WorkoutLog {
   /** název odcvičené rozcvičky */
   warmup?: string | null;
   createdAt: string;
+  /** čas poslední úpravy zapsaného tréninku */
+  updatedAt?: string;
 }
 
 /**
@@ -343,6 +358,8 @@ export interface TrainingData {
   meets?: Meet[];
   /** osobáky v profilu převzaté ze závodů: co tam bylo předtím (own) a co jsme zapsali (shown) */
   prOrigin?: PrOrigin;
+  /** kdy se naposled změnila jedna položka (max:<cvik>, consent, share) – pro spojení dvou zařízení */
+  stamps?: Record<string, string>;
   updatedAt: string;
 }
 
@@ -463,6 +480,8 @@ export interface ModerationAppeal {
   decision: string | null;
   createdAt: string;
   userBanned: boolean;
+  /** video, kterého se rozhodnutí týkalo (dočasný odkaz jen pro správce) */
+  videoUrl?: string | null;
 }
 
 /** Denní záznam regenerace. Škály 1–5: čím víc, tím lépe (5 = výborně / nic nebolí). */

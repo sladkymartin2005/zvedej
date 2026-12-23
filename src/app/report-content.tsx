@@ -114,7 +114,7 @@ export default function ReportContentScreen() {
                     <Pressable
                       key={c}
                       accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
+                      aria-checked={on}
                       onPress={() => setCategory(c)}
                       style={{
                         flexDirection: 'row',

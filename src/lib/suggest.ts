@@ -1,12 +1,12 @@
 import { bestKg } from './training';
 import type { LoggedExercise, TrainingData } from './types';
-import { roundTo } from './units';
+import { ROUND_KG, roundTo } from './units';
 import { readiness, readinessLevel, wellnessFor } from './wellness';
 
 /**
  * Návrh vah podle formy:
  *  - nízká připravenost z deníku regenerace → ubrat 5 % ze všech ještě neodškrtnutých nástupů,
- *  - cvik minule šel lehce (RPE ≤ 7 nebo pocit „lehké“) → přidat 2,5 kg,
+ *  - cvik minule šel lehce (RPE ≤ 7 nebo pocit „lehké“) → přidat 2 kg,
  *  - minule těžké (RPE ≥ 9,5 nebo pocit „těžké“ / „špatné“) → váhu držet.
  * Je to jen návrh, uživatel ho použije klepnutím.
  */
@@ -19,7 +19,8 @@ export interface ExerciseSuggestion {
   lastKg: number;
 }
 
-export const UP_KG = 2.5;
+/** celá kila: půlkila aplikace nezobrazuje, 72,5 by se ukázalo jako 73 */
+export const UP_KG = 2;
 export const DOWN_PCT = 5;
 
 export function exerciseSuggestion(data: TrainingData, ex: LoggedExercise, today: string): ExerciseSuggestion | null {
@@ -51,5 +52,5 @@ export function adjustUndone(ex: LoggedExercise, fn: (kg: number) => number): Lo
   return { ...ex, sets: ex.sets.map((s) => (s.done || s.kg <= 0 ? s : { ...s, kg: Math.max(0, fn(s.kg)) })) };
 }
 
-export const lighter = (kg: number) => roundTo(kg * (1 - DOWN_PCT / 100), 0.5);
-export const heavier = (kg: number) => kg + UP_KG;
+export const lighter = (kg: number) => roundTo(kg * (1 - DOWN_PCT / 100), ROUND_KG);
+export const heavier = (kg: number) => roundTo(kg + UP_KG, ROUND_KG);

@@ -3,12 +3,12 @@
 //
 //   { action: 'upload', kind: 'challenge' | 'training', mimeType, size, thumbSize?, logId? }
 //      → { path, ref, url, thumbRef?, thumbUrl? }   url = dočasná adresa pro PUT (10 min, velikost a typ podepsané)
-//   { action: 'sign', refs: string[] }  → { urls: { [ref]: url } }   dočasné adresy pro přehrání (6 h)
+//   { action: 'sign', refs: string[] }  → { urls: { [ref]: url } }   dočasné adresy pro přehrání (1 h)
 //   { action: 'cleanup', refs?: string[] }  smaže vlastní soubory, na které už neodkazuje žádné video
 //
 // Odkaz (ref) na soubor v R2: 'r2:challenge/<user_id>/<soubor>' nebo 'r2:training/<athlete_id>/<soubor>'.
 // Přístup se ověřuje proti databázi:
-//   • video ve výzvě: jen viditelné (skryté vidí jen správce)
+//   • video ve výzvě: jen to, které uživatel smí vidět podle RLS (zablokovaní, skryté profily); skryté jen správce
 //   • video pro trenéra: jen svěřenec a jeho trenéři (RLS tabulky training_videos)
 //
 // Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET.
@@ -20,7 +20,8 @@ const MAX_VIDEO = 50 * 1024 * 1024; // stejně jako VIDEO_MAX_MB v aplikaci
 const MAX_THUMB = 2 * 1024 * 1024;
 const VIDEO_TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
 const PUT_TTL = 10 * 60;
-const GET_TTL = 6 * 60 * 60;
+// aplikace si adresy sama obnovuje; kratší platnost = smazané nebo skryté video se přestane přehrávat dřív
+const GET_TTL = 60 * 60;
 
 const cors = {
   'access-control-allow-origin': '*',
@@ -120,14 +121,14 @@ Deno.serve(async (req) => {
     const allowed = new Set<string>();
     const ch = [...parsed.entries()].filter(([, p]) => p.kind === 'challenge').map(([r]) => r);
     if (ch.length) {
-      const [{ data: a }, { data: t }, { data: prof }] = await Promise.all([
-        admin.from('challenge_videos').select('user_id, hidden, video_url, thumbnail_url').in('video_url', ch),
-        admin.from('challenge_videos').select('user_id, hidden, video_url, thumbnail_url').in('thumbnail_url', ch),
-        admin.from('profiles').select('is_admin').eq('id', me).maybeSingle(),
+      // dotaz s právy uživatele: co nesmí vidět v aplikaci, k tomu nedostane ani adresu souboru
+      const [{ data: a }, { data: t }, { data: isAdmin }] = await Promise.all([
+        user.from('challenge_videos').select('user_id, hidden, video_url, thumbnail_url').in('video_url', ch),
+        user.from('challenge_videos').select('user_id, hidden, video_url, thumbnail_url').in('thumbnail_url', ch),
+        user.rpc('is_admin'),
       ]);
-      const isAdmin = !!prof?.is_admin;
       for (const row of [...(a ?? []), ...(t ?? [])]) {
-        if (row.hidden && !isAdmin) continue;
+        if (row.hidden && isAdmin !== true) continue;
         for (const r of [row.video_url, row.thumbnail_url]) {
           const p = r && parsed.get(r);
           if (p && p.owner === row.user_id) allowed.add(r);

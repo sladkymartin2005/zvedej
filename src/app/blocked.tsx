@@ -1,22 +1,16 @@
 import { router } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Avatar, Button, Empty, Header, IconButton, ListGroup, ListItem, Loading, Screen } from '../components/ui';
+import React, { useEffect } from 'react';
+import { Avatar, Button, Empty, Header, IconButton, ListGroup, ListItem, LoadFailed, Loading, Screen } from '../components/ui';
 import { api } from '../lib/api';
 import { toast } from '../lib/dialog';
-import type { Profile } from '../lib/types';
 import { useSettings } from '../providers/SettingsProvider';
+import { useAttempt, useRemote } from '../hooks/useRemote';
 
 /** Seznam zablokovaných uživatelů s možností odblokovat. */
 export default function BlockedScreen() {
   const { t } = useSettings();
-  const [list, setList] = useState<Profile[] | null>(null);
-
-  const load = useCallback(() => {
-    api
-      .listBlocked()
-      .then(setList)
-      .catch(() => setList([]));
-  }, []);
+  const { data: list, failed, reload: load } = useRemote(api.listBlocked);
+  const attempt = useAttempt();
   useEffect(load, [load]);
 
   return (
@@ -26,7 +20,11 @@ export default function BlockedScreen() {
         title={t('safety.blockedUsers')}
       />
       {list === null ? (
-        <Loading />
+        failed ? (
+          <LoadFailed text={failed} onRetry={load} />
+        ) : (
+          <Loading />
+        )
       ) : list.length === 0 ? (
         <Empty icon="shield-checkmark-outline" text={t('safety.blockedEmpty')} />
       ) : (
@@ -45,8 +43,7 @@ export default function BlockedScreen() {
                       kind="secondary"
                       title={t('safety.unblock')}
                       onPress={async () => {
-                        await api.unblockUser(u.id).catch(() => {});
-                        toast(t('safety.unblocked'));
+                        if (await attempt(api.unblockUser(u.id))) toast(t('safety.unblocked'));
                         load();
                       }}
                     />

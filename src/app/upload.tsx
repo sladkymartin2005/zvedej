@@ -1,10 +1,14 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { Banner, Button, Card, Field, Header, IconButton, Row, Screen, T } from '../components/ui';
 import { api } from '../lib/api';
+import { ABORTED } from '../lib/api/r2';
+import { toast } from '../lib/dialog';
+import { errorText } from '../lib/errors';
+import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { VIDEO_MAX_MB, VIDEO_MAX_SECONDS } from '../lib/config';
 import { canCompressVideo, compressVideo, lastCompressFailure, webThumbnail } from '../lib/compressVideo';
 import { currentMonthKey, formatMonth } from '../lib/date';
@@ -36,6 +40,9 @@ async function makeThumbnail(uri: string, file?: Blob | null) {
   }
 }
 
+const aborted = (signal: AbortSignal) =>
+  new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error(ABORTED)), { once: true }));
+
 export default function UploadScreen() {
   const { session: guestSession } = useAuth();
   if (guestSession?.isAnonymous) return <GuestGate />;
@@ -53,6 +60,11 @@ function UploadScreenInner() {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
+  const cancel = useRef<AbortController | null>(null);
+  const uploading = progress !== null;
+  // odchod uprostřed nahrávání = zrušení (jinak by se video zveřejnilo bez vědomí autora)
+  const allowLeave = useUnsavedGuard(uploading, 'ch.leaveUpload');
+  useEffect(() => () => cancel.current?.abort(), []);
 
   useEffect(() => {
     api
@@ -61,7 +73,7 @@ function UploadScreenInner() {
       .catch(() => {});
     if (session)
       api
-        .listUserVideos(session.userId)
+        .listUserVideos(session.userId, 'deferred')
         .then((vs) => setAlready(vs.some((v) => v.month === month)))
         .catch(() => {});
   }, [month, session]);
@@ -77,7 +89,7 @@ function UploadScreenInner() {
     };
     if (camera) {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) return;
+      if (!perm.granted) return setError(t('ch.cameraDenied'));
     }
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled || !r.assets?.[0]) return;
@@ -97,7 +109,9 @@ function UploadScreenInner() {
   };
 
   const upload = async () => {
-    if (!picked || !session) return;
+    if (!picked || !session || cancel.current) return;
+    const ctl = new AbortController();
+    cancel.current = ctl;
     setProgress(0);
     setError(null);
     try {
@@ -111,26 +125,20 @@ function UploadScreenInner() {
       if (Platform.OS === 'web') {
         // volat hned (bez předchozího await), aby iOS povolil zvuk při zmenšování
         setCompressing(true);
-        const small = await compressVideo(picked.uri, { originalSize: picked.size, onProgress: setProgress, file: picked.file }).finally(() =>
-          setCompressing(false),
-        );
+        const work = compressVideo(picked.uri, { originalSize: picked.size, onProgress: setProgress, file: picked.file });
+        // zrušení neskončí samotné zmenšování, ale obrazovka na něj už nečeká
+        const small = await Promise.race([work, aborted(ctl.signal)]).finally(() => setCompressing(false));
         if (small) {
           file = small;
           thumb = small.thumbnailUri;
         } else {
           // nezmenšené velké video (typicky 4K z iPhonu) by se ostatním na mobilu nepřehrálo
           const why = lastCompressFailure();
-          if (why && (file.size ?? file.blob?.size ?? 0) > RAW_MAX_MB * 1024 * 1024) {
-            setProgress(null);
-            return setError(t('ch.compressFailed', { why }));
-          }
+          if (why && (file.size ?? file.blob?.size ?? 0) > RAW_MAX_MB * 1024 * 1024) return setError(t('ch.compressFailed', { why }));
         }
         setProgress(0);
       }
-      if (file.size && file.size > VIDEO_MAX_MB * 1024 * 1024) {
-        setProgress(null);
-        return setError(t('ch.tooBig', { mb: VIDEO_MAX_MB }));
-      }
+      if (file.size && file.size > VIDEO_MAX_MB * 1024 * 1024) return setError(t('ch.tooBig', { mb: VIDEO_MAX_MB }));
       thumb ??= await makeThumbnail(picked.uri, picked.file);
       await api.uploadVideo(session.userId, {
         uri: file.uri,
@@ -139,21 +147,21 @@ function UploadScreenInner() {
         thumbnailUri: thumb,
         file: file.blob,
         onProgress: setProgress,
+        signal: ctl.signal,
       });
+      if (ctl.signal.aborted) return; // obrazovka už je pryč
+      toast(t('ch.uploaded'));
+      allowLeave();
       router.back();
-    } catch (e: any) {
-      const msg = String(e?.message ?? '');
-      setError(
-        msg.includes('ONE_PER_MONTH') || msg.includes('duplicate') || msg.includes('23505')
-          ? t('ch.onePerMonth')
-          : msg === 'too_large'
-            ? t('ch.tooBig', { mb: VIDEO_MAX_MB })
-            : msg === 'quota'
-              ? t('ch.quota')
-              : msg === 'BANNED'
-                ? t('notice.banned')
-                : msg || t('common.error'),
-      );
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? '');
+      if (msg.includes(ABORTED)) toast(t('ch.uploadCancelled'));
+      else if (/ONE_PER_MONTH|duplicate|23505/.test(msg)) setError(t('ch.onePerMonth'));
+      else if (msg === 'too_large') setError(t('ch.tooBig', { mb: VIDEO_MAX_MB }));
+      else if (msg === 'quota') setError(t('ch.quota'));
+      else setError(errorText(e, t));
+    } finally {
+      cancel.current = null;
       setProgress(null);
     }
   };
@@ -178,7 +186,7 @@ function UploadScreenInner() {
         ) : (
           <>
             {picked ? (
-              <Preview uri={picked.uri} />
+              <Preview uri={picked.uri} playing={!uploading} />
             ) : (
               <Row>
                 <Button
@@ -199,7 +207,7 @@ function UploadScreenInner() {
                 )}
               </Row>
             )}
-            {picked && progress === null && (
+            {picked && !uploading && (
               <Button kind="ghost" icon="swap-horizontal" title={t('ch.pick')} onPress={() => choose(false)} />
             )}
             <Field
@@ -209,9 +217,13 @@ function UploadScreenInner() {
               onChangeText={(s) => setCaption(s.slice(0, 300))}
               multiline
               maxLength={300}
+              editable={!uploading}
             />
+            <T v="small" muted>
+              {t('ch.rightsHint')}
+            </T>
             {error && <Banner icon="alert-circle-outline" text={error} />}
-            {progress !== null && (
+            {uploading && (
               <View style={{ gap: 6 }}>
                 <T v="small" muted>
                   {compressing ? t('ch.compressing') : t('ch.uploading')} {Math.round(progress * 100)} %
@@ -219,13 +231,11 @@ function UploadScreenInner() {
                 <ProgressBar value={progress} />
               </View>
             )}
-            <Button
-              icon="cloud-upload-outline"
-              title={t('ch.upload')}
-              disabled={!picked}
-              loading={progress !== null}
-              onPress={upload}
-            />
+            {uploading ? (
+              <Button kind="secondary" icon="close" title={t('ch.cancelUpload')} onPress={() => cancel.current?.abort()} />
+            ) : (
+              <Button icon="cloud-upload-outline" title={t('ch.upload')} disabled={!picked} onPress={() => void upload()} />
+            )}
           </>
         )}
       </ScrollView>
@@ -233,12 +243,16 @@ function UploadScreenInner() {
   );
 }
 
-function Preview({ uri }: { uri: string }) {
+function Preview({ uri, playing }: { uri: string; playing: boolean }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
     p.muted = true;
-    p.play();
   });
+  // při zmenšování a nahrávání náhled stojí, ať telefon nemá dvojí práci
+  useEffect(() => {
+    if (playing) player.play();
+    else player.pause();
+  }, [playing, player]);
   return (
     <View style={{ height: 380, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: '#000' }}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />
@@ -249,7 +263,11 @@ function Preview({ uri }: { uri: string }) {
 function ProgressBar({ value }: { value: number }) {
   const { colors } = useSettings();
   return (
-    <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
+      style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.primarySoft, overflow: 'hidden' }}
+    >
       <View style={{ width: `${Math.round(value * 100)}%`, height: 8, backgroundColor: colors.primary }} />
     </View>
   );

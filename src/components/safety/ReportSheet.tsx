@@ -7,14 +7,21 @@ import type { TKey } from '../../lib/i18n';
 import { radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button, Field, ListGroup, ListItem, Sheet, T } from '../ui';
+import { errorText } from '../../lib/errors';
+import { reportText } from '../../lib/challenge';
 
 // „illegal“ = oznámení nezákonného obsahu podle čl. 16 DSA (vysvětlení a prohlášení o dobré víře povinné)
 const REASONS = ['illegal', 'spam', 'abuse', 'sexual', 'fake', 'minor', 'other'] as const;
 
-export type ReportTarget = { kind: 'user'; userId: string } | { kind: 'message'; messageId: string; userId: string };
+export type ReportTarget =
+  | { kind: 'user'; userId: string }
+  | { kind: 'message'; messageId: string; userId: string }
+  | { kind: 'video'; videoId: string; userId: string };
+
+const TITLES = { user: 'safety.reportUser', message: 'safety.reportMessage', video: 'ch.report' } as const;
 
 /**
- * Nahlášení uživatele nebo zprávy: důvod, podrobnosti a volitelně rovnou zablokovat.
+ * Nahlášení uživatele, zprávy nebo videa: důvod, podrobnosti a volitelně rovnou zablokovat.
  * Po odeslání se zavolá onDone(blocked).
  */
 export function ReportSheet({
@@ -29,7 +36,9 @@ export function ReportSheet({
   const { t, colors } = useSettings();
   const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
   const [details, setDetails] = useState('');
-  const [alsoBlock, setAlsoBlock] = useState(true);
+  // u videa jde o obsah, blokovat autora si člověk zvolí sám
+  const [blockChoice, setBlockChoice] = useState<boolean | null>(null);
+  const alsoBlock = blockChoice ?? target?.kind !== 'video';
   const [goodFaith, setGoodFaith] = useState(false);
   const illegal = reason === 'illegal';
   const ready = !!reason && (!illegal || (details.trim().length >= 10 && goodFaith));
@@ -38,7 +47,7 @@ export function ReportSheet({
   const close = () => {
     setReason(null);
     setDetails('');
-    setAlsoBlock(true);
+    setBlockChoice(null);
     setGoodFaith(false);
     onClose();
   };
@@ -46,19 +55,17 @@ export function ReportSheet({
   const send = async () => {
     if (!target || !reason || !ready) return;
     setBusy(true);
-    const text = [t(`safety.reason.${reason}` as TKey), details.trim(), illegal ? t('dsa.goodFaithShort') : '']
-      .filter(Boolean)
-      .join(' – ')
-      .slice(0, 500);
+    const text = reportText([t(`safety.reason.${reason}` as TKey), details, illegal ? t('dsa.goodFaithShort') : '']);
     try {
       if (target.kind === 'message') await api.reportMessage(target.messageId, text);
+      else if (target.kind === 'video') await api.reportVideo(target.videoId, text);
       else await api.reportUser(target.userId, text);
       if (alsoBlock) await api.blockUser(target.userId);
       close();
       onDone?.(alsoBlock);
       notify(t('safety.reported'));
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }
@@ -68,7 +75,7 @@ export function ReportSheet({
     <Sheet
       visible={!!target}
       onClose={close}
-      title={target?.kind === 'message' ? t('safety.reportMessage') : t('safety.reportUser')}
+      title={target ? t(TITLES[target.kind]) : undefined}
     >
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <T v="small" muted>
@@ -81,7 +88,7 @@ export function ReportSheet({
               <Pressable
                 key={r}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => setReason(r)}
                 style={{
                   flexDirection: 'row',
@@ -119,7 +126,7 @@ export function ReportSheet({
           </ListGroup>
         )}
         <ListGroup>
-          <ListItem icon="ban-outline" title={t('safety.alsoBlock')} toggle={alsoBlock} onToggle={setAlsoBlock} />
+          <ListItem icon="ban-outline" title={t('safety.alsoBlock')} toggle={alsoBlock} onToggle={setBlockChoice} />
         </ListGroup>
         <Button title={t('safety.send')} kind="danger" icon="flag-outline" onPress={send} loading={busy} disabled={!ready} />
       </ScrollView>

@@ -18,6 +18,7 @@ import { activePlan } from '../lib/training';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
+import { HitArea } from '../components/HitArea';
 
 const WORDMARK = require('../../assets/images/wordmark.png');
 const WORDMARK_WHITE = require('../../assets/images/wordmark-white.png');
@@ -103,6 +104,7 @@ export default function Welcome() {
           <Row style={{ paddingHorizontal: 16, height: 40 }} gap={12}>
             {idx > 0 && step !== 'done' ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={back} hitSlop={10}>
+                <HitArea slop={10} />
                 <Ionicons name="chevron-back" size={26} color={c.ink} />
               </Pressable>
             ) : (
@@ -113,6 +115,7 @@ export default function Welcome() {
             </View>
             {step !== 'done' ? (
               <Pressable accessibilityRole="button" onPress={skip} hitSlop={10}>
+                <HitArea slop={10} />
                 <T color={c.muted} style={{ fontFamily: FONTS.bold }}>
                   {t('wel.skip')}
                 </T>
@@ -369,7 +372,7 @@ function Choice({ on, title, sub, onPress }: { on: boolean; title: string; sub?:
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
+      aria-checked={on}
       onPress={onPress}
       style={{
         flexDirection: 'row',

@@ -3,14 +3,15 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { useFeed } from '../../hooks/useFeed';
-import { todayISO } from '../../lib/date';
 import { FLAG, FONTS, type Palette, radius, rounded } from '../../lib/theme';
 import { useColumns, useIsDesktop } from '../../lib/layout';
 import { shortPlace } from '../../lib/place';
 import type { FeedItem } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, Skeleton, SkeletonGroup, T, type IconName } from '../ui';
+import { HitArea } from '../HitArea';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
 
@@ -23,6 +24,7 @@ function SectionTitle({ title, link, onLink, first }: { title: string; link?: st
       </T>
       {link ? (
         <Pressable onPress={onLink} hitSlop={12} accessibilityRole="link">
+          <HitArea slop={12} />
           <Text style={{ color: colors.primaryText, fontFamily: FONTS.bold, fontSize: 15 }}>{link}</Text>
         </Pressable>
       ) : null}
@@ -35,7 +37,7 @@ export function CompetitionsSection() {
   const { t, colors, locale } = useSettings();
   const desktop = useIsDesktop();
   const feed = useFeed('calendar');
-  const today = todayISO();
+  const today = useToday();
   const upcoming = useMemo(
     () =>
       feed.items.filter((i) => (i.endDate ?? i.date ?? '') >= today).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
