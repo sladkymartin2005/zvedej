@@ -30,7 +30,8 @@ export default function ChallengeScreen() {
   const { width, height } = useWindowDimensions();
   const desktop = useIsDesktop();
   // šířka sloupce: na PC poměr 9:16 podle výšky okna, na mobilu celá šířka
-  const colW = desktop ? Math.min(width - SIDEBAR_WIDTH, Math.max(420, Math.round(height * 0.6))) : width;
+  // sloupec přesně na výšku videa 9:16, aby vedle videa nezůstaly okraje
+  const colW = desktop ? Math.min(width - SIDEBAR_WIDTH, Math.max(360, Math.round((height * 9) / 16))) : width;
   const month = currentMonthKey();
   const [view, setView] = useState<View_>('reels');
   const [sort, setSort] = useState<VideoSort>('random');
