@@ -54,7 +54,7 @@ potvrzení z aplikace. Nikdy nechtít kopii občanky.
 | --- | --- |
 | Přístup, přenos | Nastavení → Stáhnout všechna moje data (JSON). Je v něm i moderace, odvolání a zařízení |
 | Oprava | Profil → Upravit. Datum narození mění správce v Supabase po ověření |
-| Výmaz | Nastavení → Smazat účet. Databáze hned, soubory do hodiny |
+| Výmaz | Nastavení → Smazat účet a heslo. Databáze hned, soubory do hodiny |
 | Odvolání souhlasu | Regenerace: v deníku, záznamy se smažou. Rodič: e-mail, správce použije příkaz z `provoz.md` |
 | Námitka, omezení | Posoudit ručně, odpovědět s důvodem a zapsat |
 
