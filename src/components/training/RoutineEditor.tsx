@@ -39,6 +39,12 @@ export function RoutineEditor({
   const [r, setR] = useState<Routine>(initial);
   const [picker, setPicker] = useState(false);
   const [text, setText] = useState('');
+  // přejmenování položky: id a rozepsaný název
+  const [rename, setRename] = useState<{ id: string; text: string } | null>(null);
+  const finishRename = () => {
+    if (rename && rename.text.trim()) patch(rename.id, { text: rename.text.trim() });
+    setRename(null);
+  };
   const exists = (training.data.routines ?? []).some((x) => x.id === r.id);
   const patch = (id: string, p: Partial<RoutineItem>) =>
     setR({ ...r, items: r.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
@@ -64,9 +70,21 @@ export function RoutineEditor({
         {r.items.map((it, idx) => (
           <View key={it.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 12, gap: 8 }}>
             <Row gap={8}>
-              <T style={{ flex: 1, fontFamily: FONTS.semi }}>
-                {it.exerciseId ? exerciseName(it.exerciseId, settings.lang, training.data.customExercises) : it.text}
-              </T>
+              {rename?.id === it.id ? (
+                <Field
+                  style={{ flex: 1 }}
+                  value={rename.text}
+                  onChangeText={(v) => setRename({ id: it.id, text: v })}
+                  onSubmitEditing={finishRename}
+                  onBlur={finishRename}
+                  returnKeyType="done"
+                  autoFocus
+                />
+              ) : (
+                <T style={{ flex: 1, fontFamily: FONTS.semi }}>
+                  {it.exerciseId ? exerciseName(it.exerciseId, settings.lang, training.data.customExercises) : it.text}
+                </T>
+              )}
               {idx > 0 && (
                 <IconButton
                   name="arrow-up"
@@ -79,6 +97,15 @@ export function RoutineEditor({
                   }}
                 />
               )}
+              {!it.exerciseId && rename?.id !== it.id ? (
+                <IconButton
+                  name="create-outline"
+                  size={18}
+                  color={colors.textMuted}
+                  label={t('rt.renameItem')}
+                  onPress={() => setRename({ id: it.id, text: it.text ?? '' })}
+                />
+              ) : null}
               <IconButton
                 name="trash-outline"
                 size={18}

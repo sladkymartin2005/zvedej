@@ -70,6 +70,17 @@ export const ROUTINE_PRESETS: RoutinePreset[] = [
   },
 ];
 
+/** Kopie dřívějších předloh (s trhem a dřepem), které se ve výběru už nenabízejí. */
+const LEGACY_NAMES = [
+  'Rozcvička – vzpírání',
+  'Warm-up – weightlifting',
+  'Rozcvička – vzpieranie',
+  'Rozcvička – dřep a síla',
+  'Warm-up – squat and strength',
+  'Rozcvička – drep a sila',
+];
+export const isLegacyRoutine = (r: Pick<Routine, 'name'>) => LEGACY_NAMES.includes(r.name);
+
 export function routineFromPreset(p: RoutinePreset, lang: Lang): Routine {
   return { id: uid('rt'), kind: p.kind, ...p.build(lang), updatedAt: new Date().toISOString() };
 }

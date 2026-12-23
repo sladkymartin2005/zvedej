@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
-import { ROUTINE_PRESETS, routineFromPreset } from '../../data/routines';
+import { ROUTINE_PRESETS, isLegacyRoutine, routineFromPreset } from '../../data/routines';
 import { routineScheme } from '../../data/warmupDrills';
 import type { Lang } from '../../lib/i18n';
 import { FONTS, radius, rounded } from '../../lib/theme';
@@ -38,7 +38,7 @@ export function RoutinePickSheet({
   const { t, settings } = useSettings();
   const training = useTraining();
   const [creating, setCreating] = useState<Routine | null>(null);
-  const mine = (training.data.routines ?? []).filter((r) => r.kind === kind).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+  const mine = (training.data.routines ?? []).filter((r) => r.kind === kind && !isLegacyRoutine(r)).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
   // předlohy, které už mám uložené (stejný název), znovu nenabízíme
   const presets = ROUTINE_PRESETS.filter((p) => p.kind === kind && !mine.some((r) => r.name === p.build(settings.lang).name));
 

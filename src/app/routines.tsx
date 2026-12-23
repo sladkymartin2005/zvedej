@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { RoutineEditor, newRoutine } from '../components/training/RoutineEditor';
 import { routineItemLabel } from '../components/training/RoutineSheet';
 import { Button, Header, IconButton, PressScale, Row, Screen, SectionTitle, T } from '../components/ui';
-import { ROUTINE_PRESETS, routineFromPreset } from '../data/routines';
+import { ROUTINE_PRESETS, isLegacyRoutine, routineFromPreset } from '../data/routines';
 import { FONTS, radius, rounded } from '../lib/theme';
 import type { Routine } from '../lib/types';
 import { useSettings } from '../providers/SettingsProvider';
@@ -19,7 +19,7 @@ export default function RoutinesScreen() {
   const mine = training.data.routines ?? [];
 
   const section = (kind: Routine['kind']) => {
-    const list = mine.filter((r) => r.kind === kind).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+    const list = mine.filter((r) => r.kind === kind && !isLegacyRoutine(r)).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
     const presets = ROUTINE_PRESETS.filter((p) => p.kind === kind && !mine.some((r) => r.name === p.build(settings.lang).name));
     return (
       <View style={{ gap: 10 }}>
