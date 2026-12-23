@@ -92,9 +92,9 @@ const medium = (l: string) => dn(l, 'Střední váha', 'Medium weight', 'Stredn�
 const beginnerNote = (l: string) =>
   dn(
     l,
-    'Lehká váha: zvládneš ještě aspoň 5 opakování navíc. Střední: ještě asi 3. Když jsou všechna opakování čistá, příště přidej nejvýš 2,5 kg.',
-    'Light weight: you could do at least 5 more reps. Medium: about 3 more. When every rep is clean, add at most 2.5 kg next time.',
-    'Ľahká váha: zvládneš ešte aspoň 5 opakovaní navyše. Stredná: ešte asi 3. Keď sú všetky opakovania čisté, nabudúce pridaj najviac 2,5 kg.',
+    'První týden začni radši lehčeji. Lehká váha: zvládneš ještě aspoň 5 opakování navíc. Střední: ještě asi 3. Když jsou všechna opakování čistá, příště přidej nejvýš 2,5 kg.',
+    'Go easy in the first week. Light weight: you could do at least 5 more reps. Medium: about 3 more. When every rep is clean, add at most 2.5 kg next time.',
+    'Prvý týždeň začni radšej ľahšie. Ľahká váha: zvládneš ešte aspoň 5 opakovaní navyše. Stredná: ešte asi 3. Keď sú všetky opakovania čisté, nabudúce pridaj najviac 2,5 kg.',
   );
 
 export const TEMPLATES: PlanTemplate[] = [
@@ -145,9 +145,9 @@ export const TEMPLATES: PlanTemplate[] = [
     desc: (l) =>
       dn(
         l,
-        'Tři tréninky týdně: trh, nadhoz a den, kdy zkoušíš celé pohyby. Lehké váhy a hodně opakování techniky, maxima znát nepotřebuješ.',
-        'Three sessions a week: snatch, clean & jerk and a day for the full lifts. Light weights and lots of technique practice, no maxes needed.',
-        'Tri tréningy týždenne: trh, nadhod a deň, keď skúšaš celé pohyby. Ľahké váhy a veľa opakovaní techniky, maximá poznať nepotrebuješ.',
+        'Tři tréninky týdně: trh, výraz a nadhoz, k tomu tahy a dřepy. Lehké váhy a hodně techniky, maxima znát nepotřebuješ.',
+        'Three sessions a week: snatch, jerk and clean & jerk, plus pulls and squats. Light weights and lots of technique, no maxes needed.',
+        'Tri tréningy týždenne: trh, výraz a nadhod, k tomu ťahy a drepy. Ľahké váhy a veľa techniky, maximá poznať nepotrebuješ.',
       ),
     build: (l) => ({
       name: dn(l, 'Začátečník 3× týdně', 'Beginner 3× a week', 'Začiatočník 3× týždenne'),
@@ -157,31 +157,30 @@ export const TEMPLATES: PlanTemplate[] = [
           dn(l, 'Den A – trh', 'Day A – snatch', 'Deň A – trh'),
           [0],
           [
-            exB('overhead_squat', 3, 5, emptyBar(l)),
-            exB('hang_snatch', 5, 3, light(l)),
+            exB('hang_snatch', 3, 3, light(l)),
+            exB('snatch', 4, 2, light(l)),
             exB('snatch_pull', 3, 4, medium(l)),
-            exB('back_squat', 3, 6, medium(l)),
+            exB('front_squat', 3, 5, medium(l)),
+          ],
+        ),
+        day(
+          dn(l, 'Den B – výraz', 'Day B – jerk', 'Deň B – výraz'),
+          [2],
+          [
+            exB('push_press', 4, 4, light(l)),
+            exB('split_jerk', 4, 2, light(l)),
+            exB('overhead_squat', 3, 5, emptyBar(l)),
             exB('core', 3, 15),
           ],
         ),
         day(
-          dn(l, 'Den B – nadhoz', 'Day B – clean & jerk', 'Deň B – nadhod'),
-          [2],
-          [
-            exB('hang_clean', 5, 3, light(l)),
-            exB('push_press', 4, 4, light(l)),
-            exB('front_squat', 3, 5, medium(l)),
-            exB('pullups', 3, 6),
-          ],
-        ),
-        day(
-          dn(l, 'Den C – celé pohyby', 'Day C – full lifts', 'Deň C – celé pohyby'),
+          dn(l, 'Den C – nadhoz', 'Day C – clean & jerk', 'Deň C – nadhod'),
           [4],
           [
-            exB('snatch', 5, 2, light(l)),
-            exB('clean_jerk', 5, 1, light(l)),
+            exB('hang_clean', 3, 3, light(l)),
+            exB('clean_jerk', 4, 1, light(l)),
+            exB('clean_pull', 3, 4, medium(l)),
             exB('back_squat', 3, 5, medium(l)),
-            exB('back_ext', 3, 12),
           ],
         ),
       ],
@@ -195,9 +194,9 @@ export const TEMPLATES: PlanTemplate[] = [
     desc: (l) =>
       dn(
         l,
-        'Čtyři kratší tréninky týdně: trh, nadhoz, síla a celé pohyby. Pro začátečníky, kteří chtějí chodit častěji. Maxima znát nepotřebuješ.',
-        'Four shorter sessions a week: snatch, clean & jerk, strength and full lifts. For beginners who want to train more often. No maxes needed.',
-        'Štyri kratšie tréningy týždenne: trh, nadhod, sila a celé pohyby. Pre začiatočníkov, ktorí chcú chodiť častejšie. Maximá poznať nepotrebuješ.',
+        'Čtyři kratší tréninky týdně: trh, lehčí den s výrazem, nadhoz a celé pohyby. Pro začátečníky, kteří chtějí chodit častěji. Maxima znát nepotřebuješ.',
+        'Four shorter sessions a week: snatch, a lighter jerk day, clean & jerk and full lifts. For beginners who want to train more often. No maxes needed.',
+        'Štyri kratšie tréningy týždenne: trh, ľahší deň s výrazom, nadhod a celé pohyby. Pre začiatočníkov, ktorí chcú chodiť častejšie. Maximá poznať nepotrebuješ.',
       ),
     build: (l) => ({
       name: dn(l, 'Začátečník 4× týdně', 'Beginner 4× a week', 'Začiatočník 4× týždenne'),
@@ -206,20 +205,25 @@ export const TEMPLATES: PlanTemplate[] = [
         day(
           dn(l, 'Den A – trh', 'Day A – snatch', 'Deň A – trh'),
           [0],
-          [exB('overhead_squat', 3, 5, emptyBar(l)), exB('hang_snatch', 5, 3, light(l)), exB('back_squat', 3, 5, medium(l))],
+          [exB('hang_snatch', 5, 3, light(l)), exB('snatch_pull', 3, 4, medium(l)), exB('back_squat', 3, 5, medium(l))],
         ),
         day(
-          dn(l, 'Den B – nadhoz', 'Day B – clean & jerk', 'Deň B – nadhod'),
+          dn(l, 'Den B – výraz', 'Day B – jerk', 'Deň B – výraz'),
           [1],
-          [exB('hang_clean', 5, 3, light(l)), exB('push_press', 4, 4, light(l)), exB('core', 3, 15)],
+          [
+            exB('push_press', 4, 4, light(l)),
+            exB('split_jerk', 4, 2, light(l)),
+            exB('overhead_squat', 3, 5, emptyBar(l)),
+            exB('core', 3, 15),
+          ],
         ),
         day(
-          dn(l, 'Den C – síla', 'Day C – strength', 'Deň C – sila'),
+          dn(l, 'Den C – nadhoz', 'Day C – clean & jerk', 'Deň C – nadhod'),
           [3],
           [
-            exB('snatch_pull', 3, 4, medium(l)),
+            exB('hang_clean', 5, 3, light(l)),
+            exB('clean_pull', 3, 4, medium(l)),
             exB('front_squat', 3, 5, medium(l)),
-            exB('strict_press', 3, 6, light(l)),
             exB('pullups', 3, 6),
           ],
         ),
