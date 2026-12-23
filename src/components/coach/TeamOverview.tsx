@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { teamToday, type TeamTodayRow } from '../../lib/coach';
-import { formatDate, parseISODate, todayISO, weekdayMon0 } from '../../lib/date';
+import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import { logSetCount, logTonnage } from '../../lib/training';
@@ -16,10 +17,11 @@ import { Avatar, PressScale, Row, T, type IconName } from '../ui';
 /** Trenér: celý tým na jedné obrazovce – bolest, nízká připravenost, vynechané tréninky, dnešní tréninky. */
 export function TeamOverview({ team }: { team: TeamMember[] }) {
   const { t, colors, settings, locale } = useSettings();
+  const today = useToday();
   const o = teamToday(team);
   const name = (r: TeamTodayRow) => `${r.member.profile.firstName} ${r.member.profile.lastName}`.trim();
   const dayText = (iso: string) => {
-    const diff = Math.round((parseISODate(todayISO()).getTime() - parseISODate(iso).getTime()) / 86400000);
+    const diff = Math.round((parseISODate(today).getTime() - parseISODate(iso).getTime()) / 86400000);
     return diff === 1 ? t('team.yesterday') : t(`tr.weekdayFull.${weekdayMon0(parseISODate(iso))}` as TKey);
   };
 
@@ -31,7 +33,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
       {/* souhrn dne */}
       <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.lg), padding: 16, gap: 12 }}>
         <T v="caption" color="rgba(255,255,255,0.95)" style={{ fontFamily: FONTS.bold, letterSpacing: 0.6 }}>
-          {formatDate(todayISO(), locale, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}
+          {formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}
         </T>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Big value={`${o.trainedToday.length}/${o.total}`} label={t('team.trainedToday')} />
@@ -81,7 +83,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
             {r.today
               .map(
                 (l) =>
-                  `${l.title}, ${plural(settings.lang, 'set', logSetCount(l))}, ${formatTonnage(logTonnage(l), settings.unit)}${l.rpe ? `, RPE\u00a0${String(l.rpe).replace('.', ',')}` : ''}`,
+                  `${l.title}, ${plural(settings.lang, 'set', logSetCount(l))}, ${formatTonnage(logTonnage(l), settings.unit)}${l.rpe ? `, RPE\u00a0${formatNumber(l.rpe)}` : ''}`,
               )
               .join('\n')}
           </Item>

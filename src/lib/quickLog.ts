@@ -1,5 +1,6 @@
 import { EXERCISES } from '../data/exercises';
-import type { LoggedSet } from './types';
+import type { LoggedExercise, LoggedSet, WorkoutLog } from './types';
+import { formatNumber, lbToKg, toDisplay, type Unit } from './units';
 
 /**
  * Rychlý zápis tréninku textem (i diktováním z klávesnice). Jeden řádek = jeden cvik:
@@ -8,7 +9,8 @@ import type { LoggedSet } from './types';
  *   Nadhoz 3x1@85%            → 3× 1 opak. na 85 % maxima
  *   Shyby 3x10                → 3× 10 opak. bez zátěže
  *   přední dřep 100 kg 3 krát 3
- * Váha se pozná podle „kg“, „@“ nebo podle velikosti čísla (≥ 20).
+ * Váha se pozná podle „kg“ nebo „lb“, podle „@“ nebo podle velikosti čísla (≥ 20).
+ * Číslo bez jednotky je v jednotce z nastavení, ukládají se vždy kila.
  */
 
 export interface ParsedExercise {
@@ -65,7 +67,7 @@ const CATALOG = EXERCISES.flatMap((e) => Object.values(e.name).map((n) => ({ id:
 export function matchExercise(raw: string, custom: { id: string; name: string }[] = []): string | null {
   const q = norm(raw);
   if (!q) return null;
-  const all = [...CATALOG, ...custom.map((c) => ({ id: c.id, key: norm(c.name) }))];
+  const all = [...CATALOG, ...custom.map((c) => ({ id: c.id, key: norm(c.name) }))].filter((c) => c.key);
   const exact = all.find((c) => c.key === q);
   if (exact) return exact.id;
   if (ALIASES[q]) return ALIASES[q];
@@ -77,13 +79,15 @@ export function matchExercise(raw: string, custom: { id: string; name: string }[
 }
 
 /** Jedna skupina nástupů z textu (např. „70x2x3“, „5x5 100“, „3x1@85%“). */
-function parseChunk(chunk: string, maxKg: number | null): LoggedSet[] | null {
+function parseChunk(chunk: string, maxKg: number | null, unit: Unit): LoggedSet[] | null {
+  const toKg = (v: number) => (unit === 'lb' ? Math.round(lbToKg(v) * 100) / 100 : v);
   let s = chunk
     .toLowerCase()
     .replace(/,(\d)/g, '.$1') // 82,5 kg → 82.5
     .replace(/[×*]/g, 'x')
     .replace(/\s*krat\s*|\s*krát\s*|\s*times\s*/g, 'x')
     .replace(/\s+/g, ' ')
+    .replace(/(\d+(?:\.\d+)?)\s*lbs?\b/g, (_m, lb: string) => `${Math.round(lbToKg(Number(lb)) * 100) / 100} kg`)
     .trim();
   if (!s) return null;
 
@@ -95,9 +99,9 @@ function parseChunk(chunk: string, maxKg: number | null): LoggedSet[] | null {
   }
 
   // zavináč: 3x2@70 / 2@70
-  const at = s.match(/^(?:(\d+)\s*x\s*)?(\d+)\s*@\s*(\d+(?:\.\d+)?)\s*(?:kg)?$/);
+  const at = s.match(/^(?:(\d+)\s*x\s*)?(\d+)\s*@\s*(\d+(?:\.\d+)?)\s*(kg)?$/);
   if (at) {
-    return rep(at[1] ? Number(at[1]) : 1, Number(at[2]), Number(at[3]));
+    return rep(at[1] ? Number(at[1]) : 1, Number(at[2]), at[4] ? Number(at[3]) : toKg(Number(at[3])));
   }
 
   // váha s „kg“ kdekoli: „100 kg 3x3“, „3x3 100kg“, „100kg x5“
@@ -119,21 +123,21 @@ function parseChunk(chunk: string, maxKg: number | null): LoggedSet[] | null {
   if (!nums.length) return null;
   // „5x5 100“ – nástupy x opakování a váha zvlášť
   const sep = s.match(/^(\d+)\s*x\s*(\d+)\s+(\d+(?:\.\d+)?)$/);
-  if (sep) return rep(Number(sep[1]), Number(sep[2]), Number(sep[3]));
+  if (sep) return rep(Number(sep[1]), Number(sep[2]), toKg(Number(sep[3])));
   if (nums.length === 3) {
     // „70x2x3“ (váha x opak. x nástupy) nebo „3x2x70“ (nástupy x opak. x váha)
-    if (nums[0] >= 20 && nums[2] < 20) return rep(nums[2], nums[1], nums[0]);
-    if (nums[2] >= 20) return rep(nums[0], nums[1], nums[2]);
-    return rep(nums[2], nums[1], nums[0]);
+    if (nums[0] >= 20 && nums[2] < 20) return rep(nums[2], nums[1], toKg(nums[0]));
+    if (nums[2] >= 20) return rep(nums[0], nums[1], toKg(nums[2]));
+    return rep(nums[2], nums[1], toKg(nums[0]));
   }
   if (nums.length === 2) {
     const [a, b] = nums;
     // „70x2“ = váha x opakování, „2x70“ = opakování x váha, „3x10“ = nástupy x opakování bez zátěže
-    if (a >= 20 && b < 20) return rep(1, b, a);
-    if (b >= 20 && a < 20) return rep(1, a, b);
+    if (a >= 20 && b < 20) return rep(1, b, toKg(a));
+    if (b >= 20 && a < 20) return rep(1, a, toKg(b));
     return rep(a, b, 0);
   }
-  if (nums.length === 1) return rep(1, 1, nums[0]);
+  if (nums.length === 1) return rep(1, 1, toKg(nums[0]));
   return null;
 }
 
@@ -148,6 +152,7 @@ export function parseLine(
   line: string,
   custom: { id: string; name: string }[] = [],
   maxes: Record<string, number> = {},
+  unit: Unit = 'kg',
 ): ParsedExercise | null {
   const clean = line.replace(/^[\s\-•*·]+/, '').trim();
   if (!clean) return null;
@@ -160,23 +165,30 @@ export function parseLine(
   const max = exerciseId ? (maxes[exerciseId] ?? null) : null;
   const sets: LoggedSet[] = [];
   for (const chunk of splitGroups(spec)) {
-    const part = parseChunk(chunk, max);
+    const part = parseChunk(chunk, max, unit);
     if (!part) return { exerciseId, name, sets, error: chunk.includes('%') && !max ? 'noMax' : 'format' };
     sets.push(...part);
   }
   return { exerciseId, name, sets };
 }
 
-export function parseQuickLog(text: string, custom: { id: string; name: string }[] = [], maxes: Record<string, number> = {}) {
+export function parseQuickLog(
+  text: string,
+  custom: { id: string; name: string }[] = [],
+  maxes: Record<string, number> = {},
+  unit: Unit = 'kg',
+) {
   return text
     .split(/\n+/)
-    .map((l) => parseLine(l, custom, maxes))
+    .map((l) => parseLine(l, custom, maxes, unit))
     .filter((x): x is ParsedExercise => !!x);
 }
 
 /** Skupiny nástupů oddělené čárkou, středníkem, lomítkem – nebo mezerou mezi zápisy typu „70x2x3 75x2“. */
 function splitGroups(spec: string) {
   const out: string[] = [];
+  // „82,5x2“ na začátku skupiny je taky desetinná čárka, „70x2,75x2“ ne
+  spec = spec.replace(/(^|[\s;,/])(\d{2,3}),(\d)(?=\s*[x×*])/g, '$1$2.$3');
   // desetinná čárka (82,5 kg) není oddělovač – oddělovač je čárka před další skupinou (…, 75x2)
   spec = spec.replace(/(\d),(\d+)(?!\d*\s*[x×*@])/g, '$1.$2');
   for (const part of spec.split(/\s*[;,/]\s*(?=\d)/)) {
@@ -186,4 +198,31 @@ function splitGroups(spec: string) {
     else if (p) out.push(p);
   }
   return out;
+}
+
+/**
+ * Trénink jako text k úpravě. Zápis musí jít přečíst zpátky beze změny, proto se u lehkých vah
+ * a dlouhých sérií píše jednotka (jinak by se 3x25 četlo jako 3 opakování s 25 kg).
+ */
+export function logToText(log: Pick<WorkoutLog, 'exercises'>, name: (e: LoggedExercise) => string, unit: Unit) {
+  return log.exercises
+    .map((e) => {
+      const done = e.sets.filter((s) => s.done);
+      const groups: string[] = [];
+      let i = 0;
+      while (i < done.length) {
+        const s = done[i];
+        let n = 1;
+        while (i + n < done.length && done[i + n].reps === s.reps && done[i + n].kg === s.kg) n++;
+        const w = toDisplay(s.kg, unit);
+        const clear = s.reps < 20 && n < 20;
+        if (clear && w >= 20) groups.push(`${formatNumber(w, 1)}x${s.reps}${n > 1 ? `x${n}` : ''}`);
+        else if (clear && !w) groups.push(`${n}x${s.reps}`);
+        else groups.push(`${formatNumber(w, 1)} ${unit} ${n}x${s.reps}`);
+        i += n;
+      }
+      return groups.length ? `${name(e)} ${groups.join(', ')}` : '';
+    })
+    .filter(Boolean)
+    .join('\n');
 }

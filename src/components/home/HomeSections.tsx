@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { useFeed } from '../../hooks/useFeed';
-import { todayISO } from '../../lib/date';
 import { FLAG, FONTS, type Palette, radius, rounded } from '../../lib/theme';
 import { useColumns, useIsDesktop } from '../../lib/layout';
 import { shortPlace } from '../../lib/place';
@@ -37,7 +37,7 @@ export function CompetitionsSection() {
   const { t, colors, locale } = useSettings();
   const desktop = useIsDesktop();
   const feed = useFeed('calendar');
-  const today = todayISO();
+  const today = useToday();
   const upcoming = useMemo(
     () =>
       feed.items.filter((i) => (i.endDate ?? i.date ?? '') >= today).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),

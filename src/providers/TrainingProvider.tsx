@@ -5,7 +5,13 @@ import { addDays, nextMonday, startOfWeek, toISODate, todayISO } from '../lib/da
 import { uid } from '../lib/id';
 import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
-import { clonePlan, mergeAssignedPlans } from '../lib/training';
+import {
+  clonePlan,
+  mergeAssignedPlans,
+  withActivePlan,
+  withArchivedPlan,
+  withPlanFrom,
+} from '../lib/training';
 import { TrainingStore } from '../lib/trainingStore';
 import type {
   CustomDrill,
@@ -52,11 +58,12 @@ interface Ctx {
   active: ActiveWorkout | null;
   savePlan: (p: TrainingPlan) => void;
   deletePlan: (id: string) => void;
-  activatePlan: (id: string) => void;
+  /** `start` = začátek vybraný v průvodci, bez něj se začíná nejdřív dnes */
+  activatePlan: (id: string, start?: string) => void;
   archivePlan: (id: string) => void;
-  /** Zkopíruje plán a nový aktivuje od příštího pondělí; vrací id nového plánu */
-  changeFromNextWeek: (id: string) => string;
-  duplicatePlan: (id: string) => string;
+  /** Upravený plán platí jako kopie od příštího pondělí, uložený doběhne do neděle; vrací id kopie */
+  changeFromNextWeek: (edited: TrainingPlan) => string;
+  duplicatePlan: (src: TrainingPlan) => string;
   setMax: (exerciseId: string, kg: number | null) => void;
   /** přidá cvik do sekce Moje maxima */
   addMaxLift: (exerciseId: string) => void;
@@ -266,46 +273,24 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       savePlan: (p) => mutate((d) => replacePlan(d, { ...p, updatedAt: new Date().toISOString() })),
       deletePlan: (id) =>
         mutate((d) => ({ ...d, plans: d.plans.filter((p) => p.id !== id), deleted: [...(d.deleted ?? []), id] })),
-      activatePlan: (id) =>
+      activatePlan: (id, start) => mutate((d) => withActivePlan(d, id, todayISO(), start)),
+      archivePlan: (id) => mutate((d) => withArchivedPlan(d, id)),
+      changeFromNextWeek: (edited) => {
+        let id = edited.id;
         mutate((d) => {
-          const today = todayISO();
-          const yesterday = toISODate(addDays(new Date(), -1));
-          return {
-            ...d,
-            plans: d.plans.map((p) => {
-              if (p.id === id)
-                return { ...p, status: 'active', startDate: p.startDate > today ? p.startDate : today, endDate: null };
-              if (p.status === 'active' && p.startDate <= today)
-                return { ...p, status: 'archived', endDate: p.startDate <= yesterday ? yesterday : p.startDate };
-              return p;
-            }),
-          };
-        }),
-      archivePlan: (id) =>
-        mutate((d) => ({
-          ...d,
-          plans: d.plans.map((p) => (p.id === id ? { ...p, status: 'archived', endDate: p.endDate ?? todayISO() } : p)),
-        })),
-      changeFromNextWeek: (id) => {
-        const src = data.plans.find((p) => p.id === id);
-        if (!src) return id;
-        const start = nextMonday();
-        const endOld = toISODate(addDays(start, -1));
-        const copy = clonePlan(src, { status: 'active', startDate: toISODate(start), endDate: null });
-        mutate((d) => ({
-          ...d,
-          plans: [...d.plans.map((p) => (p.id === id ? { ...p, endDate: endOld } : p)), copy],
-        }));
-        return copy.id;
+          const r = withPlanFrom(d, edited, toISODate(nextMonday()));
+          id = r.id;
+          return r.data;
+        });
+        return id;
       },
-      duplicatePlan: (id) => {
-        const src = data.plans.find((p) => p.id === id);
-        if (!src) return id;
+      duplicatePlan: (src) => {
         const copy = clonePlan(src, {
           status: 'draft',
           name: `${src.name} (2)`,
           startDate: toISODate(startOfWeek(new Date())),
           endDate: null,
+          statusAt: undefined,
         });
         mutate((d) => ({ ...d, plans: [...d.plans, copy] }));
         return copy.id;

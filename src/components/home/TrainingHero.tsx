@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { formatDate, todayISO, weekdayMon0 } from '../../lib/date';
+import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
 import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
@@ -34,17 +35,18 @@ export function TrainingHero() {
   const desktop = useIsDesktop();
   const training = useTraining();
   const { data, active } = training;
-  const now = new Date();
+  const today = useToday();
+  const now = parseISODate(today);
   const plan = activePlan(data);
   const day = plan ? dayForDate(plan, now) : null;
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
   const streak = weekStreak(data);
-  const date = formatDate(todayISO(), locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const date = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const start = (p: TrainingPlan, d: PlanDay) => {
     if (active) return router.push('/workout');
     training.startWorkout({
-      date: todayISO(),
+      date: today,
       planId: p.id,
       dayId: d.id,
       title: dayLabel(d, wdName, weekdayMon0(now)),

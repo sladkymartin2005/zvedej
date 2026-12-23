@@ -76,6 +76,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "globalSetup": "<rootDir>/jest.timezone.js",
     "testMatch": [
       "<rootDir>/__tests__/**/*.test.ts?(x)"
     ]

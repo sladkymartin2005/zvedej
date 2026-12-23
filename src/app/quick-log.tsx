@@ -11,30 +11,12 @@ import { addDays, formatDate, toISODate, todayISO } from '../lib/date';
 import { confirm, notify, toast } from '../lib/dialog';
 import type { TKey } from '../lib/i18n';
 import { uid } from '../lib/id';
-import { parseQuickLog } from '../lib/quickLog';
+import { logToText, parseQuickLog } from '../lib/quickLog';
 import { radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
-import { formatNumber, formatWeight } from '../lib/units';
+import { formatWeight } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
-
-/** Poslední trénink jako text (pro úpravu a uložení znovu) */
-function logToText(log: WorkoutLog, name: (e: LoggedExercise) => string) {
-  return log.exercises
-    .map((e) => {
-      const groups: string[] = [];
-      let i = 0;
-      while (i < e.sets.length) {
-        const s = e.sets[i];
-        let n = 1;
-        while (i + n < e.sets.length && e.sets[i + n].reps === s.reps && e.sets[i + n].kg === s.kg) n++;
-        groups.push(s.kg ? `${formatNumber(s.kg, 1)}x${s.reps}${n > 1 ? `x${n}` : ''}` : `${n}x${s.reps}`);
-        i += n;
-      }
-      return `${name(e)} ${groups.join(', ')}`;
-    })
-    .join('\n');
-}
 
 /**
  * Rychlý zápis tréninku: napiš (nebo nadiktuj) cviky a váhy, aplikace je rozpozná.
@@ -49,7 +31,7 @@ export default function QuickLogScreen() {
   const [calendar, setCalendar] = useState(false);
   const [title, setTitle] = useState('');
   const allowLeave = useUnsavedGuard(!!(text.trim() || title.trim()));
-  const parsed = parseQuickLog(text, data.customExercises, data.maxes);
+  const parsed = parseQuickLog(text, data.customExercises, data.maxes, settings.unit);
   const valid = parsed.filter((p) => !p.error && p.sets.length);
   const last = [...data.logs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   const nameOf = (e: LoggedExercise) => exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName);
@@ -146,7 +128,7 @@ export default function QuickLogScreen() {
               icon="repeat-outline"
               title={t('ql.fromLast', { date: formatDate(last.date, locale, { day: 'numeric', month: 'numeric' }) })}
               onPress={() => {
-                setText(logToText(last, nameOf));
+                setText(logToText(last, nameOf, settings.unit));
                 setTitle(last.title);
               }}
             />

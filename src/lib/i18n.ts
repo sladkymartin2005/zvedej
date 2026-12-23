@@ -130,7 +130,7 @@ const cs = {
   'tr.duplicate': 'Duplikovat',
   'tr.archive': 'Archivovat',
   'tr.changeFromNextWeek': 'Změnit od příštího týdne',
-  'tr.changeHint': 'Vytvoří kopii aktuálního plánu platnou od příštího pondělí. Původní plán se archivuje i s historií.',
+  'tr.changeHint': 'Úpravy začnou platit od příštího pondělí. Do neděle trénuješ podle dosavadního plánu, ten potom zůstane v historii.',
   'tr.archived': 'Archiv',
   'tr.drafts': 'Koncepty',
   'tr.active': 'Aktivní',
@@ -1046,7 +1046,7 @@ const cs = {
   'wel.doneSub': 'Chceš krátkou prohlídku, kde co v aplikaci najdeš?',
   'wel.tour': 'Ukaž mi aplikaci',
   'wel.noTour': 'Zvládnu to sám',
-  'sug.up': 'Minule šlo lehce (RPE {rpe}, {kg}). Zkus přidat:',
+  'sug.up': 'Minule šlo lehce ({what}). Zkus přidat:',
   'sug.hold': 'Minule to bylo těžké ({kg}) – dnes váhu spíš drž.',
   'sug.lowTitle': 'Dnešní připravenost je nízká ({n})',
   'sug.lowText': 'Podle deníku regenerace doporučujeme dnes ubrat zhruba o {pct} % a soustředit se na techniku.',
@@ -1233,6 +1233,7 @@ const cs = {
   'err.mfaCode': 'Kód nesouhlasí nebo už vypršel. Opiš aktuální kód z ověřovací aplikace.',
   'soc.reply': 'Odpovědět',
   'soc.messageMenu': 'Podržením otevřeš nabídku',
+  'tr.coef': 'koef.',
 };
 
 export type TKey = keyof typeof cs;
@@ -1359,7 +1360,7 @@ const en: Dict = {
   'tr.duplicate': 'Duplicate',
   'tr.archive': 'Archive',
   'tr.changeFromNextWeek': 'Change from next week',
-  'tr.changeHint': 'Creates a copy of the current plan valid from next Monday. The original plan is archived with its history.',
+  'tr.changeHint': 'Your changes apply from next Monday. Until Sunday you keep training by the current plan, which then stays in your history.',
   'tr.archived': 'Archive',
   'tr.drafts': 'Drafts',
   'tr.active': 'Active',
@@ -2270,7 +2271,7 @@ const en: Dict = {
   'wel.doneSub': 'Want a quick tour of where everything is?',
   'wel.tour': 'Show me the app',
   'wel.noTour': 'I\'ll figure it out',
-  'sug.up': 'Last time felt easy (RPE {rpe}, {kg}). Try adding:',
+  'sug.up': 'Last time felt easy ({what}). Try adding:',
   'sug.hold': 'Last time was hard ({kg}) – better hold the weight today.',
   'sug.lowTitle': 'Today\'s readiness is low ({n})',
   'sug.lowText': 'Based on your recovery diary we suggest going about {pct}% lighter today and focusing on technique.',
@@ -2457,6 +2458,7 @@ const en: Dict = {
   'err.mfaCode': 'That code is wrong or has expired. Enter the current one from your authenticator app.',
   'soc.reply': 'Reply',
   'soc.messageMenu': 'Press and hold for options',
+  'tr.coef': 'coef.',
 };
 
 const sk: Dict = {
@@ -2580,7 +2582,7 @@ const sk: Dict = {
   'tr.duplicate': 'Duplikovať',
   'tr.archive': 'Archivovať',
   'tr.changeFromNextWeek': 'Zmeniť od budúceho týždňa',
-  'tr.changeHint': 'Vytvorí kópiu aktuálneho plánu platnú od budúceho pondelka. Pôvodný plán sa archivuje aj s históriou.',
+  'tr.changeHint': 'Úpravy začnú platiť od budúceho pondelka. Do nedele trénuješ podľa doterajšieho plánu, ten potom zostane v histórii.',
   'tr.archived': 'Archív',
   'tr.drafts': 'Koncepty',
   'tr.active': 'Aktívny',
@@ -3491,7 +3493,7 @@ const sk: Dict = {
   'wel.doneSub': 'Chceš krátku prehliadku, kde čo v aplikácii nájdeš?',
   'wel.tour': 'Ukáž mi aplikáciu',
   'wel.noTour': 'Zvládnem to sám',
-  'sug.up': 'Minule išlo ľahko (RPE {rpe}, {kg}). Skús pridať:',
+  'sug.up': 'Minule išlo ľahko ({what}). Skús pridať:',
   'sug.hold': 'Minule to bolo ťažké ({kg}) – dnes váhu skôr drž.',
   'sug.lowTitle': 'Dnešná pripravenosť je nízka ({n})',
   'sug.lowText': 'Podľa denníka regenerácie odporúčame dnes ubrať zhruba o {pct} % a sústrediť sa na techniku.',
@@ -3678,6 +3680,7 @@ const sk: Dict = {
   'err.mfaCode': 'Kód nesedí alebo už vypršal. Opíš aktuálny kód z overovacej aplikácie.',
   'soc.reply': 'Odpovedať',
   'soc.messageMenu': 'Podržaním otvoríš ponuku',
+  'tr.coef': 'koef.',
 };
 
 export const DICTS: Record<Lang, Dict> = { cs, en, sk };

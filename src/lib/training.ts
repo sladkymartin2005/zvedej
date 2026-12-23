@@ -197,6 +197,64 @@ export function clonePlan(p: TrainingPlan, patch: Partial<TrainingPlan>): Traini
   };
 }
 
+const dayBefore = (iso: string) => toISODate(addDays(parseISODate(iso), -1));
+
+/**
+ * Spustí plán. Začíná-li až později, dosavadní plán doběhne do dne před ním, jinak skončí včera.
+ * `start` = začátek vybraný uživatelem (může být i zpětně); bez něj platí začátek plánu, nejdřív dnešek.
+ */
+export function withActivePlan(d: TrainingData, id: string, today = todayISO(), start?: string): TrainingData {
+  const target = d.plans.find((p) => p.id === id);
+  if (!target) return d;
+  const statusAt = new Date().toISOString();
+  const from = start ?? (target.startDate > today ? target.startDate : today);
+  return {
+    ...d,
+    plans: d.plans.map((p) => {
+      if (p.id === id) return { ...p, status: 'active', startDate: from, endDate: null, statusAt };
+      if (p.status !== 'active' || p.startDate > today) return p;
+      if (from > today) return p.endDate && p.endDate < from ? p : { ...p, endDate: dayBefore(from), statusAt };
+      return { ...p, status: 'archived', endDate: p.startDate < today ? dayBefore(today) : p.startDate, statusAt };
+    }),
+  };
+}
+
+export function withArchivedPlan(d: TrainingData, id: string, today = todayISO()): TrainingData {
+  const statusAt = new Date().toISOString();
+  return {
+    ...d,
+    plans: d.plans.map((p) => (p.id === id ? { ...p, status: 'archived', endDate: p.endDate ?? today, statusAt } : p)),
+  };
+}
+
+/** Kopie plánu, která od daného dne naváže na rozběhnutý blok (procenta i zbývající týdny). Dokončený blok začne znovu. */
+export function continuedPlan(p: TrainingPlan, startISO: string): TrainingPlan {
+  const passed = weekNumberSince(p.startDate, parseISODate(startISO)) - 1;
+  const done = p.weeks && passed >= p.weeks ? 0 : passed;
+  const shift = (p.weeklyIncrementPct ?? 0) * done;
+  const copy = clonePlan(p, { status: 'active', startDate: startISO, endDate: null, statusAt: new Date().toISOString() });
+  return {
+    ...copy,
+    weeks: p.weeks ? p.weeks - done : p.weeks,
+    days: copy.days.map((d) => ({
+      ...d,
+      exercises: d.exercises.map((e) => ({
+        ...e,
+        schemes: e.schemes.map((s) =>
+          s.load.type === 'percent' ? { ...s, load: { ...s.load, value: Math.round((s.load.value + shift) * 100) / 100 } } : s,
+        ),
+      })),
+    })),
+  };
+}
+
+/** „Změnit od příštího týdne“: upravená podoba platí od daného dne, uložený plán beze změny doběhne do dne před ním. */
+export function withPlanFrom(d: TrainingData, edited: TrainingPlan, startISO: string) {
+  const copy = continuedPlan(edited, startISO);
+  const plans = d.plans.map((p) => (p.id === edited.id ? { ...p, endDate: dayBefore(startISO), statusAt: copy.statusAt } : p));
+  return { data: { ...d, plans: [...plans, copy] }, id: copy.id };
+}
+
 export function mergeTraining(local: TrainingData, remote: TrainingData | null): TrainingData {
   if (!remote) return local;
   // Sloučení po záznamech (tréninky a plány se z offline zařízení neztratí):
@@ -216,7 +274,8 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
     return [...m.values()];
   };
   const logs = byId(older.logs ?? [], newer.logs ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
-  const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
+  const planAt = (p: TrainingPlan) => ((p.statusAt ?? '') > (p.updatedAt ?? '') ? p.statusAt! : (p.updatedAt ?? ''));
+  const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => (planAt(o) > planAt(n) ? o : n));
   const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (_o, n) => n);
   const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const customDrills = byId(older.customDrills ?? [], newer.customDrills ?? [], (_o, n) => n);
@@ -320,6 +379,7 @@ export function mergeAssignedPlans(data: TrainingData, assigned: AssignedPlan[])
       fromCoach: { coachId: a.coachId, coachName: a.coachName, assignmentId: a.id },
       updatedAt: a.updatedAt,
       createdAt: existing?.createdAt ?? a.updatedAt,
+      ...(existing?.statusAt && { statusAt: existing.statusAt }),
     };
     if (existing) plans[i] = next;
     else plans.push(next);

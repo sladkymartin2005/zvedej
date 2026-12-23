@@ -90,7 +90,7 @@ export default function PlanEditor() {
     };
     const finish = (activate: boolean) => {
       const p = save();
-      if (activate) training.activatePlan(p.id);
+      if (activate) training.activatePlan(p.id, p.startDate);
       router.back();
     };
     return (
@@ -247,8 +247,9 @@ export default function PlanEditor() {
                   title={t('tr.changeFromNextWeek')}
                   onPress={async () => {
                     if (!(await confirm(t('tr.changeHint'), { ok: t('common.yes'), cancel: t('common.cancel') }))) return;
-                    save();
-                    const nid = training.changeFromNextWeek(plan.id);
+                    // úpravy patří až do kopie, tenhle týden platí naposledy uložený plán
+                    allowLeave();
+                    const nid = training.changeFromNextWeek({ ...plan, name: plan.name.trim() || t('tr.newPlan') });
                     router.replace(`/plan/${nid}`);
                   }}
                 />
@@ -259,8 +260,7 @@ export default function PlanEditor() {
               icon="copy-outline"
               title={t('tr.duplicate')}
               onPress={() => {
-                save();
-                const nid = training.duplicatePlan(plan.id);
+                const nid = training.duplicatePlan(save());
                 router.replace(`/plan/${nid}`);
               }}
             />

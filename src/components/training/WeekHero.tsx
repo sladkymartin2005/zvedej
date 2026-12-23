@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import Svg, { Circle } from 'react-native-svg';
 import { addDays, parseISODate, startOfWeek, toISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
@@ -50,7 +51,7 @@ function Ring({ progress, size = 86, stroke = 9 }: { progress: number; size?: nu
  */
 export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPlan | null }) {
   const { t, settings } = useSettings();
-  const now = new Date();
+  const now = parseISODate(useToday());
   const today = weekdayMon0(now);
   // memoizaci řeší React Compiler
   const stats = weekStats(data);

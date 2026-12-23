@@ -97,7 +97,7 @@ function DecimalWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0, 
         value={text}
         onChangeText={onType}
         keyboardType="decimal-pad"
-        placeholder={`83,4`}
+        placeholder={formatNumber(83.4)}
         accessibilityLabel={title}
         selectTextOnFocus
         style={{ alignSelf: 'stretch' }}
@@ -112,7 +112,7 @@ function DecimalWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0, 
       />
       <Row style={{ justifyContent: 'center', alignItems: 'center' }} gap={4}>
         <Wheel label={unit} values={wholes} value={whole} onChange={(w) => fromWheels(w, tenth)} width={110} />
-        <T style={{ fontSize: 28, fontWeight: '800', marginTop: 22 }}>,</T>
+        <T style={{ fontSize: 28, fontWeight: '800', marginTop: 22 }}>{formatNumber(0.5)[1]}</T>
         <Wheel label={t('pr.tenths')} values={TENTHS} value={tenth} onChange={(d) => fromWheels(whole, d)} width={80} />
       </Row>
       <Row style={{ alignSelf: 'stretch' }}>
@@ -304,7 +304,7 @@ function isSmallPlate(p: number, unit: 'kg' | 'lb') {
 function Plate({ p, unit }: { p: number; unit: 'kg' | 'lb' }) {
   const { colors } = useSettings();
   const s = plateSize(p, unit);
-  const darkText = p === 5 || p === 0.5 || (p === 10 && unit === 'lb');
+  const darkText = p === 5 || p === 0.5 || (unit === 'kg' ? p === 15 || p === 1.5 : p === 35) || (p === 10 && unit === 'lb');
   return (
     <View
       style={{
@@ -459,7 +459,7 @@ function SinclairCalc() {
       </Row>
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="small" muted>
-          koef. {coef.toFixed(4).replace('.', ',')}
+          {t('tr.coef')} {formatNumber(coef, 4)}
         </T>
         <T v="h2">
           {formatNumber(sinclairTotal(gender, bw, total), 2)} {t('tr.points')}

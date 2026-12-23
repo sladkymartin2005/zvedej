@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
+import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { addDays, formatDate, parseISODate, startOfWeek, toISODate, todayISO } from '../../lib/date';
+import { addDays, formatDate, parseISODate, startOfWeek, toISODate } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
 import { useColumns } from '../../lib/layout';
 import { FONTS, radius, rounded } from '../../lib/theme';
@@ -14,6 +15,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Empty, PressScale, T } from '../ui';
+import { formatNumber } from '../../lib/units';
 import { formatTonnage } from './format';
 
 interface WeekSection {
@@ -120,6 +122,7 @@ export function LogList({
   const { t, settings, colors } = useSettings();
   const columns = useColumns();
 
+  const today = useToday();
   const sections = useMemo<WeekSection[]>(() => {
     const byWeek = new Map<string, WorkoutLog[]>();
     for (const l of [...logs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))) {
@@ -147,8 +150,9 @@ export function LogList({
       </View>
     );
 
-  const thisWeek = toISODate(startOfWeek(new Date()));
-  const lastWeek = toISODate(addDays(startOfWeek(new Date()), -7));
+  const monday = startOfWeek(parseISODate(today));
+  const thisWeek = toISODate(monday);
+  const lastWeek = toISODate(addDays(monday, -7));
 
   const list = (
     <SectionList
@@ -196,7 +200,7 @@ function WeekHeader({ section, label }: { section: WeekSection; label: string | 
     locale,
     { day: 'numeric', month: 'numeric' },
   )}`;
-  const today = todayISO();
+  const today = useToday();
 
   return (
     <View style={{ marginTop: 22, gap: 12 }}>
@@ -296,7 +300,7 @@ function LogCard({
 }) {
   const { t, locale, settings, colors } = useSettings();
   const d = parseISODate(log.date);
-  const isToday = log.date === todayISO();
+  const isToday = log.date === useToday();
 
   return (
     <PressScale
@@ -401,7 +405,7 @@ function LogCard({
         {log.rpe ? (
           <>
             <Divider />
-            <LogStat label={t('tr.log.rpe')} value={`${String(log.rpe).replace('.', ',')}/10`} />
+            <LogStat label={t('tr.log.rpe')} value={`${formatNumber(log.rpe)}/10`} />
           </>
         ) : null}
       </View>

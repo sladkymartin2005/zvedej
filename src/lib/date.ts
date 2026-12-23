@@ -54,6 +54,11 @@ export function todayISO() {
   return toISODate(new Date());
 }
 
+/** Kolik času zbývá do půlnoci v telefonu (počítá i s dny, kdy se mění čas). */
+export function msToMidnight(now = new Date()) {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+}
+
 export function parseISODate(s: string) {
   const [y, m, d] = s.split('-').map(Number);
   return new Date(y, m - 1, d);

@@ -256,6 +256,8 @@ export interface TrainingPlan {
   fromCoach?: { coachId: string; coachName: string; assignmentId: string };
   createdAt: string;
   updatedAt: string;
+  /** kdy se naposledy změnil stav (spuštění, archivace) – `updatedAt` u plánu od trenéra patří trenérovi */
+  statusAt?: string;
 }
 
 export interface LoggedSet {

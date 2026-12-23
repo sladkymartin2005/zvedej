@@ -120,13 +120,15 @@ export function WorkoutEditor({
                       />
                       <T v="small" style={{ flex: 1 }}>
                         {sug.kind === 'up'
-                          ? t('sug.up', { rpe: sug.rpe ?? '—', kg: formatWeight(sug.lastKg, settings.unit) })
+                          ? t('sug.up', {
+                              what: `${sug.rpe === null ? '' : `RPE ${formatNumber(sug.rpe)}, `}${formatWeight(sug.lastKg, settings.unit)}`,
+                            })
                           : t('sug.hold', { kg: formatWeight(sug.lastKg, settings.unit) })}
                       </T>
                       {sug.kind === 'up' && (
                         <Button
                           small
-                          title={`+${formatNumber(sug.deltaKg, 1)} kg`}
+                          title={`+${formatWeight(sug.deltaKg, settings.unit)}`}
                           onPress={() => {
                             tap('success');
                             patchEx(e.id, (x) => adjustUndone(x, heavier));

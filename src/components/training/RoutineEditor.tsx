@@ -6,6 +6,7 @@ import { undoToast } from '../../lib/dialog';
 import { uid } from '../../lib/id';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import type { Routine, RoutineItem } from '../../lib/types';
+import { formatNumber } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Empty, Field, IconButton, Row, Sheet, T } from '../ui';
@@ -120,12 +121,13 @@ export function RoutineEditor({
                 <Field
                   style={{ width: 76 }}
                   inputStyle={{ textAlign: 'center', paddingHorizontal: 6 }}
-                  keyboardType="decimal-pad"
+                  keyboardType="number-pad"
                   placeholder="kg"
-                  value={it.kg ? String(it.kg).replace('.', ',') : ''}
+                  value={it.kg ? formatNumber(it.kg, 0) : ''}
                   onChangeText={(v) => {
-                    const n = Number(v.replace(',', '.'));
-                    patch(it.id, { kg: v.trim() && Number.isFinite(n) ? n : null });
+                    // jen celá kila; desetinná čárka by se při psaní hned ztratila
+                    const n = Number(v.replace(/\D/g, ''));
+                    patch(it.id, { kg: n ? Math.min(n, 500) : null });
                   }}
                 />
               ) : null}

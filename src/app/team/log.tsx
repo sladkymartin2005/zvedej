@@ -10,7 +10,7 @@ import { formatDate } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
 import { logSetCount, logTonnage } from '../../lib/training';
 import type { TrainingData } from '../../lib/types';
-import { formatBodyweight, formatWeight } from '../../lib/units';
+import { formatBodyweight, formatNumber, formatWeight } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { radius, rounded } from '../../lib/theme';
 import { useRemote } from '../../hooks/useRemote';
@@ -47,7 +47,7 @@ export default function CoachLogScreen() {
             <Stat value={logSetCount(log)} label={t('tr.set')} />
             <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('tr.tonnage')} />
             {log.durationMin ? <Stat value={log.durationMin} label="min" /> : null}
-            {log.rpe ? <Stat value={String(log.rpe).replace('.', ',')} label="RPE" /> : null}
+            {log.rpe ? <Stat value={formatNumber(log.rpe)} label="RPE" /> : null}
           </Card>
           {(log.feeling || log.bodyweight) && (
             <Row gap={16}>

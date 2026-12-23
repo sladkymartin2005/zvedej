@@ -1,4 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
+import { msToMidnight } from '../src/lib/date';
 import { sinclairCoefficient, sinclairTotal } from '../src/lib/categories';
 import { platesPerSide, PLATES_KG, formatNumber, formatBodyweight, parseNum } from '../src/lib/units';
 import { ageOn, consentAge, parseBirthDate } from '../src/lib/age';
@@ -67,4 +68,16 @@ describe('Deník regenerace', () => {
     expect(readinessLevel(low)).not.toBe('good');
   });
   test('vše nejhůř = 0', () => expect(readiness({ ...base, sleep: 1, energy: 1, soreness: 1, mood: 1 })).toBe(0));
+});
+
+describe('Půlnoc', () => {
+  // testy běží v pražském čase (jest.timezone.js); letní čas začíná 28. 3. 2027 a končí 31. 10. 2027 – den má 23, resp. 25 hodin
+  test.each([
+    ['2027-03-27T23:59:30', 30],
+    ['2027-03-28T00:00:00', 23 * 3600],
+    ['2027-10-31T00:00:00', 25 * 3600],
+    ['2027-07-01T12:00:00', 12 * 3600],
+  ])('z %s zbývá do půlnoci %i s', (from, sec) => {
+    expect(msToMidnight(new Date(from)) / 1000).toBe(sec);
+  });
 });

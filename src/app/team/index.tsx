@@ -188,7 +188,7 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
                 danger={stale}
               />
               <Mini label={t('coach.thisWeek')} value={String(s.thisWeek)} />
-              <Mini label={t('coach.lastRpe')} value={s.last?.rpe ? String(s.last.rpe).replace('.', ',') : '—'} />
+              <Mini label={t('coach.lastRpe')} value={s.last?.rpe ? formatNumber(s.last.rpe) : '—'} />
               {well ? (
                 <Mini label={t('well.readiness')} value={String(readiness(well))} danger={readiness(well) < 45} />
               ) : (
