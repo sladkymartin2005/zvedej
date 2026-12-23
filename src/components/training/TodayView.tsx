@@ -15,13 +15,16 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import { WeekHero } from './WeekHero';
 import { WellnessCard } from '../wellness/WellnessCard';
-import { Banner, Button, Card, Chip, Row, T } from '../ui';
+import { Banner, Button, Card, Chip, Columns, Row, T } from '../ui';
 import { DayExercises } from './DayExercises';
 import { schemeLabel } from './format';
+import { useColumns, useIsDesktop } from '../../lib/layout';
 import { radius, rounded } from '../../lib/theme';
 
 export function TodayView() {
   const { t, colors, settings, locale } = useSettings();
+  const desktop = useIsDesktop();
+  const columns = useColumns();
   const training = useTraining();
   const { data, active } = training;
   const plan = activePlan(data);
@@ -79,330 +82,364 @@ export function TodayView() {
   const dateText = formatDate(todayISO(), locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const isToday = !!todayDay && day?.id === todayDay.id;
 
+  /* 6) jiné možnosti (s plánem; bez plánu jsou v hlavní kartě) */
+  const otherOptions = plan && (
+    <>
+      <SectionHead icon="ellipsis-horizontal-circle" color={colors.support} title={t('tr.otherOptions')} />
+      <Row gap={8}>
+        <Button
+          kind="secondary"
+          icon="flash-outline"
+          title={t('tr.freeWorkout')}
+          onPress={() => start(null, null)}
+          style={{ flex: 1 }}
+        />
+        <Button
+          kind="secondary"
+          icon="create-outline"
+          title={t('ql.short')}
+          onPress={() => router.push('/quick-log')}
+          style={{ flex: 1 }}
+        />
+      </Row>
+    </>
+  );
+
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-      {/* 1) rozpracovaný trénink bez plánu – s plánem je „Pokračovat“ přímo v kartě dnešního tréninku */}
-      {active && !plan && (
-        <Card onPress={() => router.push('/workout')} style={{ backgroundColor: colors.accent, borderColor: colors.accent }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1 }}>
-              <T v="label" color="rgba(255,255,255,0.85)">
-                {t('tr.continue')}
-              </T>
-              <T v="h3" color="#FFF">
-                {active.title}
-              </T>
-            </View>
-            <Ionicons name="play-circle" size={44} color="#FFF" />
-          </Row>
-        </Card>
-      )}
+      {/* na počítači vlevo dnešní trénink, vpravo přehled plánu a týdne */}
+      <Columns
+        main={
+          <>
+            {/* 1) rozpracovaný trénink bez plánu – s plánem je „Pokračovat“ přímo v kartě dnešního tréninku */}
+            {active && !plan && (
+              <Card
+                onPress={() => router.push('/workout')}
+                style={{ backgroundColor: colors.accent, borderColor: colors.accent }}
+              >
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1 }}>
+                    <T v="label" color="rgba(255,255,255,0.85)">
+                      {t('tr.continue')}
+                    </T>
+                    <T v="h3" color="#FFF">
+                      {active.title}
+                    </T>
+                  </View>
+                  <Ionicons name="play-circle" size={44} color="#FFF" />
+                </Row>
+              </Card>
+            )}
 
-      {/* 2) hlavní akce: bez plánu → vytvořit plán, s plánem → dnešní trénink */}
-      {!plan ? (
-        <Card style={{ ...rounded(radius.lg), padding: 18, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
-          <Row gap={12}>
-            <View
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 24,
-                backgroundColor: colors.primarySoft,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="barbell" size={24} color={colors.support} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T v="h2" style={{ fontSize: 20 }}>
-                {t('tr.noActivePlan')}
-              </T>
-              <T v="small" muted>
-                {t('tr.noPlanShort')}
-              </T>
-            </View>
-          </Row>
-          <Button
-            icon="add"
-            title={t('tr.createPlan')}
-            onPress={() => router.push('/plan/new')}
-            style={{ minHeight: 54, ...rounded(radius.md) }}
-          />
-          <Button
-            kind="secondary"
-            icon="library-outline"
-            title={t('tr.pickReadyPlan')}
-            onPress={() => router.push('/plan-library')}
-          />
-          {upcoming && (
-            <Banner
-              icon="calendar-outline"
-              text={`${upcoming.name} – ${t('tr.since', { date: formatDate(upcoming.startDate, locale) })}`}
-            />
-          )}
-          <View style={{ height: 1, backgroundColor: colors.border }} />
-          <T v="caption" muted style={{ textAlign: 'center' }}>
-            {t('tr.orWithoutPlan')}
-          </T>
-          <Row gap={8}>
-            <Button
-              kind="ghost"
-              small
-              icon="flash-outline"
-              title={t('tr.freeWorkout')}
-              onPress={() => start(null, null)}
-              style={{ flex: 1 }}
-            />
-            <Button
-              kind="ghost"
-              small
-              icon="create-outline"
-              title={t('ql.short')}
-              onPress={() => router.push('/quick-log')}
-              style={{ flex: 1 }}
-            />
-          </Row>
-        </Card>
-      ) : (
-        <Card
-          style={{ ...rounded(radius.lg), padding: 18, gap: 10, borderWidth: 1.5, borderColor: day ? colors.accent : colors.primary }}
-        >
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1 }}>
-              <T v="label" color={day ? colors.accentText : colors.primaryText}>
-                {isToday || !day ? t('tr.todayTitle') : t('tr.otherDay')}
-              </T>
-              <T v="small" muted>
-                {dateText.charAt(0).toUpperCase() + dateText.slice(1)}
-              </T>
-            </View>
-            {day && !plan.fromCoach && (
-              <Chip
-                icon={editing ? 'checkmark' : 'create-outline'}
-                label={editing ? t('tr.editDone') : t('common.edit')}
-                on={editing}
-                onPress={() => {
-                  if (editing) toast(t('tr.savedToPlan'));
-                  setEditing(!editing);
+            {/* 2) hlavní akce: bez plánu → vytvořit plán, s plánem → dnešní trénink */}
+            {!plan ? (
+              <Card style={{ ...rounded(radius.lg), padding: 18, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
+                <Row gap={12}>
+                  <View
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 24,
+                      backgroundColor: colors.primarySoft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="barbell" size={24} color={colors.support} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T v="h2" style={{ fontSize: 20 }}>
+                      {t('tr.noActivePlan')}
+                    </T>
+                    <T v="small" muted>
+                      {t('tr.noPlanShort')}
+                    </T>
+                  </View>
+                </Row>
+                <Button
+                  icon="add"
+                  title={t('tr.createPlan')}
+                  onPress={() => router.push('/plan/new')}
+                  style={{ minHeight: 54, ...rounded(radius.md) }}
+                />
+                <Button
+                  kind="secondary"
+                  icon="library-outline"
+                  title={t('tr.pickReadyPlan')}
+                  onPress={() => router.push('/plan-library')}
+                />
+                {upcoming && (
+                  <Banner
+                    icon="calendar-outline"
+                    text={`${upcoming.name} – ${t('tr.since', { date: formatDate(upcoming.startDate, locale) })}`}
+                  />
+                )}
+                <View style={{ height: 1, backgroundColor: colors.border }} />
+                <T v="caption" muted style={{ textAlign: 'center' }}>
+                  {t('tr.orWithoutPlan')}
+                </T>
+                <Row gap={8}>
+                  <Button
+                    kind="ghost"
+                    small
+                    icon="flash-outline"
+                    title={t('tr.freeWorkout')}
+                    onPress={() => start(null, null)}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    kind="ghost"
+                    small
+                    icon="create-outline"
+                    title={t('ql.short')}
+                    onPress={() => router.push('/quick-log')}
+                    style={{ flex: 1 }}
+                  />
+                </Row>
+              </Card>
+            ) : (
+              <Card
+                style={{
+                  ...rounded(radius.lg),
+                  padding: 18,
+                  gap: 10,
+                  borderWidth: 1.5,
+                  borderColor: day ? colors.accent : colors.primary,
                 }}
+              >
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1 }}>
+                    <T v="label" color={day ? colors.accentText : colors.primaryText}>
+                      {isToday || !day ? t('tr.todayTitle') : t('tr.otherDay')}
+                    </T>
+                    <T v="small" muted>
+                      {dateText.charAt(0).toUpperCase() + dateText.slice(1)}
+                    </T>
+                  </View>
+                  {day && !plan.fromCoach && (
+                    <Chip
+                      icon={editing ? 'checkmark' : 'create-outline'}
+                      label={editing ? t('tr.editDone') : t('common.edit')}
+                      on={editing}
+                      onPress={() => {
+                        if (editing) toast(t('tr.savedToPlan'));
+                        setEditing(!editing);
+                      }}
+                    />
+                  )}
+                </Row>
+
+                {day ? (
+                  <>
+                    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                      <T v="h1" style={{ flex: 1, fontSize: 26 }}>
+                        {label(day)}
+                      </T>
+                      <T v="small" muted style={{ marginBottom: 4 }}>
+                        {plural(settings.lang, 'exercise', day.exercises.length)}
+                      </T>
+                    </Row>
+                    {editing ? (
+                      <DayExercises
+                        plan={plan}
+                        day={day}
+                        onChange={(fn) =>
+                          training.savePlan({ ...plan, days: plan.days.map((d) => (d.id === day.id ? fn(d) : d)) })
+                        }
+                      />
+                    ) : (
+                      <View>
+                        {day.exercises.length === 0 && <T muted>{t('tr.noExercises')}</T>}
+                        {day.exercises.map((e, i) => (
+                          <Row
+                            key={e.id}
+                            gap={10}
+                            style={{
+                              paddingVertical: 9,
+                              alignItems: 'flex-start',
+                              borderTopWidth: i ? 1 : 0,
+                              borderTopColor: colors.border,
+                            }}
+                          >
+                            <T style={{ flex: 1, fontWeight: '700', fontSize: 16 }}>
+                              {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
+                            </T>
+                            <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
+                              {e.schemes.map((sc) => (
+                                <T key={sc.id} v="small" muted style={{ textAlign: 'right' }}>
+                                  {schemeLabel(sc, data, plan, week, settings.unit, ROUND_KG)}
+                                </T>
+                              ))}
+                              {e.note ? (
+                                <T v="small" muted style={{ textAlign: 'right' }}>
+                                  {e.note}
+                                </T>
+                              ) : null}
+                            </View>
+                          </Row>
+                        ))}
+                      </View>
+                    )}
+                    <Button
+                      icon="play"
+                      title={active ? t('tr.continue') : t('tr.start')}
+                      onPress={() => start(plan, day)}
+                      style={[
+                        { minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent },
+                        desktop && { alignSelf: 'flex-start', minWidth: 260 },
+                      ]}
+                    />
+                  </>
+                ) : (
+                  <View style={{ gap: 6, paddingVertical: 4 }}>
+                    <T v="h2" style={{ fontSize: 22 }}>
+                      {t('tr.restTitle')}
+                    </T>
+                    <T muted>{t('tr.restHint')}</T>
+                  </View>
+                )}
+
+                {plan.days.length > 1 || !day ? (
+                  <View style={{ gap: 6, marginTop: 2 }}>
+                    <T v="caption" muted>
+                      {t('tr.pickDay')}
+                    </T>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={[{ gap: 8 }, desktop && { flexWrap: 'wrap', width: '100%' }]}
+                    >
+                      {plan.days.map((d) => (
+                        <Chip
+                          key={d.id}
+                          label={
+                            d.nameAuto
+                              ? label(d)
+                              : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}${d.weekdays.length ? ' · ' : ''}${label(d)}`
+                          }
+                          on={day?.id === d.id}
+                          onPress={() => {
+                            setPicked(d.id);
+                            setEditing(false);
+                          }}
+                        />
+                      ))}
+                    </ScrollView>
+                  </View>
+                ) : null}
+              </Card>
+            )}
+
+            {/* 3) upozornění (souhlas rodičů, trenér, účet) – jen když nějaké jsou */}
+            {profile?.needsParentConsent && (
+              <Notice
+                icon="people"
+                color={colors.primaryText}
+                title={t('parent.banner')}
+                sub={t('parent.bannerSub')}
+                onPress={() => router.push('/parent-request')}
               />
             )}
-          </Row>
-
-          {day ? (
-            <>
-              <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                <T v="h1" style={{ flex: 1, fontSize: 26 }}>
-                  {label(day)}
-                </T>
-                <T v="small" muted style={{ marginBottom: 4 }}>
-                  {plural(settings.lang, 'exercise', day.exercises.length)}
-                </T>
-              </Row>
-              {editing ? (
-                <DayExercises
-                  plan={plan}
-                  day={day}
-                  onChange={(fn) => training.savePlan({ ...plan, days: plan.days.map((d) => (d.id === day.id ? fn(d) : d)) })}
+            {session?.needsPassword && (
+              <Notice
+                icon="lock-closed"
+                color={colors.primaryText}
+                title={t('guest.finishAccount')}
+                sub={t('guest.setPasswordHint')}
+                onPress={() => router.push('/set-password')}
+              />
+            )}
+            {session?.isAnonymous && data.logs.length > 0 && (
+              <Notice
+                icon="cloud-upload-outline"
+                color={colors.primaryText}
+                title={t('guest.saveTitle')}
+                sub={t('guest.saveShort')}
+                onPress={() => router.push('/account')}
+              />
+            )}
+            {invites.map((c) => (
+              <Notice
+                key={c.profile.id}
+                icon="people"
+                color={colors.accentText}
+                title={t('coach.inviteBanner', { name: `${c.profile.firstName} ${c.profile.lastName}`.trim() })}
+                sub={t('coach.inviteBannerSub')}
+                onPress={() => router.push('/coaches')}
+              />
+            ))}
+            {newPlans.length > 0 && (
+              <Card style={{ gap: 10, backgroundColor: colors.success, borderColor: colors.success }}>
+                <Row gap={10}>
+                  <Ionicons name="paper-plane" size={22} color="#FFF" />
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '800' }} color="#FFF">
+                      {t('coach.newPlanBanner', { name: newPlans[0].coachName })}
+                    </T>
+                    <T v="small" color="rgba(255,255,255,0.9)">
+                      {newPlans.map((a) => a.plan.name).join(', ')}
+                    </T>
+                  </View>
+                </Row>
+                <Button
+                  small
+                  kind="secondary"
+                  title={t('coach.gotIt')}
+                  onPress={seeNewPlans}
+                  style={{ alignSelf: 'flex-start', backgroundColor: '#FFF' }}
                 />
-              ) : (
-                <View>
-                  {day.exercises.length === 0 && <T muted>{t('tr.noExercises')}</T>}
-                  {day.exercises.map((e, i) => (
-                    <Row
-                      key={e.id}
-                      gap={10}
+              </Card>
+            )}
+            {columns && otherOptions}
+          </>
+        }
+        side={
+          <>
+            {/* 4) aktivní plán – kompaktně */}
+            {plan && (
+              <Card onPress={() => router.push(`/plan/${plan.id}`)} style={{ gap: 8 }}>
+                <Row gap={10}>
+                  <Ionicons name="calendar" size={20} color={colors.success} />
+                  <View style={{ flex: 1 }}>
+                    <T v="caption" color={colors.successText} style={{ fontWeight: '800' }}>
+                      {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
+                    </T>
+                    <T style={{ fontWeight: '800', fontSize: 16 }} numberOfLines={1}>
+                      {plan.name}
+                    </T>
+                  </View>
+                  <T v="small" muted>
+                    {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
+                  </T>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Row>
+                {plan.weeks ? (
+                  <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
+                    <View
                       style={{
-                        paddingVertical: 9,
-                        alignItems: 'flex-start',
-                        borderTopWidth: i ? 1 : 0,
-                        borderTopColor: colors.border,
+                        width: `${Math.min(100, (week / plan.weeks) * 100)}%`,
+                        height: 6,
+                        backgroundColor: colors.success,
                       }}
-                    >
-                      <T style={{ flex: 1, fontWeight: '700', fontSize: 16 }}>
-                        {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
-                      </T>
-                      <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
-                        {e.schemes.map((sc) => (
-                          <T key={sc.id} v="small" muted style={{ textAlign: 'right' }}>
-                            {schemeLabel(sc, data, plan, week, settings.unit, ROUND_KG)}
-                          </T>
-                        ))}
-                        {e.note ? (
-                          <T v="small" muted style={{ textAlign: 'right' }}>
-                            {e.note}
-                          </T>
-                        ) : null}
-                      </View>
-                    </Row>
-                  ))}
-                </View>
-              )}
-              <Button
-                icon="play"
-                title={active ? t('tr.continue') : t('tr.start')}
-                onPress={() => start(plan, day)}
-                style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent }}
-              />
-            </>
-          ) : (
-            <View style={{ gap: 6, paddingVertical: 4 }}>
-              <T v="h2" style={{ fontSize: 22 }}>
-                {t('tr.restTitle')}
-              </T>
-              <T muted>{t('tr.restHint')}</T>
-            </View>
-          )}
+                    />
+                  </View>
+                ) : null}
+                {upcoming && (
+                  <T v="caption" muted>
+                    {t('tr.thenPlan')}: {upcoming.name} – {t('tr.since', { date: formatDate(upcoming.startDate, locale) })}
+                  </T>
+                )}
+              </Card>
+            )}
 
-          {plan.days.length > 1 || !day ? (
-            <View style={{ gap: 6, marginTop: 2 }}>
-              <T v="caption" muted>
-                {t('tr.pickDay')}
-              </T>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {plan.days.map((d) => (
-                  <Chip
-                    key={d.id}
-                    label={
-                      d.nameAuto
-                        ? label(d)
-                        : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}${d.weekdays.length ? ' · ' : ''}${label(d)}`
-                    }
-                    on={day?.id === d.id}
-                    onPress={() => {
-                      setPicked(d.id);
-                      setEditing(false);
-                    }}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-        </Card>
-      )}
-
-      {/* 3) upozornění (souhlas rodičů, trenér, účet) – jen když nějaké jsou */}
-      {profile?.needsParentConsent && (
-        <Notice
-          icon="people"
-          color={colors.primaryText}
-          title={t('parent.banner')}
-          sub={t('parent.bannerSub')}
-          onPress={() => router.push('/parent-request')}
-        />
-      )}
-      {session?.needsPassword && (
-        <Notice
-          icon="lock-closed"
-          color={colors.primaryText}
-          title={t('guest.finishAccount')}
-          sub={t('guest.setPasswordHint')}
-          onPress={() => router.push('/set-password')}
-        />
-      )}
-      {session?.isAnonymous && data.logs.length > 0 && (
-        <Notice
-          icon="cloud-upload-outline"
-          color={colors.primaryText}
-          title={t('guest.saveTitle')}
-          sub={t('guest.saveShort')}
-          onPress={() => router.push('/account')}
-        />
-      )}
-      {invites.map((c) => (
-        <Notice
-          key={c.profile.id}
-          icon="people"
-          color={colors.accentText}
-          title={t('coach.inviteBanner', { name: `${c.profile.firstName} ${c.profile.lastName}`.trim() })}
-          sub={t('coach.inviteBannerSub')}
-          onPress={() => router.push('/coaches')}
-        />
-      ))}
-      {newPlans.length > 0 && (
-        <Card style={{ gap: 10, backgroundColor: colors.success, borderColor: colors.success }}>
-          <Row gap={10}>
-            <Ionicons name="paper-plane" size={22} color="#FFF" />
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '800' }} color="#FFF">
-                {t('coach.newPlanBanner', { name: newPlans[0].coachName })}
-              </T>
-              <T v="small" color="rgba(255,255,255,0.9)">
-                {newPlans.map((a) => a.plan.name).join(', ')}
-              </T>
-            </View>
-          </Row>
-          <Button
-            small
-            kind="secondary"
-            title={t('coach.gotIt')}
-            onPress={seeNewPlans}
-            style={{ alignSelf: 'flex-start', backgroundColor: '#FFF' }}
-          />
-        </Card>
-      )}
-
-      {/* 4) aktivní plán – kompaktně */}
-      {plan && (
-        <Card onPress={() => router.push(`/plan/${plan.id}`)} style={{ gap: 8 }}>
-          <Row gap={10}>
-            <Ionicons name="calendar" size={20} color={colors.success} />
-            <View style={{ flex: 1 }}>
-              <T v="caption" color={colors.successText} style={{ fontWeight: '800' }}>
-                {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
-              </T>
-              <T style={{ fontWeight: '800', fontSize: 16 }} numberOfLines={1}>
-                {plan.name}
-              </T>
-            </View>
-            <T v="small" muted>
-              {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
-            </T>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </Row>
-          {plan.weeks ? (
-            <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
-              <View
-                style={{ width: `${Math.min(100, (week / plan.weeks) * 100)}%`, height: 6, backgroundColor: colors.success }}
-              />
-            </View>
-          ) : null}
-          {upcoming && (
-            <T v="caption" muted>
-              {t('tr.thenPlan')}: {upcoming.name} – {t('tr.since', { date: formatDate(upcoming.startDate, locale) })}
-            </T>
-          )}
-        </Card>
-      )}
-
-      {/* 5) přehled týdne a regenerace */}
-      <SectionHead icon="stats-chart" color={colors.support} title={t('tr.thisWeek')} />
-      <WeekHero data={data} plan={plan} />
-      <WellnessCard />
-
-      {/* 6) jiné možnosti (s plánem; bez plánu jsou v hlavní kartě) */}
-      {plan && (
-        <>
-          <SectionHead icon="ellipsis-horizontal-circle" color={colors.support} title={t('tr.otherOptions')} />
-          <Row gap={8}>
-            <Button
-              kind="secondary"
-              icon="flash-outline"
-              title={t('tr.freeWorkout')}
-              onPress={() => start(null, null)}
-              style={{ flex: 1 }}
-            />
-            <Button
-              kind="secondary"
-              icon="create-outline"
-              title={t('ql.short')}
-              onPress={() => router.push('/quick-log')}
-              style={{ flex: 1 }}
-            />
-          </Row>
-        </>
-      )}
+            {/* 5) přehled týdne a regenerace */}
+            <SectionHead icon="stats-chart" color={colors.support} title={t('tr.thisWeek')} />
+            <WeekHero data={data} plan={plan} />
+            <WellnessCard />
+          </>
+        }
+      />
+      {!columns && otherOptions}
     </ScrollView>
   );
 }

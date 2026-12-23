@@ -5,6 +5,7 @@ import { SectionList, View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { addDays, formatDate, parseISODate, startOfWeek, toISODate, todayISO } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
+import { useColumns } from '../../lib/layout';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import { logSetCount, logTonnage } from '../../lib/training';
 import { api } from '../../lib/api';
@@ -117,6 +118,7 @@ export function LogList({
   header?: React.ReactElement;
 }) {
   const { t, settings, colors } = useSettings();
+  const columns = useColumns();
 
   const sections = useMemo<WeekSection[]>(() => {
     const byWeek = new Map<string, WorkoutLog[]>();
@@ -148,7 +150,7 @@ export function LogList({
   const thisWeek = toISODate(startOfWeek(new Date()));
   const lastWeek = toISODate(addDays(startOfWeek(new Date()), -7));
 
-  return (
+  const list = (
     <SectionList
       sections={sections}
       keyExtractor={(l) => l.id}
@@ -160,7 +162,7 @@ export function LogList({
           label={section.week === thisWeek ? t('log.thisWeek') : section.week === lastWeek ? t('log.lastWeek') : null}
         />
       )}
-      ListHeaderComponent={header}
+      ListHeaderComponent={columns ? undefined : header}
       renderItem={({ item }) => (
         <LogCard log={item} customExercises={customExercises} onOpen={onOpen} unread={unread?.(item) ?? 0} />
       )}
@@ -173,6 +175,15 @@ export function LogList({
       }
       style={{ backgroundColor: colors.bg }}
     />
+  );
+  // počítač: deník vlevo, odkaz na grafy a rychlý zápis zůstávají vidět vpravo
+  return columns && header ? (
+    <View style={{ flex: 1, flexDirection: 'row' }}>
+      <View style={{ flex: 1 }}>{list}</View>
+      <View style={{ width: 352, marginLeft: 8, marginRight: 16, paddingTop: 14 }}>{header}</View>
+    </View>
+  ) : (
+    list
   );
 }
 

@@ -1,7 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View, type ViewStyle } from 'react-native';
+import {
+  Animated,
+  AppState,
+  Easing,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { ChatPanes } from '../../components/chat/ChatPanes';
+import { ConversationList } from '../../components/chat/ConversationList';
 import { MessageRow, type Quote } from '../../components/chat/MessageRow';
 import { ReportSheet, type ReportTarget } from '../../components/safety/ReportSheet';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
@@ -12,6 +25,7 @@ import { api } from '../../lib/api';
 import { confirmMessage, isPending, mergeMessages, PENDING, type ChatMessage } from '../../lib/chatMessages';
 import { confirm, notify } from '../../lib/dialog';
 import { useBottomInset } from '../../lib/insets';
+import { useColumns } from '../../lib/layout';
 import { useReducedMotion } from '../../lib/motion';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import type { FriendStatus, Message, Profile } from '../../lib/types';
@@ -26,7 +40,14 @@ export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   if (guestSession?.isAnonymous) return <GuestGate />;
   // jiný chat = nová obrazovka, zprávy se nesmí smíchat a začíná se zase dole
-  return <ChatScreenInner key={id} />;
+  return (
+    <ChatPanes
+      // na počítači se přepíná konverzace vedle seznamu, obrazovka zůstává stejná
+      list={<ConversationList activeId={id} onOpen={(next) => router.setParams({ id: next })} />}
+      chat={<ChatScreenInner key={id} />}
+      narrow="chat"
+    />
+  );
 }
 
 const CONTAIN = (Platform.OS === 'web' ? { overscrollBehavior: 'contain', overflowAnchor: 'none' } : {}) as ViewStyle;
@@ -43,6 +64,7 @@ function ChatScreenInner() {
   const { t, colors, locale } = useSettings();
   const me = useSession();
   const bottom = useBottomInset();
+  const columns = useColumns();
   const [user, setUser] = useState<Profile | null>(null);
   const [status, setStatus] = useState<FriendStatus>('none');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -110,7 +132,8 @@ function ChatScreenInner() {
   const jumpTo = (m: ChatMessage) => {
     const key = rowKey(m);
     setJumped(key);
-    if (!reveal(key)) listRef.current?.scrollToIndex({ index: rows.findIndex((x) => x.id === m.id), viewPosition: 0.5, animated: false });
+    if (!reveal(key))
+      listRef.current?.scrollToIndex({ index: rows.findIndex((x) => x.id === m.id), viewPosition: 0.5, animated: false });
   };
   const onBlockedChange = useCallback((b: boolean) => setBlocked(b), []);
   const { profile } = useAuth();
@@ -216,7 +239,12 @@ function ChatScreenInner() {
     // šipka v tlačítku odletí a vrátí se zpátky
     plane.setValue(0);
     if (!reduced)
-      Animated.timing(plane, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
+      Animated.timing(plane, {
+        toValue: 1,
+        duration: 420,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: Platform.OS !== 'web',
+      }).start();
     // zpráva se ukáže hned (průhledněji), server ji potvrdí na pozadí
     const temp: Message = {
       id: `${PENDING}${Date.now()}`,
@@ -272,7 +300,8 @@ function ChatScreenInner() {
     <Screen style={area && { maxHeight: area.height, transform: [{ translateY: area.top }] }}>
       <Header
         alignLeft
-        left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+        // vedle seznamu konverzací není kam se vracet
+        left={columns ? undefined : <IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         center={
           <Pressable onPress={() => router.push(`/user/${id}`)}>
             <Row gap={8}>
@@ -354,13 +383,17 @@ function ChatScreenInner() {
               const mine = item.senderId === me;
               const key = rowKey(item);
               const original = item.replyTo ? byId.get(item.replyTo) : undefined;
-              const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt));
+              const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
+                new Date(item.createdAt),
+              );
               return (
                 <MessageRow
                   item={item}
                   mine={mine}
                   quote={item.replyTo ? quoteOf(original) : null}
-                  caption={time + (lastIsMine && item.id === lastMine?.id ? ` · ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')}
+                  caption={
+                    time + (lastIsMine && item.id === lastMine?.id ? ` · ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')
+                  }
                   onLongPress={mine ? undefined : () => askReport(item)}
                   onReply={blocked || isPending(item) ? undefined : () => startReply(item)}
                   onHeight={(h) => onRowLayout(item, h)}

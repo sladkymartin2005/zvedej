@@ -30,6 +30,7 @@ import { FONTS, radius, rounded } from '../../lib/theme';
 import type { CoachGroup, TeamMember } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
+import { useIsDesktop } from '../../lib/layout';
 import { useSettings } from '../../providers/SettingsProvider';
 
 type Tab = 'today' | 'athletes' | 'groups' | 'ranking';
@@ -37,6 +38,7 @@ type Tab = 'today' | 'athletes' | 'groups' | 'ranking';
 /** Trenér: přehled týmu, skupiny a žebříček. */
 export default function TeamScreen() {
   const { t } = useSettings();
+  const desktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>('today');
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [groups, setGroups] = useState<CoachGroup[]>([]);
@@ -59,9 +61,10 @@ export default function TeamScreen() {
   useFocusEffect(load);
 
   return (
-    <Screen>
+    <Screen start>
       <Header
-        left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+        // na počítači je obrazovka přímo v navigaci vlevo, šipka zpět tam nemá smysl
+        left={desktop ? undefined : <IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={t('coach.team')}
         right={<IconButton name="person-add-outline" onPress={() => router.push('/team/invite')} label={t('coach.invite')} />}
       />

@@ -11,7 +11,7 @@ import { weekReadiness, wellnessSeries } from '../../lib/wellness';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { formatTonnage } from '../training/format';
-import { Card, Chip, Row, Segmented, T } from '../ui';
+import { Card, Chip, Columns, Row, Segmented, T } from '../ui';
 import { BarChart } from './Charts';
 
 const H = 170;
@@ -21,7 +21,13 @@ type Pt = { date: string; kg: number };
  * Grafy pokroku: vývoj maxim (zapsané maximum + nejtěžší váha v tréninku)
  * a tonáž po týdnech nebo měsících. Používá je svěřenec i trenér.
  */
-export function ProgressCharts({ data }: { data: TrainingData }) {
+export function ProgressCharts({
+  data,
+  columns = false,
+}: {
+  data: TrainingData;
+  /** na počítači grafy vedle sebe */ columns?: boolean;
+}) {
   const { t, settings, locale } = useSettings();
   const unit = settings.unit;
   // cviky: hlavní maxima, vlastní maxima a nejčastější cviky z deníku
@@ -58,67 +64,74 @@ export function ProgressCharts({ data }: { data: TrainingData }) {
   const w = (kg: number) => `${formatNumber(toDisplay(kg, unit), unit === 'kg' ? 1 : 0)} ${unit}`;
 
   return (
-    <View style={{ gap: 14 }}>
-      <Card style={{ gap: 12 }}>
-        <T v="h3">{t('prog.maxTitle')}</T>
-        {lifts.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {lifts.map((l) => (
-              <Chip
-                key={l}
-                label={exerciseName(l, settings.lang, data.customExercises)}
-                on={lift === l}
-                onPress={() => setLift(l)}
-              />
-            ))}
-          </ScrollView>
-        )}
-        <Row gap={0} style={{ justifyContent: 'space-between' }}>
-          <Big label={t('prog.currentMax')} value={curMax ? w(curMax) : '—'} />
-          <Big
-            label={t('prog.gain')}
-            value={gain === null ? '—' : `${gain >= 0 ? '+' : ''}${w(gain)}`}
-            accent={!!gain && gain > 0}
-          />
-          <Big label={t('prog.topLift')} value={topLift ? w(topLift) : '—'} />
-        </Row>
-        {maxes.length || best.length ? (
-          <TimeChart maxes={maxes} best={best} />
-        ) : (
-          <T v="small" muted>
-            {t('prog.noMaxData')}
+    <Columns
+      equal
+      enabled={columns}
+      main={
+        <Card style={{ gap: 12 }}>
+          <T v="h3">{t('prog.maxTitle')}</T>
+          {lifts.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {lifts.map((l) => (
+                <Chip
+                  key={l}
+                  label={exerciseName(l, settings.lang, data.customExercises)}
+                  on={lift === l}
+                  onPress={() => setLift(l)}
+                />
+              ))}
+            </ScrollView>
+          )}
+          <Row gap={0} style={{ justifyContent: 'space-between' }}>
+            <Big label={t('prog.currentMax')} value={curMax ? w(curMax) : '—'} />
+            <Big
+              label={t('prog.gain')}
+              value={gain === null ? '—' : `${gain >= 0 ? '+' : ''}${w(gain)}`}
+              accent={!!gain && gain > 0}
+            />
+            <Big label={t('prog.topLift')} value={topLift ? w(topLift) : '—'} />
+          </Row>
+          {maxes.length || best.length ? (
+            <TimeChart maxes={maxes} best={best} />
+          ) : (
+            <T v="small" muted>
+              {t('prog.noMaxData')}
+            </T>
+          )}
+          <Row gap={16} style={{ flexWrap: 'wrap' }}>
+            <Legend color="accent" dashed text={t('prog.legendMax')} />
+            <Legend color="support" text={t('prog.legendBest')} />
+          </Row>
+          <T v="caption" muted>
+            {t('prog.maxHint')}
           </T>
-        )}
-        <Row gap={16} style={{ flexWrap: 'wrap' }}>
-          <Legend color="accent" dashed text={t('prog.legendMax')} />
-          <Legend color="support" text={t('prog.legendBest')} />
-        </Row>
-        <T v="caption" muted>
-          {t('prog.maxHint')}
-        </T>
-      </Card>
-
-      <Card style={{ gap: 12 }}>
-        <T v="h3">{t('prog.tonnageTitle')}</T>
-        <Segmented
-          value={period}
-          onChange={setPeriod}
-          options={[
-            { key: 'weeks', label: t('prog.weeks') },
-            { key: 'months', label: t('prog.months') },
-          ]}
-        />
-        <Row gap={0} style={{ justifyContent: 'space-between' }}>
-          <Big label={period === 'weeks' ? t('prog.total12w') : t('prog.total6m')} value={formatTonnage(total, unit)} />
-          <Big label={period === 'weeks' ? t('prog.avgWeek') : t('prog.avgMonth')} value={formatTonnage(avg, unit)} />
-        </Row>
-        <BarChart bars={bars} format={(v) => formatTonnage(v, unit)} />
-        <T v="caption" muted>
-          {t('prog.tonnageHint')}
-        </T>
-      </Card>
-      {(data.wellness ?? []).length > 0 && <WellnessChart entries={data.wellness ?? []} />}
-    </View>
+        </Card>
+      }
+      side={
+        <>
+          <Card style={{ gap: 12 }}>
+            <T v="h3">{t('prog.tonnageTitle')}</T>
+            <Segmented
+              value={period}
+              onChange={setPeriod}
+              options={[
+                { key: 'weeks', label: t('prog.weeks') },
+                { key: 'months', label: t('prog.months') },
+              ]}
+            />
+            <Row gap={0} style={{ justifyContent: 'space-between' }}>
+              <Big label={period === 'weeks' ? t('prog.total12w') : t('prog.total6m')} value={formatTonnage(total, unit)} />
+              <Big label={period === 'weeks' ? t('prog.avgWeek') : t('prog.avgMonth')} value={formatTonnage(avg, unit)} />
+            </Row>
+            <BarChart bars={bars} format={(v) => formatTonnage(v, unit)} />
+            <T v="caption" muted>
+              {t('prog.tonnageHint')}
+            </T>
+          </Card>
+          {(data.wellness ?? []).length > 0 && <WellnessChart entries={data.wellness ?? []} />}
+        </>
+      }
+    />
   );
 }
 

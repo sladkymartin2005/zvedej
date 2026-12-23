@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useFeed } from '../../hooks/useFeed';
 import { todayISO } from '../../lib/date';
 import { FLAG, FONTS, type Palette, radius, rounded } from '../../lib/theme';
+import { useColumns, useIsDesktop } from '../../lib/layout';
 import { shortPlace } from '../../lib/place';
 import type { FeedItem } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -13,10 +14,10 @@ import { PressScale, Skeleton, SkeletonGroup, T, type IconName } from '../ui';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
 
-function SectionTitle({ title, link, onLink }: { title: string; link?: string; onLink?: () => void }) {
+function SectionTitle({ title, link, onLink, first }: { title: string; link?: string; onLink?: () => void; first?: boolean }) {
   const { colors } = useSettings();
   return (
-    <View style={styles.secTitle}>
+    <View style={[styles.secTitle, first && { marginTop: 0 }]}>
       <T v="h2" style={{ fontSize: 21 }}>
         {title}
       </T>
@@ -32,6 +33,7 @@ function SectionTitle({ title, link, onLink }: { title: string; link?: string; o
 /** Závody: nejbližší jako karty do strany, mistrovství ČR zvýrazněné červeně. */
 export function CompetitionsSection() {
   const { t, colors, locale } = useSettings();
+  const desktop = useIsDesktop();
   const feed = useFeed('calendar');
   const today = todayISO();
   const upcoming = useMemo(
@@ -59,6 +61,13 @@ export function CompetitionsSection() {
         </SkeletonGroup>
       ) : upcoming.length === 0 ? (
         <T muted>{t('home.noComps')}</T>
+      ) : desktop ? (
+        // myší se do strany posouvá špatně: na počítači jsou karty v mřížce a všechny hned vidět
+        <View style={styles.compGrid}>
+          {cards.slice(0, 6).map((c) => (
+            <CompCard key={c.id} item={c} today={today} locale={locale} colors={colors} style={styles.compCell} />
+          ))}
+        </View>
       ) : (
         <ScrollView
           horizontal
@@ -80,7 +89,19 @@ export function CompetitionsSection() {
   );
 }
 
-function CompCard({ item, today, locale, colors }: { item: FeedItem; today: string; locale: string; colors: Palette }) {
+function CompCard({
+  item,
+  today,
+  locale,
+  colors,
+  style,
+}: {
+  item: FeedItem;
+  today: string;
+  locale: string;
+  colors: Palette;
+  style?: ViewStyle;
+}) {
   const { t } = useSettings();
   const d = item.date ? new Date(`${item.date}T12:00:00`) : null;
   const live = !!item.date && item.date <= today;
@@ -97,6 +118,7 @@ function CompCard({ item, today, locale, colors }: { item: FeedItem; today: stri
       scaleTo={0.97}
       style={[
         styles.comp,
+        style,
         {
           backgroundColor: light ? '#FFFFFF' : colors.surface,
           borderColor: colors.outline,
@@ -150,6 +172,7 @@ function Ribbon({ label }: { label: string }) {
 /** Složky se vším ostatním (2 × 2). */
 export function FoldersSection() {
   const { t, colors, isDark } = useSettings();
+  const columns = useColumns();
   const light = !isDark;
   const items: { icon: IconName; title: string; sub: string; bg: string; fg: string; go: () => void }[] = [
     {
@@ -190,7 +213,8 @@ export function FoldersSection() {
   const tileBg = light ? 'rgba(255,255,255,0.75)' : colors.surfaceAlt;
   return (
     <View>
-      <SectionTitle title={t('home.more')} />
+      {/* na počítači je to pravý sloupec, který začíná nahoře vedle karty tréninku */}
+      <SectionTitle title={t('home.more')} first={columns} />
       <View style={styles.grid}>
         {items.map((f) => (
           <PressScale
@@ -246,6 +270,9 @@ export function FoldersSection() {
 const styles = StyleSheet.create({
   secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 36, marginBottom: 14 },
   comp: { width: 160, ...rounded(radius.lg), padding: 14, borderWidth: 1.5 },
+  // jen na webu (počítač): tři stejně široké karty v řadě
+  compGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 } as unknown as ViewStyle,
+  compCell: { width: 'auto' },
   day: { fontFamily: FONTS.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   badge: {
     flexDirection: 'row',

@@ -1,24 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  FlatList,
-  Keyboard,
-  Pressable,
-  ScrollView,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { FlatList, Keyboard, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { TrainingHero } from '../../components/home/TrainingHero';
 import { CompetitionsSection, FoldersSection } from '../../components/home/HomeSections';
 import { ClubBadge } from '../../components/ClubBadge';
 import { LionLogo } from '../../components/Logo';
-import { Avatar, IconButton, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
+import { Avatar, Columns, IconButton, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
 import { clubName, searchClubs } from '../../lib/clubs';
 import { formatCategory } from '../../lib/categories';
+import { useIsDesktop } from '../../lib/layout';
 import { emitTabEnter, useTabEnter } from '../../lib/tabReset';
 import type { Profile } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -27,6 +21,7 @@ export default function CsvScreen() {
   const { t, colors } = useSettings();
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
+  const desktop = useIsDesktop();
   const scroller = useRef<ScrollViewInstance>(null);
   const closeSearch = () => {
     setQ('');
@@ -41,7 +36,7 @@ export default function CsvScreen() {
 
   return (
     <Screen wide>
-      {!searching && (
+      {!searching && !desktop && (
         // klepnutí na lva vrátí sekci na začátek
         <Pressable
           accessibilityRole="button"
@@ -52,8 +47,22 @@ export default function CsvScreen() {
           <LionLogo height={56} />
         </Pressable>
       )}
-      <Row style={{ paddingHorizontal: 20, paddingTop: searching ? 8 : 0, paddingBottom: 16 }} gap={8}>
-        <View style={{ flex: 1 }}>
+      <Row
+        style={
+          desktop
+            ? { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16, justifyContent: 'space-between' }
+            : { paddingHorizontal: 20, paddingTop: searching ? 8 : 0, paddingBottom: 16 }
+        }
+        gap={8}
+      >
+        {/* počítač: vlevo název sekce, hledání vpravo vedle něj */}
+        {desktop && (
+          <Row gap={12} style={{ flex: 1 }}>
+            <LionLogo height={40} />
+            <T v="h1">{t('tab.csv')}</T>
+          </Row>
+        )}
+        <View style={desktop ? { width: 352 } : { flex: 1 }}>
           <SearchBar value={q} onChangeText={setQ} placeholder={t('csv.searchPlaceholder')} onFocus={() => setSearching(true)} />
         </View>
         {searching && <IconButton name="close" label={t('common.close')} onPress={closeSearch} />}
@@ -65,11 +74,18 @@ export default function CsvScreen() {
         <ScrollView
           ref={scroller}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          contentContainerStyle={{ paddingHorizontal: desktop ? 16 : 20, paddingBottom: 40 }}
         >
-          <TrainingHero />
-          <CompetitionsSection />
-          <FoldersSection />
+          <Columns
+            gap={0}
+            main={
+              <>
+                <TrainingHero />
+                <CompetitionsSection />
+              </>
+            }
+            side={<FoldersSection />}
+          />
           <T v="caption" muted style={{ textAlign: 'center', marginTop: 28 }} color={colors.textMuted}>
             {t('csv.source')}
           </T>

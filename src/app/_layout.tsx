@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { PlusJakartaSans_200ExtraLight } from '@expo-google-fonts/plus-jakarta-sans/200ExtraLight';
 import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
@@ -13,6 +13,7 @@ import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sa
 import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplash, SPLASH_BG } from '../components/AnimatedSplash';
+import { DesktopSidebar } from '../components/DesktopSidebar';
 import { DialogHost } from '../components/DialogHost';
 import { ModerationNotices } from '../components/safety/ModerationNotices';
 import { TermsGate } from '../components/safety/TermsGate';
@@ -22,6 +23,7 @@ import { TourOverlay } from '../components/tour/TourOverlay';
 import { MeetPrBridge } from '../components/MeetPrBridge';
 import { WelcomeGate } from '../components/WelcomeGate';
 import { HomeWidgetBridge } from '../components/HomeWidgetBridge';
+import { useIsDesktop } from '../lib/layout';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
 import { InboxProvider } from '../providers/InboxProvider';
 import { InboxToast } from '../components/InboxToast';
@@ -54,6 +56,7 @@ export default function RootLayout() {
 function App() {
   const { ready, colors, isDark } = useSettings();
   const auth = useAuth();
+  const desktop = useIsDesktop();
   const [splashDone, setSplashDone] = useState(false);
   const [splashLeaving, setSplashLeaving] = useState(false);
   // písmo Plus Jakarta Sans a písmo loga (Kanit); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
@@ -94,59 +97,65 @@ function App() {
     <InboxProvider>
       <StatusBar style={splashDone && isDark ? 'light' : 'dark'} />
       {allReady && (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="upload" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="plan/[id]" />
-            <Stack.Screen name="plans" />
-            <Stack.Screen name="plan-library" />
-            <Stack.Screen name="routines" />
-            <Stack.Screen name="help" />
-            <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-            <Stack.Screen name="friends" />
-            <Stack.Screen name="messages" />
-            <Stack.Screen name="chat/[id]" />
-            <Stack.Screen name="workout" options={{ gestureEnabled: false }} />
-            <Stack.Screen name="log/[id]" />
-            <Stack.Screen name="user/[id]" />
-            <Stack.Screen name="club/[id]" />
-            <Stack.Screen name="videos" options={{ animation: 'fade' }} />
-            <Stack.Screen name="blocked" />
-            <Stack.Screen name="moderation" />
-            <Stack.Screen name="coaches" />
-            <Stack.Screen name="progress" />
-            <Stack.Screen name="meets" />
-            <Stack.Screen name="meet-edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="calendar" />
-            <Stack.Screen name="news" />
-            <Stack.Screen name="results" />
-            <Stack.Screen name="documents" />
-            <Stack.Screen name="wellness" />
-            <Stack.Screen name="quick-log" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="account" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="parent-request" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="appeal" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="set-password" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="join/[id]" />
-            <Stack.Screen name="team/index" />
-            <Stack.Screen name="team/invite" />
-            <Stack.Screen name="team/[id]" />
-            <Stack.Screen name="team/log" />
-            <Stack.Screen name="team/group/[id]" />
-            <Stack.Screen name="team/assign/[planId]" options={{ presentation: 'modal' }} />
-          </Stack.Protected>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="auth" />
-          </Stack.Protected>
-          {/* právní texty jsou dostupné i bez přihlášení (odkaz z registrace) */}
-          <Stack.Screen name="legal/[doc]" />
-          {/* veřejný formulář pro nahlášení nezákonného obsahu (DSA čl. 16) – i bez účtu */}
-          <Stack.Screen name="report-content" />
-          {/* stránka pro rodiče s odkazem ze žádosti o souhlas (rodič nemusí mít účet) */}
-          <Stack.Screen name="parent/[token]" />
-        </Stack>
+        // na počítači je vlevo stálá navigace, obrazovky se střídají vedle ní
+        <View style={{ flex: 1, flexDirection: desktop ? 'row' : 'column', backgroundColor: colors.bg }}>
+          {desktop && signedIn ? <DesktopSidebar /> : null}
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+              <Stack.Protected guard={signedIn}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="upload" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="plan/[id]" />
+                <Stack.Screen name="plans" />
+                <Stack.Screen name="plan-library" />
+                <Stack.Screen name="routines" />
+                <Stack.Screen name="help" />
+                <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+                <Stack.Screen name="friends" />
+                <Stack.Screen name="messages" />
+                <Stack.Screen name="chat/[id]" />
+                <Stack.Screen name="workout" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="log/[id]" />
+                <Stack.Screen name="user/[id]" />
+                <Stack.Screen name="club/[id]" />
+                <Stack.Screen name="videos" options={{ animation: 'fade' }} />
+                <Stack.Screen name="blocked" />
+                <Stack.Screen name="moderation" />
+                <Stack.Screen name="coaches" />
+                <Stack.Screen name="progress" />
+                <Stack.Screen name="meets" />
+                <Stack.Screen name="meet-edit" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="calendar" />
+                <Stack.Screen name="news" />
+                <Stack.Screen name="results" />
+                <Stack.Screen name="documents" />
+                <Stack.Screen name="wellness" />
+                <Stack.Screen name="quick-log" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="account" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="parent-request" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="appeal" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="set-password" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="join/[id]" />
+                <Stack.Screen name="team/index" />
+                <Stack.Screen name="team/invite" />
+                <Stack.Screen name="team/[id]" />
+                <Stack.Screen name="team/log" />
+                <Stack.Screen name="team/group/[id]" />
+                <Stack.Screen name="team/assign/[planId]" options={{ presentation: 'modal' }} />
+              </Stack.Protected>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="auth" />
+              </Stack.Protected>
+              {/* právní texty jsou dostupné i bez přihlášení (odkaz z registrace) */}
+              <Stack.Screen name="legal/[doc]" />
+              {/* veřejný formulář pro nahlášení nezákonného obsahu (DSA čl. 16) – i bez účtu */}
+              <Stack.Screen name="report-content" />
+              {/* stránka pro rodiče s odkazem ze žádosti o souhlas (rodič nemusí mít účet) */}
+              <Stack.Screen name="parent/[token]" />
+            </Stack>
+          </View>
+        </View>
       )}
       <DialogHost />
       {allReady && splashDone && <ModerationNotices />}
