@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Zvedej needs the camera to record your training videos.",
+    "NSMicrophoneUsageDescription": "Zvedej needs the microphone so your training videos have sound.",
+    "NSPhotoLibraryUsageDescription": "Zvedej needs access to photos for your profile picture and your Lifter of the Month video."
+  }
+}

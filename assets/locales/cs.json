@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Zvedej potřebuje fotoaparát k natočení videa z tréninku.",
+    "NSMicrophoneUsageDescription": "Zvedej potřebuje mikrofon, aby měla tréninková videa zvuk.",
+    "NSPhotoLibraryUsageDescription": "Zvedej potřebuje přístup k fotkám pro profilovou fotku a video do výzvy Vzpěrač měsíce."
+  }
+}

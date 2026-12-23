@@ -8,12 +8,51 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "cs": "./assets/locales/cs.json",
+      "sk": "./assets/locales/sk.json",
+      "en": "./assets/locales/en.json"
+    },
     "backgroundColor": "#FFFFFF",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "cz.sladkyvejvoda.zvedej",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "cs",
+        "CFBundleAllowMixedLocalizations": true
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1",
+              "1C8F.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1",
+              "3B52.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ]
       }
     },
     "android": {
@@ -24,7 +63,11 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": true
+      "predictiveBackGestureEnabled": true,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -54,9 +97,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Zvedej potřebuje přístup k fotkám, abys mohl(a) nahrát profilovou fotku a video do výzvy Vzpěrač měsíce.",
-          "cameraPermission": "Zvedej potřebuje fotoaparát, abys mohl(a) natočit video z tréninku.",
-          "microphonePermission": "Zvedej potřebuje mikrofon pro zvuk ve videích z tréninku."
+          "photosPermission": "Zvedej potřebuje přístup k fotkám pro profilovou fotku a video do výzvy Vzpěrač měsíce.",
+          "cameraPermission": "Zvedej potřebuje fotoaparát k natočení videa z tréninku.",
+          "microphonePermission": "Zvedej potřebuje mikrofon, aby měla tréninková videa zvuk."
         }
       ],
       "expo-localization",
