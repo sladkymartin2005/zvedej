@@ -132,7 +132,7 @@ export interface Backend {
   // zprávy
   listConversations(): Promise<Conversation[]>;
   listMessages(userId: string): Promise<Message[]>;
-  sendMessage(userId: string, body: string): Promise<Message>;
+  sendMessage(userId: string, body: string, replyTo?: string | null): Promise<Message>;
   markRead(userId: string): Promise<void>;
   unreadCount(): Promise<number>;
   inbox(): Promise<InboxSummary>;

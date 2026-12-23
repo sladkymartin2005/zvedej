@@ -156,6 +156,7 @@ function mapMessage(r: Row): Message {
     body: r.body,
     createdAt: r.created_at,
     readAt: r.read_at,
+    replyTo: r.reply_to ?? null,
   };
 }
 
@@ -702,14 +703,14 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       return (data ?? []).map(mapMessage).reverse();
     },
-    async sendMessage(userId, body) {
+    async sendMessage(userId, body, replyTo) {
       const me = await myId();
       if (!me) throw new Error('not signed in');
-      const { data, error } = await sb
-        .from('messages')
-        .insert({ sender_id: me, recipient_id: userId, body: body.trim() })
-        .select('*')
-        .single();
+      const row = { sender_id: me, recipient_id: userId, body: body.trim() };
+      const insert = (r: Row) => sb.from('messages').insert(r).select('*').single();
+      let { data, error } = await insert(replyTo ? { ...row, reply_to: replyTo } : row);
+      // databáze bez migrace message_replies sloupec nezná: zpráva odejde aspoň bez citace
+      if (replyTo && error?.code === 'PGRST204') ({ data, error } = await insert(row));
       if (error) throw error;
       return mapMessage(data);
     },

@@ -831,7 +831,7 @@ export function createDemoBackend(): Backend {
         .filter((m) => m.senderId === userId || m.recipientId === userId)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
-    async sendMessage(userId, body) {
+    async sendMessage(userId, body, replyTo) {
       const me = (await session())?.userId;
       if (!me) throw new Error('not signed in');
       const [msgs, fr] = await Promise.all([messageRows(me), friendRows(me)]);
@@ -847,6 +847,7 @@ export function createDemoBackend(): Backend {
         body: body.trim(),
         createdAt: new Date().toISOString(),
         readAt: null,
+        replyTo: replyTo ?? null,
       };
       await set(K.messages(me), [...msgs, m]);
       return m;

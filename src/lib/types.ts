@@ -354,6 +354,8 @@ export interface Message {
   body: string;
   createdAt: string;
   readAt: string | null;
+  /** id zprávy, na kterou odpovídá */
+  replyTo?: string | null;
 }
 
 export interface Conversation {

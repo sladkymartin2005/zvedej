@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View, type ViewStyle } from 'react-native';
+import { Animated, AppState, Easing, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View, type ViewStyle } from 'react-native';
+import { MessageRow, type Quote } from '../../components/chat/MessageRow';
 import { ReportSheet, type ReportTarget } from '../../components/safety/ReportSheet';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import { Avatar, Banner, Header, IconButton, Row, Screen, T, WEB_ONE_ROW, webNoOutline } from '../../components/ui';
@@ -11,7 +12,8 @@ import { api } from '../../lib/api';
 import { confirmMessage, isPending, mergeMessages, PENDING, type ChatMessage } from '../../lib/chatMessages';
 import { confirm, notify } from '../../lib/dialog';
 import { useBottomInset } from '../../lib/insets';
-import { radius, rounded } from '../../lib/theme';
+import { useReducedMotion } from '../../lib/motion';
+import { FONTS, radius, rounded } from '../../lib/theme';
 import type { FriendStatus, Message, Profile } from '../../lib/types';
 import { activityLabel, isOnline } from '../../lib/presence';
 import { usePresence } from '../../hooks/usePresence';
@@ -55,6 +57,12 @@ function ChatScreenInner() {
   // zprávy, které přišly po otevření chatu (novější než první načtená poslední) a už mají změřenou výšku
   const opened = useRef<string | null>(null);
   const measured = useRef(new Set<string>());
+  const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
+  // zpráva, na kterou právě odpovídám
+  const [replying, setReplying] = useState<ChatMessage | null>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const reduced = useReducedMotion();
+  const [plane] = useState(() => new Animated.Value(0));
   const rows = useMemo(() => [...messages].reverse(), [messages]);
   const onRowLayout = (m: ChatMessage, height: number) => {
     opened.current ??= messages[messages.length - 1].createdAt;
@@ -157,10 +165,21 @@ function ChatScreenInner() {
     };
   }, [id, me]);
 
+  const startReply = (m: ChatMessage) => {
+    setReplying(m);
+    inputRef.current?.focus();
+  };
+
   const send = async () => {
     const body = text.trim();
     if (!body || sending || !me) return;
     setSending(true);
+    const replyTo = replying;
+    setReplying(null);
+    // šipka v tlačítku odletí a vrátí se zpátky
+    plane.setValue(0);
+    if (!reduced)
+      Animated.timing(plane, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
     // zpráva se ukáže hned (průhledněji), server ji potvrdí na pozadí
     const temp: Message = {
       id: `${PENDING}${Date.now()}`,
@@ -169,6 +188,7 @@ function ChatScreenInner() {
       body,
       createdAt: new Date().toISOString(),
       readAt: null,
+      replyTo: replyTo?.id ?? null,
     };
     setMessages((l) => [...l, temp]);
     setText('');
@@ -178,12 +198,13 @@ function ChatScreenInner() {
     offset.current = 0;
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
     try {
-      const m = await api.sendMessage(id, body);
+      const m = await api.sendMessage(id, body, replyTo?.id);
       setMessages((l) => confirmMessage(l, temp.id, m));
       typingChan.current?.changed();
     } catch (e) {
       setMessages((l) => l.filter((x) => x.id !== temp.id));
       setText((cur) => cur || body);
+      setReplying((cur) => cur ?? replyTo);
       const msg = String((e as Error)?.message);
       notify(
         msg.includes('MESSAGE_REQUEST_LIMIT')
@@ -207,6 +228,8 @@ function ChatScreenInner() {
   const lastIsMine = !!lastMine && messages[messages.length - 1]?.senderId === me;
   const activity = typing ? t('soc.typing') : activityLabel(seenAt, t);
   const name = user ? `${user.firstName} ${user.lastName}` : '';
+  const quoteOf = (m?: ChatMessage): Quote =>
+    m ? { name: m.senderId === me ? t('soc.replyYou') : name, body: m.body } : { name: '', body: t('soc.replyGone') };
 
   return (
     <Screen style={area && { maxHeight: area.height, transform: [{ translateY: area.top }] }}>
@@ -279,43 +302,24 @@ function ChatScreenInner() {
               {status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
               {theyWrote && (
                 <T v="caption" muted style={{ textAlign: 'center' }}>
-                  {t('safety.longPressHint')}
+                  {t('soc.replyHint')} {t('safety.longPressHint')}
                 </T>
               )}
             </View>
           }
           renderItem={({ item }) => {
             const mine = item.senderId === me;
+            const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt));
             return (
-              <View
-                style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}
-                onLayout={(e) => onRowLayout(item, e.nativeEvent.layout.height)}
-              >
-                <Pressable
-                  onLongPress={mine ? undefined : () => askReport(item)}
-                  delayLongPress={450}
-                  style={{
-                    maxWidth: '82%',
-                    paddingHorizontal: 14,
-                    paddingVertical: 9,
-                    ...rounded(radius.lg),
-                    borderBottomRightRadius: mine ? 4 : 18,
-                    borderBottomLeftRadius: mine ? 18 : 4,
-                    backgroundColor: mine ? colors.primary : colors.surface,
-                    borderWidth: mine ? 0 : 1,
-                    borderColor: colors.border,
-                    opacity: isPending(item) ? 0.55 : 1,
-                  }}
-                >
-                  <T color={mine ? '#FFF' : undefined} style={{ fontSize: 15.5, lineHeight: 21 }} selectable>
-                    {item.body}
-                  </T>
-                </Pressable>
-                <T v="caption" muted style={{ marginTop: 2, marginHorizontal: 6 }}>
-                  {new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(item.createdAt))}
-                  {lastIsMine && item.id === lastMine?.id ? ` · ${item.readAt ? t('soc.seen') : t('soc.sent')}` : ''}
-                </T>
-              </View>
+              <MessageRow
+                item={item}
+                mine={mine}
+                quote={item.replyTo ? quoteOf(byId.get(item.replyTo)) : null}
+                caption={time + (lastIsMine && item.id === lastMine?.id ? ` · ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')}
+                onLongPress={mine ? undefined : () => askReport(item)}
+                onReply={blocked || isPending(item) ? undefined : () => startReply(item)}
+                onHeight={(h) => onRowLayout(item, h)}
+              />
             );
           }}
         />
@@ -333,59 +337,83 @@ function ChatScreenInner() {
             </T>
           </View>
         ) : (
-          <Row
-            style={{
-              padding: 12,
-              paddingBottom: 12 + (Platform.OS === 'web' ? 0 : bottom),
-              borderTopWidth: 1,
-              borderTopColor: colors.border,
-            }}
-            gap={8}
-          >
-            <TextInput
-              value={text}
-              onChangeText={onChangeText}
-              placeholder={t('soc.writeMessage')}
-              placeholderTextColor={colors.textMuted}
-              multiline
-              maxLength={1000}
-              // na webu má víceřádkové pole jinak výšku dvou řádků
-              {...WEB_ONE_ROW}
-              style={[
-                {
-                  flex: 1,
-                  maxHeight: 110,
-                  minHeight: 44,
-                  borderRadius: radius.pill,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  color: colors.text,
-                  paddingHorizontal: 16,
-                  paddingTop: 11,
-                  paddingBottom: 11,
-                  fontSize: 16,
-                },
-                webNoOutline,
-              ]}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('soc.send')}
-              onPress={send}
-              disabled={!text.trim() || sending}
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+            {replying && (
+              <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+                <Ionicons name="arrow-undo" size={18} color={colors.support} />
+                <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: colors.support, paddingLeft: 9 }}>
+                  <T v="caption" numberOfLines={1} color={colors.support} style={{ fontFamily: FONTS.bold }}>
+                    {t('soc.replyTo', { name: quoteOf(replying).name })}
+                  </T>
+                  <T v="small" muted numberOfLines={1}>
+                    {replying.body}
+                  </T>
+                </View>
+                <IconButton name="close" onPress={() => setReplying(null)} label={t('common.cancel')} />
+              </Row>
+            )}
+            <Row
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: text.trim() ? colors.accent : colors.border,
-                alignItems: 'center',
-                justifyContent: 'center',
+                padding: 12,
+                paddingBottom: 12 + (Platform.OS === 'web' ? 0 : bottom),
               }}
+              gap={8}
             >
-              <Ionicons name="send" size={19} color="#FFF" />
-            </Pressable>
-          </Row>
+              <TextInput
+                ref={inputRef}
+                value={text}
+                onChangeText={onChangeText}
+                placeholder={t('soc.writeMessage')}
+                placeholderTextColor={colors.textMuted}
+                multiline
+                maxLength={1000}
+                // na webu má víceřádkové pole jinak výšku dvou řádků
+                {...WEB_ONE_ROW}
+                style={[
+                  {
+                    flex: 1,
+                    maxHeight: 110,
+                    minHeight: 44,
+                    borderRadius: radius.pill,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surface,
+                    color: colors.text,
+                    paddingHorizontal: 16,
+                    paddingTop: 11,
+                    paddingBottom: 11,
+                    fontSize: 16,
+                  },
+                  webNoOutline,
+                ]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('soc.send')}
+                onPress={send}
+                disabled={!text.trim() || sending}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: text.trim() ? colors.accent : colors.border,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Animated.View
+                  style={{
+                    opacity: plane.interpolate({ inputRange: [0, 0.45, 0.5, 0.55, 1], outputRange: [1, 0, 0, 0, 1] }),
+                    transform: [
+                      { translateX: plane.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: [0, 26, -26, 0] }) },
+                    ],
+                  }}
+                >
+                  <Ionicons name="send" size={19} color="#FFF" />
+                </Animated.View>
+              </Pressable>
+            </Row>
+          </View>
         )}
       </KeyboardAvoidingView>
       <ReportSheet target={report} onClose={() => setReport(null)} onDone={(b) => b && setBlocked(true)} />
