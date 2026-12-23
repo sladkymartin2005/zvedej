@@ -178,6 +178,19 @@ export function parseResults(xml: string): ResultItem[] {
   });
 }
 
+const resultYear = (r: ResultItem) => Number(/\/rok-(\d{4})/.exec(r.link)?.[1]);
+
+/** Svaz má výsledky pro každý rok zvlášť. Loňské zůstanou pod letošními, ať v lednu není seznam prázdný. */
+export function withLastSeason(live: ResultItem[], saved: ResultItem[], year: number) {
+  return [...live, ...saved.filter((r) => resultYear(r) === year - 1 && !live.some((l) => l.id === r.id))];
+}
+
+/** Soutěže se jmenují každý rok stejně, loňská má proto v názvu rok. */
+export function resultTitle(item: ResultItem, year: number) {
+  const y = resultYear(item);
+  return !y || y === year || item.title.includes(String(y)) ? item.title : `${item.title} ${y}`;
+}
+
 export function parseCalendar(xml: string): FeedItem[] {
   return items(xml).map((it) => {
     const content = tag(it, 'content:encoded') ?? tag(it, 'description');

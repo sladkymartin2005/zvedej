@@ -40,7 +40,15 @@ const calendar = [...byId.values()]
   .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
 
 const news = parseNews(await get('/aktuality?action=atom')).slice(0, 12);
-const results = parseResults(await get(`/rok-${YEAR}?action=atom`));
+// letošní i loňské výsledky (stejně jako src/lib/api/feeds.ts), letošní stránka v lednu ještě nemusí být
+const notYet = (e: unknown) => {
+  if (new Date().getMonth() > 0) throw e;
+  return [];
+};
+const results = [
+  ...(await get(`/rok-${YEAR}?action=atom`).then(parseResults, notYet)),
+  ...parseResults(await get(`/rok-${YEAR - 1}?action=atom`)),
+];
 
 const today = new Date().toISOString().slice(0, 10);
 writeFileSync(

@@ -7,6 +7,7 @@ import { useToday } from '../../hooks/useToday';
 import { SNAPSHOT_AT } from '../../data/feedSnapshot';
 import { useFeed, useResults } from '../../hooks/useFeed';
 import { formatDate } from '../../lib/date';
+import { resultTitle } from '../../lib/rss';
 import type { EventCategory, FeedItem, ResultItem } from '../../lib/types';
 import { radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -198,7 +199,7 @@ export function ResultCard({ item, locale }: { item: ResultItem; locale: string 
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <T v="h3" numberOfLines={2}>
-          {item.title}
+          {resultTitle(item, new Date().getFullYear())}
         </T>
         {item.updated ? (
           <T v="small" muted>

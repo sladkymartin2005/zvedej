@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { CSV_FEEDS, HAS_BACKEND, SUPABASE_ANON_KEY, SUPABASE_URL, type FeedKind } from '../config';
-import { isHiddenEvent, parseArchiveHtml, parseCalendar, parseNews, parseResults } from '../rss';
+import { isHiddenEvent, parseArchiveHtml, parseCalendar, parseNews, parseResults, withLastSeason } from '../rss';
 import type { FeedItem, ResultItem } from '../types';
 import { CALENDAR_SNAPSHOT, NEWS_SNAPSHOT, RESULTS_SNAPSHOT } from '../../data/feedSnapshot';
 
@@ -100,7 +100,12 @@ function loadFeed(kind: 'calendar' | 'news', force: boolean): Promise<FeedResult
 }
 
 export function fetchResultsCached(force = false): Promise<FeedResult<ResultItem>> {
-  return cached('results', force, async () => parseResults(await fetchText('results')), RESULTS_SNAPSHOT);
+  return cached(
+    'results',
+    force,
+    async () => withLastSeason(parseResults(await fetchText('results')), RESULTS_SNAPSHOT, new Date().getFullYear()),
+    RESULTS_SNAPSHOT,
+  );
 }
 
 export async function clearFeedCache() {
