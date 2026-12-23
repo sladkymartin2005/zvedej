@@ -696,10 +696,11 @@ export function createSupabaseBackend(): Backend {
         .from('messages')
         .select('*')
         .or(`and(sender_id.eq.${me},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${me})`)
-        .order('created_at', { ascending: true })
+        // posledních 300 zpráv (vzestupné řazení by u dlouhého chatu vrátilo ty nejstarší)
+        .order('created_at', { ascending: false })
         .limit(300);
       if (error) throw error;
-      return (data ?? []).map(mapMessage);
+      return (data ?? []).map(mapMessage).reverse();
     },
     async sendMessage(userId, body) {
       const me = await myId();
@@ -740,7 +741,7 @@ export function createSupabaseBackend(): Backend {
       const { data } = await sb.from('presence').select('user_id, last_seen_at').in('user_id', userIds);
       return Object.fromEntries((data ?? []).map((r: Row) => [r.user_id, r.last_seen_at]));
     },
-    typingChannel(userId, onTyping) {
+    typingChannel(userId, onTyping, onChange) {
       let me: string | null = null;
       let ch: RealtimeChannel | null = null;
       let closed = false;
@@ -750,11 +751,18 @@ export function createSupabaseBackend(): Backend {
         ch = sb.channel(`typing:${[id, userId].sort().join(':')}`, { config: { broadcast: { self: false } } });
         ch.on('broadcast', { event: 'typing' }, ({ payload }) => {
           if (payload?.from === userId) onTyping(!!payload.typing);
-        }).subscribe();
+        })
+          .on('broadcast', { event: 'changed' }, ({ payload }) => {
+            if (payload?.from === userId) onChange();
+          })
+          .subscribe();
       });
       return {
         send(typing) {
           if (ch && me) ch.send({ type: 'broadcast', event: 'typing', payload: { from: me, typing } }).catch(() => {});
+        },
+        changed() {
+          if (ch && me) ch.send({ type: 'broadcast', event: 'changed', payload: { from: me } }).catch(() => {});
         },
         close() {
           closed = true;

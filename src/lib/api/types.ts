@@ -140,8 +140,8 @@ export interface Backend {
   touchPresence(): Promise<void>;
   /** kdy byli uživatelé naposledy aktivní – vrací jen přátele, kteří aktivitu sdílejí */
   presence(userIds: string[]): Promise<Record<string, string>>;
-  /** živý kanál „píše…“ mezi mnou a druhým uživatelem */
-  typingChannel(userId: string, onTyping: (typing: boolean) => void): TypingChannel;
+  /** živý kanál mezi mnou a druhým uživatelem: „píše…“ a signál, že má nové nebo přečtené zprávy (bez obsahu) */
+  typingChannel(userId: string, onTyping: (typing: boolean) => void, onChange: () => void): TypingChannel;
 
   // bezpečnost a moderace
   blockUser(userId: string): Promise<void>;
@@ -235,5 +235,7 @@ export interface Backend {
 
 export interface TypingChannel {
   send(typing: boolean): void;
+  /** dá druhému vědět, že jsem poslal nebo přečetl zprávy, aby si je hned načetl */
+  changed(): void;
   close(): void;
 }

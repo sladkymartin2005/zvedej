@@ -872,7 +872,7 @@ export function createDemoBackend(): Backend {
       return Object.fromEntries(userIds.map((id, i) => [id, new Date(now - i * 23 * 60000).toISOString()]));
     },
     typingChannel() {
-      return { send() {}, close() {} };
+      return { send() {}, changed() {}, close() {} };
     },
     async inbox(): Promise<InboxSummary> {
       const me = (await session())?.userId;

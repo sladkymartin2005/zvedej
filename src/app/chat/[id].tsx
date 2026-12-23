@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View, type ViewStyle } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View, type ViewStyle } from 'react-native';
 import { ReportSheet, type ReportTarget } from '../../components/safety/ReportSheet';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import { Avatar, Banner, Header, IconButton, Row, Screen, T, WEB_ONE_ROW, webNoOutline } from '../../components/ui';
 import { useKeyboardArea } from '../../hooks/useKeyboardArea';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
+import { confirmMessage, isPending, mergeMessages, PENDING, type ChatMessage } from '../../lib/chatMessages';
 import { confirm, notify } from '../../lib/dialog';
 import { useBottomInset } from '../../lib/insets';
 import { radius, rounded } from '../../lib/theme';
@@ -20,14 +21,20 @@ import { useAuth } from '../../providers/AuthProvider';
 
 export default function ChatScreen() {
   const { session: guestSession } = useAuth();
+  const { id } = useLocalSearchParams<{ id: string }>();
   if (guestSession?.isAnonymous) return <GuestGate />;
-  return <ChatScreenInner />;
+  // jiný chat = nová obrazovka, zprávy se nesmí smíchat a začíná se zase dole
+  return <ChatScreenInner key={id} />;
 }
 
-const CONTAIN = (Platform.OS === 'web' ? { overscrollBehavior: 'contain' } : {}) as ViewStyle;
+const CONTAIN = (Platform.OS === 'web' ? { overscrollBehavior: 'contain', overflowAnchor: 'none' } : {}) as ViewStyle;
 
-/** dočasné id zprávy, která ještě nedorazila na server */
-const PENDING = 'pending-';
+/** do této vzdálenosti od poslední zprávy (px) je chat „dole“ a drží se u ní */
+const NEAR_BOTTOM = 60;
+/** mezera mezi zprávami */
+const ROW_GAP = 8;
+
+const rowKey = (m: ChatMessage) => m.localKey ?? m.id;
 
 function ChatScreenInner() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -36,12 +43,29 @@ function ChatScreenInner() {
   const bottom = useBottomInset();
   const [user, setUser] = useState<Profile | null>(null);
   const [status, setStatus] = useState<FriendStatus>('none');
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [report, setReport] = useState<ReportTarget | null>(null);
-  const listRef = useRef<FlatList<Message>>(null);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const pollRef = useRef<() => void>(() => {});
+  // seznam je otočený: posun 0 = poslední zpráva, takže se chat otevírá a drží dole sám, bez posouvání
+  const offset = useRef(0);
+  // zprávy, které přišly po otevření chatu (novější než první načtená poslední) a už mají změřenou výšku
+  const opened = useRef<string | null>(null);
+  const measured = useRef(new Set<string>());
+  const rows = useMemo(() => [...messages].reverse(), [messages]);
+  const onRowLayout = (m: ChatMessage, height: number) => {
+    opened.current ??= messages[messages.length - 1].createdAt;
+    if (m.createdAt <= opened.current || measured.current.has(rowKey(m))) return;
+    measured.current.add(rowKey(m));
+    // kdo si čte starší zprávy, zůstane na svém místě, i když dole přibude nová
+    if (offset.current > NEAR_BOTTOM) {
+      offset.current += height + ROW_GAP;
+      listRef.current?.scrollToOffset({ offset: offset.current, animated: false });
+    }
+  };
   const area = useKeyboardArea();
   const onBlockedChange = useCallback((b: boolean) => setBlocked(b), []);
   const { profile } = useAuth();
@@ -52,11 +76,15 @@ function ChatScreenInner() {
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSent = useRef(0);
   useEffect(() => {
-    const ch = api.typingChannel(id, (on) => {
-      if (typingTimer.current) clearTimeout(typingTimer.current);
-      setTyping(on);
-      if (on) typingTimer.current = setTimeout(() => setTyping(false), 6000);
-    });
+    const ch = api.typingChannel(
+      id,
+      (on) => {
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+        setTyping(on);
+        if (on) typingTimer.current = setTimeout(() => setTyping(false), 6000);
+      },
+      () => pollRef.current(),
+    );
     typingChan.current = ch;
     return () => {
       ch.send(false);
@@ -98,27 +126,34 @@ function ChatScreenInner() {
       .friendStatus(id)
       .then((s) => alive && setStatus(s))
       .catch(() => {});
+    let started = 0;
+    let applied = 0;
     const poll = async () => {
+      const n = ++started;
       try {
         const list = await api.listMessages(id);
-        if (!alive) return;
-        // rozeslané zprávy, které ještě čekají na server, se při obnovení neztratí
-        setMessages((prev) => [
-          ...list,
-          ...prev.filter(
-            (m) =>
-              m.id.startsWith(PENDING) &&
-              !list.some((x) => x.body === m.body && x.senderId === m.senderId && x.createdAt >= m.createdAt),
-          ),
-        ]);
-        if (list.some((m) => m.recipientId === me && !m.readAt)) api.markRead(id).catch(() => {});
+        // odpovědi se můžou předběhnout, starší už se nepoužije
+        if (!alive || n < applied) return;
+        applied = n;
+        setMessages((prev) => mergeMessages(prev, list));
+        if (list.some((m) => m.recipientId === me && !m.readAt))
+          api
+            .markRead(id)
+            .then(() => typingChan.current?.changed())
+            .catch(() => {});
       } catch {}
     };
+    pollRef.current = poll;
     poll();
+    // nové zprávy hlásí živý kanál hned; pravidelné obnovení je pojistka, kdyby vypadl
     const timer = setInterval(poll, 5000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') poll();
+    });
     return () => {
       alive = false;
       clearInterval(timer);
+      sub.remove();
     };
   }, [id, me]);
 
@@ -139,13 +174,13 @@ function ChatScreenInner() {
     setText('');
     lastTypingSent.current = 0;
     typingChan.current?.send(false);
-    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
+    // po odeslání vždy na poslední zprávu
+    offset.current = 0;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
     try {
       const m = await api.sendMessage(id, body);
-      setMessages((l) => {
-        const rest = l.filter((x) => x.id !== temp.id);
-        return rest.some((x) => x.id === m.id) ? rest : [...rest, m];
-      });
+      setMessages((l) => confirmMessage(l, temp.id, m));
+      typingChan.current?.changed();
     } catch (e) {
       setMessages((l) => l.filter((x) => x.id !== temp.id));
       setText((cur) => cur || body);
@@ -168,7 +203,7 @@ function ChatScreenInner() {
 
   const theyWrote = messages.some((m) => m.senderId === id);
   // potvrzení „Zobrazeno“ jen pod mou poslední zprávou, pokud po ní druhý nic nenapsal
-  const lastMine = [...messages].reverse().find((m) => m.senderId === me && !m.id.startsWith(PENDING));
+  const lastMine = [...messages].reverse().find((m) => m.senderId === me && !isPending(m));
   const lastIsMine = !!lastMine && messages[messages.length - 1]?.senderId === me;
   const activity = typing ? t('soc.typing') : activityLabel(seenAt, t);
   const name = user ? `${user.firstName} ${user.lastName}` : '';
@@ -205,15 +240,19 @@ function ChatScreenInner() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <FlatList
           ref={listRef}
-          data={messages}
-          keyExtractor={(m) => m.id}
+          inverted
+          data={rows}
+          keyExtractor={rowKey}
+          initialNumToRender={25}
+          onScroll={(e) => {
+            offset.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           // tah za konec seznamu neposune celou stránku
           style={CONTAIN}
-          contentContainerStyle={{ padding: 16, gap: 8 }}
-          // po otevření klávesnice zůstane vidět poslední zpráva
-          onLayout={() => area && listRef.current?.scrollToEnd({ animated: false })}
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-          ListFooterComponent={
+          contentContainerStyle={{ padding: 16, gap: ROW_GAP }}
+          // otočený seznam: „hlavička“ je dole pod poslední zprávou, „patička“ úplně nahoře
+          ListHeaderComponent={
             typing ? (
               <View
                 accessibilityLabel={t('soc.typing')}
@@ -235,7 +274,7 @@ function ChatScreenInner() {
               </View>
             ) : undefined
           }
-          ListHeaderComponent={
+          ListFooterComponent={
             <View style={{ gap: 8 }}>
               {status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
               {theyWrote && (
@@ -248,7 +287,10 @@ function ChatScreenInner() {
           renderItem={({ item }) => {
             const mine = item.senderId === me;
             return (
-              <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
+              <View
+                style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}
+                onLayout={(e) => onRowLayout(item, e.nativeEvent.layout.height)}
+              >
                 <Pressable
                   onLongPress={mine ? undefined : () => askReport(item)}
                   delayLongPress={450}
@@ -262,7 +304,7 @@ function ChatScreenInner() {
                     backgroundColor: mine ? colors.primary : colors.surface,
                     borderWidth: mine ? 0 : 1,
                     borderColor: colors.border,
-                    opacity: item.id.startsWith(PENDING) ? 0.55 : 1,
+                    opacity: isPending(item) ? 0.55 : 1,
                   }}
                 >
                   <T color={mine ? '#FFF' : undefined} style={{ fontSize: 15.5, lineHeight: 21 }} selectable>
