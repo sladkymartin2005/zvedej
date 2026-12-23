@@ -9,6 +9,7 @@ import { api } from '../lib/api';
 import type { ChallengeVideo } from '../lib/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useRequireAccount } from '../hooks/useRequireAccount';
+import { useSettings } from '../providers/SettingsProvider';
 
 /** Videa jednoho uživatele ve formátu reels (otevřené z profilu). */
 export default function VideosScreen() {
@@ -20,6 +21,7 @@ export default function VideosScreen() {
   const [videos, setVideos] = useState<ChallengeVideo[] | null>(null);
   const [focused, setFocused] = useState(true);
   const desktop = useIsDesktop();
+  const { colors } = useSettings();
   const { height } = useWindowDimensions();
 
   useFocusEffect(
@@ -45,7 +47,7 @@ export default function VideosScreen() {
   }, [user]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#233B59', alignItems: desktop ? 'center' : undefined }}>
+    <View style={{ flex: 1, backgroundColor: desktop ? colors.bg : '#233B59', alignItems: desktop ? 'center' : undefined }}>
       {/* na počítači videa ve sloupci na výšku uprostřed */}
       <View style={desktop ? { flex: 1, width: Math.max(420, Math.round(height * 0.6)) } : { flex: 1 }}>
         {videos === null ? (

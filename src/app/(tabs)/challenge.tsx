@@ -24,7 +24,7 @@ import { useRequireAccount } from '../../hooks/useRequireAccount';
 type View_ = 'reels' | 'ranking' | 'winners';
 
 export default function ChallengeScreen() {
-  const { t, settings, locale } = useSettings();
+  const { t, settings, locale, colors } = useSettings();
   const { session, profile } = useAuth();
   const topInset = useTopInset();
   const { width, height } = useWindowDimensions();
@@ -139,7 +139,7 @@ export default function ChallengeScreen() {
   const headerH = measuredH || topInset + 150;
 
   return (
-    <View style={{ flex: 1, backgroundColor: view === 'reels' ? '#233B59' : '#000', alignItems: desktop ? 'center' : undefined }}>
+    <View style={{ flex: 1, backgroundColor: view === 'reels' ? (desktop ? colors.bg : '#233B59') : '#000', alignItems: desktop ? 'center' : undefined }}>
       {/* na počítači jsou videa ve sloupci na výšku uprostřed (jako Instagram na webu) */}
       <View style={desktop ? { flex: 1, width: colW } : { flex: 1 }}>
         {view === 'reels' &&
