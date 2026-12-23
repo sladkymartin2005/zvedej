@@ -19,17 +19,25 @@ function loadScript() {
       s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       s.async = true;
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error('turnstile'));
+      s.onerror = () => {
+        // výpadek sítě: příště se zkusí stáhnout znovu, jinak by nešlo přihlásit bez obnovení stránky
+        s.remove();
+        loading = null;
+        reject(new Error('turnstile'));
+      };
       document.head.appendChild(s);
     });
   }
   return loading;
 }
 
-// skript Turnstile stahujeme hned při startu aplikace, ať je ověření hotové dřív, než uživatel vyplní formulář
-if (TURNSTILE_SITE_KEY && typeof window !== 'undefined') loadScript().catch(() => undefined);
+/** Po výpadku se skript zkusí stáhnout znovu, dokud je formulář otevřený. */
+const RETRY_MS = 4000;
 
-/** Ochrana proti robotům (Cloudflare Turnstile) ve webové verzi. Bez klíče se nic nezobrazí. */
+/**
+ * Ochrana proti robotům (Cloudflare Turnstile) ve webové verzi. Bez klíče se nic nezobrazí.
+ * Skript třetí strany se stahuje až s formulářem, který ho potřebuje – ne každému při startu aplikace.
+ */
 export function Captcha({ onToken }: { onToken: (token: string | null) => void }) {
   const { settings, isDark } = useSettings();
   const box = useRef<React.ComponentRef<typeof View>>(null);
@@ -42,7 +50,8 @@ export function Captcha({ onToken }: { onToken: (token: string | null) => void }
     if (!TURNSTILE_SITE_KEY) return;
     let id: string | null = null;
     let alive = true;
-    loadScript()
+    let retry: ReturnType<typeof setTimeout>;
+    const start = () => loadScript()
       .then(() => {
         const el = box.current as unknown as HTMLElement | null;
         if (!alive || !el || !window.turnstile) return;
@@ -57,9 +66,14 @@ export function Captcha({ onToken }: { onToken: (token: string | null) => void }
           'error-callback': () => cb.current(null),
         });
       })
-      .catch(() => cb.current(null));
+      .catch(() => {
+        cb.current(null);
+        if (alive) retry = setTimeout(start, RETRY_MS);
+      });
+    start();
     return () => {
       alive = false;
+      clearTimeout(retry);
       if (id && window.turnstile) window.turnstile.remove(id);
     };
   }, [settings.lang, isDark]);

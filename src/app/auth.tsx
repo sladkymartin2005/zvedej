@@ -77,18 +77,20 @@ export default function AuthScreen() {
   const submit = async () => {
     if (!email.includes('@') || password.length < (mode === 'login' ? 6 : PASSWORD_MIN))
       return notify(t('auth.invalid', { n: mode === 'login' ? 6 : PASSWORD_MIN }));
+    // nejdřív formulář: ověření proti robotům platí na jeden pokus a na překlep by se zbytečně spotřebovalo
+    const birthDate = parseBirthDate(bDay, bMonth, bYear);
+    if (mode === 'register') {
+      if (!firstName.trim() || !lastName.trim()) return notify(t('auth.nameRequired'));
+      if (!birthDate) return notify(t('auth.birthInvalid'));
+      if (ageOn(birthDate, new Date()) < MIN_AGE) return notify(t('auth.underAge'));
+      if (!consent) return notify(t('auth.consentRequired'));
+    }
     if (needCaptcha()) return;
     setBusy(true);
     setMsg(null);
     try {
       if (mode === 'login') await api.signIn(email, password, captcha);
-      else {
-        const birthDate = parseBirthDate(bDay, bMonth, bYear);
-        if (!firstName.trim() || !lastName.trim()) return notify(t('auth.nameRequired'));
-        if (!birthDate) return notify(t('auth.birthInvalid'));
-        const age = ageOn(birthDate, new Date());
-        if (age < MIN_AGE) return notify(t('auth.underAge'));
-        if (!consent) return notify(t('auth.consentRequired'));
+      else if (birthDate) {
         const r = await api.signUp({
           email,
           password,
@@ -101,7 +103,7 @@ export default function AuthScreen() {
           captchaToken: captcha,
         });
         if (r.needsConfirmation)
-          notify(age < consentAge(country) ? `${t('auth.checkEmail')}\n\n${t('parent.afterSignup')}` : t('auth.checkEmail'));
+          notify(ageOn(birthDate, new Date()) < consentAge(country) ? `${t('auth.checkEmail')}\n\n${t('parent.afterSignup')}` : t('auth.checkEmail'));
       }
     } catch (e) {
       notify(errorText(e, t));
