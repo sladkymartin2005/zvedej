@@ -8,7 +8,7 @@ import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categori
 import { getClub } from '../../lib/clubs';
 import { formatMonth } from '../../lib/date';
 import type { ChallengeVideo, Profile } from '../../lib/types';
-import { formatNumber, toDisplay } from '../../lib/units';
+import { formatBodyweight, formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { BLUE, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
@@ -124,6 +124,12 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
               </>
             ) : null}
           </View>
+          {/* u vlastního profilu jen tehdy, když ji vidí i ostatní */}
+          {profile.bodyweight && profile.showBodyweight ? (
+            <T v="small" muted>
+              {`${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`}
+            </T>
+          ) : null}
         </View>
 
         {own ? (

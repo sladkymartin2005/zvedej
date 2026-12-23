@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTopInset } from '../../lib/insets';
 import { useReducedMotion } from '../../lib/motion';
-import { radius } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar } from '../ui';
 
@@ -17,7 +16,7 @@ interface Origin {
 
 const NATIVE = Platform.OS !== 'web';
 
-/** Profilová fotka, která se po klepnutí zvětší přes celou obrazovku. Bez fotky (jen iniciály) se nezvětšuje. */
+/** Profilová fotka, která se po klepnutí zvětší do velkého kruhu. Bez fotky (jen iniciály) se nezvětšuje. */
 export function PhotoAvatar({ uri, name, size }: { uri: string | null; name: string; size: number }) {
   const { t } = useSettings();
   const ref = useRef<React.ComponentRef<typeof View>>(null);
@@ -44,22 +43,20 @@ function PhotoViewer({ uri, name, origin, onClose }: { uri: string; name: string
   const { width, height } = useWindowDimensions();
   const top = useTopInset();
   const reduced = useReducedMotion();
-  const [aspect, setAspect] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [open] = useState(() => new Animated.Value(0));
   const closing = useRef(false);
 
-  // fotka nemusí být čtvercová: ukáže se celá, co největší
-  const ratio = aspect ?? 1;
-  const w = Math.min(width - 32, 560, (height - 2 * (top + 72)) * ratio);
-  const h = w / ratio;
+  // stejný kruh i výřez jako malá fotka, jen větší
+  const d = Math.min(width - 40, 480, height - 2 * (top + 72));
 
-  // zvětšovat se začne, až je známý tvar fotky, aby uprostřed pohybu neposkočila
+  // zvětšovat se začne, až je fotka načtená, aby nevyletěl prázdný kruh
   useEffect(() => {
-    if (aspect === null) return;
+    if (!loaded) return;
     Animated.timing(open, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start();
-  }, [aspect, open]);
+  }, [loaded, open]);
   useEffect(() => {
-    const timer = setTimeout(() => setAspect((a) => a ?? 1), 1500);
+    const timer = setTimeout(() => setLoaded(true), 1500);
     return () => clearTimeout(timer);
   }, []);
 
@@ -76,9 +73,9 @@ function PhotoViewer({ uri, name, origin, onClose }: { uri: string; name: string
       <Pressable style={styles.center} onPress={close} accessibilityLabel={t('common.close')}>
         <Animated.View
           style={{
-            width: w,
-            height: h,
-            borderRadius: radius.lg,
+            width: d,
+            height: d,
+            borderRadius: d / 2,
             overflow: 'hidden',
             opacity: open.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
             // vyletí z místa, kde je malá fotka v profilu
@@ -87,17 +84,17 @@ function PhotoViewer({ uri, name, origin, onClose }: { uri: string; name: string
               : [
                   { translateX: from(origin.x - width / 2, 0) },
                   { translateY: from(origin.y - height / 2, 0) },
-                  { scale: from(origin.size / Math.min(w, h), 1) },
+                  { scale: from(origin.size / d, 1) },
                 ],
           }}
         >
           <Image
             source={{ uri }}
-            style={{ width: w, height: h }}
+            style={{ width: d, height: d }}
             contentFit="cover"
             accessibilityLabel={name}
-            onLoad={(e) => setAspect(e.source.width && e.source.height ? e.source.width / e.source.height : 1)}
-            onError={() => setAspect(1)}
+            onLoad={() => setLoaded(true)}
+            onError={() => setLoaded(true)}
           />
         </Animated.View>
       </Pressable>
