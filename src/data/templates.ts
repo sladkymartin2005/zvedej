@@ -97,6 +97,7 @@ const beginnerNote = (l: string) =>
     'Prvý týždeň začni radšej ľahšie. Ľahká váha: zvládneš ešte aspoň 5 opakovaní navyše. Stredná: ešte asi 3. Keď sú všetky opakovania čisté, nabudúce pridaj najviac 2,5 kg.',
   );
 
+// Výtahy (high pull) jedou do větší výšky než tahy, proto nejvýš kolem 85–90 % i s týdenním přírůstkem.
 export const TEMPLATES: PlanTemplate[] = [
   {
     id: 'beginner2',
@@ -145,9 +146,9 @@ export const TEMPLATES: PlanTemplate[] = [
     desc: (l) =>
       dn(
         l,
-        'Tři tréninky týdně: trh, výraz a nadhoz, k tomu tahy a dřepy. Lehké váhy a hodně techniky, maxima znát nepotřebuješ.',
-        'Three sessions a week: snatch, jerk and clean & jerk, plus pulls and squats. Light weights and lots of technique, no maxes needed.',
-        'Tri tréningy týždenne: trh, výraz a nadhod, k tomu ťahy a drepy. Ľahké váhy a veľa techniky, maximá poznať nepotrebuješ.',
+        'Tři tréninky týdně: trh, výraz a nadhoz, k tomu výtahy a dřepy. Lehké váhy a hodně techniky, maxima znát nepotřebuješ.',
+        'Three sessions a week: snatch, jerk and clean & jerk, plus high pulls and squats. Light weights and lots of technique, no maxes needed.',
+        'Tri tréningy týždenne: trh, výraz a nadhod, k tomu výťahy a drepy. Ľahké váhy a veľa techniky, maximá poznať nepotrebuješ.',
       ),
     build: (l) => ({
       name: dn(l, 'Začátečník 3× týdně', 'Beginner 3× a week', 'Začiatočník 3× týždenne'),
@@ -159,7 +160,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [
             exB('hang_snatch', 3, 3, light(l)),
             exB('snatch', 4, 2, light(l)),
-            exB('snatch_pull', 3, 4, medium(l)),
+            exB('snatch_high_pull', 3, 4, medium(l)),
             exB('front_squat', 3, 5, medium(l)),
           ],
         ),
@@ -179,7 +180,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [
             exB('hang_clean', 3, 3, light(l)),
             exB('clean_jerk', 4, 1, light(l)),
-            exB('clean_pull', 3, 4, medium(l)),
+            exB('clean_high_pull', 3, 4, medium(l)),
             exB('back_squat', 3, 5, medium(l)),
           ],
         ),
@@ -205,7 +206,7 @@ export const TEMPLATES: PlanTemplate[] = [
         day(
           dn(l, 'Den A – trh', 'Day A – snatch', 'Deň A – trh'),
           [0],
-          [exB('hang_snatch', 5, 3, light(l)), exB('snatch_pull', 3, 4, medium(l)), exB('back_squat', 3, 5, medium(l))],
+          [exB('hang_snatch', 5, 3, light(l)), exB('snatch_high_pull', 3, 4, medium(l)), exB('back_squat', 3, 5, medium(l))],
         ),
         day(
           dn(l, 'Den B – výraz', 'Day B – jerk', 'Deň B – výraz'),
@@ -222,7 +223,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [3],
           [
             exB('hang_clean', 5, 3, light(l)),
-            exB('clean_pull', 3, 4, medium(l)),
+            exB('clean_high_pull', 3, 4, medium(l)),
             exB('front_squat', 3, 5, medium(l)),
             exB('pullups', 3, 6),
           ],
@@ -257,7 +258,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [0],
           [
             ex('snatch', [[5, 2, 70]]),
-            ex('snatch_pull', [[4, 3, 90]], 'snatch'),
+            ex('snatch_high_pull', [[4, 3, 80]], 'snatch'),
             ex('back_squat', [[4, 5, 70]]),
             ex('core', [[3, 15]]),
           ],
@@ -267,7 +268,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [2],
           [
             ex('clean_jerk', [[5, 1, 70]]),
-            ex('clean_pull', [[4, 3, 90]], 'clean_jerk'),
+            ex('clean_high_pull', [[4, 3, 80]], 'clean_jerk'),
             ex('front_squat', [[4, 3, 70]]),
             ex('strict_press', [[3, 6, 65]]),
           ],
@@ -322,7 +323,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [1],
           [
             ex('hang_snatch', [[4, 2, 65]], 'snatch'),
-            ex('snatch_pull', [[4, 3, 95]], 'snatch'),
+            ex('snatch_high_pull', [[4, 3, 80]], 'snatch'),
             ex('strict_press', [[4, 5, 65]]),
             ex('back_ext', [[3, 12]]),
           ],
@@ -346,7 +347,7 @@ export const TEMPLATES: PlanTemplate[] = [
               [1, 1, 85],
               [3, 1, 80],
             ]),
-            ex('clean_pull', [[3, 3, 100]], 'clean_jerk'),
+            ex('clean_high_pull', [[3, 3, 82]], 'clean_jerk'),
           ],
         ),
       ],
@@ -372,7 +373,7 @@ export const TEMPLATES: PlanTemplate[] = [
         day(
           dn(l, 'Po – trh + dřep', 'Mon – snatch + squat', 'Po – trh + drep'),
           [0],
-          [ex('snatch', [[6, 2, 75]]), ex('snatch_pull', [[4, 3, 100]], 'snatch'), ex('back_squat', [[5, 4, 75]])],
+          [ex('snatch', [[6, 2, 75]]), ex('snatch_high_pull', [[4, 3, 82]], 'snatch'), ex('back_squat', [[5, 4, 75]])],
         ),
         day(
           dn(l, 'Út – nadhoz', 'Tue – C&J', 'Ut – nadhod'),
@@ -393,7 +394,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [4],
           [
             ex('power_snatch', [[4, 2, 70]], 'snatch'),
-            ex('clean_pull', [[5, 3, 100]], 'clean_jerk'),
+            ex('clean_high_pull', [[5, 3, 82]], 'clean_jerk'),
             ex('back_squat', [[4, 3, 82]]),
             ex('strict_press', [[4, 5, 70]]),
           ],
@@ -451,7 +452,7 @@ export const TEMPLATES: PlanTemplate[] = [
               [2, 1, 85],
               [2, 1, 80],
             ]),
-            ex('snatch_pull', [[3, 2, 100]], 'snatch'),
+            ex('snatch_high_pull', [[3, 2, 85]], 'snatch'),
             ex('back_squat', [[4, 2, 82]]),
           ],
         ),
@@ -474,7 +475,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [
             ex('power_snatch', [[4, 2, 70]], 'snatch'),
             ex('power_clean', [[4, 2, 70]], 'clean_jerk'),
-            ex('clean_pull', [[3, 3, 95]], 'clean_jerk'),
+            ex('clean_high_pull', [[3, 3, 82]], 'clean_jerk'),
           ],
         ),
         day(
@@ -624,7 +625,7 @@ export const TEMPLATES: PlanTemplate[] = [
           [
             exR('snatch', [[3, 1, 8]]),
             exR('clean_jerk', [[3, 1, 8]]),
-            exR('snatch_pull', [[3, 3, 8]]),
+            exR('snatch_high_pull', [[3, 3, 8]]),
             exR('back_ext', [[3, 12]]),
           ],
         ),

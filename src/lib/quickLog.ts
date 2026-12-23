@@ -31,6 +31,8 @@ const norm = (s: string) =>
 
 /** běžné zkratky a hovorové názvy */
 const ALIASES: Record<string, string> = {
+  trh: 'snatch',
+  nadhoz: 'clean_jerk',
   drep: 'back_squat',
   'zadni drep': 'back_squat',
   'drep zadni': 'back_squat',
@@ -52,6 +54,9 @@ const ALIASES: Record<string, string> = {
   'power snatch': 'power_snatch',
   'power clean': 'power_clean',
   ohs: 'overhead_squat',
+  'trhovy vysoky tah': 'snatch_high_pull',
+  'nadhozovy vysoky tah': 'clean_high_pull',
+  'drep s vydrzi': 'pause_squat',
 };
 
 const CATALOG = EXERCISES.flatMap((e) => Object.values(e.name).map((n) => ({ id: e.id, key: norm(n) })));
@@ -64,7 +69,7 @@ export function matchExercise(raw: string, custom: { id: string; name: string }[
   const exact = all.find((c) => c.key === q);
   if (exact) return exact.id;
   if (ALIASES[q]) return ALIASES[q];
-  // nejkratší název, který začíná dotazem (např. „trh“ → Trh, ne Trh z visu)
+  // nejkratší název, který začíná dotazem (např. „výraz ze“ → Výraz ze stojanu)
   const starts = all.filter((c) => c.key.startsWith(q)).sort((a, b) => a.key.length - b.key.length)[0];
   if (starts) return starts.id;
   const contains = all.filter((c) => c.key.includes(q) || q.includes(c.key)).sort((a, b) => b.key.length - a.key.length)[0];

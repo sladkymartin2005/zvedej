@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { exerciseName } from '../../data/exercises';
+import { exerciseName, maxName } from '../../data/exercises';
 import { defaultPctOf, maxLiftIds } from '../../lib/training';
 import type { LoadSpec, SetScheme } from '../../lib/types';
 import { formatNumber, formatWeight, ROUND_KG, roundTo, toDisplay, toStoredKg } from '../../lib/units';
@@ -107,12 +107,12 @@ function SchemeBody({ scheme, exerciseId, onClose, onSave, onDelete }: SchemeShe
           </T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {lifts.map((l) => (
-              <Chip key={l} label={exerciseName(l, settings.lang)} on={of === l} onPress={() => setOf(l)} />
+              <Chip key={l} label={maxName(l, settings.lang, data.customExercises)} on={of === l} onPress={() => setOf(l)} />
             ))}
           </ScrollView>
           <T v="small" muted>
             {max
-              ? `${exerciseName(of, settings.lang)}: ${formatWeight(max, unit)} → ${pct} % = ${formatWeight(
+              ? `${maxName(of, settings.lang, data.customExercises)}: ${formatWeight(max, unit)} → ${pct} % = ${formatWeight(
                   roundTo((max * pct) / 100, ROUND_KG),
                   unit,
                 )}`

@@ -1,4 +1,4 @@
-import { exerciseName } from '../data/exercises';
+import { exerciseName, maxName } from '../data/exercises';
 import { formatDate } from './date';
 import { translate, type Lang, LOCALES } from './i18n';
 import { logSetCount, logTonnage } from './training';
@@ -17,7 +17,7 @@ export function trainingDoc(data: TrainingData, lang: Lang, unit: Unit, owner: s
   const maxRows = maxes
     .map(
       ([id, kg]) =>
-        `<tr><td>${esc(exerciseName(id, lang, data.customExercises))}</td><td class="r">${esc(formatWeight(kg, unit))}</td></tr>`,
+        `<tr><td>${esc(maxName(id, lang, data.customExercises))}</td><td class="r">${esc(formatWeight(kg, unit))}</td></tr>`,
     )
     .join('');
 

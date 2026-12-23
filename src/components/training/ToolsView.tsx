@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { exerciseName, MAX_LIFTS } from '../../data/exercises';
+import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { sinclairCoefficient, sinclairTotal } from '../../lib/categories';
 import { maxLiftIds } from '../../lib/training';
 import type { Gender } from '../../lib/types';
@@ -198,7 +198,7 @@ export function ToolsView() {
               {lifts.map((id) => (
                 <ListItem
                   key={id}
-                  title={exerciseName(id, settings.lang, data.customExercises)}
+                  title={maxName(id, settings.lang, data.customExercises)}
                   value={data.maxes[id] ? formatWeight(data.maxes[id], settings.unit) : '—'}
                   onPress={() => setEditMax(id)}
                 />
@@ -244,7 +244,7 @@ export function ToolsView() {
       />
       <WeightSheet
         visible={!!editMax}
-        title={editMax ? exerciseName(editMax, settings.lang, data.customExercises) : ''}
+        title={editMax ? maxName(editMax, settings.lang, data.customExercises) : ''}
         kg={editMax ? (data.maxes[editMax] ?? 60) : 60}
         onClose={() => setEditMax(null)}
         onSave={(kg) => editMax && setMax(editMax, kg)}

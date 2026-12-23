@@ -1,4 +1,4 @@
-import { exerciseName } from '../../data/exercises';
+import { maxName } from '../../data/exercises';
 import { actionToast } from '../../lib/dialog';
 import type { Lang, TKey } from '../../lib/i18n';
 import { maxOffers } from '../../lib/training';
@@ -18,7 +18,7 @@ export function offerMaxes(o: {
   const offers = maxOffers(o.data, o.log, o.before);
   if (!offers.length) return false;
   const list = offers
-    .map((r) => `${exerciseName(r.exerciseId, o.lang, o.data.customExercises)} ${formatNumber(toDisplay(r.kg, o.unit), 1)} ${o.unit}`)
+    .map((r) => `${maxName(r.exerciseId, o.lang, o.data.customExercises)} ${formatNumber(toDisplay(r.kg, o.unit), 1)} ${o.unit}`)
     .join(', ');
   actionToast(`${o.t('share.newRecords')}: ${list}`, o.t('tr.updateMax'), () => offers.forEach((r) => o.setMax(r.exerciseId, r.kg)));
   return true;

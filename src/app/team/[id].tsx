@@ -18,7 +18,7 @@ import {
   Segmented,
   T,
 } from '../../components/ui';
-import { exerciseName, MAX_LIFTS } from '../../data/exercises';
+import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { api } from '../../lib/api';
 import { formatDate } from '../../lib/date';
 import { confirm } from '../../lib/dialog';
@@ -85,7 +85,7 @@ export default function AthleteScreen() {
               style={{ backgroundColor: colors.primarySoft, ...rounded(radius.sm), paddingHorizontal: 12, paddingVertical: 6 }}
             >
               <T v="caption" color={colors.primaryText}>
-                {exerciseName(l, settings.lang)}
+                {maxName(l, settings.lang)}
               </T>
               <T style={{ fontWeight: '800' }} color={colors.primaryText}>
                 {formatWeight(data.maxes[l], settings.unit)}

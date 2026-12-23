@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
-import { EXERCISES, GROUP_LABEL, type ExerciseGroup } from '../../data/exercises';
+import { CATALOG, GROUP_LABEL, type ExerciseGroup } from '../../data/exercises';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Field, ListItem, Row, SearchBar, Sheet, T } from '../ui';
@@ -34,7 +34,7 @@ export function ExercisePicker({
         data.customExercises.filter((c) => !nq || norm(c.name).includes(nq)),
       );
     }
-    for (const e of EXERCISES) {
+    for (const e of CATALOG) {
       const name = e.name[settings.lang];
       if (nq && !norm(name).includes(nq) && !norm(e.name.en).includes(nq)) continue;
       const g = GROUP_LABEL[e.group as ExerciseGroup][settings.lang];

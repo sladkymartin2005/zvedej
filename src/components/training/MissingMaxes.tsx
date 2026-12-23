@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { exerciseName } from '../../data/exercises';
+import { maxName } from '../../data/exercises';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Card, Row, T } from '../ui';
@@ -10,7 +10,7 @@ export function MissingMaxes({ lifts, onSet }: { lifts: string[]; onSet?: (id: s
   const { t, settings, colors } = useSettings();
   const { data, setMax } = useTraining();
   const [edit, setEdit] = useState<string | null>(null);
-  const name = (id: string) => exerciseName(id, settings.lang, data.customExercises);
+  const name = (id: string) => maxName(id, settings.lang, data.customExercises);
   if (!lifts.length && !edit) return null;
   return (
     <Card style={{ borderColor: colors.primary }}>

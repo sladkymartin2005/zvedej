@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { EXERCISES } from '../src/data/exercises';
+import { CATALOG } from '../src/data/exercises';
 import { TEMPLATES } from '../src/data/templates';
 import { recommendTemplate } from '../src/lib/recommend';
 
@@ -25,8 +25,8 @@ describe('Knihovna plánů', () => {
       for (const l of ['cs', 'en', 'sk'] as const) expect(`${t.build(l).name} ${t.desc(l)}`).not.toMatch(length);
   });
 
-  test('všechny cviky existují a dny v týdnu se neopakují', () => {
-    const ids = new Set(EXERCISES.map((e) => e.id));
+  test('všechny cviky jsou v aktuálním seznamu a dny v týdnu se neopakují', () => {
+    const ids = new Set(CATALOG.map((e) => e.id));
     for (const t of TEMPLATES) {
       const { days } = t.build('cs');
       for (const e of days.flatMap((d) => d.exercises)) expect(ids).toContain(e.exerciseId);
