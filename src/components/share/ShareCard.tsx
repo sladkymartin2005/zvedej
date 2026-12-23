@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Asset } from 'expo-asset';
 import React, { forwardRef } from 'react';
 import { Image, Platform, Text, View, type TextStyle } from 'react-native';
-import { exerciseName } from '../../data/exercises';
+import { exerciseName, maxName } from '../../data/exercises';
 import type { Lang } from '../../lib/i18n';
 import { formatDate } from '../../lib/date';
 import { BLUE, BRAND, FONTS } from '../../lib/theme';
@@ -300,7 +300,7 @@ function RecordBody({
       <Logo height={58 * u} />
       <Pill center u={u} txt={txt} icon="star" text={labels.record} bg={GOLD} color={BLUE[800]} />
       <Text style={[txt(26, FONTS.black), { textAlign: 'center' }]} numberOfLines={2}>
-        {exerciseName(record.exerciseId, lang, customExercises, record.customName)}
+        {maxName(record.exerciseId, lang, customExercises, record.customName)}
       </Text>
       <Text style={txt(84, FONTS.black, GOLD, { lineHeight: 92 * u })}>
         {formatNumber(record.kg, Number.isInteger(record.kg) ? 0 : 1)}

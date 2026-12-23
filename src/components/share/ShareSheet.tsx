@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import { exerciseName } from '../../data/exercises';
+import { maxName } from '../../data/exercises';
 import { toast } from '../../lib/dialog';
 import { plural, pluralWord } from '../../lib/i18n';
 import { logSetCount } from '../../lib/training';
@@ -67,7 +67,7 @@ export function ShareSheet({
               <Chip
                 key={r.exerciseId}
                 icon="trophy-outline"
-                label={exerciseName(r.exerciseId, settings.lang, customExercises, r.customName)}
+                label={maxName(r.exerciseId, settings.lang, customExercises, r.customName)}
                 on={pick === i}
                 onPress={() => setPick(i)}
               />

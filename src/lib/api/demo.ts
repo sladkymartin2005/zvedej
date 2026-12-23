@@ -117,7 +117,7 @@ function fakeTraining(p: Profile): TrainingData {
         : wd === 2
           ? [
               { id: uuid(), exerciseId: 'clean_jerk', sets: sets(5, 1, kg(cj)) },
-              { id: uuid(), exerciseId: 'clean_pull', sets: sets(3, 3, kg(cj * 1.05)) },
+              { id: uuid(), exerciseId: 'clean_high_pull', sets: sets(3, 3, kg(cj * 0.95)) },
             ]
           : [
               { id: uuid(), exerciseId: 'snatch', sets: sets(4, 1, kg(sn * 1.03)) },
@@ -1222,7 +1222,7 @@ export function createDemoBackend(): Backend {
               ]),
               day('Středa', 2, [
                 ['clean_jerk', 5, 1, { type: 'percent', value: 80, of: 'clean_jerk' }],
-                ['clean_pull', 3, 3, { type: 'rpe', value: 8 }],
+                ['clean_high_pull', 3, 3, { type: 'rpe', value: 8 }],
               ]),
               day('Pátek', 4, [
                 ['snatch_balance', 3, 3, { type: 'none' }],

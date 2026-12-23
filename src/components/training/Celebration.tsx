@@ -10,7 +10,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { Button } from '../ui';
 import type { ShareRecord } from '../share/ShareCard';
 import { ShareSheet } from '../share/ShareSheet';
-import { exerciseName } from '../../data/exercises';
+import { maxName } from '../../data/exercises';
 import type { WorkoutLog } from '../../lib/types';
 import { raisesMax } from '../../lib/training';
 import { formatNumber, toDisplay } from '../../lib/units';
@@ -208,7 +208,7 @@ function RecordRow({ record, customExercises }: { record: ShareRecord; customExe
   return (
     <View style={styles.recordRow}>
       <Text style={[styles.recordText, { flex: 1 }]}>
-        {exerciseName(record.exerciseId, settings.lang, customExercises, record.customName)}{' '}
+        {maxName(record.exerciseId, settings.lang, customExercises, record.customName)}{' '}
         {`${formatNumber(toDisplay(record.kg, settings.unit), 1)}\u00A0${settings.unit}`}
       </Text>
       {updated ? (

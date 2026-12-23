@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
-import { exerciseName, MAX_LIFTS } from '../../data/exercises';
+import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { bestLiftSeries, maxSeries, monthlyTonnage, topExercises, weeklyTonnage } from '../../lib/coach';
 import { formatDate, parseISODate, todayISO } from '../../lib/date';
 import { FONTS } from '../../lib/theme';
@@ -78,7 +78,7 @@ export function ProgressCharts({
               {lifts.map((l) => (
                 <Chip
                   key={l}
-                  label={exerciseName(l, settings.lang, data.customExercises)}
+                  label={maxName(l, settings.lang, data.customExercises)}
                   on={lift === l}
                   onPress={() => setLift(l)}
                 />
