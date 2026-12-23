@@ -62,6 +62,17 @@ export const EXERCISES: Exercise[] = [
   e('back_ext', 'accessory', 'Hyperextenze', 'Back extensions', 'Hyperextenzie', 'back_ext'),
   e('core', 'accessory', 'Zpevnění středu těla', 'Core', 'Spevnenie stredu tela', 'core'),
   e('box_jump', 'accessory', 'Výskoky na bednu', 'Box jumps', 'Výskoky na debnu', 'box_jump'),
+  e('hip_thrust', 'accessory', 'Hip thrust', 'Hip thrust', 'Hip thrust'),
+  e('step_up', 'accessory', 'Výstupy na bednu', 'Step-ups', 'Výstupy na debnu', 'back_squat'),
+  e('calf_raise', 'accessory', 'Výpony na lýtka', 'Calf raises', 'Výpony na lýtka'),
+  e('glute_ham', 'accessory', 'Glute-ham raise', 'Glute-ham raise', 'Glute-ham raise'),
+  e('reverse_hyper', 'accessory', 'Reverse hyper', 'Reverse hyper', 'Reverse hyper'),
+  e('db_row', 'accessory', 'Přítah jednoručky v předklonu', 'Dumbbell row', 'Príťah jednoručky v predklone'),
+  e('dips', 'accessory', 'Kliky na bradlech', 'Dips', 'Kliky na bradlách'),
+  e('db_press', 'accessory', 'Tlak s jednoručkami', 'Dumbbell press', 'Tlak s jednoručkami', 'strict_press'),
+  e('face_pull', 'accessory', 'Face pull', 'Face pull', 'Face pull'),
+  e('ab_wheel', 'accessory', 'Kolečko na břicho', 'Ab wheel rollout', 'Koliesko na brucho'),
+  e('farmer_walk', 'accessory', 'Farmářská chůze', "Farmer's walk", 'Farmárska chôdza'),
 ];
 
 export const MAX_LIFTS = ['snatch', 'clean_jerk', 'clean', 'jerk', 'back_squat', 'front_squat', 'deadlift', 'strict_press'];

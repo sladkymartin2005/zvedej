@@ -70,6 +70,8 @@ export function TodayView() {
       title: d ? label(d) : t('tr.freeWorkout'),
       exercises: p && d ? workoutFromDay(d, p, data, ROUND_KG, now) : [],
       warmup: d?.warmup ? { name: d.warmup.name, items: copyRoutine(d.warmup).items, done: [] } : null,
+      // volný trénink: nejdřív se přidají cviky, čas se spustí až tlačítkem „Začít trénink“
+      notStarted: !d,
     });
     router.push('/workout');
   };

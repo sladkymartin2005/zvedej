@@ -83,7 +83,6 @@ export default function RoutinesScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 48 }}>
         <T muted>{t('rt.intro')}</T>
         {section('warmup')}
-        {section('accessory')}
       </ScrollView>
       {edit && <RoutineEditor key={edit.id} initial={edit} onClose={() => setEdit(null)} />}
     </Screen>

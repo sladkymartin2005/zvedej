@@ -232,6 +232,8 @@ export default function WorkoutScreen() {
   );
 
   const onSetDone = (loggedExId: string, setIndex: number) => {
+    // odškrtnutá série u připraveného volného tréninku ho rovnou spustí
+    if (active?.notStarted) training.beginWorkout();
     if (settings.restSec <= 0 || !active) return;
     const next = findNext(active.exercises, loggedExId, setIndex, nameOf);
     // série zrovna odškrtnutá není ještě v „active“ jako done, ale findNext hledá až další
@@ -314,7 +316,7 @@ export default function WorkoutScreen() {
     );
   }
 
-  const elapsed = Math.floor((clock - new Date(active.startedAt).getTime()) / 1000);
+  const elapsed = active.notStarted ? 0 : Math.floor((clock - new Date(active.startedAt).getTime()) / 1000);
   const left = rest && !rest.over ? Math.max(0, rest.until - now) : 0;
 
   return (
@@ -331,7 +333,7 @@ export default function WorkoutScreen() {
             </T>
           </View>
         }
-        right={<Button small title={t('common.done')} onPress={() => setFinishing(true)} />}
+        right={active.notStarted ? undefined : <Button small title={t('common.done')} onPress={() => setFinishing(true)} />}
       />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 170, gap: 12 }}>
         <OfflineBadge compact />
@@ -344,7 +346,6 @@ export default function WorkoutScreen() {
           onSetDone={onSetDone}
           focus
         />
-        <WarmupCard part="accessory" />
         <Button
           kind="ghost"
           icon="trash-outline"
@@ -361,6 +362,19 @@ export default function WorkoutScreen() {
           }}
         />
       </ScrollView>
+
+      {active.notStarted && (
+        <View style={[styles.restWrap, { bottom: bottom + 12 }]}>
+          <Button
+            icon="play"
+            title={t('tr.start')}
+            onPress={() => {
+              tap('success');
+              training.beginWorkout();
+            }}
+          />
+        </View>
+      )}
 
       {rest && (
         <View style={[styles.restWrap, { bottom: bottom + 12 }]}>

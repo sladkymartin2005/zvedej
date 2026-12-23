@@ -2,18 +2,11 @@ import type { Lang } from '../lib/i18n';
 import { uid } from '../lib/id';
 import type { Routine, RoutineItem } from '../lib/types';
 
-/** Předlohy rozcviček a doplňků – uživatel si je přidá do svých a upraví. */
+/** Předlohy rozcviček – uživatel si je přidá do svých a upraví. */
 type T3 = [cs: string, en: string, sk: string];
 const pick = (l: Lang, t: T3) => (l === 'en' ? t[1] : l === 'sk' ? t[2] : t[0]);
 
 const txt = (l: Lang, t: T3, sets = 1, reps = 1): RoutineItem => ({ id: uid('ri'), text: pick(l, t), sets, reps });
-const exr = (exerciseId: string, sets: number, reps: number, kg: number | null = null): RoutineItem => ({
-  id: uid('ri'),
-  exerciseId,
-  sets,
-  reps,
-  kg,
-});
 
 export interface RoutinePreset {
   id: string;
@@ -41,30 +34,6 @@ export const ROUTINE_PRESETS: RoutinePreset[] = [
         txt(l, ['Most na jedné noze (na nohu)', 'Single-leg glute bridge (per leg)', 'Most na jednej nohe (na nohu)'], 2, 10),
         txt(l, ['Výdrž v hlubokém dřepu 30 s', 'Deep squat hold 30 s', 'Výdrž v hlbokom drepe 30 s'], 2),
       ],
-    }),
-  },
-  {
-    id: 'acc-back',
-    kind: 'accessory',
-    build: (l) => ({
-      name: pick(l, ['Záda a střed těla', 'Back and core', 'Chrbát a stred tela']),
-      items: [exr('back_ext', 3, 12), exr('pullups', 3, 8), exr('core', 3, 15)],
-    }),
-  },
-  {
-    id: 'acc-legs',
-    kind: 'accessory',
-    build: (l) => ({
-      name: pick(l, ['Nohy', 'Legs', 'Nohy']),
-      items: [exr('bulgarian', 3, 8), exr('rdl', 3, 8), txt(l, ['Lýtka ve stoji', 'Standing calf raises', 'Lýtka v stoji'], 3, 15)],
-    }),
-  },
-  {
-    id: 'acc-upper',
-    kind: 'accessory',
-    build: (l) => ({
-      name: pick(l, ['Horní polovina těla', 'Upper body', 'Horná polovica tela']),
-      items: [exr('strict_press', 3, 8), exr('row', 3, 10), txt(l, ['Face pull s gumou', 'Band face pulls', 'Face pull s gumou'], 3, 15)],
     }),
   },
 ];

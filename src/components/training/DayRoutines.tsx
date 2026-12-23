@@ -8,7 +8,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { IconButton, T } from '../ui';
 import { RoutinePickSheet } from './RoutineSheet';
 
-/** V editoru plánu: rozcvička a doplňky ke dni (uloží se kopie, takže je uvidí i svěřenec). */
+/** V editoru plánu: rozcvička ke dni (uloží se kopie, takže je uvidí i svěřenec). */
 export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d: PlanDay) => PlanDay) => void }) {
   const { t, colors } = useSettings();
   const [pick, setPick] = useState<'warmup' | 'accessory' | null>(null);
@@ -56,7 +56,8 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {row('warmup')}
-      {row('accessory')}
+      {/* doplňky ke dni se už nevybírají (patří mezi cviky); starý záznam jde jen odebrat */}
+      {day.accessories ? row('accessory') : null}
       <RoutinePickSheet
         kind={pick ?? 'warmup'}
         visible={pick !== null}

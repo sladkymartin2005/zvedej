@@ -37,6 +37,8 @@ export interface ActiveWorkout {
   warmup?: { name: string; items: RoutineItem[]; done: string[] } | null;
   /** návrh podle připravenosti: true = váhy ubrané, false = zavřeno */
   formAdjusted?: boolean;
+  /** volný trénink se připravuje (přidávají se cviky), čas běží až po „Začít trénink“ */
+  notStarted?: boolean;
 }
 
 type RemovableKind = 'log' | 'plan' | 'routine' | 'meet';
@@ -62,6 +64,8 @@ interface Ctx {
   addCustomExercise: (name: string) => string;
   startWorkout: (w: Omit<ActiveWorkout, 'id' | 'startedAt'>) => void;
   updateActive: (fn: (w: ActiveWorkout) => ActiveWorkout) => void;
+  /** spustí čas připraveného tréninku (notStarted) */
+  beginWorkout: () => void;
   finishWorkout: (extra: Pick<WorkoutLog, 'notes' | 'rpe' | 'bodyweight' | 'feeling'>) => WorkoutLog | null;
   discardWorkout: () => void;
   saveLog: (log: WorkoutLog) => void;
@@ -357,6 +361,13 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         return id;
       },
       startWorkout: (w) => setActivePersist({ ...w, id: uid('wl'), startedAt: new Date().toISOString() }),
+      beginWorkout: () =>
+        setActive((w) => {
+          if (!w?.notStarted) return w;
+          const next = { ...w, notStarted: false, startedAt: new Date().toISOString() };
+          AsyncStorage.setItem(activeKey(userId), JSON.stringify(next)).catch(() => {});
+          return next;
+        }),
       updateActive: (fn) =>
         setActive((w) => {
           if (!w) return w;
@@ -374,7 +385,9 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           title: active.title,
           exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length > 0),
           warmup: active.warmup && active.warmup.done.length > 0 ? active.warmup.name : undefined,
-          durationMin: Math.max(1, Math.round((Date.now() - new Date(active.startedAt).getTime()) / 60000)),
+          durationMin: active.notStarted
+            ? 1
+            : Math.max(1, Math.round((Date.now() - new Date(active.startedAt).getTime()) / 60000)),
           createdAt: new Date().toISOString(),
           ...extra,
         };

@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { copyRoutine, routineExercises } from '../../lib/training';
+import { copyRoutine } from '../../lib/training';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, IconButton, Row, SwapIcon, T } from '../ui';
 import { RoutinePickSheet, routineItemLabel } from './RoutineSheet';
 
-/**
- * V tréninku: rozcvička k odškrtání (part="warmup", nahoře) a přidání doplňků (part="accessory",
- * dole vedle „Přidat cvik“ – doplňky se přidávají na konec tréninku).
- */
-export function WarmupCard({ part = 'warmup' }: { part?: 'warmup' | 'accessory' }) {
+/** V tréninku: rozcvička k odškrtání (doplňkové cviky se přidávají přes „Přidat cvik“). */
+export function WarmupCard() {
   const { t, settings, colors, tap } = useSettings();
   const training = useTraining();
   const w = training.active?.warmup ?? null;
-  const [pick, setPick] = useState<'warmup' | 'accessory' | null>(null);
+  const [pick, setPick] = useState(false);
   const [open, setOpen] = useState(true);
   if (!training.active) return null;
   const done = new Set(w?.done ?? []);
@@ -23,7 +20,7 @@ export function WarmupCard({ part = 'warmup' }: { part?: 'warmup' | 'accessory' 
 
   return (
     <View style={{ gap: 10 }}>
-      {part === 'warmup' && w ? (
+      {w ? (
         <View
           style={{
             backgroundColor: all ? colors.primarySoft : colors.surface,
@@ -84,31 +81,24 @@ export function WarmupCard({ part = 'warmup' }: { part?: 'warmup' | 'accessory' 
             })}
         </View>
       ) : null}
-      {part === 'warmup' && !w && (
+      {!w && (
         <Button
           small
           kind="ghost"
           icon="body-outline"
           title={t('rt.addWarmupLong')}
-          onPress={() => setPick('warmup')}
+          onPress={() => setPick(true)}
           style={{ alignSelf: 'flex-start', paddingHorizontal: 4 }}
         />
       )}
-      {part === 'accessory' && (
-        <Button kind="secondary" icon="add-circle-outline" title={t('rt.addAccessory')} onPress={() => setPick('accessory')} />
-      )}
       <RoutinePickSheet
-        kind={pick ?? 'warmup'}
-        visible={pick !== null}
-        onClose={() => setPick(null)}
+        kind="warmup"
+        visible={pick}
+        onClose={() => setPick(false)}
         onPick={(r) => {
           const c = copyRoutine(r);
-          if (pick === 'warmup') {
-            training.updateActive((a) => ({ ...a, warmup: { name: c.name, items: c.items, done: [] } }));
-          } else {
-            training.updateActive((a) => ({ ...a, exercises: [...a.exercises, ...routineExercises(c)] }));
-          }
-          setPick(null);
+          training.updateActive((a) => ({ ...a, warmup: { name: c.name, items: c.items, done: [] } }));
+          setPick(false);
         }}
       />
     </View>
