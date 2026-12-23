@@ -50,7 +50,7 @@ const VARIANTS: Record<Variant, TextStyle> = {
 /** Čísla se stejnou šířkou číslic, aby počítadla, váhy a časy při změně neposkakovala. */
 export const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };
 
-/** Nadpisy se zalamují vyváženě, aby na posledním řádku nezůstalo jedno slovo. */
+/** Nadpisy se zalamují vyváženě, aby na posledním řádku nezůstalo jedno slovo. Jednořádkové ne: `text-wrap` by zrušil zkrácení. */
 const BALANCED: TextStyle = (Platform.OS === 'web' ? { textWrap: 'balance' } : {}) as TextStyle;
 const HEADING = new Set<Variant>(['h1', 'h2', 'h3']);
 
@@ -83,7 +83,7 @@ export function T({
       textBreakStrategy={heading ? 'balanced' : undefined}
       style={[
         VARIANTS[v],
-        heading && BALANCED,
+        heading && rest.numberOfLines !== 1 && BALANCED,
         (heading || tabular) && TABULAR,
         { color: color ?? (muted ? colors.textMuted : heading ? colors.title : colors.text) },
         style,

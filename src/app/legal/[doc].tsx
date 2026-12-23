@@ -35,7 +35,6 @@ export default function LegalScreen() {
         {...(Platform.OS === 'web' ? { tabIndex: 0 as const } : {})}
         contentContainerStyle={{ padding: 20, gap: 18, maxWidth: 760, width: '100%', alignSelf: 'center' }}
       >
-        <T v="h2">{title}</T>
         <T v="small" muted>
           {t('legal.updated')} {updated}
         </T>
