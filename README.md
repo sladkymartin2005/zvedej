@@ -155,7 +155,7 @@ Co chybí k veřejnému vydání, pořadí nasazení, provoz, moderace a osobní
 - **Moje maxima**: lze přidat libovolný cvik, ze kterého se počítají procenta. Tabulka procent byla odstraněna.
 - **Váhy jen v celých kilech** (žádné půlkilo). Kolečko pro výběr čísel se přesně „zacvakne“ do středu a cvakne při každém čísle.
 - **Kalkulačka kotoučů**: kotouče se řadí od největšího po nejmenší, uzávěr je až za nimi, zobrazuje se jen jedna strana osy.
-- **Časovač pauzy**: modrý podklad, červený pruh ubíhá zprava doleva, pod časem je další cvik s váhou; po skončení zvuk (gong / píšťalka / zvonek / bez zvuku, nastavuje se v Nastavení) a velké odškrtnutí dalšího nástupu.
+- **Časovač pauzy**: modrý podklad, červený pruh ubíhá zprava doleva, pod časem je další cvik s váhou; po skončení celá obrazovka zčervená s nápisem „Do toho!“ (`src/components/training/RestOverScreen.tsx`), po klepnutí je dole velké odškrtnutí dalšího nástupu. Bez zvuku, displej proto během pauzy nezhasne (`src/lib/keepAwake.ts`).
 - **Upozornění na pauzu na zamčené obrazovce** s tlačítkem „Odškrtnout nástup“ (`expo-notifications`, jen iOS/Android).
 - Po dokončení tréninku rychlé reakce (Easy, Tak akorát, Docela na …, Dnes to nešlo).
 - **Přátelé a zprávy**: žádosti o přátelství, soukromý chat. Zprávy od nepřátel se zobrazí v „Žádostech o zprávy“ (nejvýš 3 zprávy do odpovědi).
@@ -168,15 +168,12 @@ Co chybí k veřejnému vydání, pořadí nasazení, provoz, moderace a osobní
 - **Sinclair 2021–2024** jako kalkulačka powerlifter.cz: muži A = 0,722762521, b = 193,609; ženy A = 0,787004341, b = 153,757.
 - **Kalkulačka kotoučů**: jen levá část osy, kotouče, uzávěr a kousek osy za ním. Malé kotouče (0,5 / 1 / 1,5 / 2 kg) jsou zvlášť vpravo od uzávěru.
 - **Úvodní obrazovka**: činka se dvěma červenými a jedním modrým kotoučem, uzávěrem a bílým půlkilem, nápis Zvedej je mezi kotouči.
-- **Časovač pauzy**: červený podklad, modrá plynule ubývá s rozmazaným („mlhavým“) okrajem. Zvuky na konci pauzy jsou dvakrát delší a ostřejší.
+- **Časovač pauzy**: červený podklad, modrá plynule ubývá s rozmazaným („mlhavým“) okrajem.
 - **Pauza na zamčené obrazovce**: iOS ukazuje Live Activity (`expo-widgets`) s odpočtem, pruhem a tlačítkem „Odškrtnout“ (tlačítko od iOS 17). Android ukazuje trvalé oznámení po dobu pauzy.
 - **Sekce se po přepnutí otevře na výchozí záložce**: Svaz na Kalendáři závodů (Nadcházející), Tréninky na Dnes, Vzpěrač měsíce na Videích.
-- Zvuk „Pípnutí“ nahradila **píšťalka** rozhodčího.
 - **Export tréninků do PDF** funguje i ve webové verzi (PDF se vytvoří v telefonu a nabídne ke sdílení nebo stažení).
 
 ### Motivace a vzhled
-
-- Zvuk konce pauzy na webu (aplikace na ploše iPhonu) se odemkne při odškrtnutí série, takže zazní po každé pauze (`src/lib/restSound.web.ts`).
 
 - Písmo **Plus Jakarta Sans** pro nadpisy, čísla a tlačítka (běžný text je systémový); tlačítka a karty se při stisku pružně zmáčknou.
 - Záložka **Dnes**: pozdrav s heslem „Vytrvalost a odhodlání přinášejí výsledky“, karta se sérií týdnů (plamen), kroužkem týdenního cíle a pásem 7 dní.

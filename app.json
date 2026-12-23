@@ -109,12 +109,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#003E71",
-          "sounds": [
-            "./assets/sounds/gong.wav",
-            "./assets/sounds/whistle.wav",
-            "./assets/sounds/bell.wav"
-          ]
+          "color": "#003E71"
         }
       ],
       "expo-sharing",

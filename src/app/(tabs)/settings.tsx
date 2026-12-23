@@ -15,7 +15,6 @@ import { clearFeedCache } from '../../lib/api/feeds';
 import { exportTrainingPdf } from '../../lib/exportPdf';
 import { shareJson } from '../../lib/exportJson';
 import { todayISO } from '../../lib/date';
-import { playRestSound, type RestSound } from '../../lib/restSound';
 import { CSV_BASE, FEEDBACK_EMAIL, WEB_URL } from '../../lib/config';
 import { confirm, notify } from '../../lib/dialog';
 import { LANG_LABELS, type Lang } from '../../lib/i18n';
@@ -177,24 +176,6 @@ export default function SettingsScreen() {
                       setRestSheet(true);
                     }}
                   />
-                  <View style={{ padding: 12, gap: 8 }}>
-                    <T v="small" muted>
-                      {t('st.sound')}
-                    </T>
-                    <Segmented<RestSound>
-                      value={settings.restSound}
-                      onChange={(restSound) => {
-                        update({ restSound });
-                        playRestSound(restSound);
-                      }}
-                      options={[
-                        { key: 'gong', label: t('st.sound.gong') },
-                        { key: 'whistle', label: t('st.sound.whistle') },
-                        { key: 'bell', label: t('st.sound.bell') },
-                        { key: 'none', label: t('st.sound.none') },
-                      ]}
-                    />
-                  </View>
                   {Platform.OS !== 'web' && (
                     <ListItem
                       icon="notifications-outline"

@@ -8,6 +8,7 @@ import { WeightSheet } from '../components/training/ToolsView';
 import { WorkoutEditor } from '../components/training/WorkoutEditor';
 import { Celebration, type CelebrationData } from '../components/training/Celebration';
 import { MissingMaxes } from '../components/training/MissingMaxes';
+import { RestOverScreen } from '../components/training/RestOverScreen';
 import { WarmupCard } from '../components/training/WarmupCard';
 import { FormBanner } from '../components/training/FormBanner';
 import { formatTonnage } from '../components/training/format';
@@ -35,10 +36,10 @@ import {
   setupRestNotifications,
   showRestOngoing,
 } from '../lib/restNotifications';
-import { playRestSound, primeRestSound } from '../lib/restSound';
+import { keepAwake } from '../lib/keepAwake';
 import { radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
-import { formatBodyweight, formatNumber, formatWeight, ROUND_KG } from '../lib/units';
+import { formatBodyweight, formatNumber, formatWeight, ROUND_KG, type Unit } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
@@ -112,7 +113,12 @@ interface Rest {
   next: NextSet | null;
   notifId: string | null;
   over: boolean;
+  /** červená obrazovka po konci pauzy už byla zavřená */
+  seen?: boolean;
 }
+
+/** „3 × 80 kg“; bez zadané váhy jen „3×“ */
+const loadOf = (n: NextSet, unit: Unit) => (n.kg ? `${n.reps} × ${formatWeight(n.kg, unit)}` : `${n.reps}×`);
 
 function findNext(exs: LoggedExercise[], fromEx: string, fromSet: number, nameOf: (e: LoggedExercise) => string): NextSet | null {
   const exIdx = exs.findIndex((e) => e.id === fromEx);
@@ -170,26 +176,23 @@ export default function WorkoutScreen() {
 
   const startRest = useCallback(
     async (ms: number, next: NextSet | null) => {
-      // pauza začíná dotykem (odškrtnutí série) – na webu tím odemkneme zvuk konce pauzy
-      primeRestSound(settings.restSound);
       const prev = restRef.current;
       if (prev) cancelRestNotification(prev.notifId);
       const until = Date.now() + ms;
       let notifId: string | null = null;
       if (settings.restNotify && next) {
-        await setupRestNotifications(t('tr.markDone'), t('tr.extend30'));
+        await setupRestNotifications(t('tr.markDone'), t('tr.extend30'), { end: t('tr.restOver'), ongoing: t('tr.rest') });
         if (await ensureNotificationPermission()) {
           notifId = await scheduleRestEnd({
             seconds: ms / 1000,
             title: `${next.name}, ${formatWeight(next.kg, settings.unit)}`,
-            body: `${t('tr.restOver')} – ${next.reps}× ${formatWeight(next.kg, settings.unit)}`,
-            sound: settings.restSound,
+            body: `${t('tr.restOver')} – ${loadOf(next, settings.unit)}`,
             data: { exerciseId: next.exerciseId, loggedExId: next.loggedExId, setIndex: next.setIndex },
           });
         }
       }
       if (next) {
-        const load = `${next.reps} × ${formatWeight(next.kg, settings.unit)}`;
+        const load = loadOf(next, settings.unit);
         // zamčená obrazovka: iOS Live Activity s odpočtem, Android trvalé oznámení
         startRestActivity({
           start: Date.now(),
@@ -211,10 +214,10 @@ export default function WorkoutScreen() {
       }
       setRest({ until, total: ms, next, notifId, over: false });
     },
-    [settings.restNotify, settings.restSound, settings.unit, t],
+    [settings.restNotify, settings.unit, t],
   );
 
-  // konec pauzy: zvuk + banner se přepne na „další nástup“
+  // konec pauzy: červená obrazovka „Do toho!“, pod ní se banner přepne na „další nástup“
   const restUntil = rest?.until;
   const restOver = rest?.over;
   useEffect(() => {
@@ -222,7 +225,6 @@ export default function WorkoutScreen() {
     const id = setTimeout(
       () => {
         tap('success');
-        playRestSound(settings.restSound);
         markRestOver();
         hideRestOngoing();
         setRest((r) => (r ? { ...r, over: true, notifId: null } : r));
@@ -230,7 +232,10 @@ export default function WorkoutScreen() {
       Math.max(0, restUntil - Date.now()),
     );
     return () => clearTimeout(id);
-  }, [restUntil, restOver, settings.restSound, tap]);
+  }, [restUntil, restOver, tap]);
+
+  // konec pauzy je jen vidět, displej proto během ní nezhasne; minutu po konci už smí
+  useEffect(() => (restUntil ? keepAwake(restUntil + 60_000) : undefined), [restUntil]);
 
   // oznámení se nesmí zatoulat po opuštění obrazovky
   useEffect(
@@ -416,7 +421,7 @@ export default function WorkoutScreen() {
                   </T>
                   {rest.next && (
                     <T color="#FFF" style={{ fontSize: 17, fontWeight: '700' }}>
-                      {rest.next.reps} × {formatWeight(rest.next.kg, settings.unit)}
+                      {loadOf(rest.next, settings.unit)}
                     </T>
                   )}
                 </View>
@@ -458,6 +463,14 @@ export default function WorkoutScreen() {
             )}
           </View>
         </View>
+      )}
+
+      {rest?.over && !rest.seen && !finishing && (
+        <RestOverScreen
+          name={rest.next?.name}
+          load={rest.next ? loadOf(rest.next, settings.unit) : undefined}
+          onClose={() => setRest((r) => (r ? { ...r, seen: true } : r))}
+        />
       )}
 
       <Sheet visible={finishing} onClose={() => setFinishing(false)} title={t('tr.finish')}>
