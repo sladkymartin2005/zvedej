@@ -1,8 +1,8 @@
 import { clearLocalUserData } from '../localData';
 import 'react-native-url-polyfill/auto';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
+import { authStorage } from '../authStorage';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, WEB_URL } from '../config';
 import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
@@ -233,7 +233,7 @@ const authStorageKey = (url: string) => `sb-${new URL(url).hostname.split('.')[0
 export function createSupabaseBackend(): Backend {
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
-      storage: AsyncStorage,
+      storage: authStorage,
       storageKey: authStorageKey(SUPABASE_URL),
       autoRefreshToken: true,
       persistSession: true,
@@ -326,7 +326,7 @@ export function createSupabaseBackend(): Backend {
    */
   async function storedSession(): Promise<Session | null> {
     try {
-      const raw = await AsyncStorage.getItem(authStorageKey(SUPABASE_URL));
+      const raw = await authStorage.getItem(authStorageKey(SUPABASE_URL));
       const s = raw ? JSON.parse(raw) : null;
       return s?.refresh_token && s?.user?.id ? toSession(s) : null;
     } catch {

@@ -12,6 +12,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     multiRemove: async (ks: string[]) => ks.forEach((k) => mockStore.delete(k)),
   },
 }));
+jest.mock('../src/lib/authStorage', () => ({ authStorage: jest.requireActual<typeof import('../src/lib/authStorage.web')>('../src/lib/authStorage.web').authStorage }));
 jest.mock('../src/lib/config', () => ({
   SUPABASE_URL: 'https://test-projekt.supabase.co',
   SUPABASE_ANON_KEY: 'test',

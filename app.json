@@ -114,6 +114,12 @@
       ],
       "expo-sharing",
       [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
         "expo-widgets",
         {
           "enableAndroid": true,
