@@ -8,11 +8,11 @@ export const PLATE_BLUE = '#1E5AA8';
 /** osa činky na bílém pozadí úvodní obrazovky */
 export const SPLASH_BAR = '#AEB9C8';
 const SPLASH_COLLAR = '#7F8DA3';
-/** kotouče úvodní činky: modrá z vlajky (FLAG.blue v theme.ts) */
-const SPLASH_PLATE = '#003E71';
+/** kotouče úvodní činky: hlavní červená aplikace (BRAND v theme.ts) */
+const SPLASH_PLATE = PLATE_RED;
 
 /**
- * Konec činky pro bílou úvodní obrazovku: tři modré kotouče (mezery mezi nimi prosvítají),
+ * Konec činky pro bílou úvodní obrazovku: tři červené kotouče (mezery mezi nimi prosvítají),
  * šedomodrá osa, bez kotoučku za uzávěrem. Stejné souřadnice 0–120 × 0–120 jako BarbellEnd.
  */
 function SplashBarbellEnd() {
@@ -21,7 +21,7 @@ function SplashBarbellEnd() {
       {/* konec osy a uzávěr */}
       <Rect x="4" y="55" width="17" height="10" rx="2" fill={SPLASH_BAR} />
       <Rect x="19" y="47" width="11" height="26" rx="3" fill={SPLASH_COLLAR} />
-      {/* tři modré kotouče, stejně velké */}
+      {/* tři červené kotouče, stejně velké */}
       <Rect x="32" y="5" width="16" height="110" rx="4.5" fill={SPLASH_PLATE} />
       <Rect x="50.5" y="5" width="16" height="110" rx="4.5" fill={SPLASH_PLATE} />
       <Rect x="69" y="5" width="16" height="110" rx="4.5" fill={SPLASH_PLATE} />

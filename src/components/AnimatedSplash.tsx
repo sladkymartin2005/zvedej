@@ -12,7 +12,7 @@ const LOGO_RATIO = 1433 / 381;
 /**
  * Úvodní obrazovka při načítání: bílé pozadí. Nahoře přes celou šířku modré logo Zvedej!
  * (obrázek z scripts/make-wordmark.mjs), pod ním červený slogan; obojí plynule vyjede a pak stojí.
- * Dole činka se třemi modrými kotouči: spadne z výšky a jako gumová činka se několikrát
+ * Dole činka se třemi červenými kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
  * Když činka leží a aplikace je načtená, logo se sloganem odjede nahoru a obrazovka zmizí.
  */
