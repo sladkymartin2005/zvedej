@@ -52,7 +52,7 @@ export interface Profile {
   prCleanJerk: number | null;
   /** Tělesná hmotnost pro výpočet Sinclaira (kg) */
   bodyweight: number | null;
-  /** Hmotnost (a Sinclair) vidí i ostatní – u nových účtů výchozí ano, vypíná se v úpravě profilu */
+  /** Hmotnost (a Sinclair) vidí i ostatní – výchozí ne, zapíná se v úpravě profilu */
   showBodyweight: boolean;
   /** přátelé vidí, kdy byl naposledy v aplikaci */
   showActivity?: boolean;

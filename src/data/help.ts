@@ -255,7 +255,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Kdo vidí můj profil',
-        a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání. Hmotnost a Sinclair ostatní na profilu vidí, dokud je nevypneš v Profil → Upravit profil → Ukázat Sinclair a hmotnost ostatním. Profily nezletilých jsou skryté automaticky.',
+        a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání. Hmotnost a Sinclair vidíš jen ty; ostatním je ukážeš v Profil → Upravit profil → Ukázat Sinclair a hmotnost ostatním. Profily nezletilých jsou skryté automaticky.',
       },
       {
         q: 'Moje data',

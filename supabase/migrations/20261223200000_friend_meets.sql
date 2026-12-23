@@ -47,10 +47,11 @@ revoke execute on function public.friend_meets(uuid) from public, anon;
 grant execute on function public.friend_meets(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------
---  Hmotnost a Sinclair: nové účty je ostatním ukazují, vypíná se v úpravě profilu.
---  Stávající účty zůstávají, jak jsou – kdo má hmotnost skrytou, tomu se sama nezveřejní.
+--  Hmotnost a Sinclair jsou ve výchozím stavu skryté, u dospělých i nezletilých (GDPR čl. 25);
+--  ukáže je každý sám v úpravě profilu. První verze tohoto souboru výchozí hodnotu zapínala,
+--  proto se tu nastavuje výslovně. Celý soubor jde bezpečně spustit i opakovaně.
 -- ---------------------------------------------------------------------
-alter table public.profiles alter column show_bodyweight set default true;
+alter table public.profiles alter column show_bodyweight set default false;
 
 -- API hned uvidí novou funkci
 notify pgrst, 'reload schema';

@@ -100,25 +100,30 @@ function Actions({ userId }: { userId: string }) {
           onPress={async () => (await needAccount()) && router.push(`/chat/${userId}`)}
         />
       </Row>
-      {status === 'friends' ? <FriendMeets userId={userId} /> : null}
+      {status === 'friends' ? (
+        <FriendMeets userId={userId} />
+      ) : (
+        <ProfileRow title={t('meet.title')} value={t('meet.onlyFriends')} />
+      )}
     </View>
   );
 }
 
 function FriendMeets({ userId }: { userId: string }) {
   const { t } = useSettings();
-  const [count, setCount] = useState<number | null>(null);
+  const [count, setCount] = useState<number | null>();
   useEffect(() => {
     let alive = true;
     api
       .friendMeets(userId)
       .then((m) => alive && setCount(m ? m.length : null))
-      .catch(() => {});
+      .catch(() => alive && setCount(null));
     return () => {
       alive = false;
     };
   }, [userId]);
-  if (count === null) return null;
+  if (count === undefined) return null;
+  if (count === null) return <ProfileRow title={t('meet.title')} value={t('meet.unavailable')} />;
   return (
     <ProfileRow
       title={t('meet.title')}

@@ -57,7 +57,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
         'Poskytování aplikace podle podmínek použití (čl. 6 odst. 1 písm. b GDPR): účet, profil, tréninky, výzva, přátelé a zprávy.',
         'Oprávněný zájem (čl. 6 odst. 1 písm. f GDPR): bezpečnost, ochrana před zneužitím, řešení nahlášení a moderace obsahu.',
         'Plnění právních povinností (čl. 6 odst. 1 písm. c GDPR): např. vyřizování žádostí úřadů nebo povinnosti podle nařízení o digitálních službách (DSA).',
-        'Tělesnou hmotnost a tréninková data používáme jen k výpočtům v aplikaci (Sinclair, procenta z maxim). Vyplněnou hmotnost a Sinclair vidí na vašem profilu i ostatní uživatelé, dokud jejich zobrazení nevypnete v úpravě profilu; u dříve založených účtů zůstává nastavení, jaké bylo.',
+        'Tělesnou hmotnost a tréninková data používáme jen k výpočtům v aplikaci (Sinclair, procenta z maxim). Hmotnost a Sinclair ostatním uživatelům nezobrazujeme, pokud to sami nepovolíte v úpravě profilu.',
         'Deník regenerace (spánek, energie, únava svalů, nálada, bolest či zranění) obsahuje údaje o zdraví. Zpracováváme je jen s vaším výslovným souhlasem (čl. 9 odst. 2 písm. a GDPR), jen pro výpočet připravenosti k tréninku a trenérovi je zpřístupníme jen se zvláštním souhlasem. Odvoláním souhlasu se záznamy smažou.',
       ],
     },
@@ -74,7 +74,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
     {
       h: '5. Kdo k údajům má přístup',
       p: [
-        'Ostatní uživatelé vidí váš veřejný profil (jméno, foto, klub, kategorii, rekordy), vaše videa ve výzvě a zprávy, které jim pošlete. Potvrzení přátelé vidí i vaši historii závodů (bez poznámek; hmotnost v den závodu jen když máte její zobrazení zapnuté). Ve vyhledávání se můžete skrýt v nastavení.',
+        'Ostatní uživatelé vidí váš veřejný profil (jméno, foto, klub, kategorii, rekordy), vaše videa ve výzvě a zprávy, které jim pošlete. Potvrzení přátelé vidí i vaši historii závodů (bez poznámek; hmotnost v den závodu jen když ji sami ukážete). Ve vyhledávání se můžete skrýt v nastavení.',
         'Trenér, ke kterému se sami připojíte (svým souhlasem), vidí váš deník tréninků, maxima, výsledky závodů, plány a videa, která k tréninku nahrajete; tělesnou hmotnost jen s vaším zvláštním souhlasem. Spojení můžete kdykoli zrušit v Nastavení → Moji trenéři. Svěřenci mladší 18 let se mohou připojit jen k trenérovi ze svého klubu.',
         'Zpracovatelé, kteří pro nás zajišťují provoz: Supabase Inc. (databáze, přihlášení a úložiště, servery v EU – Irsko), případně Cloudflare Inc. (ochrana proti robotům – CAPTCHA) a GitHub Inc. (hostování webové verze aplikace). Se zpracovateli máme uzavřené smlouvy o zpracování osobních údajů.',
         'Údaje neprodáváme a nepředáváme k marketingovým účelům.',
@@ -147,7 +147,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
         'Poskytovanie aplikácie podľa podmienok používania (čl. 6 ods. 1 písm. b GDPR).',
         'Oprávnený záujem (čl. 6 ods. 1 písm. f GDPR): bezpečnosť, ochrana pred zneužitím, riešenie nahlásení a moderovanie obsahu.',
         'Plnenie zákonných povinností (čl. 6 ods. 1 písm. c GDPR), napr. podľa nariadenia o digitálnych službách (DSA).',
-        'Telesnú hmotnosť a tréningové dáta používame len na výpočty v aplikácii. Vyplnenú hmotnosť a Sinclair vidia na vašom profile aj ostatní používatelia, kým ich zobrazenie nevypnete v úprave profilu; pri skôr založených účtoch zostáva nastavenie, aké bolo.',
+        'Telesnú hmotnosť a tréningové dáta používame len na výpočty v aplikácii. Hmotnosť a Sinclair ostatným nezobrazujeme, pokiaľ to sami nepovolíte v úprave profilu.',
         'Denník regenerácie (spánok, energia, únava svalov, nálada, bolesť či zranenie) obsahuje údaje o zdraví. Spracúvame ich len s vaším výslovným súhlasom (čl. 9 ods. 2 písm. a GDPR) a trénerovi ich sprístupníme len s osobitným súhlasom. Odvolaním súhlasu sa záznamy zmažú.',
       ],
     },
@@ -163,7 +163,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
     {
       h: '5. Kto má k údajom prístup',
       p: [
-        'Ostatní používatelia vidia váš verejný profil, vaše videá vo výzve a správy, ktoré im pošlete. Potvrdení priatelia vidia aj vašu históriu pretekov (bez poznámok; hmotnosť v deň pretekov len keď máte jej zobrazenie zapnuté). Vo vyhľadávaní sa môžete skryť v nastaveniach.',
+        'Ostatní používatelia vidia váš verejný profil, vaše videá vo výzve a správy, ktoré im pošlete. Potvrdení priatelia vidia aj vašu históriu pretekov (bez poznámok; hmotnosť v deň pretekov len keď ju sami ukážete). Vo vyhľadávaní sa môžete skryť v nastaveniach.',
         'Tréner, ku ktorému sa sami pripojíte (svojím súhlasom), vidí váš denník tréningov, maximá, výsledky pretekov, plány a videá, ktoré k tréningu nahráte; telesnú hmotnosť len s vaším osobitným súhlasom. Spojenie môžete kedykoľvek zrušiť v Nastaveniach → Moji tréneri. Zverenci mladší ako 18 rokov sa môžu pripojiť len k trénerovi zo svojho klubu.',
         'Sprostredkovatelia: Supabase Inc. (databáza, prihlásenie a úložisko, servery v EÚ – Írsko), prípadne Cloudflare Inc. (ochrana proti robotom – CAPTCHA) a GitHub Inc. (hosting webovej verzie). So sprostredkovateľmi máme uzavreté zmluvy o spracúvaní osobných údajov.',
         'Údaje nepredávame ani neposkytujeme na marketingové účely.',
@@ -229,7 +229,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
         'Providing the app under the terms of use (Art. 6(1)(b) GDPR).',
         'Legitimate interest (Art. 6(1)(f) GDPR): security, abuse prevention, handling reports and content moderation.',
         'Legal obligations (Art. 6(1)(c) GDPR), e.g. under the Digital Services Act (DSA).',
-        'Bodyweight and training data are used only for calculations in the app. If you fill in your bodyweight, other users see it and your Sinclair on your profile until you turn this off when editing your profile; earlier accounts keep their previous setting.',
+        'Bodyweight and training data are used only for calculations in the app. Your bodyweight and Sinclair are not shown to others unless you allow it when editing your profile.',
         'The recovery diary (sleep, energy, muscle soreness, mood, pain or injury) contains health data. We process it only with your explicit consent (Art. 9(2)(a) GDPR), only to calculate training readiness, and share it with your coach only with separate consent. Withdrawing consent deletes the entries.',
       ],
     },
@@ -245,7 +245,7 @@ const PRIVACY: Record<Lang, LegalSection[]> = {
     {
       h: '5. Who can access the data',
       p: [
-        'Other users see your public profile, your challenge videos and the messages you send them. Confirmed friends also see your competition history (without notes; bodyweight on the day only while showing it is turned on). You can hide from search in settings.',
+        'Other users see your public profile, your challenge videos and the messages you send them. Confirmed friends also see your competition history (without notes; bodyweight on the day only if you choose to show it). You can hide from search in settings.',
         'A coach you join (with your consent) sees your training log, maxes, competition results, plans and videos you upload to a workout; bodyweight only with your separate consent. You can disconnect at any time in Settings → My coaches. Athletes under 18 can only join a coach from their own club.',
         'Processors: Supabase Inc. (database, sign-in and storage, servers in the EU – Ireland), where applicable Cloudflare Inc. (bot protection – CAPTCHA) and GitHub Inc. (hosting of the web version). We have data processing agreements with them.',
         'We do not sell your data or share it for marketing.',
