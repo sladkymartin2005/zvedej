@@ -15,6 +15,7 @@ import { ClubBadge } from '../../components/ClubBadge';
 import { LionLogo } from '../../components/Logo';
 import { Avatar, IconButton, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
 import { useDebounced } from '../../hooks/useDebounced';
+import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
 import { clubName, searchClubs } from '../../lib/clubs';
 import { formatCategory } from '../../lib/categories';
@@ -80,6 +81,7 @@ export default function CsvScreen() {
 
 function SearchResults({ q }: { q: string }) {
   const { t, colors } = useSettings();
+  const me = useSession();
   const dq = useDebounced(q, 300);
   const [result, setResult] = useState<{ q: string; list: Profile[]; failed?: boolean } | null>(null);
   const [counts, setCounts] = useState<Record<number, number>>({});
@@ -104,7 +106,8 @@ function SearchResults({ q }: { q: string }) {
   }, [dq]);
 
   const clubs = searchClubs(dq);
-  const people = result && result.q === dq ? result.list : null;
+  // sám sebe ve výsledcích nikdo nehledá
+  const people = result && result.q === dq ? result.list.filter((p) => p.id !== me) : null;
 
   return (
     <View style={{ flex: 1 }}>

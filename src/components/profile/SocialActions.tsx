@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { confirm } from '../../lib/dialog';
+import { useSession } from '../../hooks/useSession';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
 import type { FriendStatus } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -9,6 +10,11 @@ import { Button, Row } from '../ui';
 
 /** Tlačítka „Přidat do přátel“ a „Napsat zprávu“ na cizím profilu. */
 export function SocialActions({ userId }: { userId: string }) {
+  // vlastní profil otevřený přes klub nebo video: sebe si do přátel přidat nejde
+  return useSession() === userId ? null : <Actions userId={userId} />;
+}
+
+function Actions({ userId }: { userId: string }) {
   const { t } = useSettings();
   const [status, setStatus] = useState<FriendStatus | null>(null);
   const needAccount = useRequireAccount();
