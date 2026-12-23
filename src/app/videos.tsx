@@ -49,7 +49,7 @@ export default function VideosScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: desktop ? colors.bg : '#233B59', alignItems: desktop ? 'center' : undefined }}>
       {/* na počítači videa ve sloupci na výšku uprostřed */}
-      <View style={desktop ? { flex: 1, width: Math.max(420, Math.round(height * 0.6)) } : { flex: 1 }}>
+      <View style={desktop ? { flex: 1, width: Math.max(360, Math.round((height * 9) / 16)) } : { flex: 1 }}>
         {videos === null ? (
           <Loading />
         ) : (
