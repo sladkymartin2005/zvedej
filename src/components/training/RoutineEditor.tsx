@@ -132,18 +132,26 @@ export function RoutineEditor({
             </Row>
           </View>
         ))}
-        <Button kind="secondary" icon={r.kind === 'warmup' ? 'body-outline' : 'barbell-outline'} title={t('tr.addExercise')} onPress={() => setPicker(true)} />
-        <Row gap={8}>
-          <Field
-            style={{ flex: 1 }}
-            value={text}
-            onChangeText={setText}
-            placeholder={t('rt.textPh')}
-            onSubmitEditing={addText}
-            returnKeyType="done"
-          />
-          <Button small icon="add" title={t('common.add')} onPress={addText} disabled={!text.trim()} />
-        </Row>
+        <Button
+          kind="secondary"
+          icon={r.kind === 'warmup' ? 'body-outline' : 'barbell-outline'}
+          title={t('tr.addExercise')}
+          onPress={() => setPicker(true)}
+        />
+        {/* rozcvička: vlastní cvik se zakládá v katalogu (zůstane tam), doplňky mají volnou položku */}
+        {r.kind !== 'warmup' && (
+          <Row gap={8}>
+            <Field
+              style={{ flex: 1 }}
+              value={text}
+              onChangeText={setText}
+              placeholder={t('rt.textPh')}
+              onSubmitEditing={addText}
+              returnKeyType="done"
+            />
+            <Button small icon="add" title={t('common.add')} onPress={addText} disabled={!text.trim()} />
+          </Row>
+        )}
       </ScrollView>
       <View style={{ paddingHorizontal: 16, gap: 8, paddingTop: 8 }}>
         <Button
@@ -177,17 +185,17 @@ export function RoutineEditor({
           onPick={(items) => setR({ ...r, items: [...r.items, ...items] })}
         />
       ) : (
-      <ExercisePicker
-        visible={picker}
-        onClose={() => setPicker(false)}
-        onPick={(exerciseId) => {
-          setR({
-            ...r,
-            items: [...r.items, { id: uid('ri'), exerciseId, sets: 3, reps: r.kind === 'warmup' ? 5 : 10, kg: null }],
-          });
-          setPicker(false);
-        }}
-      />
+        <ExercisePicker
+          visible={picker}
+          onClose={() => setPicker(false)}
+          onPick={(exerciseId) => {
+            setR({
+              ...r,
+              items: [...r.items, { id: uid('ri'), exerciseId, sets: 3, reps: r.kind === 'warmup' ? 5 : 10, kg: null }],
+            });
+            setPicker(false);
+          }}
+        />
       )}
     </Sheet>
   );

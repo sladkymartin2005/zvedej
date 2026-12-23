@@ -7,6 +7,7 @@ import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import { clonePlan, EMPTY_TRAINING, mergeAssignedPlans, mergeTraining, sameTraining } from '../lib/training';
 import type {
+  CustomDrill,
   LoggedExercise,
   Meet,
   PrOrigin,
@@ -75,6 +76,9 @@ interface Ctx {
   /** rozcvičky a doplňky */
   saveRoutine: (r: Routine) => void;
   deleteRoutine: (id: string) => void;
+  /** vlastní cvik do rozcvičky; vrací id */
+  addCustomDrill: (name: string, group: CustomDrill['group']) => string;
+  deleteCustomDrill: (id: string) => void;
   /** historie vlastních závodů */
   saveMeet: (m: Meet) => void;
   setPrOrigin: (o: PrOrigin) => void;
@@ -388,6 +392,17 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         mutate((d) => ({
           ...d,
           routines: (d.routines ?? []).filter((x) => x.id !== id),
+          deleted: [...(d.deleted ?? []), id],
+        })),
+      addCustomDrill: (name, group) => {
+        const id = uid('cd');
+        mutate((d) => ({ ...d, customDrills: [...(d.customDrills ?? []), { id, name: name.trim(), group }] }));
+        return id;
+      },
+      deleteCustomDrill: (id) =>
+        mutate((d) => ({
+          ...d,
+          customDrills: (d.customDrills ?? []).filter((x) => x.id !== id),
           deleted: [...(d.deleted ?? []), id],
         })),
       saveMeet: (m) =>

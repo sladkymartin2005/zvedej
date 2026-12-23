@@ -307,6 +307,12 @@ export interface Meet {
 
 export type PrOrigin = Partial<Record<'snatch' | 'cleanJerk', { own: number; shown: number }>>;
 
+export interface CustomDrill {
+  id: string;
+  name: string;
+  group: 'warm' | 'mobility' | 'stretch' | 'activation';
+}
+
 export interface TrainingData {
   version: 1;
   plans: TrainingPlan[];
@@ -328,6 +334,8 @@ export interface TrainingData {
   maxHistory?: { exerciseId: string; kg: number; date: string }[];
   /** uložené rozcvičky a doplňky */
   routines?: Routine[];
+  /** vlastní cviky do rozcvičky (zůstanou v katalogu ve zvolené skupině) */
+  customDrills?: CustomDrill[];
   /** historie vlastních závodů */
   meets?: Meet[];
   /** osobáky v profilu převzaté ze závodů: co tam bylo předtím (own) a co jsme zapsali (shown) */
