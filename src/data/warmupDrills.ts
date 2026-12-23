@@ -22,7 +22,7 @@ export const DRILL_GROUP_LABEL: Record<DrillGroup, T3> = {
   warm: { cs: 'Rozehřátí', en: 'Raise temperature', sk: 'Zahriatie' },
   mobility: { cs: 'Mobilita', en: 'Mobility', sk: 'Mobilita' },
   stretch: { cs: 'Protažení', en: 'Stretching', sk: 'Natiahnutie' },
-  activation: { cs: 'Aktivace a zpevnění', en: 'Activation and core', sk: 'Aktivácia a spevnenie' },
+  activation: { cs: 'Aktivace', en: 'Activation', sk: 'Aktivácia' },
 };
 
 const d = (id: string, group: DrillGroup, cs: string, en: string, sk: string, sets = 1, reps = 1): WarmupDrill => ({
@@ -62,16 +62,12 @@ export const WARMUP_DRILLS: WarmupDrill[] = [
   d('lat_wall', 'stretch', 'Protažení zádového svalu o lavičku 30 s', 'Bench lat stretch 30 s', 'Natiahnutie chrbtového svalu o lavičku 30 s'),
   d('calf_wall', 'stretch', 'Protažení lýtka u zdi 30 s (na nohu)', 'Wall calf stretch 30 s (per leg)', 'Natiahnutie lýtka pri stene 30 s (na nohu)'),
   d('ham_sweep', 'stretch', 'Dynamické protažení zadní strany stehen', 'Hamstring sweeps', 'Dynamické natiahnutie zadnej strany stehien', 1, 10),
-  // aktivace a zpevnění
+  // aktivace
   d('pull_apart', 'activation', 'Roztahování gumy před tělem', 'Band pull-aparts', 'Rozťahovanie gumy pred telom', 2, 15),
   d('ext_rot', 'activation', 'Vnější rotace ramene s gumou (na ruku)', 'Band external rotations (per arm)', 'Vonkajšia rotácia ramena s gumou (na ruku)', 2, 12),
   d('iyt', 'activation', 'I-Y-T vleže na břiše', 'Prone I-Y-T raises', 'I-Y-T v ľahu na bruchu', 1, 8),
   d('glute_bridge', 'activation', 'Most na jedné noze (na nohu)', 'Single-leg glute bridge (per leg)', 'Most na jednej nohe (na nohu)', 2, 10),
   d('monster_walk', 'activation', 'Chůze s gumou nad koleny (kroků na stranu)', 'Banded monster walks (steps per side)', 'Chôdza s gumou nad kolenami (krokov na stranu)', 2, 10),
-  d('hollow', 'activation', 'Loďka (hollow) 20 s', 'Hollow hold 20 s', 'Loďka (hollow) 20 s', 3),
-  d('plank', 'activation', 'Prkno 30 s', 'Plank 30 s', 'Doska 30 s', 2),
-  d('dead_bug', 'activation', 'Mrtvý brouk (na stranu)', 'Dead bug (per side)', 'Mŕtvy chrobák (na stranu)', 2, 8),
-  d('back_ext', 'activation', 'Záklony na lavici (hyperextenze), lehce', 'Light back extensions', 'Ľahké hyperextenzie', 2, 10),
 ];
 
 export const drillName = (dr: WarmupDrill, lang: Lang) => dr.name[lang] ?? dr.name.cs;

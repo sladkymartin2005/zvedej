@@ -23,7 +23,7 @@ export interface RoutinePreset {
 
 export const ROUTINE_PRESETS: RoutinePreset[] = [
   {
-    // vzorová rozcvička: kardio → dynamická mobilita (10–15 opakování) → ramena, kyčle, trup
+    // vzorová rozcvička: kardio → dynamická mobilita (10–15 opakování) → ramena a kyčle
     // (podle obecné rozcvičky Catalyst Athletics a Torokhtiy), bez soutěžních disciplín
     id: 'wu-sample',
     kind: 'warmup',
@@ -39,7 +39,6 @@ export const ROUTINE_PRESETS: RoutinePreset[] = [
         txt(l, ['Přetahy s gumou nebo tyčí za hlavu', 'Band or PVC pass-throughs', 'Pretiahnutia s gumou alebo tyčou za hlavu'], 2, 10),
         txt(l, ['Roztahování gumy před tělem', 'Band pull-aparts', 'Rozťahovanie gumy pred telom'], 2, 15),
         txt(l, ['Most na jedné noze (na nohu)', 'Single-leg glute bridge (per leg)', 'Most na jednej nohe (na nohu)'], 2, 10),
-        txt(l, ['Loďka (hollow) 20 s', 'Hollow hold 20 s', 'Loďka (hollow) 20 s'], 3),
         txt(l, ['Výdrž v hlubokém dřepu 30 s', 'Deep squat hold 30 s', 'Výdrž v hlbokom drepe 30 s'], 2),
       ],
     }),
