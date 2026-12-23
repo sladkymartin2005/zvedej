@@ -23,7 +23,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings, type ThemeMode } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
-import { BRAND, FLAG, radius, rounded } from '../../lib/theme';
+import { BRAND, radius, rounded } from '../../lib/theme';
 
 const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
@@ -321,9 +321,7 @@ export default function SettingsScreen() {
 
           <View style={{ alignItems: 'center', gap: 6, marginTop: 8 }}>
             <AppIcon size={64} />
-            <T v="h3">
-              Zvedej<T v="h3" color={FLAG.red}>!</T>
-            </T>
+            <T v="h3">Zvedej!</T>
             <T v="small" muted>
               {t('st.version')} {Constants.expoConfig?.version ?? '1.0.0'}
             </T>

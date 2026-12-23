@@ -3,16 +3,16 @@ import { Animated, Easing, Platform, StyleSheet, Text, View, useWindowDimensions
 import Svg, { Rect } from 'react-native-svg';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { FALL_PHASES, FALL_TOTAL_MS, HOLD_MS, fallKeyframes } from '../lib/splashFall';
-import { FONTS } from '../lib/theme';
+import { BRAND, FONTS } from '../lib/theme';
 import { BarbellHalf, SPLASH_BAR } from './Logo';
 
-const LOGO = require('../../assets/images/wordmark-splash.png');
-/** poměr stran loga (scripts/make-wordmark.mjs) */
+const LOGO = require('../../assets/images/wordmark.png');
+/** poměr stran loga (scripts/make-wordmark.mjs, modrá verze s modrým vykřičníkem) */
 const LOGO_RATIO = 1433 / 381;
 /**
- * Úvodní obrazovka při načítání: celá červená. Nahoře přes celou šířku bílé logo Zvedej!
- * (obrázek z scripts/make-wordmark.mjs), pod ním malý slogan; obojí plynule vyjede a pak stojí.
- * Dole bílá činka se třemi kotouči: spadne z výšky a jako gumová činka se několikrát
+ * Úvodní obrazovka při načítání: bílé pozadí. Nahoře přes celou šířku modré logo Zvedej!
+ * (obrázek z scripts/make-wordmark.mjs), pod ním červený slogan; obojí plynule vyjede a pak stojí.
+ * Dole činka se třemi modrými kotouči: spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
  * Když činka leží a aplikace je načtená, logo se sloganem odjede nahoru a obrazovka zmizí.
  */
@@ -22,13 +22,14 @@ const REST_MS = 1450;
 const SHADOW_SCALE = [1, 0.45];
 const SHADOW_OPACITY = [1, 0.25];
 /**
- * pozadí: tmavší červená, hlavní barva aplikace (BRAND v theme.ts). Stejnou barvu mají při startu i public/index.html,
- * public/manifest.json a splash v app.json, aby před načtením aplikace neproblikla bílá.
+ * pozadí: bílé (v tmavém režimu také, úvodní obrazovka běží dřív, než se načte nastavení). Stejnou barvu mají při startu
+ * i public/index.html, public/manifest.json a splash v app.json, aby před načtením aplikace nic neprobliklo.
  */
-export const SPLASH_BG = '#A50F15';
-const SLOGAN_COLOR = '#FFE1E0';
-const BY_COLOR = '#FBD0D0';
-const SHADOW_COLOR = '#870A0F';
+export const SPLASH_BG = '#FFFFFF';
+/** slogan v hlavní červené aplikace (BRAND v theme.ts) */
+const SLOGAN_COLOR = BRAND;
+const BY_COLOR = '#6B7A90';
+const SHADOW_COLOR = '#D5DCE6';
 /** mezera mezi logem a sloganem a výška řádku sloganu */
 const SLOGAN_GAP = 19;
 const SLOGAN_LINE = 24;
@@ -229,7 +230,7 @@ export function AnimatedSplash({
 const styles = StyleSheet.create({
   root: { zIndex: 100, backgroundColor: SPLASH_BG },
   head: { width: '100%', maxWidth: 520, alignSelf: 'center', alignItems: 'center' },
-  slogan: { color: SLOGAN_COLOR, fontFamily: FONTS.semi, fontSize: 18, lineHeight: SLOGAN_LINE, marginTop: SLOGAN_GAP, textAlign: 'center' },
+  slogan: { color: SLOGAN_COLOR, fontFamily: FONTS.bold, fontSize: 18, lineHeight: SLOGAN_LINE, marginTop: SLOGAN_GAP, textAlign: 'center' },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
   shadow: { height: 8, borderRadius: 999, backgroundColor: SHADOW_COLOR, marginTop: -2 },

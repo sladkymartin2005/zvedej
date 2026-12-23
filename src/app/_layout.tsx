@@ -72,7 +72,7 @@ function App() {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
     // web / aplikace na ploše: stavový řádek nahoře má barvu pozadí aplikace (ne modrou)
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      // dokud běží úvodní obrazovka, zůstává celá stránka i stavový řádek v její červené
+      // dokud běží úvodní obrazovka, zůstává celá stránka i stavový řádek v její bílé
       const pageBg = splashLeaving ? colors.bg : SPLASH_BG;
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageBg);
       // systémové prvky prohlížeče (posuvníky, automatické vyplňování) v barvě zvoleného režimu
@@ -88,7 +88,7 @@ function App() {
 
   return (
     <InboxProvider>
-      <StatusBar style={!splashDone || isDark ? 'light' : 'dark'} />
+      <StatusBar style={splashDone && isDark ? 'light' : 'dark'} />
       {allReady && (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Protected guard={signedIn}>

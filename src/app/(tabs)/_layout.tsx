@@ -13,7 +13,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import type { TKey } from '../../lib/i18n';
 import { emitTabEnter } from '../../lib/tabReset';
 import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
-import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
 import { CountBadge } from '../../components/SocialButtons';
 import { useInbox } from '../../providers/InboxProvider';
 
@@ -46,8 +46,8 @@ function InstaTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       ]}
     >
       {/* na počítači: postranní panel s názvem aplikace nahoře */}
-      {desktop && <Text style={[styles.brand, { color: dark ? '#FFFFFF' : colors.primary }]}>
-          Zvedej<Text style={{ color: FLAG.red }}>!</Text>
+      {desktop && <Text style={[styles.brand, { color: colors.title }]}>
+          Zvedej!
         </Text>}
       {state.routes.map((route, index) => {
         const focused = state.index === index;
