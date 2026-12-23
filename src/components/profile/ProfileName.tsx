@@ -11,7 +11,7 @@ const LINE = 0.98;
 const SKEW_ROOM = MAX * 0.16;
 
 /**
- * Velké jméno kurzívou: křestní obrysem, příjmení plné, obě stejně velká.
+ * Velké jméno kurzívou: křestní modrým obrysem, příjmení plné červené, obě stejně velká.
  * Velikost určuje to delší z nich, aby se vešlo na řádek.
  */
 export function ProfileName({ firstName, lastName }: { firstName: string; lastName: string }) {
@@ -62,6 +62,7 @@ function Line({
   onMeasure: (width: number) => void;
 }) {
   const { colors } = useSettings();
+  const color = outline ? colors.support : colors.nameText;
   const spacing = outline ? -0.01 : -0.055;
   return (
     <View style={{ opacity: visible ? 1 : 0 }}>
@@ -79,8 +80,8 @@ function Line({
         style={[
           styles.name,
           styles.shown,
-          { color: colors.nameText, fontSize: size, lineHeight: Math.round(size * LINE), letterSpacing: size * spacing },
-          outline && outlined(colors.nameText, colors.bg, size),
+          { color, fontSize: size, lineHeight: Math.round(size * LINE), letterSpacing: size * spacing },
+          outline && outlined(color, colors.bg, size),
         ]}
       >
         {text}
@@ -89,7 +90,7 @@ function Line({
   );
 }
 
-/** Obrys umí jen web; v nativní aplikaci zůstane křestní jméno plné. */
+/** Obrys umí jen web; v nativní aplikaci zůstane křestní jméno plné (modré). */
 function outlined(line: string, fill: string, size: number): TextStyle | null {
   if (Platform.OS !== 'web') return null;
   return {

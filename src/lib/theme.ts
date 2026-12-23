@@ -18,7 +18,7 @@ export interface Palette {
   accentSoft: string;
   /** červená pro text (v tmavém režimu světlejší) */
   accentText: string;
-  /** tmavší červená pro jméno a Sinclair na profilu (v tmavém režimu světlejší) */
+  /** tmavší červená pro příjmení a Sinclair na profilu (v tmavém režimu světlejší) */
   nameText: string;
   /** modrá pro doplňky: ikony, odznaky, druhotná tlačítka (v tmavém režimu světlejší) */
   support: string;
