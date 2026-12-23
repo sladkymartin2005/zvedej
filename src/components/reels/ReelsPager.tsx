@@ -15,7 +15,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar, SwapIcon, T } from '../ui';
 import { radius } from '../../lib/theme';
 import { playWebReel } from './webPlayback';
-import { containedSize, reelMode, reelUrl } from './reelWindow';
+import { coverSize, reelMode, reelUrl } from './reelWindow';
 import { useReelSources } from './useReelSources';
 
 type Size = { width: number; height: number };
@@ -230,12 +230,11 @@ function ReelItem({
 
   return (
     <View style={{ height: box.height, overflow: 'hidden', backgroundColor: BACKDROP[0] }}>
-      {/* Okraje vyplní statický náhled. Zvětšuje se pouze pozadí, nikoli samotné video. */}
+      {/* náhled i video vyplní celou plochu (bez pruhů po stranách), než se video načte, je vidět náhled */}
       <LinearGradient colors={BACKDROP} style={StyleSheet.absoluteFill} pointerEvents="none" />
       {!!thumbnail && (
         <>
-          {active && <Image source={{ uri: thumbnail }} style={styles.backdrop} contentFit="cover" blurRadius={22} />}
-          <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} contentFit="contain" />
+          <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" />
         </>
       )}
       {active && !!uri && (
@@ -441,7 +440,7 @@ function ReelVideo({
 
   return (
     <View pointerEvents="none" style={styles.center}>
-      <View style={containedSize(box, size)}>
+      <View style={coverSize(box, size)}>
         <VideoView
           ref={view}
           playsInline
@@ -480,7 +479,6 @@ const styles = StyleSheet.create({
   // Expo na webu styluje přímo <video>. Bez šířky a výšky se po načtení metadat
   // prvek zvětší na rozměry souboru a object-fit už ho do stránky nezmenší.
   webVideo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'transparent' },
-  backdrop: { ...StyleSheet.absoluteFill, opacity: 0.72, transform: [{ scale: 1.15 }] },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   side: { position: 'absolute', right: 12, alignItems: 'center', gap: 22 },

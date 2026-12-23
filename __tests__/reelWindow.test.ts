@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { containedSize, GROUP_SIZE, reelMode, reelRefs, reelUrl } from '../src/components/reels/reelWindow';
+import { coverSize, GROUP_SIZE, reelMode, reelRefs, reelUrl } from '../src/components/reels/reelWindow';
 import { createR2 } from '../src/lib/api/r2';
 
 const videos = Array.from({ length: 200 }, (_, i) => ({
@@ -57,15 +57,16 @@ describe('Dlouhý seznam videí ve výzvě', () => {
   });
 });
 
-describe('Video bez ořezu', () => {
-  it('zachová poměr stran a v jednom směru vyplní celý dostupný prostor', () => {
+describe('Video přes celou plochu', () => {
+  it('zachová poměr stran a vyplní celou plochu bez pruhů', () => {
     for (const [width, height] of [[320, 506], [375, 557], [390, 844], [844, 390]]) {
       const box = { width, height };
-      expect(containedSize(box, null)).toEqual(box);
+      expect(coverSize(box, null)).toEqual(box);
       for (const [w, h] of [[720, 1280], [1280, 720], [1080, 1080], [1080, 1440]]) {
-        const size = containedSize(box, { width: w, height: h });
+        const size = coverSize(box, { width: w, height: h });
         expect(size.width / size.height).toBeCloseTo(w / h);
-        expect(Math.max(size.width / width, size.height / height)).toBeCloseTo(1);
+        // vyplní celou plochu bez pruhů: jeden rozměr přesně sedí, druhý přesahuje
+        expect(Math.min(size.width / width, size.height / height)).toBeCloseTo(1);
       }
     }
   });

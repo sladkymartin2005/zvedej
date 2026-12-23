@@ -22,9 +22,10 @@ export function reelMode(index: number, active: number, focused: boolean) {
 
 type Size = { width: number; height: number };
 
-// Omezíme i samotnou plochu přehrávače, aby černé pozadí systému nezakrylo náhled po stranách.
-export function containedSize(box: Size, video: Size | null) {
+// Video vyplní celou plochu jako na TikToku (bez pruhů po stranách); co přesahuje, ořízne obal.
+// Plocha přehrávače má přesně poměr videa, takže se video samo nikdy nedeformuje.
+export function coverSize(box: Size, video: Size | null) {
   if (!video || video.width <= 0 || video.height <= 0) return box;
-  const scale = Math.min(box.width / video.width, box.height / video.height);
+  const scale = Math.max(box.width / video.width, box.height / video.height);
   return { width: video.width * scale, height: video.height * scale };
 }
