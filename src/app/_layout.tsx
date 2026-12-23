@@ -33,6 +33,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 // neočekávaná chyba kdekoli v aplikaci: srozumitelná obrazovka s tlačítkem Zkusit znovu
 export { ErrorScreen as ErrorBoundary } from '../components/ErrorScreen';
 
+// Po znovunačtení (např. po nasazení nové verze) se otevře rovnou poslední obrazovka. Díky tomuto
+// nastavení má pod sebou vždy záložky, takže šipka zpět má kam vést.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
