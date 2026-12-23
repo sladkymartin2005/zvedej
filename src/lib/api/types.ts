@@ -16,6 +16,7 @@ import type {
   FriendsOverview,
   InboxSummary,
   FriendStatus,
+  Meet,
   Message,
   ModerationAction,
   ModerationNotice,
@@ -128,6 +129,8 @@ export interface Backend {
   sendFriendRequest(userId: string): Promise<void>;
   respondFriendRequest(userId: string, accept: boolean): Promise<void>;
   removeFriend(userId: string): Promise<void>;
+  /** závody přítele (bez poznámek, hmotnost jen když ji ukazuje); null = není přítel nebo to databáze ještě neumí */
+  friendMeets(userId: string): Promise<Meet[] | null>;
 
   // zprávy
   listConversations(): Promise<Conversation[]>;

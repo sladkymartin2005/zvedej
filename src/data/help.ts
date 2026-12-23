@@ -217,7 +217,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Historie závodů',
-        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, hmotnost na vážení, datum, místo a klub, dvojboj a Sinclair se spočítají samy. U ligy se kategorie nevyplňuje. Nejlepší výsledky roku skládají maxima ze všech závodů, slepené výsledky jsou nejlepší dvojboj z jednoho závodu. V záložce Vývoj je graf, křivky trhu, nadhozu, dvojboje a Sinclairu si zaškrtneš pod ním a klepnutím do grafu vybereš závod. Hmotnost uvidí trenér jen s tvým souhlasem. Pod výkony jsou tmavě žlutě Sinclairy a pod nimi hmotnost, kterou jsi navážil(a). Na profilu je ostatním ukážeš nebo skryješ přepínačem dole pod seznamem. U umístění 1.–3. vybereš medaili; v lize jen tam, kde se rozdávají (poslední kolo extraligy a finále ligy juniorů, žáků apod.). Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum a místo se vyplní samy, jiný závod napíšeš ručně. Osobní rekord ze závodu se sám ukáže na profilu, a když závod opravíš nebo smažeš, vrátí se předchozí hodnota. Seznam vidíš jen ty, na profilu se ostatním neukazuje.',
+        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, hmotnost na vážení, datum, místo a klub, dvojboj a Sinclair se spočítají samy. U ligy se kategorie nevyplňuje. Nejlepší výsledky roku skládají maxima ze všech závodů, slepené výsledky jsou nejlepší dvojboj z jednoho závodu. V záložce Vývoj je graf, křivky trhu, nadhozu, dvojboje a Sinclairu si zaškrtneš pod ním a klepnutím do grafu vybereš závod. Hmotnost uvidí trenér jen s tvým souhlasem. Pod výkony jsou tmavě žlutě Sinclairy a pod nimi hmotnost, kterou jsi navážil(a). Na profilu je ostatním ukážeš nebo skryješ přepínačem dole pod seznamem. U umístění 1.–3. vybereš medaili; v lize jen tam, kde se rozdávají (poslední kolo extraligy a finále ligy juniorů, žáků apod.). Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum a místo se vyplní samy, jiný závod napíšeš ručně. Osobní rekord ze závodu se sám ukáže na profilu, a když závod opravíš nebo smažeš, vrátí se předchozí hodnota. Historii si na tvém profilu můžou otevřít tvoji přátelé, ostatní ne. Tvoje poznámky nevidí nikdo z nich a hmotnost se Sinclairem jen tehdy, když je ukážeš.',
       },
       {
         q: 'Nahlášení a blokování',
@@ -255,7 +255,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Kdo vidí můj profil',
-        a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání a zobrazení tělesné hmotnosti ostatním (ve výchozím stavu skrytá). Profily nezletilých jsou skryté automaticky.',
+        a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání. Hmotnost a Sinclair ostatní na profilu vidí, dokud je nevypneš v Profil → Upravit profil → Ukázat Sinclair a hmotnost ostatním. Profily nezletilých jsou skryté automaticky.',
       },
       {
         q: 'Moje data',

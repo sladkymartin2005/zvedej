@@ -16,6 +16,7 @@ import type {
   Conversation,
   FriendsOverview,
   FriendStatus,
+  Meet,
   Message,
   ModerationNotice,
   MonthlyWinner,
@@ -62,6 +63,30 @@ interface DemoCoachLink {
 
 /** ukázkový trenér, který demo uživatele zve do svého týmu */
 const DEMO_COACH = 'demo-5';
+
+/** Ukázková historie závodů přítele. */
+function fakeMeets(p: Profile): Meet[] {
+  if (!p.prSnatch || !p.prCleanJerk) return [];
+  const meet = (date: string, name: string, place: string, k: number, rank: number | null): Meet => ({
+    id: `${p.id}-${date}`,
+    date,
+    name,
+    place,
+    clubId: p.clubId,
+    clubName: null,
+    snatch: Math.round(p.prSnatch! * k),
+    cleanJerk: Math.round(p.prCleanJerk! * k),
+    bodyweight: p.bodyweight,
+    weightCategory: null,
+    rank,
+    updatedAt: date,
+  });
+  return [
+    meet('2026-10-17', '3. kolo II. liga žen a II. liga mužů sk. A', 'Plzeň', 1, null),
+    meet('2026-05-30', 'Pohár města', 'Brno', 0.96, 2),
+    meet('2025-11-15', 'Memoriál', 'Holešov', 0.92, null),
+  ];
+}
 
 /** Vygeneruje ukázkový deník svěřence (posledních 8 týdnů, 3 tréninky týdně). */
 function fakeTraining(p: Profile): TrainingData {
@@ -178,7 +203,7 @@ function demoProfile(p: Partial<Profile> & { id: string }): Profile {
     prSnatch: null,
     prCleanJerk: null,
     bodyweight: null,
-    showBodyweight: false,
+    showBodyweight: true,
     isPublic: true,
     createdAt: new Date().toISOString(),
     ...p,
@@ -771,6 +796,12 @@ export function createDemoBackend(): Backend {
       if (!me || me === userId) return 'none';
       const f = (await friendRows(me)).find((x) => x.other === userId);
       return f ? (f.status === 'friends' ? 'friends' : f.status) : 'none';
+    },
+    async friendMeets(userId) {
+      if ((await backend.friendStatus(userId)) !== 'friends') return null;
+      const p = (await users()).find((u) => u.id === userId);
+      const meets = (await get<TrainingData | null>(K.training(userId), null))?.meets ?? (p ? fakeMeets(p) : []);
+      return meets.map(({ note: _, ...m }) => ({ ...m, bodyweight: p?.showBodyweight ? m.bodyweight : null }));
     },
     async sendFriendRequest(userId) {
       const me = (await session())?.userId;

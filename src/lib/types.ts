@@ -52,7 +52,7 @@ export interface Profile {
   prCleanJerk: number | null;
   /** Tělesná hmotnost pro výpočet Sinclaira (kg) */
   bodyweight: number | null;
-  /** Hmotnost (a Sinclair) vidí i ostatní – výchozí ne */
+  /** Hmotnost (a Sinclair) vidí i ostatní – u nových účtů výchozí ano, vypíná se v úpravě profilu */
   showBodyweight: boolean;
   /** přátelé vidí, kdy byl naposledy v aplikaci */
   showActivity?: boolean;
@@ -282,6 +282,7 @@ export interface WorkoutLog {
 /**
  * Vlastní závod vzpěrače (historie závodů). Trenér data svěřence dostává, `bodyweight` mu ale
  * databáze bez zvláštního souhlasu odstraní (strip_bodyweight) – pole nepřejmenovávat.
+ * Přátelé vidí závody přes funkci friend_meets: bez poznámky, hmotnost jen podle showBodyweight.
  */
 export interface Meet {
   id: string;

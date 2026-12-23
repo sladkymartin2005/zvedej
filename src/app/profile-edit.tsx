@@ -80,6 +80,7 @@ export default function ProfileEdit() {
         ageGroup: p.ageGroup,
         weightCategory: p.weightCategory,
         bodyweight: p.bodyweight,
+        showBodyweight: p.showBodyweight,
         prSnatch: s ? toStoredKg(s, unit) : null,
         prCleanJerk: c ? toStoredKg(c, unit) : null,
       });
@@ -168,6 +169,14 @@ export default function ProfileEdit() {
               title={t('pr.bodyweight')}
               value={p.bodyweight ? formatBodyweight(p.bodyweight, unit) : '—'}
               onPress={() => setBwSheet(true)}
+            />
+            <ListItem
+              icon="eye-outline"
+              title={t('pr.showBodyweight')}
+              subtitle={t('pr.showBodyweightHint')}
+              wrap
+              toggle={p.showBodyweight}
+              onToggle={(showBodyweight) => set({ showBodyweight })}
             />
           </Card>
 

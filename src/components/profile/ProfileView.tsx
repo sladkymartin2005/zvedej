@@ -135,7 +135,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
         {own ? (
           <View>
             <TrainingPrs />
-            {/* seznam závodů ostatní nevidí */}
+            {/* na cizím profilu je historie jen u přátel (SocialActions) */}
             <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
           </View>
         ) : (

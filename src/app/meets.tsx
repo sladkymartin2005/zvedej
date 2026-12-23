@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { ClubBadge } from '../components/ClubBadge';
 import { MeetChart } from '../components/MeetChart';
 import { isMedal, Medal } from '../components/Medal';
-import { Button, Header, IconButton, ListItem, PressScale, Row, Screen, Segmented, T } from '../components/ui';
+import { Button, Empty, Header, IconButton, ListItem, Loading, PressScale, Row, Screen, Segmented, T } from '../components/ui';
+import { api } from '../lib/api';
 import { getClub } from '../lib/clubs';
 import { formatDate } from '../lib/date';
 import { plural } from '../lib/i18n';
@@ -33,13 +34,44 @@ const add = () => router.push('/meet-edit');
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
-/** Historie vlastních závodů: nejlepší výkony a výsledky vybraného roku. */
+/** Historie závodů: vlastní, s parametrem `user` závody přítele (jen ke čtení). */
 export default function MeetsScreen() {
-  const { t, settings, colors } = useSettings();
+  const { user } = useLocalSearchParams<{ user?: string }>();
   const { data } = useTraining();
+  const { profile } = useAuth();
+  const mine = useMemo(() => data.meets ?? [], [data.meets]);
+  return user && user !== profile?.id ? (
+    <FriendHistory key={user} userId={user} />
+  ) : (
+    <History meets={mine} gender={profile?.gender ?? null} own />
+  );
+}
+
+function FriendHistory({ userId }: { userId: string }) {
+  const { t } = useSettings();
+  const [res, setRes] = useState<{ meets: Meet[] | null; gender: Gender | null; name: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([api.friendMeets(userId).catch(() => null), api.getProfile(userId).catch(() => null)]).then(([meets, p]) => {
+      if (alive) setRes({ meets, gender: p?.gender ?? null, name: p ? `${p.firstName} ${p.lastName}`.trim() : '' });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  if (res?.meets) return <History meets={res.meets} gender={res.gender} name={res.name} own={false} />;
+  return (
+    <Screen edges={['top', 'bottom']}>
+      <Header left={<IconButton name="chevron-back" onPress={back} label={t('common.back')} />} title={t('meet.title')} />
+      {res ? <Empty icon="trophy-outline" text={t('meet.friendsOnly')} /> : <Loading />}
+    </Screen>
+  );
+}
+
+/** Nejlepší výkony a výsledky vybraného roku. */
+function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender | null; name?: string; own: boolean }) {
+  const { t, settings, colors } = useSettings();
   const { profile, saveProfile } = useAuth();
-  const gender = profile?.gender ?? null;
-  const meets = useMemo(() => data.meets ?? [], [data.meets]);
   const sections = useMemo(() => meetsByYear(meets), [meets]);
   const [picked, setPicked] = useState<string | null>(null);
   const [tab, setTab] = useState<'list' | 'chart'>('list');
@@ -53,11 +85,12 @@ export default function MeetsScreen() {
         left={<IconButton name="chevron-back" onPress={back} label={t('common.back')} />}
         title={t('meet.title')}
         right={
-          meets.length ? (
+          own && meets.length ? (
             <IconButton name="add" size={28} onPress={add} label={t('meet.add')} style={{ marginLeft: 'auto' }} />
           ) : undefined
         }
       />
+      {name ? <T style={{ fontFamily: FONTS.bold, marginHorizontal: 20, marginTop: 12 }}>{name}</T> : null}
       {meets.length ? (
         <Segmented
           options={[
@@ -71,7 +104,7 @@ export default function MeetsScreen() {
       ) : null}
       {meets.length && tab === 'chart' ? (
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20, paddingBottom: 12 }}>
-          <MeetChart meets={meets} gender={gender} />
+          <MeetChart meets={meets} gender={gender} own={own} />
         </ScrollView>
       ) : (
         <SectionList
@@ -82,13 +115,19 @@ export default function MeetsScreen() {
           contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
           ListEmptyComponent={
             <View style={{ gap: 16, alignItems: 'flex-start' }}>
-              <T muted>{t('meet.empty')}</T>
-              <Button title={t('meet.add')} onPress={add} />
+              <T muted>{t(own ? 'meet.empty' : 'meet.emptyFriend')}</T>
+              {own ? <Button title={t('meet.add')} onPress={add} /> : null}
             </View>
           }
           ListHeaderComponent={
             shown ? (
-              <Best year={shown.title} meets={shown.data} years={sections.map((s) => s.title)} onYear={setPicked} gender={gender} />
+              <Best
+                year={shown.title}
+                meets={shown.data}
+                years={sections.map((s) => s.title)}
+                onYear={setPicked}
+                gender={gender}
+              />
             ) : undefined
           }
           renderSectionHeader={({ section }) => (
@@ -105,7 +144,12 @@ export default function MeetsScreen() {
           )}
           ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
           renderItem={({ item }) => (
-            <MeetRow meet={item} gender={gender} best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }} />
+            <MeetRow
+              meet={item}
+              gender={gender}
+              own={own}
+              best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }}
+            />
           )}
           ListFooterComponent={
             meets.length ? (
@@ -113,24 +157,28 @@ export default function MeetsScreen() {
                 <T v="caption" color={colors.accentText}>
                   {t('meet.prLegend')}
                 </T>
-                <T v="caption" color={colors.sinclair}>
-                  {t('meet.sinclairLegend')}
-                </T>
-                {!gender || shown.data.some((m) => !m.bodyweight) ? (
+                {own || shown.data.some((m) => m.bodyweight) ? (
+                  <T v="caption" color={colors.sinclair}>
+                    {t('meet.sinclairLegend')}
+                  </T>
+                ) : null}
+                {own && (!gender || shown.data.some((m) => !m.bodyweight)) ? (
                   <T v="caption" muted>
                     {t(gender ? 'meet.chartNoSinclair' : 'meet.genderHint')}
                   </T>
                 ) : null}
-                <View style={{ marginTop: 12, marginHorizontal: -16 }}>
-                  <ListItem
-                    icon="eye-outline"
-                    title={t('pr.showBodyweight')}
-                    subtitle={t('pr.showBodyweightHint')}
-                    wrap
-                    toggle={profile?.showBodyweight ?? false}
-                    onToggle={(showBodyweight) => saveProfile({ showBodyweight }).catch(() => {})}
-                  />
-                </View>
+                {own ? (
+                  <View style={{ marginTop: 12, marginHorizontal: -16 }}>
+                    <ListItem
+                      icon="eye-outline"
+                      title={t('pr.showBodyweight')}
+                      subtitle={t('pr.showBodyweightHint')}
+                      wrap
+                      toggle={profile?.showBodyweight ?? false}
+                      onToggle={(showBodyweight) => saveProfile({ showBodyweight }).catch(() => {})}
+                    />
+                  </View>
+                ) : null}
               </View>
             ) : undefined
           }
@@ -182,7 +230,12 @@ function Best({
           })}
         </ScrollView>
       ) : null}
-      <Lifts title={t('meet.best', { year })} hint={t('meet.bestHint')} values={bestLifts(meets)} points={bestPoints(meets, gender)} />
+      <Lifts
+        title={t('meet.best', { year })}
+        hint={t('meet.bestHint')}
+        values={bestLifts(meets)}
+        points={bestPoints(meets, gender)}
+      />
       {one ? (
         <Lifts
           title={t('meet.bestOne')}
@@ -225,12 +278,7 @@ function Lifts({
               {t(LIFT_LABEL[l])}
             </T>
             {points.snatch || points.cleanJerk ? (
-              <T
-                v="small"
-                tabular
-                color={colors.sinclair}
-                style={{ fontFamily: FONTS.bold }}
-              >
+              <T v="small" tabular color={colors.sinclair} style={{ fontFamily: FONTS.bold }}>
                 {formatMetric(points[l], 'sinclair', settings.unit)}
               </T>
             ) : null}
@@ -251,7 +299,17 @@ function WeighIn({ kg }: { kg: number }) {
   );
 }
 
-function MeetRow({ meet, gender, best }: { meet: Meet; gender: Gender | null; best: Partial<Record<MeetLift, boolean>> }) {
+function MeetRow({
+  meet,
+  gender,
+  best,
+  own,
+}: {
+  meet: Meet;
+  gender: Gender | null;
+  best: Partial<Record<MeetLift, boolean>>;
+  own: boolean;
+}) {
   const { t, settings, colors, locale } = useSettings();
   const kg = { snatch: meet.snatch, cleanJerk: meet.cleanJerk, total: meetTotal(meet) };
   const points = meetPoints(meet, gender);
@@ -259,12 +317,8 @@ function MeetRow({ meet, gender, best }: { meet: Meet; gender: Gender | null; be
   const badge = getClub(meet.clubId);
   const club = badge?.name ?? meet.clubName;
   const day = formatDate(meet.date, locale, { day: 'numeric', month: 'numeric' });
-  return (
-    <PressScale
-      scaleTo={0.98}
-      onPress={() => router.push({ pathname: '/meet-edit', params: { id: meet.id } })}
-      style={styles.row}
-    >
+  const body = (
+    <>
       <T style={{ fontFamily: FONTS.bold }}>{meet.name || meet.place}</T>
       <View style={{ flexDirection: 'row' }}>
         <T v="small" muted style={{ flex: 1 }}>
@@ -316,7 +370,19 @@ function MeetRow({ meet, gender, best }: { meet: Meet; gender: Gender | null; be
           {t('meet.rankValue', { n: meet.rank })}
         </T>
       ) : null}
+    </>
+  );
+  // závod přítele se jen prohlíží
+  return own ? (
+    <PressScale
+      scaleTo={0.98}
+      onPress={() => router.push({ pathname: '/meet-edit', params: { id: meet.id } })}
+      style={styles.row}
+    >
+      {body}
     </PressScale>
+  ) : (
+    <View style={styles.row}>{body}</View>
   );
 }
 

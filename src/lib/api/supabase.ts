@@ -19,6 +19,7 @@ import type {
   Conversation,
   FriendsOverview,
   FriendStatus,
+  Meet,
   Message,
   MonthlyWinner,
   Profile,
@@ -636,6 +637,13 @@ export function createSupabaseBackend(): Backend {
       if (!data) return 'none';
       if (data.status === 'accepted') return 'friends';
       return data.requester_id === me ? 'outgoing' : 'incoming';
+    },
+    async friendMeets(userId) {
+      const { data, error } = await sb.rpc('friend_meets', { p_user: userId });
+      // databáze bez migrace friend_meets: historie se na profilu jen neukáže
+      if (error?.code === 'PGRST202') return null;
+      if (error) throw error;
+      return data as Meet[] | null;
     },
     async sendFriendRequest(userId) {
       const me = await myId();

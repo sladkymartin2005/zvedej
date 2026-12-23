@@ -221,13 +221,6 @@ export default function SettingsScreen() {
               onToggle={(isPublic) => saveProfile({ isPublic }).catch(() => {})}
             />
             <ListItem
-              icon="scale-outline"
-              title={t('pr.showBodyweight')}
-              subtitle={t('pr.showBodyweightHint')}
-              toggle={profile?.showBodyweight ?? false}
-              onToggle={(showBodyweight) => saveProfile({ showBodyweight }).catch(() => {})}
-            />
-            <ListItem
               icon="radio-button-on-outline"
               title={t('soc.showActivity')}
               subtitle={t('soc.showActivityHint')}

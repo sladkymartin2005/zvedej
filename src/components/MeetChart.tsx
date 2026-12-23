@@ -6,6 +6,7 @@ import { formatDate, parseISODate } from '../lib/date';
 import {
   formatMetric,
   LIFT_LABEL,
+  MEET_LIFTS,
   MEET_METRICS,
   meetSinclair,
   meetTotal,
@@ -39,12 +40,14 @@ function ticks(lo: number, hi: number) {
 }
 
 /** Vývoj ze všech závodů v jednom grafu, křivky se zaškrtávají pod ním. */
-export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | null }) {
+export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gender | null; own: boolean }) {
   const { t, settings, colors, isDark, locale, tap } = useSettings();
   const [shown, setShown] = useState<MeetMetric[]>(MEET_METRICS);
   const [sel, setSel] = useState<string | null>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: MIN_H });
   const line = LINE[isDark ? 'dark' : 'light'];
+  // přítel, který hmotnost neukazuje: křivka Sinclairu by byla vždy prázdná
+  const metrics = own || meets.some((m) => meetSinclair(m, gender)) ? MEET_METRICS : MEET_LIFTS;
   const list = sortMeets(meets).reverse();
   const cur = list.find((m) => m.id === sel) ?? list[list.length - 1];
 
@@ -54,7 +57,7 @@ export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | n
   const span = times[times.length - 1] - times[0];
   // závody ze stejného dne se rozloží rovnoměrně
   const xs = times.map((v, i) => AXIS + PAD + (span ? (v - times[0]) / span : i / (list.length - 1)) * (w - AXIS - PAD * 2));
-  const curves = MEET_METRICS.filter((k) => shown.includes(k)).map((k) => ({
+  const curves = metrics.filter((k) => shown.includes(k)).map((k) => ({
     k,
     pts: list.flatMap((m, i) => {
       const v = meetValue(m, k, gender);
@@ -67,7 +70,7 @@ export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | n
   const hi = axis[axis.length - 1] ?? 1;
   const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (h - PAD * 2);
   const curX = xs[list.indexOf(cur)];
-  const noWeight = shown.includes('sinclair') && list.some((m) => meetTotal(m) && !meetSinclair(m, gender));
+  const noWeight = own && shown.includes('sinclair') && list.some((m) => meetTotal(m) && !meetSinclair(m, gender));
 
   return (
     <View style={{ flex: 1, gap: 12 }}>
@@ -154,7 +157,7 @@ export function MeetChart({ meets, gender }: { meets: Meet[]; gender: Gender | n
         </View>
       </View>
       <View style={{ flexDirection: 'row' }}>
-        {MEET_METRICS.map((k) => {
+        {metrics.map((k) => {
           const on = shown.includes(k);
           return (
             <Pressable

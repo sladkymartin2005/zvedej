@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { api } from '../../lib/api';
 import { confirm } from '../../lib/dialog';
 import { useSession } from '../../hooks/useSession';
@@ -7,8 +8,9 @@ import { useRequireAccount } from '../../hooks/useRequireAccount';
 import type { FriendStatus } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button, Row } from '../ui';
+import { ProfileRow } from './ProfileRow';
 
-/** Tlačítka „Přidat do přátel“ a „Napsat zprávu“ na cizím profilu. */
+/** Tlačítka „Přidat do přátel“ a „Napsat zprávu“ na cizím profilu, u přítele i jeho historie závodů. */
 export function SocialActions({ userId }: { userId: string }) {
   // vlastní profil otevřený přes klub nebo video: sebe si do přátel přidat nejde
   return useSession() === userId ? null : <Actions userId={userId} />;
@@ -31,67 +33,97 @@ function Actions({ userId }: { userId: string }) {
   const run = (p: Promise<unknown>) => p.catch(() => {}).then(load);
 
   return (
-    <Row gap={8} style={{ flexWrap: 'wrap' }}>
-      {status === 'none' && (
-        <Button
-          small
-          icon="person-add-outline"
-          title={t('soc.addFriend')}
-          style={{ flex: 1 }}
-          onPress={async () => (await needAccount()) && run(api.sendFriendRequest(userId))}
-        />
-      )}
-      {status === 'outgoing' && (
-        <Button
-          small
-          kind="secondary"
-          icon="time-outline"
-          title={t('soc.requestSent')}
-          style={{ flex: 1 }}
-          onPress={() => run(api.removeFriend(userId))}
-        />
-      )}
-      {status === 'incoming' && (
-        <>
+    <View style={{ gap: 12 }}>
+      <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        {status === 'none' && (
           <Button
             small
-            icon="checkmark"
-            title={t('soc.accept')}
+            icon="person-add-outline"
+            title={t('soc.addFriend')}
             style={{ flex: 1 }}
-            onPress={() => run(api.respondFriendRequest(userId, true))}
+            onPress={async () => (await needAccount()) && run(api.sendFriendRequest(userId))}
           />
+        )}
+        {status === 'outgoing' && (
           <Button
             small
             kind="secondary"
-            title={t('soc.decline')}
+            icon="time-outline"
+            title={t('soc.requestSent')}
             style={{ flex: 1 }}
-            onPress={() => run(api.respondFriendRequest(userId, false))}
+            onPress={() => run(api.removeFriend(userId))}
           />
-        </>
-      )}
-      {status === 'friends' && (
+        )}
+        {status === 'incoming' && (
+          <>
+            <Button
+              small
+              icon="checkmark"
+              title={t('soc.accept')}
+              style={{ flex: 1 }}
+              onPress={() => run(api.respondFriendRequest(userId, true))}
+            />
+            <Button
+              small
+              kind="secondary"
+              title={t('soc.decline')}
+              style={{ flex: 1 }}
+              onPress={() => run(api.respondFriendRequest(userId, false))}
+            />
+          </>
+        )}
+        {status === 'friends' && (
+          <Button
+            small
+            kind="secondary"
+            icon="people"
+            title={t('soc.isFriend')}
+            style={{ flex: 1 }}
+            onPress={async () => {
+              if (
+                await confirm(t('soc.removeFriendQ'), {
+                  ok: t('soc.removeFriend'),
+                  cancel: t('common.cancel'),
+                  destructive: true,
+                })
+              )
+                run(api.removeFriend(userId));
+            }}
+          />
+        )}
         <Button
           small
           kind="secondary"
-          icon="people"
-          title={t('soc.isFriend')}
+          icon="chatbubble-ellipses-outline"
+          title={t('soc.message')}
           style={{ flex: 1 }}
-          onPress={async () => {
-            if (
-              await confirm(t('soc.removeFriendQ'), { ok: t('soc.removeFriend'), cancel: t('common.cancel'), destructive: true })
-            )
-              run(api.removeFriend(userId));
-          }}
+          onPress={async () => (await needAccount()) && router.push(`/chat/${userId}`)}
         />
-      )}
-      <Button
-        small
-        kind="secondary"
-        icon="chatbubble-ellipses-outline"
-        title={t('soc.message')}
-        style={{ flex: 1 }}
-        onPress={async () => (await needAccount()) && router.push(`/chat/${userId}`)}
-      />
-    </Row>
+      </Row>
+      {status === 'friends' ? <FriendMeets userId={userId} /> : null}
+    </View>
+  );
+}
+
+function FriendMeets({ userId }: { userId: string }) {
+  const { t } = useSettings();
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api
+      .friendMeets(userId)
+      .then((m) => alive && setCount(m ? m.length : null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  if (count === null) return null;
+  return (
+    <ProfileRow
+      title={t('meet.title')}
+      value={String(count)}
+      onPress={() => router.push({ pathname: '/meets', params: { user: userId } })}
+    />
   );
 }

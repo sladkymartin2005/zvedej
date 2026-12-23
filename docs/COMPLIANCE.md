@@ -17,7 +17,7 @@ Stav k 10. 12. 2026. Nejde o právní radu – před spuštěním pro veřejnost
 | Odvolání (vnitřní systém vyřizování stížností) | DSA čl. 20 | Žádost o přezkum v aplikaci do 6 měsíců; správce rozhoduje v Nastavení → Správa → Odvolání |
 | Kontaktní místo | DSA čl. 11, 12 | Stránka Provozovatel a kontakt |
 | Práva subjektu údajů | GDPR čl. 15–21 | Úprava profilu, export všech dat (JSON), smazání účtu v aplikaci, kontaktní e-mail |
-| Minimalizace a soukromí ve výchozím stavu | GDPR čl. 25 | Tělesná hmotnost skrytá, nezletilí skrytí, žádná analytika ani reklama |
+| Minimalizace a soukromí ve výchozím stavu | GDPR čl. 25 | Nezletilí skrytí, tělesná hmotnost u nových účtů viditelná (rozhodnutí majitele 12/2026, vypíná se v úpravě profilu – **ověřit s právníkem**, hlavně u nezletilých), žádná analytika ani reklama |
 | Cookies / úložiště | § 89 zák. 127/2005 Sb. | Jen technicky nezbytné úložiště → lišta se souhlasem není potřeba; popsáno v zásadách |
 | Obchodní sdělení | zákon 480/2004 Sb. | Neposíláme. Kdyby ano: jen se souhlasem a s odkazem na odhlášení |
 | Doba uchování | GDPR čl. 5 odst. 1 písm. e) | Hosté po 90 dnech nečinnosti, vyřízená nahlášení po 1 roce (automaticky) |
