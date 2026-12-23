@@ -28,9 +28,10 @@ function InstaTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const bottomInset = useBottomInset();
   const { colors, t, tap } = useSettings();
   const { profile } = useAuth();
-  const dark = state.routes[state.index]?.name === 'challenge';
-  const fg = dark ? '#FFFFFF' : colors.text;
   const desktop = useIsDesktop();
+  // postranní panel na počítači zůstává světlý i u videí (Martin 2026-12-23)
+  const dark = !desktop && state.routes[state.index]?.name === 'challenge';
+  const fg = dark ? '#FFFFFF' : colors.text;
   if (!desktop) return <FloatingTabBar state={state} emitter={emitter} navigateToTab={navigateToTab} />;
 
   return (
