@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
-import { Pressable, SectionList, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, SectionList, View } from 'react-native';
 import { DRILL_GROUP_LABEL, WARMUP_DRILLS, drillName, routineScheme, type DrillGroup } from '../../data/warmupDrills';
 import { undoToast } from '../../lib/dialog';
 import { uid } from '../../lib/id';
@@ -47,7 +47,9 @@ export function WarmupDrillPicker({
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string[]>([]);
   const [newName, setNewName] = useState('');
-  const [newGroup, setNewGroup] = useState<DrillGroup>('mobility');
+  // vybraná záložka (skupina): výchozí je první vlevo, do ní se uloží i nový vlastní cvik
+  const [newGroup, setNewGroup] = useState<DrillGroup>('warm');
+  const list = useRef<SectionList<Row_, { key: DrillGroup; title: string; data: Row_[] }>>(null);
 
   const sections = useMemo(() => {
     const nq = norm(q);
@@ -60,7 +62,7 @@ export function WarmupDrillPicker({
       const builtIn: Row_[] = WARMUP_DRILLS.filter((dr) => dr.group === g && hit(drillName(dr, settings.lang), dr.name.en)).map(
         (dr) => ({ id: dr.id, name: drillName(dr, settings.lang), sets: dr.sets, reps: dr.reps, mine: false }),
       );
-      return { title: DRILL_GROUP_LABEL[g][settings.lang], data: [...mine, ...builtIn] };
+      return { key: g, title: DRILL_GROUP_LABEL[g][settings.lang], data: [...mine, ...builtIn] };
     }).filter((s) => s.data.length);
   }, [q, settings.lang, custom]);
 
@@ -68,6 +70,7 @@ export function WarmupDrillPicker({
     setSel([]);
     setQ('');
     setNewName('');
+    setNewGroup('warm');
     onClose();
   };
   const add = () => {
@@ -79,6 +82,12 @@ export function WarmupDrillPicker({
     onPick(items);
     close();
   };
+  const goTo = (g: DrillGroup) => {
+    setNewGroup(g);
+    const sectionIndex = sections.findIndex((x) => x.key === g);
+    if (sectionIndex >= 0) list.current?.scrollToLocation({ sectionIndex, itemIndex: 0, viewOffset: 40, animated: true });
+  };
+  const frame = (g: DrillGroup) => (g === newGroup ? colors.outline : 'transparent');
   const create = () => {
     if (!newName.trim()) return;
     const id = training.addCustomDrill(newName, newGroup);
@@ -91,8 +100,16 @@ export function WarmupDrillPicker({
     <Sheet visible={visible} onClose={close} title={t('tr.addExercise')} full>
       <View style={{ paddingHorizontal: 16, gap: 10, flex: 1 }}>
         <SearchBar value={q} onChangeText={setQ} placeholder={t('tr.searchExercise')} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 6 }}>
+          {GROUPS.map((g) => (
+            <Chip key={g} label={DRILL_GROUP_LABEL[g][settings.lang]} on={newGroup === g} onPress={() => goTo(g)} />
+          ))}
+        </ScrollView>
         <SectionList
+          ref={list}
           sections={sections}
+          initialNumToRender={200}
+          onScrollToIndexFailed={() => {}}
           keyExtractor={(i) => i.id}
           keyboardShouldPersistTaps="handled"
           stickySectionHeadersEnabled={false}
@@ -112,73 +129,100 @@ export function WarmupDrillPicker({
                 />
                 <Button small icon="add" title={t('common.add')} onPress={create} disabled={!newName.trim()} />
               </Row>
-              <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                {GROUPS.map((g) => (
-                  <Chip key={g} label={DRILL_GROUP_LABEL[g][settings.lang]} on={newGroup === g} onPress={() => setNewGroup(g)} />
-                ))}
-              </Row>
+              <T v="caption" muted>
+                {t('rt.ownDrillTo')} {DRILL_GROUP_LABEL[newGroup][settings.lang]}
+              </T>
             </View>
           }
+          // vybraná skupina je obtažená tenkým rámečkem (nadpis + cviky)
           renderSectionHeader={({ section }) => (
-            <T v="label" muted style={{ marginTop: 14, marginBottom: 4 }}>
-              {section.title}
-            </T>
+            <View
+              style={{
+                marginTop: 14,
+                paddingTop: 10,
+                paddingBottom: 4,
+                paddingHorizontal: 10,
+                borderWidth: 1,
+                borderBottomWidth: 0,
+                borderColor: frame(section.key),
+                borderTopLeftRadius: radius.lg,
+                borderTopRightRadius: radius.lg,
+              }}
+            >
+              <T v="label" muted>
+                {section.title}
+              </T>
+            </View>
           )}
-          renderItem={({ item }) => {
+          renderItem={({ item, index, section }) => {
             const on = sel.includes(item.id);
+            const last = index === section.data.length - 1;
             return (
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                onPress={() => setSel((s) => (on ? s.filter((x) => x !== item.id) : [...s, item.id]))}
+              <View
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  paddingVertical: 12,
-                  paddingHorizontal: item.mine ? 10 : 0,
-                  marginVertical: item.mine ? 2 : 0,
-                  borderBottomWidth: item.mine ? 0 : 0.5,
-                  borderBottomColor: colors.border,
-                  backgroundColor: item.mine ? colors.primarySoft : 'transparent',
-                  ...(item.mine ? rounded(radius.md) : null),
+                  paddingHorizontal: 10,
+                  paddingBottom: last ? 6 : 0,
+                  borderLeftWidth: 1,
+                  borderRightWidth: 1,
+                  borderBottomWidth: last ? 1 : 0,
+                  borderColor: frame(section.key),
+                  borderBottomLeftRadius: last ? radius.lg : 0,
+                  borderBottomRightRadius: last ? radius.lg : 0,
                 }}
               >
-                <Ionicons
-                  name={on ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={22}
-                  color={on ? colors.primary : colors.textMuted}
-                />
-                <View style={{ flex: 1 }}>
-                  <T style={{ fontFamily: on || item.mine ? FONTS.semi : undefined }}>{item.name}</T>
-                  {item.mine ? (
-                    <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
-                      {t('rt.mine')}
-                    </T>
-                  ) : null}
-                </View>
-                {item.mine ? (
-                  <IconButton
-                    name="trash-outline"
-                    size={18}
-                    color={colors.textMuted}
-                    label={t('common.delete')}
-                    onPress={() => {
-                      const removed = custom.find((c) => c.id === item.id);
-                      training.deleteCustomDrill(item.id);
-                      setSel((s) => s.filter((x) => x !== item.id));
-                      if (removed)
-                        undoToast(t('rt.drillDeleted'), t('common.undo'), () =>
-                          training.addCustomDrill(removed.name, removed.group),
-                        );
-                    }}
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setSel((s) => (on ? s.filter((x) => x !== item.id) : [...s, item.id]))}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    paddingVertical: 12,
+                    paddingHorizontal: item.mine ? 10 : 0,
+                    marginVertical: item.mine ? 2 : 0,
+                    borderBottomWidth: item.mine || last ? 0 : 0.5,
+                    borderBottomColor: colors.border,
+                    backgroundColor: item.mine ? colors.primarySoft : 'transparent',
+                    ...(item.mine ? rounded(radius.md) : null),
+                  }}
+                >
+                  <Ionicons
+                    name={on ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={22}
+                    color={on ? colors.primary : colors.textMuted}
                   />
-                ) : (
-                  <T v="small" muted style={{ fontVariant: ['tabular-nums'] }}>
-                    {routineScheme(item.sets, item.reps)}
-                  </T>
-                )}
-              </Pressable>
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontFamily: on || item.mine ? FONTS.semi : undefined }}>{item.name}</T>
+                    {item.mine ? (
+                      <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
+                        {t('rt.mine')}
+                      </T>
+                    ) : null}
+                  </View>
+                  {item.mine ? (
+                    <IconButton
+                      name="trash-outline"
+                      size={18}
+                      color={colors.textMuted}
+                      label={t('common.delete')}
+                      onPress={() => {
+                        const removed = custom.find((c) => c.id === item.id);
+                        training.deleteCustomDrill(item.id);
+                        setSel((s) => s.filter((x) => x !== item.id));
+                        if (removed)
+                          undoToast(t('rt.drillDeleted'), t('common.undo'), () =>
+                            training.addCustomDrill(removed.name, removed.group),
+                          );
+                      }}
+                    />
+                  ) : (
+                    <T v="small" muted style={{ fontVariant: ['tabular-nums'] }}>
+                      {routineScheme(item.sets, item.reps)}
+                    </T>
+                  )}
+                </Pressable>
+              </View>
             );
           }}
         />
