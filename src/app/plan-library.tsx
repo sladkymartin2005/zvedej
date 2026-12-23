@@ -15,7 +15,8 @@ import { formatNumber } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
 
-type Filter = 'all' | TemplateLevel | TemplateGoal;
+/** úrovně v knihovně; pokročilé šablony nabízí jen úvodní průvodce */
+const LEVELS: TemplateLevel[] = ['beginner', 'intermediate'];
 
 // tmavší odstíny z palety, aby byl bílý text na štítku čitelný v obou režimech (kontrast ≥ 4,5 : 1)
 const LEVEL_COLOR: Record<TemplateLevel, string> = {
@@ -30,13 +31,13 @@ const GOAL_ICON: Record<TemplateGoal, React.ComponentProps<typeof Ionicons>['nam
   competition: 'trophy',
 };
 
-/** Knihovna hotových plánů: výběr podle úrovně a cíle, náhled a převzetí jedním klepnutím. */
+/** Knihovna plánů začátečníků: výběr podle úrovně (bez výběru všechny), náhled a převzetí jedním klepnutím. */
 export default function PlanLibrary() {
   const { t, settings, colors } = useSettings();
   const training = useTraining();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<TemplateLevel | null>(null);
   const [open, setOpen] = useState<PlanTemplate | null>(null);
-  const list = TEMPLATES.filter((tp) => filter === 'all' || tp.level === filter || tp.goal === filter);
+  const list = TEMPLATES.filter((tp) => (filter ? tp.level === filter : LEVELS.includes(tp.level)));
   const hasMaxes = Object.values(training.data.maxes).some((v) => v > 0);
 
   const perWeek = (tp: PlanTemplate) => tp.build(settings.lang).days.length;
@@ -45,20 +46,21 @@ export default function PlanLibrary() {
     <Screen>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={t('lib.title')}
+        // dlouhý nadpis: menší písmo, aby se vešel na jeden řádek i na iPhonu
+        center={
+          <T v="h3" style={{ fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
+            {t('lib.title')}
+          </T>
+        }
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {(['all', 'beginner', 'intermediate', 'advanced', 'technique', 'strength', 'competition'] as Filter[]).map((f) => (
+          {LEVELS.map((f) => (
             <Chip
               key={f}
-              label={
-                f === 'all'
-                  ? t('lib.all')
-                  : t((['beginner', 'intermediate', 'advanced'].includes(f) ? `lib.level.${f}` : `lib.goal.${f}`) as TKey)
-              }
+              label={t(`lib.level.${f}` as TKey)}
               on={filter === f}
-              onPress={() => setFilter(f)}
+              onPress={() => setFilter(filter === f ? null : f)}
             />
           ))}
         </ScrollView>

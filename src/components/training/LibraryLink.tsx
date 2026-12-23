@@ -6,7 +6,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, T } from '../ui';
 import { radius, rounded } from '../../lib/theme';
 
-/** Odkaz na knihovnu hotových plánů. */
+/** Odkaz na knihovnu plánů začátečníků. */
 export function LibraryLink() {
   const { t, colors } = useSettings();
   return (

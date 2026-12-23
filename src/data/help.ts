@@ -85,8 +85,8 @@ export const HELP: HelpSection[] = [
         a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo „změnit od příštího týdne“ (stará verze zůstane v historii).',
       },
       {
-        q: 'Knihovna hotových plánů',
-        a: 'Plány → Knihovna hotových plánů: začátečník, technika, silový blok, příprava na závod, plán podle pocitu (RPE) a další. Filtruj podle úrovně a cíle, otevři náhled všech dnů a klepni na „Začít podle plánu“ nebo „Nejdřív upravit“.',
+        q: 'Knihovna plánů začátečníků',
+        a: 'Plány → Knihovna plánů začátečníků: hotové plány pro začátečníky a mírně pokročilé, třeba technika, silový blok nebo plán podle pocitu (RPE). Filtruj podle úrovně, otevři náhled všech dnů a klepni na „Začít podle plánu“ nebo „Nejdřív upravit“.',
       },
       {
         q: 'Plán od trenéra',
