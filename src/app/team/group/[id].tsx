@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Avatar, Button, Empty, Field, Header, IconButton, LoadFailed, Loading, Screen, T } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { confirm, notify } from '../../../lib/dialog';
-import type { CoachGroup, TeamMember } from '../../../lib/types';
+import type { CoachGroup } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { radius, rounded } from '../../../lib/theme';
 import { errorText } from '../../../lib/errors';

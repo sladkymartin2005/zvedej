@@ -1,0 +1,105 @@
+# Vydání
+
+## 1. Co spouští nasazení
+
+- Sloučení do `main` samo sestaví a nasadí web (`deploy-web.yml`). Nově nejdřív proběhnou typy, lint, testy aplikace a testy
+  databáze; když něco neprojde, web se nenasadí.
+- Migrace databáze a Edge Functions se samy **nenasazují**.
+- Sestavení pro iPhone a Android se spouští jen ručně přes EAS.
+
+## 2. Pořadí tohoto vydání
+
+Dělat v jednom sledu, celé asi za půl hodiny. Nejlépe v době, kdy nikdo netrénuje.
+
+1. **Záloha** databáze podle [provoz.md](provoz.md).
+2. **Aplikace:** sloučit pull request, počkat na zelené „Deploy web“, otevřít web a přihlásit se.
+3. **Databáze:** Supabase → SQL Editor, spustit celý obsah souborů v tomto pořadí:
+   `20261224100000_release_hardening.sql`, `20261224110000_text_filter.sql`.
+   Nepoužívat `supabase db push`: historie migrací na serveru má jiná jména než soubory a příkaz by je chtěl pustit znovu.
+4. **Edge Functions:** `r2-video`, `moderation-sync`, `parent-consent-mail`.
+5. **Kontrola** podle bodu 4 níže.
+
+Na co se připravit:
+- Všichni přihlášení dostanou nové znění podmínek k odsouhlasení (změnilo se datum `LEGAL_UPDATED`).
+- První běh `moderation-sync` smaže staré, už vyměněné profilové fotky a soubory zrušených účtů. Vrátit je nejde.
+- Účty založené mimo aplikaci bez data narození dostanou nejdřív otázku na datum.
+
+## 3. Návrat zpět
+
+| Co | Jak |
+| --- | --- |
+| Web | GitHub → Actions → „Deploy web“ → poslední dobrý běh → Re-run all jobs. Potom na `main` vrátit sloučení (`git revert -m 1 <sloučení>`) |
+| Databáze | Migrace jen přidává sloupce, tabulky a pravidla, uživatelská data nemaže. Staré chování vrátí funkce a pravidla z původních migrací. Obnova ze zálohy až jako poslední možnost, ztratí se zápisy od zálohy |
+| Edge Functions | Nasadit znovu soubor z předchozí verze v gitu |
+| Mobilní aplikace | Vydanou verzi vzít zpět nejde. App Store: pozastavit postupné vydávání. Google Play: zastavit rollout. Potom opravná verze |
+
+Stará webová aplikace s novou databází funguje, jen neumí nové druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
+
+## 4. Kontrola po nasazení (10 minut, vlastní testovací účty)
+
+- [ ] Přihlášení, odhlášení a přihlášení druhým účtem: nevidí data prvního
+- [ ] Trénink zapsaný bez signálu se po připojení objeví na druhém zařízení
+- [ ] Nahrát video do výzvy, přehrát ho druhým účtem, nahlásit a zamítnout ve Správě
+- [ ] Zpráva dorazí a přijde upozornění
+- [ ] Host nevidí video nezletilého testovacího účtu
+- [ ] Popisek se zakázaným slovem aplikace odmítne srozumitelně
+- [ ] Export dat a smazání testovacího účtu
+- [ ] Supabase → Advisors bez červených položek, Logs bez chyb
+
+## 5. Web
+
+- [ ] Provozovatel a e-mail doplněné, na stránce už není „Návrh“
+- [ ] Zálohy zapnuté
+- [ ] Nový bucket R2 s jurisdikcí EU: Cloudflare → R2 → Create bucket → Specify jurisdiction → European Union, stejné CORS,
+      nový klíč, do tajných hodnot `R2_BUCKET` a `R2_JURISDICTION=eu`. Stará videa předem zkopírovat (`rclone copy`)
+- [ ] Vlastní doména a hosting, který umí bezpečnostní hlavičky (třeba Cloudflare Pages). GitHub Pages podle svých podmínek nemají
+      sloužit stránkám, přes které se posílají hesla. Změnit `baseUrl`, Site URL a Redirect URL v Supabase, `APP_URL`, hostname
+      v Turnstile a CORS v R2. Ikona na ploše telefonu zůstane na staré adrese, lidi upozornit předem
+- [ ] Supabase → Authentication: kontrola uniklých hesel (Leaked password protection, jen v tarifu Pro)
+
+## 6. iPhone
+
+| Požadavek | Stav |
+| --- | --- |
+| Apple Developer Program, 99 $ ročně | **Chybí.** Pro osobu se v obchodě ukáže celé jméno, pro firmu její název |
+| Sestavení v Xcode 26 s iOS 26 SDK (povinné od 28. 4. 2026) | Zajistí EAS, neověřeno skutečným sestavením |
+| Identifikátor `cz.sladkyvejvoda.zvedej` | Nastavený, po prvním vydání už změnit nejde |
+| Projekt a JavaScript | `expo prebuild` a `expo export --platform ios` prošly |
+| Důvody použití API (privacy manifest) | Doplněno, hlídá test |
+| Texty povolení česky, slovensky, anglicky | Doplněno |
+| Stav obchodníka podle DSA | **Vyplnit** v App Store Connect, bez něj aplikace v EU nevyjde |
+| Věkové hodnocení, údaje o soukromí, popis, poznámky pro recenzenta | Podklady v [../APPSTORE.md](../APPSTORE.md) |
+| Snímky | **Pořídit znovu** z TestFlightu, bez loga svazu a klubů |
+| Testovací účet pro recenzenta | **Založit** dospělý účet s ukázkovými tréninky a videem |
+| Přihlášení uložené v telefonu | Dnes v běžném úložišti aplikace. Před vydáním přesunout do Klíčenky (`expo-secure-store`) a vyzkoušet na zařízení |
+
+## 7. Android
+
+| Požadavek | Stav |
+| --- | --- |
+| Účet Google Play, jednorázově 25 $, ověření totožnosti | **Chybí** |
+| Uzavřený test: 12 lidí nepřetržitě 14 dní (osobní účty založené po 13. 11. 2023) | **Naplánovat**, je to nejdelší krok |
+| Cílová verze Android 16 (API 36), povinná od 31. 8. 2026 | Projekt ji má |
+| Projekt a JavaScript | `expo prebuild` a `expo export --platform android` prošly |
+| Záloha do Disku Google | Vypnutá, jsou v ní tréninky a přihlášení |
+| Smazání účtu v aplikaci a na webu | Hotové, adresa `/legal/deletion` |
+| Data safety, věkové hodnocení, pravidla obsahu uživatelů | **Vyplnit** podle [osobni-udaje.md](osobni-udaje.md) a [moderace.md](moderace.md) |
+| Upozornění na Androidu | Potřebuje projekt Firebase (FCM). **Chybí** |
+
+## 8. Zkušební provoz
+
+1. **Týden 1 a 2, 5 až 10 lidí z oddílu,** jen dospělí. Web na iPhonu a Androidu. Scénáře v [../TESTOVANI.md](../TESTOVANI.md).
+2. **Týden 3 a 4, 20 až 30 lidí** a aspoň dva trenéři. K tomu první TestFlight a uzavřený test na Google Play (12 lidí, 14 dní).
+3. **Veřejně** až když dva týdny po sobě platí: žádná ztráta tréninku, žádný cizí údaj na obrazovce, nahlášení vyřízená
+   do 24 hodin, nahrání videa se povede aspoň v 95 % pokusů.
+4. **Obchody postupně:** App Store s postupným vydáním na 7 dní, Google Play 10 %, 50 %, 100 %.
+
+Zastavit a opravit: ztráta dat, cizí údaj u jiného účtu, nefunkční přihlášení, nevyřízené nahlášení dítěte.
+
+## 9. Odpovědi na časté dotazy
+
+- **Nepřišel e-mail.** Podívej se do spamu. Když tam není, zkus to za hodinu znovu.
+- **Zmizel mi trénink.** Neodhlašuj se a připoj se k internetu. V Nastavení uvidíš, jestli něco čeká na odeslání.
+- **Video se nenahrálo.** Nech aplikaci otevřenou, zkus Wi-Fi. Nejdéle 60 sekund a 50 MB.
+- **Nechodí upozornění na iPhonu.** Aplikaci otevírej z ikony na ploše a povol upozornění v Nastavení.
+- **Jsem mladší 15 let.** Potřebuješ souhlas rodiče. Do té doby ti funguje deník.

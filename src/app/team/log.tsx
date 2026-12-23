@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 import { LogFeedback } from '../../components/coach/LogFeedback';
 import { formatTonnage } from '../../components/training/format';
@@ -9,7 +9,6 @@ import { api } from '../../lib/api';
 import { formatDate } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
 import { logSetCount, logTonnage } from '../../lib/training';
-import type { TrainingData } from '../../lib/types';
 import { formatBodyweight, formatNumber, formatWeight } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { radius, rounded } from '../../lib/theme';

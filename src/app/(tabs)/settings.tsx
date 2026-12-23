@@ -16,7 +16,7 @@ import { exportTrainingPdf } from '../../lib/exportPdf';
 import { shareJson } from '../../lib/exportJson';
 import { todayISO } from '../../lib/date';
 import { playRestSound, type RestSound } from '../../lib/restSound';
-import { CSV_BASE, FEEDBACK_EMAIL } from '../../lib/config';
+import { CSV_BASE, FEEDBACK_EMAIL, WEB_URL } from '../../lib/config';
 import { confirm, notify } from '../../lib/dialog';
 import { LANG_LABELS, type Lang } from '../../lib/i18n';
 import { useAuth } from '../../providers/AuthProvider';
@@ -341,6 +341,11 @@ export default function SettingsScreen() {
                   <ListItem icon="people-circle-outline" title={t('legal.rules')} onPress={() => router.push('/legal/rules')} />
                   <ListItem icon="business-outline" title={t('legal.contact')} onPress={() => router.push('/legal/contact')} />
                   <ListItem icon="flag-outline" title={t('dsa.open')} onPress={() => router.push('/report-content')} />
+                  <ListItem
+                    icon="code-slash-outline"
+                    title={t('st.licences')}
+                    onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}licence.txt`)}
+                  />
                   <ListItem icon="globe-outline" title={t('st.csvWeb')} onPress={() => WebBrowser.openBrowserAsync(CSV_BASE)} />
                   {FEEDBACK_EMAIL ? (
                     <ListItem

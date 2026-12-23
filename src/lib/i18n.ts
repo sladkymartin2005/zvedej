@@ -1236,6 +1236,7 @@ const cs = {
   'legal.rules': 'Pravidla komunity',
   'legal.deletion': 'Smazání účtu a dat',
   'err.text': 'V textu je slovo, které sem nepatří. Uprav ho prosím.',
+  'st.licences': 'Licence knihoven a písem',
 };
 
 export type TKey = keyof typeof cs;
@@ -2463,6 +2464,7 @@ const en: Dict = {
   'legal.rules': 'Community rules',
   'legal.deletion': 'Deleting your account and data',
   'err.text': 'The text contains a word that does not belong here. Please change it.',
+  'st.licences': 'Open-source licences',
 };
 
 const sk: Dict = {
@@ -3687,6 +3689,7 @@ const sk: Dict = {
   'legal.rules': 'Pravidlá komunity',
   'legal.deletion': 'Zmazanie účtu a dát',
   'err.text': 'V texte je slovo, ktoré sem nepatrí. Uprav ho prosím.',
+  'st.licences': 'Licencie knižníc a písiem',
 };
 
 export const DICTS: Record<Lang, Dict> = { cs, en, sk };

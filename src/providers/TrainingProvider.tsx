@@ -435,7 +435,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       },
       syncCoachPlans,
     };
-  }, [data, visible, syncState, ready, active, mutate, setActivePersist, store, syncCoachPlans, commitRemovals]);
+  }, [visible, syncState, ready, active, mutate, setActivePersist, store, syncCoachPlans, commitRemovals]);
 
   return <TrainingContext.Provider value={value}>{children}</TrainingContext.Provider>;
 }

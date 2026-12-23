@@ -6,7 +6,7 @@ import { Avatar, Banner, Button, Chip, Empty, Header, IconButton, LoadFailed, Lo
 import { api } from '../../../lib/api';
 import { notify, toast } from '../../../lib/dialog';
 import { plural } from '../../../lib/i18n';
-import type { CoachGroup, TeamMember } from '../../../lib/types';
+import type { CoachGroup } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { useTraining } from '../../../providers/TrainingProvider';
 import { radius, rounded } from '../../../lib/theme';

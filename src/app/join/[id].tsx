@@ -5,7 +5,6 @@ import { ConsentSheet } from '../../components/coach/ConsentSheet';
 import { Avatar, Button, Empty, Header, IconButton, LoadFailed, Loading, Screen, T } from '../../components/ui';
 import { api } from '../../lib/api';
 import { toast } from '../../lib/dialog';
-import type { Profile } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
