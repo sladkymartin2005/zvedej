@@ -8,9 +8,9 @@ import { DayRoutines } from '../../components/training/DayRoutines';
 import { Banner, Button, Card, Chip, Field, Header, IconButton, ListItem, Row, Screen, Sheet, T } from '../../components/ui';
 import { range, Wheel } from '../../components/WheelPicker';
 import { newPlan } from '../../data/templates';
-import { addDays, formatDate, nextMonday, parseISODate, startOfWeek, toISODate, todayISO } from '../../lib/date';
+import { formatDate, nextMonday, toISODate, todayISO } from '../../lib/date';
 import { confirm, undoToast } from '../../lib/dialog';
-import type { TKey } from '../../lib/i18n';
+import { plural, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/id';
 import { dayLabel, planWeek } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
@@ -110,7 +110,12 @@ export default function PlanEditor() {
             {[1, 2, 3].map((n) => (
               <View
                 key={n}
-                style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: n <= step ? colors.primary : colors.border }}
+                style={{
+                  flex: 1,
+                  height: 6,
+                  borderRadius: radius.pill,
+                  backgroundColor: n <= step ? colors.primary : colors.border,
+                }}
               />
             ))}
           </Row>
@@ -247,9 +252,6 @@ export default function PlanEditor() {
                     router.replace(`/plan/${nid}`);
                   }}
                 />
-                <T v="caption" muted>
-                  {t('tr.changeHint')}
-                </T>
               </>
             )}
             <Button
@@ -295,11 +297,10 @@ export default function PlanEditor() {
 /* ------------------------------------------------------------------------ */
 
 function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial<TrainingPlan>) => void }) {
-  const { t, locale } = useSettings();
+  const { t, settings, locale } = useSettings();
   const today = todayISO();
   const [sheet, setSheet] = useState<'weeks' | 'inc' | null>(null);
   const [calendar, setCalendar] = useState(false);
-  const monday = toISODate(startOfWeek(new Date()));
   const nextMon = toISODate(nextMonday());
   const chip = (iso: string) => formatDate(iso, locale, { weekday: 'short', day: 'numeric', month: 'numeric' });
 
@@ -315,22 +316,9 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
         <T v="label" muted>
           {t('tr.startDate')}
         </T>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <IconButton
-            name="chevron-back-circle-outline"
-            onPress={() => patch({ startDate: toISODate(addDays(parseISODate(plan.startDate), -1)) })}
-          />
-          <T v="h3" style={{ textAlign: 'center', flex: 1 }}>
-            {formatDate(plan.startDate, locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
-          </T>
-          <IconButton
-            name="chevron-forward-circle-outline"
-            onPress={() => patch({ startDate: toISODate(addDays(parseISODate(plan.startDate), 1)) })}
-          />
-        </Row>
+        <T v="h3">{formatDate(plan.startDate, locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</T>
         <Row style={{ flexWrap: 'wrap' }} gap={6}>
           <Chip label={t('common.today')} on={plan.startDate === today} onPress={() => patch({ startDate: today })} />
-          <Chip label={chip(monday)} on={plan.startDate === monday} onPress={() => patch({ startDate: monday })} />
           <Chip label={chip(nextMon)} on={plan.startDate === nextMon} onPress={() => patch({ startDate: nextMon })} />
           <Chip
             icon="calendar-outline"
@@ -340,19 +328,22 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
           />
         </Row>
         {calendar && <CalendarPicker value={plan.startDate} onChange={(iso) => patch({ startDate: iso })} />}
-        <ListItem
-          icon="time-outline"
-          title={t('tr.blockLength')}
-          value={plan.weeks ? `${plan.weeks} ${t('common.weeks')}` : t('tr.unlimited')}
-          onPress={() => setSheet('weeks')}
-        />
-        <ListItem
-          icon="trending-up-outline"
-          title={t('tr.progression')}
-          subtitle={t('tr.progressionHint')}
-          value={plan.weeklyIncrementPct ? `+${formatNumber(plan.weeklyIncrementPct)} %` : '0 %'}
-          onPress={() => setSheet('inc')}
-        />
+        {/* řádky mají vlastní okraj, zarovnají se s obsahem karty */}
+        <View style={{ marginHorizontal: -14, marginBottom: -8 }}>
+          <ListItem
+            icon="time-outline"
+            title={t('tr.blockLength')}
+            value={plan.weeks ? plural(settings.lang, 'week', plan.weeks) : t('tr.unlimited')}
+            onPress={() => setSheet('weeks')}
+          />
+          <ListItem
+            icon="trending-up-outline"
+            title={t('tr.progression')}
+            subtitle={t('tr.progressionHint')}
+            value={plan.weeklyIncrementPct ? `+${formatNumber(plan.weeklyIncrementPct)} %` : '0 %'}
+            onPress={() => setSheet('inc')}
+          />
+        </View>
       </Card>
 
       <Sheet
@@ -366,7 +357,7 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
               values={WEEKS}
               value={plan.weeks ?? 0}
               onChange={(v) => patch({ weeks: v || null })}
-              format={(v) => (v ? `${v} ${t('common.weeks')}` : t('tr.unlimited'))}
+              format={(v) => (v ? plural(settings.lang, 'week', v) : t('tr.unlimited'))}
               width={200}
             />
           ) : (
@@ -503,10 +494,16 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
         <Banner icon="person-circle-outline" text={t('coach.readOnlyPlan', { name: plan.fromCoach?.coachName ?? '' })} />
-        <T v="small" muted>
-          {t('tr.since', { date: formatDate(plan.startDate, locale) })}
-          {plan.weeks ? ` · ${t('tr.weekOfTotal', { n: week, total: plan.weeks })}` : ''}
-        </T>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T v="small" muted>
+            {t('tr.since', { date: formatDate(plan.startDate, locale) })}
+          </T>
+          {plan.weeks ? (
+            <T v="small" muted>
+              {t('tr.weekOfTotal', { n: week, total: plan.weeks })}
+            </T>
+          ) : null}
+        </Row>
         {plan.days.map((d) => (
           <Card key={d.id} style={{ gap: 8 }}>
             <T style={{ fontSize: 20, fontWeight: '800' }}>{dayLabel(d, wdName)}</T>

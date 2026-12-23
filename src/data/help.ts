@@ -4,6 +4,8 @@
 export interface HelpItem {
   q: string;
   a: string;
+  /** jen v aplikaci z obchodu (ne ve webové verzi) */
+  nativeOnly?: boolean;
 }
 export interface HelpSection {
   id: string;
@@ -32,7 +34,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Spodní lišta',
-        a: 'Lev = Svaz (závody a novinky) · činka = Tréninky · tlačítko přehrát = Výzva měsíce · ozubené kolo = Nastavení · tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek. Na počítači je místo lišty panel vlevo, kde najdeš i Zprávy a Přátele.',
+        a: 'Lev = Svaz (závody a novinky), činka = Tréninky, tlačítko přehrát = Výzva měsíce, ozubené kolo = Nastavení, tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek. Na počítači je místo lišty panel vlevo, kde najdeš i Zprávy a Přátele.',
       },
       {
         q: 'Jazyk, jednotky, vzhled',
@@ -47,11 +49,11 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Kalendář závodů',
-        a: 'Záložka „Kalendář závodů“ ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky).',
+        a: 'Lev → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky).',
       },
       {
         q: 'Novinky',
-        a: 'Záložka „Novinky“ přebírá články z webu vzpirani.cz. Klepnutím otevřeš celý článek.',
+        a: 'Lev → Novinky. Přebírá články z webu vzpirani.cz. Klepnutím otevřeš celý článek.',
       },
       {
         q: 'Hledání vzpěračů a klubů',
@@ -70,23 +72,23 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Vytvoření plánu',
-        a: 'Tréninky → tlačítko + vpravo nahoře (nebo Plány → Vytvořit plán). Průvodce má 3 kroky: název a délka plánu, dny v týdnu, cviky pro každý den.',
+        a: 'Tréninky → Plány → Vytvořit plán. Průvodce má 3 kroky: název a délka plánu, dny v týdnu, cviky pro každý den.',
       },
       {
-        q: 'Série, opakování a zátěž',
+        q: 'Nástupy, opakování a zátěž',
         a: 'U cviku nastavíš počet nástupů × opakování a zátěž: procenta z maxima (20–150 %, aplikace dopočítá kila podle tvých maxim), přesná kila, RPE (náročnost 1–10) nebo bez zátěže. Jeden cvik může mít víc řádků, např. 3 × 2 @ 75 % a 2 × 1 @ 85 %.',
       },
       {
         q: 'Týdenní progrese',
-        a: 'U plánu můžeš nastavit, o kolik procent se má každý týden přidávat (např. +2,5 %). Váhy v procentech se pak samy zvyšují; na kartě plánu vidíš „Týden 2 z 6“.',
+        a: 'U plánu můžeš nastavit, o kolik procent se má každý týden přidávat (např. +2,5 %). Váhy v procentech se pak samy zvyšují; na kartě plánu vidíš „Týden 2 z 6“. Po posledním týdnu se už nepřidává a aplikace ti nabídne vybrat další plán.',
       },
       {
         q: 'Aktivace a změny',
         a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo „změnit od příštího týdne“ (stará verze zůstane v historii).',
       },
       {
-        q: 'Knihovna plánů začátečníků',
-        a: 'Plány → Knihovna plánů začátečníků: hotové plány pro začátečníky a mírně pokročilé. Začátečnické jsou na 2, 3 nebo 4 tréninky týdně a nepotřebuješ k nim znát svá maxima. Filtruj podle úrovně, otevři náhled všech dnů a klepni na „Začít podle plánu“ nebo „Nejdřív upravit“.',
+        q: 'Knihovna plánů',
+        a: 'Plány → Knihovna plánů: hotové plány pro začátečníky a mírně pokročilé. Začátečnické jsou na 2, 3 nebo 4 tréninky týdně a nepotřebuješ k nim znát svá maxima. Filtruj podle úrovně, otevři náhled všech dnů a klepni na „Začít podle plánu“ nebo „Nejdřív upravit“.',
       },
       {
         q: 'Plán od trenéra',
@@ -101,7 +103,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Začít trénink',
-        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Bez plánu zvol „Volný trénink“ a cviky přidávej sám, nebo „Zopakovat poslední“.',
+        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Bez plánu zvol „Volný trénink“ a cviky přidávej sám. Starší trénink zopakuješ v Deníku: otevři ho a klepni na „Zopakovat“.',
       },
       {
         q: 'Odškrtávání nástupů',
@@ -109,11 +111,11 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Časovač pauzy',
-        a: 'Po odškrtnutí běží dole odpočet (délku nastavíš v Nastavení). Tlačítky −30 s / +30 s ho upravíš. Na konci zazní zvuk a ukáže se další nástup, který jde odškrtnout přímo z lišty. Časovač běží i na zamčené obrazovce a na hodinkách.',
+        a: 'Po odškrtnutí běží dole odpočet (délku nastavíš v Nastavení). Tlačítky −30 s / +30 s ho upravíš. Na konci zazní zvuk a ukáže se další nástup, který jde odškrtnout přímo z lišty.',
       },
       {
-        q: 'Rozcvička a doplňky',
-        a: 'Nahoře v tréninku: „Rozcvička“ přidá seznam k odškrtání (nepočítá se do nástupů ani tonáže), „Přidat doplňky“ přidá doplňkové cviky na konec. Vlastní seznamy si uložíš v Nástroje → Rozcvičky a doplňky a ke dni plánu je přiřadíš v editoru plánu.',
+        q: 'Rozcvička',
+        a: 'Nahoře v tréninku: „Přidat rozcvičku“ vloží seznam k odškrtání (nepočítá se do nástupů ani tonáže). Vlastní rozcvičky si uložíš v Nástroje → Rozcvičky a ke dni plánu je přiřadíš v editoru plánu. Doplňkové cviky přidáš normálně přes „Přidat cvik“.',
       },
       {
         q: 'Návrh vah podle formy',
@@ -228,18 +230,25 @@ export const HELP: HelpSection[] = [
   {
     id: 'notify',
     icon: 'notifications',
-    title: 'Upozornění, widget, hodinky',
+    title: 'Upozornění',
     items: [
       {
-        q: 'Upozornění',
-        a: 'Nastavení → Upozornění: připomínka tréninku v plánovaný den (čas si zvolíš), nový plán a komentáře od trenéra, nové zprávy a závody tvého klubu. Upozornění fungují v mobilní aplikaci, ne ve webové verzi.',
+        q: 'Co ti přijde a jak je zapnout',
+        a: 'Nastavení → Upozornění: nový plán a komentáře od trenéra, nové zprávy a žádosti o přátelství. Potřebuješ k nim účet. Na iPhonu (iOS 16.4 a novější) si aplikaci nejdřív přidej na plochu: v Safari Sdílet → Přidat na plochu.',
+      },
+      {
+        q: 'Připomínka tréninku a závody',
+        nativeOnly: true,
+        a: 'Nastavení → Upozornění: připomínka v den tréninku podle plánu (čas si zvolíš) a závody tvého klubu.',
       },
       {
         q: 'Widget na ploše',
+        nativeOnly: true,
         a: 'Podrž prst na ploše telefonu → přidat widget → Zvedej. Ukazuje dnešní trénink z plánu, týdny v řadě a odtrénované dny týdne.',
       },
       {
         q: 'Hodinky',
+        nativeOnly: true,
         a: 'Oznámení o konci pauzy se samo zobrazí na Apple Watch i Wear OS – přímo z hodinek odškrtneš nástup nebo přidáš 30 s.',
       },
       {
@@ -282,7 +291,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Nechodí mi upozornění',
-        a: 'Zkontroluj Nastavení → Upozornění a povolení upozornění v nastavení telefonu. Ve webové verzi upozornění nefungují.',
+        a: 'Zkontroluj Nastavení → Upozornění a povolení upozornění v nastavení telefonu. Na iPhonu fungují jen v aplikaci přidané na plochu.',
       },
       {
         q: 'Našel jsem chybu / mám nápad',

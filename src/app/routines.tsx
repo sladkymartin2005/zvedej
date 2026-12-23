@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { RoutineEditor, newRoutine } from '../components/training/RoutineEditor';
-import { routineItemLabel } from '../components/training/RoutineSheet';
+import { routineItemName } from '../components/training/RoutineSheet';
 import { Button, Header, IconButton, PressScale, Row, Screen, SectionTitle, T } from '../components/ui';
 import { ROUTINE_PRESETS, isLegacyRoutine, routineFromPreset } from '../data/routines';
 import { FONTS, radius, rounded } from '../lib/theme';
@@ -43,7 +43,7 @@ export default function RoutinesScreen() {
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Row>
             <T v="small" muted numberOfLines={2}>
-              {r.items.map((it) => routineItemLabel(it, settings.lang, training.data.customExercises)).join(', ')}
+              {r.items.map((it) => routineItemName(it, settings.lang, training.data.customExercises)).join(', ')}
             </T>
           </PressScale>
         ))}

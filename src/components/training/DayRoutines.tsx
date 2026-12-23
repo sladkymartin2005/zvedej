@@ -5,7 +5,7 @@ import { copyRoutine } from '../../lib/training';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import type { PlanDay } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
-import { IconButton, T } from '../ui';
+import { Button, IconButton, T } from '../ui';
 import { RoutinePickSheet } from './RoutineSheet';
 
 /** V editoru plánu: rozcvička ke dni (uloží se kopie, takže je uvidí i svěřenec). */
@@ -14,6 +14,18 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
   const [pick, setPick] = useState<'warmup' | 'accessory' | null>(null);
   const row = (kind: 'warmup' | 'accessory') => {
     const r = kind === 'warmup' ? day.warmup : day.accessories;
+    if (!r)
+      return (
+        <Button
+          key={kind}
+          small
+          kind="ghost"
+          icon="body-outline"
+          title={t('rt.addWarmupLong')}
+          onPress={() => setPick(kind)}
+          style={{ flex: 1 }}
+        />
+      );
     return (
       <Pressable
         key={kind}
@@ -27,9 +39,8 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
           padding: 10,
           ...rounded(radius.md),
           borderWidth: 1,
-          borderStyle: r ? 'solid' : 'dashed',
-          borderColor: r ? colors.primary : colors.border,
-          backgroundColor: r ? colors.primarySoft : 'transparent',
+          borderColor: colors.primary,
+          backgroundColor: colors.primarySoft,
         }}
       >
         <Ionicons name={kind === 'warmup' ? 'body-outline' : 'add-circle-outline'} size={18} color={colors.support} />
@@ -38,18 +49,16 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
             {kind === 'warmup' ? t('rt.dayWarmup') : t('rt.dayAccessory')}
           </T>
           <T v="small" style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
-            {r ? r.name : t('rt.noneShort')}
+            {r.name}
           </T>
         </View>
-        {r ? (
-          <IconButton
-            name="close"
-            size={16}
-            color={colors.textMuted}
-            label={kind === 'warmup' ? t('rt.removeWarmup') : t('rt.removeAccessory')}
-            onPress={() => onChange((d) => (kind === 'warmup' ? { ...d, warmup: null } : { ...d, accessories: null }))}
-          />
-        ) : null}
+        <IconButton
+          name="close"
+          size={16}
+          color={colors.textMuted}
+          label={kind === 'warmup' ? t('rt.removeWarmup') : t('rt.removeAccessory')}
+          onPress={() => onChange((d) => (kind === 'warmup' ? { ...d, warmup: null } : { ...d, accessories: null }))}
+        />
       </Pressable>
     );
   };

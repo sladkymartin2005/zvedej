@@ -17,7 +17,7 @@ export function widgetProps(data: TrainingData, lang: Lang, t: (k: TKey) => stri
     ? day.exercises
         .slice(0, 4)
         .map((e) => exerciseName(e.exerciseId, lang, data.customExercises, e.customName))
-        .join(' · ')
+        .join(', ')
     : '';
   const monday = startOfWeek(date);
   const logged = new Set(data.logs.map((l) => l.date));

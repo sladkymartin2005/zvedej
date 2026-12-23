@@ -161,7 +161,7 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
                     m.profile.ageGroup ? ageGroupLabel(m.profile.ageGroup, m.profile.gender, settings.lang) : null,
                   ]
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(', ')}
                 </T>
               </View>
               {unreadCount > 0 && (

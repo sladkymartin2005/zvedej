@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../lib/insets';
-import { plural, type TKey } from '../../lib/i18n';
+import { plural, pluralWord, type TKey } from '../../lib/i18n';
 import { BRAND, FONTS, FLAG, radius, rounded } from '../../lib/theme';
 import { spring, useReducedMotion } from '../../lib/motion';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -128,9 +128,9 @@ export function Celebration({
           </Animated.View>
 
           <View style={styles.stats}>
-            <Stat value={String(data.sets)} label={t('cel.sets')} />
+            <Stat value={String(data.sets)} label={pluralWord(settings.lang, 'set', data.sets)} />
             <Stat value={data.tonnage} label={t('tr.tonnage')} />
-            {data.minutes ? <Stat value={String(data.minutes)} label={t('cel.minutes')} /> : null}
+            {data.minutes ? <Stat value={String(data.minutes)} label={pluralWord(settings.lang, 'minute', data.minutes)} /> : null}
           </View>
 
           {data.streak > 0 && (

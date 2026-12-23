@@ -138,8 +138,8 @@ function CompCard({
       </View>
       <T v="caption" muted numberOfLines={1} style={{ marginTop: 2, fontWeight: '600' }}>
         {mcr && item.endDate && item.endDate !== item.date
-          ? `${month} · ${d ? d.getDate() : ''}.–${new Date(`${item.endDate}T12:00:00`).getDate()}.`
-          : `${month} · ${weekday}`}
+          ? `${month} ${d ? d.getDate() : ''}.–${new Date(`${item.endDate}T12:00:00`).getDate()}.`
+          : `${month}, ${weekday}`}
       </T>
       <T v="h3" numberOfLines={2} style={{ marginTop: 10, minHeight: 40, fontSize: 15, lineHeight: 20 }}>
         {item.title}

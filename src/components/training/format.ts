@@ -15,7 +15,7 @@ export function schemeLabel(
   if (l.type === 'percent') {
     const pct = effectivePercent(l, plan, week) ?? l.value;
     const kg = schemeKg(s, data.maxes, plan, week, roundingKg);
-    return `${base} @ ${formatNumber(pct)} %${kg ? ` · ${formatWeight(kg, unit)}` : ''}`;
+    return `${base} @ ${formatNumber(pct)} %${kg ? ` (${formatWeight(kg, unit)})` : ''}`;
   }
   if (l.type === 'kg') return `${base} @ ${formatWeight(l.value, unit)}`;
   if (l.type === 'rpe') return `${base} @ RPE ${formatNumber(l.value)}`;

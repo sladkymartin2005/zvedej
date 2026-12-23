@@ -5,7 +5,7 @@ import { FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, IconButton, Row, SwapIcon, T } from '../ui';
-import { RoutinePickSheet, routineItemLabel } from './RoutineSheet';
+import { RoutinePickSheet, routineItemName, routineItemScheme } from './RoutineSheet';
 
 /** V tréninku: rozcvička k odškrtání (doplňkové cviky se přidávají přes „Přidat cvik“). */
 export function WarmupCard() {
@@ -36,9 +36,12 @@ export function WarmupCard() {
             <Pressable style={{ flex: 1 }} onPress={() => setOpen((o) => !o)}>
               <T style={{ fontFamily: FONTS.bold, fontSize: 16 }}>{t('rt.warmup')}</T>
               <T v="caption" muted>
-                {w.name} · {done.size}/{w.items.length}
+                {w.name}
               </T>
             </Pressable>
+            <T v="small" muted style={{ fontVariant: ['tabular-nums'] }}>
+              {done.size}/{w.items.length}
+            </T>
             <IconButton name={open ? 'chevron-up' : 'chevron-down'} size={20} onPress={() => setOpen((o) => !o)} />
             <IconButton
               name="close"
@@ -74,7 +77,10 @@ export function WarmupCard() {
                 >
                   <SwapIcon name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.success : colors.textMuted} />
                   <T style={{ flex: 1, textDecorationLine: on ? 'line-through' : 'none', opacity: on ? 0.6 : 1 }}>
-                    {routineItemLabel(it, settings.lang, training.data.customExercises)}
+                    {routineItemName(it, settings.lang, training.data.customExercises)}
+                  </T>
+                  <T v="small" muted style={{ fontVariant: ['tabular-nums'] }}>
+                    {routineItemScheme(it, settings.lang)}
                   </T>
                 </Pressable>
               );

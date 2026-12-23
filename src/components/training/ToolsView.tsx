@@ -248,7 +248,12 @@ export function ToolsView() {
         kg={editMax ? (data.maxes[editMax] ?? 60) : 60}
         onClose={() => setEditMax(null)}
         onSave={(kg) => editMax && setMax(editMax, kg)}
-        onClear={() => editMax && (isDefault(editMax) ? setMax(editMax, null) : removeMaxLift(editMax))}
+        // prázdné výchozí maximum nemá co smazat, přidaný cvik jde ze seznamu odebrat vždy
+        onClear={
+          editMax && (data.maxes[editMax] || !isDefault(editMax))
+            ? () => (isDefault(editMax) ? setMax(editMax, null) : removeMaxLift(editMax))
+            : undefined
+        }
         clearLabel={editMax && !isDefault(editMax) ? t('tr.removeMax') : t('common.delete')}
       />
     </ScrollView>

@@ -150,7 +150,7 @@ export default function AssignScreen() {
       <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
         <Button
           icon="paper-plane"
-          title={picked.size ? `${t('coach.send')} · ${plural(settings.lang, 'athlete', picked.size)}` : t('coach.pickAthletes')}
+          title={picked.size ? `${t('coach.send')} (${plural(settings.lang, 'athlete', picked.size)})` : t('coach.pickAthletes')}
           disabled={!picked.size}
           loading={busy}
           onPress={send}

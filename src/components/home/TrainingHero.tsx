@@ -73,7 +73,7 @@ export function TrainingHero() {
     );
   } else if (plan && day) {
     eyebrow = t('home.waiting');
-    title = `${dayLabel(day, wdName, weekdayMon0(now))} · ${plural(settings.lang, 'exercise', day.exercises.length)}`;
+    title = dayLabel(day, wdName, weekdayMon0(now));
     const planned = workoutFromDay(day, plan, data, ROUND_KG, now);
     body = (
       <View style={styles.chips}>
@@ -136,7 +136,7 @@ export function TrainingHero() {
           streak > 0 ? `${plural(settings.lang, 'week', streak)} ${t('cel.inRow')}` : null,
         ]
           .filter(Boolean)
-          .join(' · ')
+          .join(', ')
       : null;
 
   return (

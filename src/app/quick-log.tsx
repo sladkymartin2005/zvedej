@@ -8,7 +8,7 @@ import { Banner, Button, Card, Chip, Field, Header, IconButton, Row, Screen, T, 
 import { offerMaxes } from '../components/training/maxToast';
 import { exerciseName } from '../data/exercises';
 import { addDays, formatDate, toISODate, todayISO } from '../lib/date';
-import { notify, toast } from '../lib/dialog';
+import { confirm, notify, toast } from '../lib/dialog';
 import type { TKey } from '../lib/i18n';
 import { uid } from '../lib/id';
 import { parseQuickLog } from '../lib/quickLog';
@@ -54,8 +54,15 @@ export default function QuickLogScreen() {
   const last = [...data.logs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   const nameOf = (e: LoggedExercise) => exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName);
 
-  const save = () => {
+  const save = async () => {
     if (!valid.length) return notify(t('ql.nothing'));
+    // řádky s chybou se neuloží, ať to není překvapení
+    const skipped = parsed.filter((p) => !valid.includes(p)).map((p) => p.name);
+    if (
+      skipped.length &&
+      !(await confirm(t('ql.skipQ', { names: skipped.join(', ') }), { ok: t('common.save'), cancel: t('common.cancel') }))
+    )
+      return;
     const exercises: LoggedExercise[] = valid.map((p) => {
       // neznámý cvik se uloží jako vlastní (příště už se pozná)
       const exerciseId = p.exerciseId ?? training.addCustomExercise(p.name);
@@ -174,7 +181,7 @@ export default function QuickLogScreen() {
                       </T>
                     ) : (
                       <T v="small" muted>
-                        {summarize(p.sets, (kg) => formatWeight(kg, settings.unit), t('ql.noLoad'))}
+                        {summarize(p.sets, (kg) => formatWeight(kg, settings.unit))}
                       </T>
                     )}
                   </View>
@@ -183,7 +190,6 @@ export default function QuickLogScreen() {
             </Card>
           )}
           <Field label={t('ql.titleLabel')} placeholder={t('ql.defaultTitle')} value={title} onChangeText={setTitle} />
-          {valid.length > 0 && <Button icon="checkmark" title={t('ql.saveN', { n: valid.length })} onPress={save} />}
           <Banner icon="mic-outline" text={t('ql.voice')} />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -191,14 +197,14 @@ export default function QuickLogScreen() {
   );
 }
 
-/** „3× 2 × 70 kg, 1× 2 × 75 kg“ */
-function summarize(sets: { reps: number; kg: number }[], w: (kg: number) => string, noLoad: string) {
+/** „3 × 2 @ 70 kg, 1 × 2 @ 75 kg“, bez zátěže „3 × 10“ */
+function summarize(sets: { reps: number; kg: number }[], w: (kg: number) => string) {
   const out: string[] = [];
   let i = 0;
   while (i < sets.length) {
     let n = 1;
     while (i + n < sets.length && sets[i + n].reps === sets[i].reps && sets[i + n].kg === sets[i].kg) n++;
-    out.push(`${n}× ${sets[i].reps} × ${sets[i].kg ? w(sets[i].kg) : noLoad}`);
+    out.push(`${n} × ${sets[i].reps}${sets[i].kg ? ` @ ${w(sets[i].kg)}` : ''}`);
     i += n;
   }
   return out.join(', ');

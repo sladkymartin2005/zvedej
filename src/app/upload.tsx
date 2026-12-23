@@ -165,7 +165,7 @@ function UploadScreenInner() {
         {theme && (
           <Card>
             <T v="label" muted>
-              {t('ch.theme')} · {formatMonth(month, locale)}
+              {t('ch.theme')} ({formatMonth(month, locale)})
             </T>
             <T v="h2">{theme.title[settings.lang]}</T>
             {theme.description && <T muted>{theme.description[settings.lang]}</T>}

@@ -392,7 +392,7 @@ function ChatScreenInner() {
                   mine={mine}
                   quote={item.replyTo ? quoteOf(original) : null}
                   caption={
-                    time + (lastIsMine && item.id === lastMine?.id ? ` · ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')
+                    time + (lastIsMine && item.id === lastMine?.id ? `  ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')
                   }
                   onLongPress={mine ? undefined : () => askReport(item)}
                   onReply={blocked || isPending(item) ? undefined : () => startReply(item)}

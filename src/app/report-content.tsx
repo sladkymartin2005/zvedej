@@ -11,7 +11,7 @@ import { radius, rounded } from '../lib/theme';
 import type { IllegalCategory } from '../lib/types';
 import { useSettings } from '../providers/SettingsProvider';
 
-const CATEGORIES: IllegalCategory[] = ['illegal', 'hate', 'violence', 'csam', 'privacy', 'copyright', 'fraud', 'other'];
+const CATEGORIES: IllegalCategory[] = ['hate', 'violence', 'csam', 'privacy', 'copyright', 'fraud', 'illegal'];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /**

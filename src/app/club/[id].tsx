@@ -71,7 +71,7 @@ export default function ClubScreen() {
             </T>
           </Row>
           <T muted>
-            {club.city} · {t(club.region === 'cechy' ? 'csv.region.cechy' : 'csv.region.morava')}
+            {club.city}, {t(club.region === 'cechy' ? 'csv.region.cechy' : 'csv.region.morava')}
           </T>
           {club.address ? <T v="small">{club.address}</T> : null}
           <Row style={{ flexWrap: 'wrap' }}>
