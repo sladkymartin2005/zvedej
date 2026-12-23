@@ -58,7 +58,7 @@ export function CheckIn({
                 <Pressable
                   key={v}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
+                  aria-checked={on}
                   accessibilityLabel={t(`well.${s}.${v}` as TKey)}
                   onPress={() => setVals((x) => ({ ...x, [s]: v }))}
                   style={{
@@ -91,7 +91,7 @@ export function CheckIn({
 
       <Pressable
         accessibilityRole="switch"
-        accessibilityState={{ checked: painOn }}
+        aria-checked={painOn}
         onPress={() => setPainOn(!painOn)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >

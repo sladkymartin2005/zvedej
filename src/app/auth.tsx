@@ -374,7 +374,7 @@ export default function AuthScreen() {
           {mode === 'register' && (
             <Pressable
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: consent }}
+              aria-checked={consent}
               onPress={() => setConsent(!consent)}
               style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 4 }}
             >

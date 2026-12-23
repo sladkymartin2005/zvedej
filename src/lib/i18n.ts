@@ -444,8 +444,7 @@ const cs = {
   'safety.report': 'Nahlásit',
   'safety.reportUser': 'Nahlásit uživatele',
   'safety.reportMessage': 'Nahlásit zprávu',
-  'safety.reportMessageQ': 'Nahlásit tuto zprávu moderátorům?',
-  'safety.longPressHint': 'Nevhodnou zprávu nahlásíš podržením prstu.',
+  'safety.longPressHint': 'Podržením zprávy ji můžeš nahlásit.',
   'safety.reportTitle': 'Proč to hlásíš?',
   'safety.reason.spam': 'Spam nebo reklama',
   'safety.reason.abuse': 'Urážky, šikana nebo výhrůžky',
@@ -1232,6 +1231,8 @@ const cs = {
   'mfa.done': 'Dvoufázové ověření je zapnuté',
   'mfa.code': 'Kód (6 číslic)',
   'err.mfaCode': 'Kód nesouhlasí nebo už vypršel. Opiš aktuální kód z ověřovací aplikace.',
+  'soc.reply': 'Odpovědět',
+  'soc.messageMenu': 'Podržením otevřeš nabídku',
 };
 
 export type TKey = keyof typeof cs;
@@ -1666,7 +1667,6 @@ const en: Dict = {
   'safety.report': 'Report',
   'safety.reportUser': 'Report user',
   'safety.reportMessage': 'Report message',
-  'safety.reportMessageQ': 'Report this message to the moderators?',
   'safety.longPressHint': 'Press and hold a message to report it.',
   'safety.reportTitle': 'Why are you reporting this?',
   'safety.reason.spam': 'Spam or advertising',
@@ -2455,6 +2455,8 @@ const en: Dict = {
   'mfa.done': 'Two-step verification is on',
   'mfa.code': 'Code (6 digits)',
   'err.mfaCode': 'That code is wrong or has expired. Enter the current one from your authenticator app.',
+  'soc.reply': 'Reply',
+  'soc.messageMenu': 'Press and hold for options',
 };
 
 const sk: Dict = {
@@ -2886,8 +2888,7 @@ const sk: Dict = {
   'safety.report': 'Nahlásiť',
   'safety.reportUser': 'Nahlásiť používateľa',
   'safety.reportMessage': 'Nahlásiť správu',
-  'safety.reportMessageQ': 'Nahlásiť túto správu moderátorom?',
-  'safety.longPressHint': 'Nevhodnú správu nahlásiš podržaním prsta.',
+  'safety.longPressHint': 'Podržaním správy ju môžeš nahlásiť.',
   'safety.reportTitle': 'Prečo to hlásiš?',
   'safety.reason.spam': 'Spam alebo reklama',
   'safety.reason.abuse': 'Urážky, šikana alebo vyhrážky',
@@ -3675,6 +3676,8 @@ const sk: Dict = {
   'mfa.done': 'Dvojfázové overenie je zapnuté',
   'mfa.code': 'Kód (6 číslic)',
   'err.mfaCode': 'Kód nesedí alebo už vypršal. Opíš aktuálny kód z overovacej aplikácie.',
+  'soc.reply': 'Odpovedať',
+  'soc.messageMenu': 'Podržaním otvoríš ponuku',
 };
 
 export const DICTS: Record<Lang, Dict> = { cs, en, sk };

@@ -172,7 +172,7 @@ export function WarmupDrillPicker({
               >
                 <Pressable
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
+                  aria-checked={on}
                   onPress={() => setSel((s) => (on ? s.filter((x) => x !== item.id) : [...s, item.id]))}
                   style={{
                     flexDirection: 'row',

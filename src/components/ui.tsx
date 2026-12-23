@@ -29,6 +29,7 @@ import { CONTENT_MAX, CONTENT_WIDE_MAX, useColumns, useIsDesktop, useWideWidth }
 import { FONTS, radius, rounded, concentric } from '../lib/theme';
 import { useSettings } from '../providers/SettingsProvider';
 import { HitArea } from './HitArea';
+import { pressed } from '../lib/a11y';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -283,7 +284,7 @@ export function PressScale({
   disabled,
   accessibilityLabel,
   accessibilityRole = 'button',
-  accessibilityState,
+  busy,
 }: {
   children: React.ReactNode;
   onPress?: () => void;
@@ -292,7 +293,7 @@ export function PressScale({
   disabled?: boolean;
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'tab' | 'link';
-  accessibilityState?: { disabled?: boolean; busy?: boolean; selected?: boolean };
+  busy?: boolean;
 }) {
   const [scale] = React.useState(() => new Animated.Value(1));
   // odezva hned při dotyku; pružina bez překmitu, kterou jde kdykoli otočit
@@ -301,7 +302,8 @@ export function PressScale({
     <AnimatedPressable
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !!disabled, ...accessibilityState }}
+      aria-disabled={!!disabled}
+      aria-busy={busy}
       disabled={disabled}
       onPress={onPress}
       onPressIn={() => to(scaleTo)}
@@ -374,8 +376,22 @@ export function SwapIcon({ name, size = 24, color }: { name: IconName; size?: nu
   );
 }
 
-export function Row({ children, style, gap = 8 }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+export function Row({
+  children,
+  style,
+  gap = 8,
+  role,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  gap?: number;
+  role?: 'tablist';
+}) {
+  return (
+    <View role={role} style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>
+      {children}
+    </View>
+  );
 }
 
 export function Spacer({ h = 8 }: { h?: number }) {
@@ -439,7 +455,7 @@ export function Button({
     <PressScale
       disabled={disabled || showSpinner}
       accessibilityLabel={title}
-      accessibilityState={{ busy: showSpinner }}
+      busy={showSpinner}
       onPress={press}
       style={[styles.btn, small && styles.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 }, style]}
     >
@@ -643,7 +659,7 @@ export function Segmented<K extends string>({
           <Pressable
             key={o.key}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             onPress={() => {
               tap();
               onChange(o.key);
@@ -669,7 +685,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: !!on }}
+      {...pressed(!!on)}
       hitSlop={6}
       onPress={() => {
         tap();
@@ -701,6 +717,8 @@ function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name
     <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" transition={150} />
   ) : (
     <View
+      // jméno je vždy napsané vedle, iniciály by čtečka četla navíc
+      aria-hidden
       style={{
         width: size,
         height: size,
@@ -937,7 +955,7 @@ export function ListItem({
   return (
     <Pressable
       accessibilityRole={toggle !== undefined && !onPress ? 'switch' : 'button'}
-      accessibilityState={toggle !== undefined ? { checked: toggle } : undefined}
+      aria-checked={toggle}
       onPress={() => {
         tap();
         press();
@@ -1170,7 +1188,7 @@ export function SkeletonGroup({ children }: { children: React.ReactNode }) {
   const opacity = React.useMemo(() => v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }), [v]);
   return (
     <PulseContext.Provider value={reduce ? null : opacity}>
-      <View accessibilityRole="progressbar" accessibilityLabel={t('common.loading')} accessibilityState={{ busy: true }}>
+      <View accessibilityRole="progressbar" accessibilityLabel={t('common.loading')} aria-busy={true}>
         {children}
       </View>
     </PulseContext.Provider>

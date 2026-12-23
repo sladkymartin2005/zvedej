@@ -75,6 +75,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
       }}
     >
       <View
+        accessibilityRole="tablist"
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
         style={[
           styles.pill,
@@ -108,7 +109,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
               </View>
             );
           } else if (route.name === 'profile') {
-            label = t('tab.profile');
+            label = inboxCount ? `${t('tab.profile')}: ${inboxCount}` : t('tab.profile');
             icon = (
               <View style={[styles.avatarWrap, { borderColor: focused ? on : 'transparent' }]}>
                 <Avatar uri={profile?.avatarUrl} name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`} size={20} />
@@ -133,13 +134,16 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
               key={route.key}
               accessibilityRole="tab"
               accessibilityLabel={label}
-              accessibilityState={{ selected: focused }}
+              aria-selected={focused}
               onPress={onPress}
               style={[styles.pillItem, { flex: weights[index] }]}
             >
-              <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', justifyContent: 'center' }}>
-                {icon}
-              </TourTarget>
+              {/* název i počet nových už říká popisek tlačítka */}
+              <View aria-hidden pointerEvents="none">
+                <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', justifyContent: 'center' }}>
+                  {icon}
+                </TourTarget>
+              </View>
             </Pressable>
           );
         })}

@@ -50,7 +50,7 @@ export default function WellnessScreen() {
           <Banner icon="shield-checkmark-outline" text={t('well.consentInfo')} />
           <Pressable
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: consent }}
+            aria-checked={consent}
             onPress={() => setConsent(!consent)}
             style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
           >

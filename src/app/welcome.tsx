@@ -372,7 +372,7 @@ function Choice({ on, title, sub, onPress }: { on: boolean; title: string; sub?:
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
+      aria-checked={on}
       onPress={onPress}
       style={{
         flexDirection: 'row',

@@ -280,7 +280,7 @@ function SetCheck({ done, color, onToggle }: { done: boolean; color: string; onT
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: done }}
+      aria-checked={done}
       hitSlop={10}
       onPressIn={() => !reduce && spring(press, 0.86, { response: 0.15 }).start()}
       onPressOut={() => !reduce && spring(press, 1, { response: 0.3 }).start()}

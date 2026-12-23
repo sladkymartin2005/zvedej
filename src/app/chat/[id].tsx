@@ -23,9 +23,12 @@ import {
   Banner,
   Header,
   IconButton,
+  ListGroup,
+  ListItem,
   LoadFailed,
   Row,
   Screen,
+  Sheet,
   T,
   WEB_ONE_ROW,
   webNoOutline,
@@ -34,7 +37,7 @@ import { useKeyboardArea } from '../../hooks/useKeyboardArea';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
 import { confirmMessage, isPending, mergeMessages, PENDING, type ChatMessage } from '../../lib/chatMessages';
-import { confirm, notify } from '../../lib/dialog';
+import { notify } from '../../lib/dialog';
 import { useBottomInset } from '../../lib/insets';
 import { useColumns } from '../../lib/layout';
 import { useReducedMotion } from '../../lib/motion';
@@ -187,16 +190,8 @@ function ChatScreenInner() {
     }
   };
 
-  // podržením cizí zprávy ji lze nahlásit
-  const askReport = async (m: Message) => {
-    if (m.senderId === me) return;
-    const ok = await confirm(t('safety.reportMessageQ'), {
-      ok: t('safety.report'),
-      cancel: t('common.cancel'),
-      destructive: true,
-    });
-    if (ok) setReport({ kind: 'message', messageId: m.id, userId: m.senderId });
-  };
+  // podržení zprávy (nebo Enter na klávesnici) otevře nabídku: totéž co tah prstem, a nahlášení
+  const [menu, setMenu] = useState<ChatMessage | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -401,7 +396,7 @@ function ChatScreenInner() {
                   caption={
                     time + (lastIsMine && item.id === lastMine?.id ? `  ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')
                   }
-                  onLongPress={mine ? undefined : () => askReport(item)}
+                  onMenu={isPending(item) || (blocked && mine) ? undefined : () => setMenu(item)}
                   onReply={blocked || isPending(item) ? undefined : () => startReply(item)}
                   onHeight={(h) => onRowLayout(item, h)}
                   onQuotePress={original ? () => jumpTo(original) : undefined}
@@ -509,6 +504,33 @@ function ChatScreenInner() {
           </View>
         )}
       </KeyboardAvoidingView>
+      <Sheet visible={!!menu} onClose={() => setMenu(null)} title={t('mod.kind.message')}>
+        <View style={{ paddingHorizontal: 16 }}>
+          <ListGroup>
+            {!blocked && (
+              <ListItem
+                icon="arrow-undo-outline"
+                title={t('soc.reply')}
+                onPress={() => {
+                  if (menu) startReply(menu);
+                  setMenu(null);
+                }}
+              />
+            )}
+            {menu && menu.senderId !== me && (
+              <ListItem
+                icon="flag-outline"
+                title={t('safety.reportMessage')}
+                danger
+                onPress={() => {
+                  setReport({ kind: 'message', messageId: menu.id, userId: menu.senderId });
+                  setMenu(null);
+                }}
+              />
+            )}
+          </ListGroup>
+        </View>
+      </Sheet>
       <ReportSheet target={report} onClose={() => setReport(null)} onDone={(b) => b && setBlocked(true)} />
     </Screen>
   );

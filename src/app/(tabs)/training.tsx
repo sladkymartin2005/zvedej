@@ -135,7 +135,7 @@ function BigLink({
         <T v="h3" color="#FFF" numberOfLines={1}>
           {title}
         </T>
-        <T v="caption" color="rgba(255,255,255,0.8)" numberOfLines={1}>
+        <T v="caption" color="rgba(255,255,255,0.95)" numberOfLines={1}>
           {sub}
         </T>
       </View>

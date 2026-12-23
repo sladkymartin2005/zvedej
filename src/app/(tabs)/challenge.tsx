@@ -313,7 +313,7 @@ export default function ChallengeScreen() {
                 i
               </T>
             </Pressable>
-            <Row style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
+            <Row role="tablist" style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
               {(['reels', 'ranking', 'winners'] as View_[]).map((k) => {
                 const on = view === k;
                 return (
@@ -321,7 +321,7 @@ export default function ChallengeScreen() {
                     key={k}
                     onPress={() => openView(k)}
                     accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
+                    aria-selected={on}
                     hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                   >
                     <HitArea slop={{ top: 10, bottom: 10, left: 6, right: 6 }} />

@@ -88,7 +88,7 @@ export function ReportSheet({
               <Pressable
                 key={r}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => setReason(r)}
                 style={{
                   flexDirection: 'row',

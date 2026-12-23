@@ -17,6 +17,7 @@ import { radius } from '../../lib/theme';
 import { playWebReel } from './webPlayback';
 import { coverSize, reelMode, reelUrl } from './reelWindow';
 import { useReelSources } from './useReelSources';
+import { pressed } from '../../lib/a11y';
 
 type Size = { width: number; height: number };
 const BACKDROP = ['#344F70', '#526780', '#233B59'] as const;
@@ -339,7 +340,7 @@ function ReelItem({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${t(video.likedByMe ? 'ch.unlike' : 'ch.like')}, ${video.likesCount} ${t('ch.likes')}`}
-          accessibilityState={{ selected: video.likedByMe }}
+          {...pressed(video.likedByMe)}
           onPress={() => like(!video.likedByMe)}
           style={[styles.sideButton, { opacity: canLike ? 1 : 0.7 }]}
         >

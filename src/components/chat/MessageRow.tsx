@@ -26,7 +26,7 @@ export function MessageRow({
   mine,
   quote,
   caption,
-  onLongPress,
+  onMenu,
   onReply,
   onHeight,
   onQuotePress,
@@ -38,7 +38,8 @@ export function MessageRow({
   /** zpráva, na kterou tahle odpovídá */
   quote: Quote | null;
   caption: string;
-  onLongPress?: () => void;
+  /** nabídka (odpovědět, nahlásit) po podržení nebo klávesou Enter */
+  onMenu?: () => void;
   /** chybí = na zprávu se odpovědět nedá */
   onReply?: () => void;
   onHeight: (height: number) => void;
@@ -48,7 +49,7 @@ export function MessageRow({
   marked: boolean;
   rowRef: (view: React.ComponentRef<typeof View> | null) => void;
 }) {
-  const { colors, tap } = useSettings();
+  const { colors, tap, t } = useSettings();
   const reduced = useReducedMotion();
   const pending = isPending(item);
   // animuje se jen právě odeslaná zpráva, ne starší při posouvání chatu
@@ -113,7 +114,10 @@ export function MessageRow({
           }}
         >
           <Pressable
-            onLongPress={onLongPress}
+            onLongPress={onMenu}
+            // detail 0 = stisk klávesy nebo čtečka, běžné klepnutí nabídku neotvírá
+            onPress={(e) => (e.nativeEvent as { detail?: number }).detail === 0 && onMenu?.()}
+            accessibilityHint={onMenu ? t('soc.messageMenu') : undefined}
             delayLongPress={450}
             accessibilityActions={onReply ? [{ name: 'reply' }] : undefined}
             onAccessibilityAction={() => onReply?.()}

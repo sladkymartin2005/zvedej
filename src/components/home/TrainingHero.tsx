@@ -177,10 +177,10 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   chipText: { color: '#FFF', fontSize: 13.5, fontWeight: '600' },
-  chipMuted: { color: 'rgba(255,255,255,0.62)', fontWeight: '500' },
+  chipMuted: { color: 'rgba(255,255,255,0.78)', fontWeight: '500' },
   actionDesktop: { alignSelf: 'flex-start', minWidth: 240 },
   start: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
   light: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
-  footer: { color: 'rgba(255,255,255,0.62)', fontSize: 12.5, textAlign: 'center', marginTop: 12 },
-  link: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 14 },
+  footer: { color: 'rgba(255,255,255,0.78)', fontSize: 12.5, textAlign: 'center', marginTop: 12 },
+  link: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 2, marginBottom: -12, paddingVertical: 12 },
 });

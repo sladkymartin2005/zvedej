@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { Banner, Button, Header, IconButton, Screen, T } from '../../components/ui';
 import { LEGAL_UPDATED, OPERATOR, legalDoc, type LegalDoc } from '../../data/legal';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -29,7 +29,11 @@ export default function LegalScreen() {
         }
         title={title}
       />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
+      <ScrollView
+        // dlouhý text bez tlačítek: bez výběru by ho klávesnice neuměla posouvat
+        {...(Platform.OS === 'web' ? { tabIndex: 0 as const } : {})}
+        contentContainerStyle={{ padding: 20, gap: 18, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+      >
         <T v="h2">{title}</T>
         <T v="small" muted>
           {t('legal.updated')} {updated}

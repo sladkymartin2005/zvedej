@@ -122,7 +122,7 @@ export default function AssignScreen() {
               <Pressable
                 key={m.profile.id}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => toggle(m.profile.id)}
                 style={{
                   flexDirection: 'row',

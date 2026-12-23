@@ -96,7 +96,7 @@ export default function ParentConsentScreen() {
           />
           <Pressable
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: isParent }}
+            aria-checked={isParent}
             onPress={() => setIsParent(!isParent)}
             style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
           >

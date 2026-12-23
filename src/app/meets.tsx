@@ -210,14 +210,14 @@ function Best({
   return (
     <View style={{ gap: 12 }}>
       {years.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
+        <ScrollView role="tablist" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
           {years.map((y) => {
             const on = y === year;
             return (
               <Pressable
                 key={y}
                 accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 hitSlop={{ left: 12, right: 12 }}
                 onPress={() => {
                   tap();
