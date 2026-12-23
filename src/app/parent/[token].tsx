@@ -7,6 +7,7 @@ import { OPERATOR } from '../../data/legal';
 import { api } from '../../lib/api';
 import { notify } from '../../lib/dialog';
 import { useSettings } from '../../providers/SettingsProvider';
+import { errorText } from '../../lib/errors';
 
 /** Stránka pro rodiče (bez přihlášení): přehled, co aplikace dělá, a potvrzení souhlasu. */
 export default function ParentConsentScreen() {
@@ -35,8 +36,8 @@ export default function ParentConsentScreen() {
     try {
       if (await api.confirmParentConsent(token, name.trim(), email.trim())) setDone(true);
       else notify(t('parent.invalid'));
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

@@ -9,6 +9,7 @@ import { PASSWORD_MIN } from '../lib/config';
 import { notify, toast } from '../lib/dialog';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
+import { errorText } from '../lib/errors';
 
 /** Dítě mladší než věková hranice požádá zákonného zástupce o souhlas (GDPR čl. 8). */
 export default function ParentRequestScreen() {
@@ -23,8 +24,8 @@ export default function ParentRequestScreen() {
     setBusy(true);
     try {
       setResult(await api.requestParentConsent(email));
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

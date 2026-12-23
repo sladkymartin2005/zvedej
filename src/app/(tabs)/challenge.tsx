@@ -20,6 +20,7 @@ import type { ChallengeTheme, ChallengeVideo, MonthlyWinner } from '../../lib/ty
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
+import { errorText } from '../../lib/errors';
 
 type View_ = 'reels' | 'ranking' | 'winners';
 
@@ -397,8 +398,8 @@ export default function ChallengeScreen() {
                   try {
                     await api.deleteVideo(v);
                     load();
-                  } catch (e: any) {
-                    notify(e?.message ?? t('common.error'));
+                  } catch (e) {
+                    notify(errorText(e, t));
                   }
                 }}
               />
@@ -471,8 +472,8 @@ export default function ChallengeScreen() {
                   setRemoving(null);
                   load();
                   notify(t('ch.adminRemoved'));
-                } catch (e: any) {
-                  notify(e?.message ?? t('common.error'));
+                } catch (e) {
+                  notify(errorText(e, t));
                 } finally {
                   setRemoveBusy(false);
                 }

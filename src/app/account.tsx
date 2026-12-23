@@ -12,6 +12,7 @@ import { ageOn, MIN_AGE, parseBirthDate } from '../lib/age';
 import { notify } from '../lib/dialog';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
+import { errorText } from '../lib/errors';
 
 /** Host si vytvoří účet – tréninky, plány i maxima zůstanou. */
 export default function AccountScreen() {
@@ -42,14 +43,7 @@ export default function AccountScreen() {
       if (r.needsConfirmation) setSent(true);
       else router.replace('/set-password');
     } catch (e) {
-      const m = String((e as Error)?.message ?? '');
-      notify(
-        m.includes('UNDER_AGE')
-          ? t('auth.underAge')
-          : m.toLowerCase().includes('already')
-            ? t('guest.emailTaken')
-            : m || t('common.error'),
-      );
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

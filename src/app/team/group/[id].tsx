@@ -8,6 +8,7 @@ import { confirm, notify } from '../../../lib/dialog';
 import type { CoachGroup, TeamMember } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { radius, rounded } from '../../../lib/theme';
+import { errorText } from '../../../lib/errors';
 
 /** Trenér: vytvoření nebo úprava skupiny svěřenců. */
 export default function GroupScreen() {
@@ -45,8 +46,8 @@ export default function GroupScreen() {
     try {
       await api.saveGroup(group);
       router.back();
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

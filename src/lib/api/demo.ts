@@ -1405,11 +1405,16 @@ export function createDemoBackend(): Backend {
       );
     },
 
-    async loadTraining(userId) {
-      return get<TrainingData | null>(K.training(userId), null);
+    // ukázka drží tréninky jen v zařízení (TrainingStore bez serveru)
+    async loadTraining() {
+      return null;
+    },
+    async trainingRev() {
+      return null;
     },
     async saveTraining(userId, data) {
       await set(K.training(userId), data);
+      return data.updatedAt;
     },
 
     async fetchFeed(kind) {

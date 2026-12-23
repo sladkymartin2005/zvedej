@@ -120,8 +120,12 @@ export interface Backend {
   listWinners(): Promise<MonthlyWinner[]>;
 
   // tréninky
-  loadTraining(userId: string): Promise<TrainingData | null>;
-  saveTraining(userId: string, data: TrainingData): Promise<void>;
+  /** tréninky ze serveru se značkou verze (`rev`); null = server zatím nic nemá */
+  loadTraining(userId: string): Promise<{ data: TrainingData; rev: string } | null>;
+  /** jen značka verze – levné zjištění, zda něco přibylo na jiném zařízení */
+  trainingRev(userId: string): Promise<string | null>;
+  /** zapíše nad verzí `rev`; null = mezitím zapsalo jiné zařízení a data se musí nejdřív spojit */
+  saveTraining(userId: string, data: TrainingData, rev: string | null): Promise<string | null>;
 
   // přátelé
   friendsOverview(): Promise<FriendsOverview>;

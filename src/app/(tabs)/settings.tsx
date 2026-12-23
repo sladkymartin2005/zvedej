@@ -24,6 +24,7 @@ import { useSettings, type ThemeMode } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
 import { BRAND, radius, rounded } from '../../lib/theme';
+import { errorText } from '../../lib/errors';
 
 const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
@@ -31,7 +32,7 @@ const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s
 export default function SettingsScreen() {
   const { t, settings, update, colors } = useSettings();
   const { session, profile, saveProfile } = useAuth();
-  const { data } = useTraining();
+  const { data, saveEverything } = useTraining();
   const needAccount = useRequireAccount();
   const [restSheet, setRestSheet] = useState(false);
   const [rest, setRest] = useState(settings.restSec);
@@ -40,8 +41,8 @@ export default function SettingsScreen() {
     try {
       const owner = profile ? `${profile.firstName} ${profile.lastName}`.trim() : '';
       await exportTrainingPdf(data, settings.lang, settings.unit, owner || 'Zvedej');
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     }
   };
 
@@ -49,8 +50,8 @@ export default function SettingsScreen() {
     try {
       const all = await api.exportMyData();
       await shareJson(all, `zvedej-data-${todayISO()}.json`);
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     }
   };
 
@@ -278,12 +279,19 @@ export default function SettingsScreen() {
                     icon="log-out-outline"
                     title={t('st.logout')}
                     onPress={async () => {
-                      const q = session?.isAnonymous ? t('guest.logoutWarning') : `${t('st.logout')}?`;
+                      // host o data přijde vždy; přihlášený jen když se něco nestihlo odeslat
+                      const guest = !!session?.isAnonymous;
+                      const saved = guest || (await saveEverything());
+                      const q = guest ? t('guest.logoutWarning') : saved ? `${t('st.logout')}?` : t('st.logoutUnsaved');
                       if (
-                        await confirm(q, { ok: t('st.logout'), cancel: t('common.cancel'), destructive: !!session?.isAnonymous })
+                        await confirm(q, {
+                          ok: saved ? t('st.logout') : t('st.logoutAnyway'),
+                          cancel: t('common.cancel'),
+                          destructive: guest || !saved,
+                        })
                       ) {
                         await forgetDevice();
-                        api.signOut();
+                        await api.signOut();
                       }
                     }}
                   />
@@ -302,8 +310,9 @@ export default function SettingsScreen() {
                         return;
                       try {
                         await api.deleteAccount();
-                      } catch (e: any) {
-                        notify(e?.message ?? t('common.error'));
+                        await forgetDevice();
+                      } catch (e) {
+                        notify(errorText(e, t));
                       }
                     }}
                   />

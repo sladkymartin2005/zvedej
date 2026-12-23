@@ -20,6 +20,8 @@ export function needsHomeScreen() {
 
 const REST_CATEGORY = 'REST';
 const PREFIX = 'zv-rem-';
+/** jak dlouho smí úklid oznámení zdržet odhlášení */
+const FORGET_MS = 3000;
 let handlerInstalled = false;
 let channelsReady = false;
 let lastToken: string | null = null;
@@ -77,12 +79,17 @@ export async function registerDevice(lang: string, prefs: { coach: boolean; mess
   }
 }
 
-/** Před odhlášením: zařízení už nemá dostávat oznámení odhlášeného účtu. */
+/**
+ * Před odhlášením: zařízení už nemá dostávat oznámení odhlášeného účtu.
+ * Token se zruší i v telefonu, aby to platilo bez signálu; další přihlášení si vyžádá nový.
+ */
 export async function forgetDevice() {
-  if (!lastToken) return;
-  try {
-    await api.unregisterPushToken(lastToken);
-  } catch {}
+  const work = async () => {
+    const token = lastToken ?? ((await hasNotificationPermission()) ? (await Notifications.getExpoPushTokenAsync()).data : null);
+    if (token) await api.unregisterPushToken(token).catch(() => {});
+    await Notifications.unregisterForNotificationsAsync();
+  };
+  await Promise.race([work().catch(() => {}), new Promise<void>((done) => setTimeout(done, FORGET_MS))]);
   lastToken = null;
 }
 

@@ -11,6 +11,7 @@ import type { TrainingVideo, WorkoutComment } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar, Button, Card, Row, T, WEB_ONE_ROW, webNoOutline } from '../ui';
+import { errorText } from '../../lib/errors';
 
 const MAX_MB = 80;
 
@@ -50,8 +51,8 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
       const c = await api.addComment(athleteId, logId, body);
       setComments((l) => [...(l ?? []), c]);
       setText('');
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setSending(false);
     }
@@ -81,8 +82,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
       );
       setVideos((l) => [...l, v]);
     } catch (e) {
-      const msg = String((e as Error)?.message ?? '');
-      notify(msg ? `${t('common.error')} (${msg})` : t('common.error'));
+      notify(errorText(e, t));
     } finally {
       setUploading(false);
     }

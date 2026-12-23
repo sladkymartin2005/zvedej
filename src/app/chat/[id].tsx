@@ -34,6 +34,7 @@ import { usePresence } from '../../hooks/usePresence';
 import { useSettings } from '../../providers/SettingsProvider';
 import { GuestGate } from '../../components/GuestGate';
 import { useAuth } from '../../providers/AuthProvider';
+import { errorText } from '../../lib/errors';
 
 export default function ChatScreen() {
   const { session: guestSession } = useAuth();
@@ -270,18 +271,7 @@ function ChatScreenInner() {
       setMessages((l) => l.filter((x) => x.id !== temp.id));
       setText((cur) => cur || body);
       setReplying((cur) => cur ?? replyTo);
-      const msg = String((e as Error)?.message);
-      notify(
-        msg.includes('MESSAGE_REQUEST_LIMIT')
-          ? t('soc.limit')
-          : msg.includes('BLOCKED')
-            ? t('safety.blockedChat')
-            : msg.includes('MINOR_PROTECTED')
-              ? t('safety.minorProtected')
-              : msg.includes('BANNED')
-                ? t('notice.banned')
-                : t('common.error'),
-      );
+      notify(errorText(e, t));
     } finally {
       setSending(false);
     }

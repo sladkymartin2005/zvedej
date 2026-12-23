@@ -279,6 +279,8 @@ export interface WorkoutLog {
   /** název odcvičené rozcvičky */
   warmup?: string | null;
   createdAt: string;
+  /** čas poslední úpravy zapsaného tréninku */
+  updatedAt?: string;
 }
 
 /**
@@ -343,6 +345,8 @@ export interface TrainingData {
   meets?: Meet[];
   /** osobáky v profilu převzaté ze závodů: co tam bylo předtím (own) a co jsme zapsali (shown) */
   prOrigin?: PrOrigin;
+  /** kdy se naposled změnila jedna položka (max:<cvik>, consent, share) – pro spojení dvou zařízení */
+  stamps?: Record<string, string>;
   updatedAt: string;
 }
 

@@ -215,7 +215,7 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
     }
     return [...m.values()];
   };
-  const logs = byId(older.logs ?? [], newer.logs ?? [], (_o, n) => n);
+  const logs = byId(older.logs ?? [], newer.logs ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (_o, n) => n);
   const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
@@ -229,10 +229,28 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
     const cur = well.get(w.date);
     if (!cur || (w.updatedAt ?? '') >= (cur.updatedAt ?? '')) well.set(w.date, w);
   }
-  // odvolaný souhlas (v novější verzi) maže i záznamy
-  const wellness = newer.wellnessConsentAt === null ? [] : [...well.values()];
+  // maxima a souhlasy: rozhoduje čas změny té jedné položky, ne celých dat
+  const stamps: Record<string, string> = { ...older.stamps };
+  for (const [k, v] of Object.entries(newer.stamps ?? {})) if (v >= (stamps[k] ?? '')) stamps[k] = v;
+  const latest = (key: string) => ((older.stamps?.[key] ?? '') > (newer.stamps?.[key] ?? '') ? older : newer);
+  const maxes: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(older.maxes ?? {}), ...Object.keys(newer.maxes ?? {})])) {
+    const kg = latest(`max:${id}`).maxes?.[id];
+    if (kg) maxes[id] = kg;
+  }
+  // odvolaný souhlas maže i záznamy; starší verze čas odvolání neměla, pak platí novější data
+  const consentAt = (d: TrainingData) => d.stamps?.consent ?? d.wellnessConsentAt ?? '';
+  const stamped = older.stamps?.consent || newer.stamps?.consent;
+  const consent = stamped && consentAt(older) > consentAt(newer) ? older : newer;
+  const wellness = consent.wellnessConsentAt === null ? [] : [...well.values()];
   return {
     ...newer,
+    maxes,
+    ...(consent.wellnessConsentAt !== undefined && { wellnessConsentAt: consent.wellnessConsentAt }),
+    ...(latest('share').wellnessShareCoach !== undefined && {
+      wellnessShareCoach: consent.wellnessConsentAt === null ? false : latest('share').wellnessShareCoach,
+    }),
+    ...(Object.keys(stamps).length > 0 && { stamps }),
     logs,
     plans,
     customExercises,
@@ -248,7 +266,16 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
 
 /** Jsou data stejná (pro rozhodnutí, zda ukládat / odesílat)? */
 export function sameTraining(a: TrainingData, b: TrainingData) {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return a === b || stable(a) === stable(b);
+}
+
+/** Zápis nezávislý na pořadí klíčů (databáze si je řadí po svém). */
+function stable(v: unknown): string {
+  return JSON.stringify(v, (_k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as object).sort(([p], [q]) => (p < q ? -1 : 1)))
+      : x,
+  );
 }
 
 /** Název tréninkového dne. U automaticky pojmenovaných dnů se řídí dnem v týdnu, ve kterém trénink otevíráš. */

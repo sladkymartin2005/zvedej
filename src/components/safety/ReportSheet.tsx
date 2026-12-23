@@ -7,6 +7,7 @@ import type { TKey } from '../../lib/i18n';
 import { radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button, Field, ListGroup, ListItem, Sheet, T } from '../ui';
+import { errorText } from '../../lib/errors';
 
 // „illegal“ = oznámení nezákonného obsahu podle čl. 16 DSA (vysvětlení a prohlášení o dobré víře povinné)
 const REASONS = ['illegal', 'spam', 'abuse', 'sexual', 'fake', 'minor', 'other'] as const;
@@ -57,8 +58,8 @@ export function ReportSheet({
       close();
       onDone?.(alsoBlock);
       notify(t('safety.reported'));
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

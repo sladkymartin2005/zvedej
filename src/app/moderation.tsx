@@ -27,6 +27,7 @@ import type { ContentReport, ModerationAction, ModerationAppeal } from '../lib/t
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { radius, rounded } from '../lib/theme';
+import { errorText } from '../lib/errors';
 
 const KIND_ICON = {
   user: 'person-outline',
@@ -69,8 +70,8 @@ export default function ModerationScreen() {
       setReason('');
       toast(t('mod.done'));
       load();
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }
@@ -276,7 +277,7 @@ export default function ModerationScreen() {
                           }))
                         )
                           return;
-                        await api.unbanUser(r.targetUserId!).catch(() => notify(t('common.error')));
+                        await api.unbanUser(r.targetUserId!).catch((e) => notify(errorText(e, t)));
                         load();
                       }}
                     />
@@ -332,8 +333,8 @@ function AppealsList() {
       setText('');
       toast(t('mod.done'));
       load();
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

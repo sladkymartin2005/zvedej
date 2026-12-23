@@ -10,6 +10,7 @@ import type { CoachGroup, TeamMember } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { useTraining } from '../../../providers/TrainingProvider';
 import { radius, rounded } from '../../../lib/theme';
+import { errorText } from '../../../lib/errors';
 
 /** Trenér: poslání plánu vybraným svěřencům nebo celé skupině. */
 export default function AssignScreen() {
@@ -55,8 +56,8 @@ export default function AssignScreen() {
       await api.assignPlan(plan, [...picked]);
       toast(t('coach.planSent', { n: picked.size }));
       router.back();
-    } catch {
-      notify(t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }

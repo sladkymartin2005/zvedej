@@ -219,10 +219,14 @@ function extFromMime(mime: string, fallback: string) {
   return m;
 }
 
+/** Pod tímto klíčem si knihovna Supabase ukládá přihlášení (výchozí název). */
+const authStorageKey = (url: string) => `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+
 export function createSupabaseBackend(): Backend {
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
       storage: AsyncStorage,
+      storageKey: authStorageKey(SUPABASE_URL),
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
@@ -291,7 +295,24 @@ export function createSupabaseBackend(): Backend {
         }
       : null;
 
+  /**
+   * Přihlášení uložené v zařízení. `sb.auth.getSession()` po hodině obnovuje token přes síť: bez signálu
+   * čeká až 30 s a pak vrátí „nepřihlášen“. O tom, kdo je přihlášený, proto rozhoduje uložený záznam;
+   * neplatné přihlášení zruší knihovna sama (událost SIGNED_OUT) a data stejně hlídá server.
+   */
+  async function storedSession(): Promise<Session | null> {
+    try {
+      const raw = await AsyncStorage.getItem(authStorageKey(SUPABASE_URL));
+      const s = raw ? JSON.parse(raw) : null;
+      return s?.refresh_token && s?.user?.id ? toSession(s) : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function myId() {
+    const stored = await storedSession();
+    if (stored) return stored.userId;
     const { data } = await sb.auth.getSession();
     return data.session?.user.id ?? null;
   }
@@ -314,11 +335,17 @@ export function createSupabaseBackend(): Backend {
     mode: 'supabase',
 
     async getSession() {
+      const stored = await storedSession();
+      if (stored) return stored;
       const { data } = await sb.auth.getSession();
       return toSession(data.session);
     },
     onAuthChange(cb) {
-      const { data } = sb.auth.onAuthStateChange((_e, s) => cb(toSession(s)));
+      const { data } = sb.auth.onAuthStateChange((e, s) => {
+        // první událost je bez signálu prázdná, i když přihlášení trvá – skutečné odhlášení je SIGNED_OUT
+        if (e === 'INITIAL_SESSION' && !s) return;
+        cb(toSession(s));
+      });
       return () => data.subscription.unsubscribe();
     },
     async signIn(email, password, captchaToken) {
@@ -374,6 +401,8 @@ export function createSupabaseBackend(): Backend {
     async setPassword(password) {
       const { error } = await sb.auth.updateUser({ password, data: { needs_password: false } });
       if (error) throw error;
+      // nové heslo ukončí přihlášení jinde (např. když se k účtu dostal někdo cizí)
+      await sb.auth.signOut({ scope: 'others' }).catch(() => {});
       await sb.auth.refreshSession();
     },
     async resetPassword(email, captchaToken) {
@@ -385,7 +414,8 @@ export function createSupabaseBackend(): Backend {
     },
     async signOut() {
       const me = await myId();
-      await sb.auth.signOut();
+      // jen tohle zařízení: funguje i bez signálu a neodhlásí ostatní
+      await sb.auth.signOut({ scope: 'local' });
       await clearLocalUserData(me);
     },
     async deleteAccount() {
@@ -398,7 +428,7 @@ export function createSupabaseBackend(): Backend {
       }
       const { error } = await sb.rpc('delete_my_account');
       if (error) throw error;
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
       await clearLocalUserData(me);
     },
 
@@ -1274,13 +1304,31 @@ export function createSupabaseBackend(): Backend {
     },
 
     async loadTraining(userId) {
-      const { data, error } = await sb.from('user_training').select('data').eq('user_id', userId).maybeSingle();
+      const { data, error } = await sb.from('user_training').select('data, updated_at').eq('user_id', userId).maybeSingle();
       if (error) throw error;
-      return (data?.data as TrainingData) ?? null;
+      return data ? { data: data.data as TrainingData, rev: data.updated_at as string } : null;
     },
-    async saveTraining(userId, data) {
-      const { error } = await sb.from('user_training').upsert({ user_id: userId, data, updated_at: new Date().toISOString() });
+    async trainingRev(userId) {
+      const { data, error } = await sb.from('user_training').select('updated_at').eq('user_id', userId).maybeSingle();
       if (error) throw error;
+      return (data?.updated_at as string | undefined) ?? null;
+    },
+    async saveTraining(userId, data, rev) {
+      const row = { data, updated_at: new Date().toISOString() };
+      if (rev === null) {
+        const { data: made, error } = await sb.from('user_training').insert({ user_id: userId, ...row }).select('updated_at').single();
+        if (error?.code === '23505') return null; // řádek mezitím založilo jiné zařízení
+        if (error) throw error;
+        return made.updated_at as string;
+      }
+      const { data: rows, error } = await sb
+        .from('user_training')
+        .update(row)
+        .eq('user_id', userId)
+        .eq('updated_at', rev)
+        .select('updated_at');
+      if (error) throw error;
+      return (rows?.[0]?.updated_at as string | undefined) ?? null;
     },
 
     async fetchFeed(kind) {

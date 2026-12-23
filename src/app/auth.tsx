@@ -26,6 +26,7 @@ import { LEGAL_UPDATED } from '../data/legal';
 import type { Country } from '../lib/types';
 import { ParentNote } from '../components/ParentNote';
 import { useSettings } from '../providers/SettingsProvider';
+import { errorText } from '../lib/errors';
 
 export default function AuthScreen() {
   const { t, colors, settings, update } = useSettings();
@@ -101,9 +102,8 @@ export default function AuthScreen() {
         if (r.needsConfirmation)
           notify(age < consentAge(country) ? `${t('auth.checkEmail')}\n\n${t('parent.afterSignup')}` : t('auth.checkEmail'));
       }
-    } catch (e: any) {
-      const m = String(e?.message ?? '');
-      notify(m.includes('UNDER_AGE') ? t('auth.underAge') : m || t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
       if (useCaptcha) renewCaptcha();
@@ -115,8 +115,8 @@ export default function AuthScreen() {
     setGuestBusy(true);
     try {
       await api.signInGuest(captcha);
-    } catch (e: any) {
-      notify(e?.message ?? t('common.error'));
+    } catch (e) {
+      notify(errorText(e, t));
     } finally {
       setGuestBusy(false);
       if (useCaptcha) renewCaptcha();
@@ -417,8 +417,8 @@ export default function AuthScreen() {
                 try {
                   await api.resetPassword(email, captcha);
                   notify(t('auth.resetSent'));
-                } catch (e: any) {
-                  notify(e?.message ?? t('common.error'));
+                } catch (e) {
+                  notify(errorText(e, t));
                 } finally {
                   if (useCaptcha) renewCaptcha();
                 }

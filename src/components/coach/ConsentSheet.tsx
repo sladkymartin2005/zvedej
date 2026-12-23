@@ -7,6 +7,7 @@ import { notify } from '../../lib/dialog';
 import type { Profile } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar, Button, ListGroup, ListItem, Row, Sheet, T } from '../ui';
+import { errorText } from '../../lib/errors';
 
 /** Souhlas svěřence s připojením k trenérovi – přesně co trenér uvidí. */
 export function ConsentSheet({ coach, onClose, onDone }: { coach: Profile | null; onClose: () => void; onDone: () => void }) {
@@ -24,10 +25,7 @@ export function ConsentSheet({ coach, onClose, onDone }: { coach: Profile | null
       await api.acceptCoach(coach.id, shareBw);
       onDone();
     } catch (e) {
-      const m = String((e as Error)?.message ?? '');
-      notify(
-        m.includes('MINOR_CLUB') ? t('coach.minorClub') : m.includes('BLOCKED') ? t('safety.blockedChat') : t('common.error'),
-      );
+      notify(errorText(e, t));
     } finally {
       setBusy(false);
     }
