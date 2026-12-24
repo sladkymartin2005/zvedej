@@ -8,6 +8,11 @@ export type ChatMessage = Message & { localKey?: string };
 
 export const isPending = (m: ChatMessage) => m.id.startsWith(PENDING);
 
+const minute = (m: Message) => Math.floor(Date.parse(m.createdAt) / 60_000);
+
+/** Čas se píše jen pod poslední zprávu z téže minuty (`next` = zpráva hned po ní). */
+export const showsTime = (m: Message, next?: Message) => !next || minute(m) !== minute(next);
+
 /** potvrzené zprávy podle času serveru, čekající vždy na konci */
 const sorted = (list: ChatMessage[]) =>
   [...list].sort((a, b) => Number(isPending(a)) - Number(isPending(b)) || Date.parse(a.createdAt) - Date.parse(b.createdAt));

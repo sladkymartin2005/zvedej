@@ -37,7 +37,8 @@ export function MessageRow({
   mine: boolean;
   /** zpráva, na kterou tahle odpovídá */
   quote: Quote | null;
-  caption: string;
+  /** čas (a stav odeslání); false = čas je až pod další zprávou ze stejné minuty */
+  caption: string | false;
   /** nabídka (odpovědět, nahlásit) po podržení nebo klávesou Enter */
   onMenu?: () => void;
   /** chybí = na zprávu se odpovědět nedá */
@@ -158,12 +159,16 @@ export function MessageRow({
               {item.body}
             </T>
           </Pressable>
-          <View style={styles.caption}>
-            <T v="caption" muted>
-              {caption}
-            </T>
-            {pending && <Ionicons name="time-outline" size={12} color={colors.textMuted} />}
-          </View>
+          {caption || pending ? (
+            <View style={styles.caption}>
+              {caption ? (
+                <T v="caption" muted>
+                  {caption}
+                </T>
+              ) : null}
+              {pending && <Ionicons name="time-outline" size={12} color={colors.textMuted} />}
+            </View>
+          ) : null}
         </Animated.View>
       </Animated.View>
     </View>
