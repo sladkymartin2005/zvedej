@@ -16,7 +16,8 @@
 //   1. R2_COPY_TO=novy:eu      → při každém volání se do nového bucketu dokopírují používané soubory
 //   2. R2_BUCKET=novy, R2_JURISDICTION=eu, R2_COPY_FROM=stary (R2_COPY_TO smazat)
 //                              → aplikace už jede z nového, dokopíruje se, co mezitím přibylo ve starém
-//   3. odpověď ukazuje copyMissing = 0 → R2_COPY_FROM smazat, starý bucket smazat ručně v Cloudflare
+//   3. odpověď ukazuje copyMissing = 0 → starý bucket smazat ručně v Cloudflare (pak se krok sám vypne;
+//      R2_COPY_FROM jde smazat kdykoli později)
 // Kopíruje se jen to, na co odkazuje databáze, a jen co v cíli chybí, takže opakované volání nic nepokazí.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { otherBucket, r2Config, r2Copy, r2Delete, r2List, R2_PREFIX, type R2Config } from '../_shared/r2.ts';
@@ -215,7 +216,15 @@ async function copyBetweenBuckets() {
   const to = otherBucket(r2, Deno.env.get('R2_COPY_TO')) ?? r2;
   if (from.bucket === to.bucket && from.jurisdiction === to.jurisdiction) return {};
   const list = async (c: R2Config) => [...(await r2List(c, 'challenge/')), ...(await r2List(c, 'training/'))];
-  const [src, dst, used] = await Promise.all([list(from), list(to), usedR2Keys()]);
+  let src: Awaited<ReturnType<typeof list>>;
+  try {
+    src = await list(from);
+  } catch (e) {
+    // starý bucket už je smazaný → přesun je hotový, nic nehlásit
+    if (/NoSuchBucket|R2 list 404/.test(String(e))) return {};
+    throw e;
+  }
+  const [dst, used] = await Promise.all([list(to), usedR2Keys()]);
   const have = new Map(dst.map((o) => [o.key, o.size]));
   const srcSize = new Map(src.map((o) => [o.key, o.size]));
   const deadline = Date.now() + 90_000; // zbytek dokopíruje další volání
