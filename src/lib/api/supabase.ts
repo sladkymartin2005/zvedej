@@ -6,6 +6,7 @@ import { authStorage } from '../authStorage';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
+import { emailLink } from '../emailLink';
 import { currentMonthKey } from '../date';
 import { fallbackTheme } from '../../data/themes';
 import type {
@@ -238,9 +239,20 @@ export function createSupabaseBackend(): Backend {
       storageKey: authStorageKey(SUPABASE_URL),
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: Platform.OS === 'web',
+      detectSessionInUrl: false, // odkazy z e-mailů čte emailLink.ts
     },
   });
+
+  /** přišel z odkazu „obnovit heslo“ a nové heslo ještě neuložil */
+  let recovering = false;
+  const link = emailLink === 'expired' ? null : emailLink;
+  /** přihlášení z odkazu v e-mailu; dokud neskončí, neví se, kdo je přihlášený */
+  const linkSignIn = link
+    ? sb.auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken }).then(({ error }) => {
+        recovering = link.recovery && !error;
+      })
+    : null;
+
   const r2 = createR2(sb);
 
   /** Videa v R2 mají místo adresy odkaz r2:… – doplní podepsané adresy k přehrání. */
@@ -317,6 +329,7 @@ export function createSupabaseBackend(): Backend {
           email: s.user.email ?? null,
           isAnonymous: !!s.user.is_anonymous,
           needsPassword: !s.user.is_anonymous && s.user.user_metadata?.needs_password === true,
+          recovery: recovering,
         }
       : null;
 
@@ -366,7 +379,10 @@ export function createSupabaseBackend(): Backend {
   return {
     mode: 'supabase',
 
-    getSession: currentSession,
+    async getSession() {
+      await linkSignIn;
+      return currentSession();
+    },
     onAuthChange(cb) {
       const { data } = sb.auth.onAuthStateChange((e, s) => {
         // první událost je bez signálu prázdná, i když přihlášení trvá – skutečné odhlášení je SIGNED_OUT
@@ -421,6 +437,7 @@ export function createSupabaseBackend(): Backend {
     async setPassword(password) {
       const { error } = await sb.auth.updateUser({ password, data: { needs_password: false } });
       if (error) throw error;
+      recovering = false;
       // nové heslo ukončí přihlášení jinde (např. když se k účtu dostal někdo cizí)
       await sb.auth.signOut({ scope: 'others' }).catch(() => {});
       await sb.auth.refreshSession();

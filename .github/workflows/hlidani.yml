@@ -1,0 +1,51 @@
+# Osmkrát denně zkontroluje web, server, databázi a zálohy. Když něco nesedí, skončí chybou a GitHub pošle e-mail.
+# Co přesně hlídá a co s tím: docs/vydani/provoz.md, část 4.
+name: Hlídání provozu
+
+on:
+  schedule:
+    - cron: '41 1-23/3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hlidani
+
+jobs:
+  hlidani:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Web
+        run: scripts/hlidani.sh web
+        env:
+          WEB_URL: https://sladkymartin2005.github.io/zvedej/
+      - name: Server Supabase
+        if: ${{ !cancelled() }}
+        run: scripts/hlidani.sh server
+        env:
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      - name: Databáze
+        if: ${{ !cancelled() }}
+        run: scripts/hlidani.sh databaze
+        env:
+          DB_HOSTS: aws-0-eu-west-1.pooler.supabase.com aws-1-eu-west-1.pooler.supabase.com
+          DB_USER: postgres.garpwfoocaolslxargee
+          DB_NAME: postgres
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      - name: Zálohy
+        if: ${{ !cancelled() }}
+        run: scripts/hlidani.sh zaloha
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Kritické chyby v použitých balíčcích
+        if: ${{ !cancelled() }}
+        run: npm audit --package-lock-only --omit=dev --audit-level=critical > /dev/null || { echo "::error::Některý balíček má kritickou chybu, podrobnosti ukáže npm audit"; exit 1; }

@@ -290,9 +290,11 @@ update public.profiles set is_admin = true
 
 - Automatické testy (`npm test`, Jest + jest-expo, složka `__tests__/`): Sinclair, kotouče na ose, rychlý zápis,
   slučování dat při synchronizaci, plány od trenéra, regenerace, věková hranice, úplnost překladů.
-- GitHub Actions (`.github/workflows/ci.yml`) při každém pushi spustí kontrolu typů, lint a testy.
+- Proklikání hotového webu v Safari a Chromu proti vymyšlenému serveru (`npm run e2e:build && npm run e2e`, složka `e2e/`).
+- GitHub Actions (`.github/workflows/ci.yml`) při každém pushi spustí kontrolu typů, lint, všechny testy a hlídá velikost webu.
+- Provoz hlídá `.github/workflows/hlidani.yml`, přehled má správce v aplikaci (Správa → Provoz), viz [provoz.md](docs/vydani/provoz.md).
 - Když se v aplikaci něco pokazí, místo bílé obrazovky se ukáže chybová stránka s tlačítkem „Zkusit znovu“
-  a možností poslat hlášení e-mailem (`src/components/ErrorScreen.tsx`).
+  a možností poslat hlášení správci (`src/components/ErrorScreen.tsx`).
 
 ## Sdílení, upozornění, knihovna plánů, rozcvičky, přehled týmu (verze 1.8)
 

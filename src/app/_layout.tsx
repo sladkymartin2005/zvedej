@@ -22,6 +22,7 @@ import { PushBridge } from '../components/PushBridge';
 import { TourOverlay } from '../components/tour/TourOverlay';
 import { MeetPrBridge } from '../components/MeetPrBridge';
 import { WelcomeGate } from '../components/WelcomeGate';
+import { EmailLinkGate } from '../components/EmailLinkGate';
 import { HomeWidgetBridge } from '../components/HomeWidgetBridge';
 import { useIsDesktop } from '../lib/layout';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
@@ -177,6 +178,7 @@ function App() {
       <MeetPrBridge />
       {allReady && splashDone && <TourOverlay />}
       {allReady && splashDone && <WelcomeGate />}
+      {allReady && splashDone && <EmailLinkGate />}
       {allReady && splashDone && signedIn && <InboxToast />}
       {!splashDone && <AnimatedSplash ready={allReady} fontsReady={fontsLoaded || !!fontError} onLeave={leaving} onDone={done} />}
     </InboxProvider>

@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from '@playwright/test';
 import { LEGAL_UPDATED } from '../src/data/legal';
-import { EMAIL, PASSWORD, fakeBackend, type Backend } from './backend';
+import { EMAIL, PASSWORD, fakeBackend, session, type Backend } from './backend';
 
 /** Každá zkouška zároveň hlídá, že aplikace nehlásí žádnou chybu. */
 const test = base.extend<{ backend: Backend }>({
@@ -76,6 +76,42 @@ test('zapomenuté heslo pošle e-mail s odkazem', async ({ page, backend }) => {
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByRole('button', { name: 'Zapomenuté heslo' }).click();
   await expect.poll(() => backend.requests).toContain('POST /auth/v1/recover');
+});
+
+/** adresa, na kterou Supabase přesměruje po klepnutí na odkaz v e-mailu */
+const emailLink = (type: 'recovery' | 'signup') => {
+  const s = session();
+  return `./#access_token=${s.access_token}&refresh_token=r&expires_in=3600&expires_at=${s.expires_at}&token_type=bearer&type=${type}`;
+};
+
+test('odkaz na obnovu hesla se zeptá na nové heslo a uloží ho', async ({ page, backend }) => {
+  await page.goto(emailLink('recovery'));
+  await expect(page.getByText('Nové heslo').first()).toBeVisible();
+  expect(page.url(), 'přihlašovací údaje nesmí zůstat v adrese').not.toContain('access_token');
+  await page.getByLabel('Heslo', { exact: true }).fill('nove-vymyslene-heslo-2');
+  await page.getByLabel('Heslo znovu').fill('nove-vymyslene-heslo-2');
+  await page.getByRole('button', { name: 'Uložit' }).click();
+  await expect(page.getByText('Heslo je změněné')).toBeVisible();
+  expect(backend.newPassword).toBe('nove-vymyslene-heslo-2');
+  await expect(page.getByText('Nové heslo')).toHaveCount(0);
+  // jinde se odhlásí a podruhé už se neptá
+  expect(backend.requests).toContain('POST /auth/v1/logout');
+  await page.reload();
+  await expect(page.getByText('Vítej v aplikaci!')).toBeVisible();
+  await expect(page.getByText('Nové heslo')).toHaveCount(0);
+});
+
+test('odkaz na potvrzení e-mailu rovnou přihlásí', async ({ page }) => {
+  await page.goto(emailLink('signup'));
+  await expect(page.getByText('Vítej v aplikaci!')).toBeVisible();
+  await page.goBack();
+  expect(page.url(), 'přihlašovací údaje nesmí zůstat ani v historii').not.toContain('access_token');
+  await expect(page.getByText('Nové heslo')).toHaveCount(0);
+});
+
+test('prošlý odkaz z e-mailu řekne, co dál', async ({ page }) => {
+  await page.goto('./#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+  await expect(page.getByText('Odkaz z e-mailu už neplatí')).toBeVisible();
 });
 
 test('když obrazovka spadne, jde chybu nahlásit a vrátit se', async ({ page, backend }) => {

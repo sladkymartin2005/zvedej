@@ -24,7 +24,7 @@ export function AdminOverview() {
     [t('ops.videos30'), data.videos30],
   ] as const;
   const when = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' }).format(new Date(iso));
 
   return (
     <Screen scroll edges={[]}>

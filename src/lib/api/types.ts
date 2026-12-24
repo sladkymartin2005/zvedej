@@ -35,6 +35,8 @@ export interface Session {
   isAnonymous?: boolean;
   /** host potvrdil e-mail, ale ještě si nenastavil heslo */
   needsPassword?: boolean;
+  /** přišel z odkazu „obnovit heslo“ a nové si ještě nenastavil */
+  recovery?: boolean;
 }
 
 export interface UpgradeInput {

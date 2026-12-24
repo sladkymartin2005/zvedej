@@ -26,7 +26,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Výzva a videa: nahraná videa a jejich náhledy, popisky, lajky a nahlášení.',
         'Komunikace: přátelství, spojení s trenérem, zprávy, blokování a nahlášení. Zprávy nečteme. Výjimkou je zpráva, kterou někdo nahlásí: tu uvidí správce, který nahlášení řeší.',
         'Technické údaje: identifikátor zařízení pro upozornění, čas poslední aktivity, jazyk. Servery našich dodavatelů si kvůli bezpečnosti krátce zaznamenají IP adresu a typ prohlížeče.',
-        'Hlášení chyby, jen když na něj po pádu aplikace klepneš: technický popis chyby, obrazovka a verze aplikace, bez údaje, kdo ho poslal. Provozovatel vidí i součty (kolik lidí aplikaci používá), ne kdo to je.',
+        'Hlášení chyby, jen když na něj po pádu aplikace klepneš: technický popis chyby, obrazovka a verze aplikace, u hlášení neukládáme, kdo ho poslal. Provozovatel vidí i součty (kolik lidí aplikaci používá), ne kdo to je.',
       ],
     },
     {
@@ -72,7 +72,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Host bez registrace: po 90 dnech bez zápisu se data smažou sama.',
         'Vyřízená nahlášení, oznámení o zásahu a odvolání: 1 rok. Déle jen kvůli probíhajícímu sporu nebo úřadu.',
         'Identifikátor zařízení pro upozornění: do odhlášení, nejdéle 180 dní bez použití.',
-        'Hlášení chyby: 30 dní.',
+        'Hlášení chyby: 30 dní. Záznam pro omezení počtu pokusů (který účet, jaká akce a kdy): nejdéle 3 dny.',
       ],
     },
     {

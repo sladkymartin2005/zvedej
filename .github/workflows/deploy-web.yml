@@ -50,3 +50,7 @@ jobs:
           git add -A
           git commit -q -m "Deploy ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: Ověřit, že nová verze na webu běží
+        run: scripts/hlidani.sh web "$(grep -oE 'zvedej-[0-9a-f]{10}' dist/sw.js | head -1)"
+        env:
+          WEB_URL: https://sladkymartin2005.github.io/zvedej/

@@ -11,7 +11,8 @@ export function WelcomeGate() {
   const { session } = useAuth();
   const { ready, data } = useTraining();
   const checked = useRef<string | null>(null);
-  const userId = session?.userId ?? null;
+  // po odkazu „obnovit heslo“ má přednost nové heslo
+  const userId = session?.recovery ? null : (session?.userId ?? null);
 
   useEffect(() => {
     if (!userId || !ready || checked.current === userId) return;

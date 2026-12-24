@@ -19,7 +19,7 @@ const user = {
   app_metadata: {},
   created_at: '2026-01-01T00:00:00Z',
 };
-const session = () => {
+export const session = () => {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER_ID, exp, aal: 'aal1', role: 'authenticated', amr: [] })}.c2ln`;
   return { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user };
@@ -49,6 +49,8 @@ export type Backend = {
   broken?: boolean;
   /** přihlášený je správce */
   admin?: boolean;
+  /** heslo uložené přes odkaz z e-mailu */
+  newPassword?: string;
   /** odeslané hlášení chyby */
   errorReport?: unknown;
 };
@@ -95,7 +97,10 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
       const ok = req.postDataJSON()?.password === PASSWORD || req.url().includes('refresh_token');
       return ok ? json(200, session()) : json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
     }
-    if (pathname === '/auth/v1/user') return json(200, user);
+    if (pathname === '/auth/v1/user') {
+      if (method === 'PUT') state.newPassword = req.postDataJSON().password;
+      return json(200, user);
+    }
     if (pathname === '/auth/v1/signup') return json(200, { ...user, email_confirmed_at: null });
     if (pathname.startsWith('/auth/v1/')) return json(200, {});
 

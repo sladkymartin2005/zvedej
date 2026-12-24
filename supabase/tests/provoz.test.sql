@@ -18,6 +18,8 @@ select t.allowed('chybu pošle i host', $$select public.report_error('RangeError
 select t.logout();
 select t.eq('u chyby není uložené, kdo ji poslal',
   $$select count(*)::text from information_schema.columns where table_schema = 'public' and table_name = 'error_reports' and column_name ~ 'user|email|ip'$$, '0');
+select t.eq('čas chyby je jen den, aby ho nešlo spojit s počítadlem proti zneužití',
+  $$select bool_and(created_at = date_trunc('day', created_at))::text from public.error_reports$$, 'true');
 select t.eq('dlouhý výpis se zkrátí', $$select max(length(stack))::text from public.error_reports$$, '2000');
 select t.eq('z adresy obrazovky zmizí identifikátory i parametry',
   $$select string_agg(screen, ' ' order by id) from public.error_reports where message like 'TypeError%'$$, '/user/… /log/…');

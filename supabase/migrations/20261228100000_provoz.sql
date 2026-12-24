@@ -4,7 +4,8 @@
 
 create table public.error_reports (
   id         bigint generated always as identity primary key,
-  created_at timestamptz not null default now(),
+  -- jen den: přesný čas by šel spojit s počítadlem proti zneužití (rate_events), kde je dva dny i účet
+  created_at timestamptz not null default date_trunc('day', now()),
   message    text not null check (length(message) <= 300),
   stack      text check (length(stack) <= 2000),
   screen     text check (length(screen) <= 100),
