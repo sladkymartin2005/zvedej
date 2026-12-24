@@ -51,7 +51,7 @@ export default function FriendsScreen() {
             </T>
             {club && (
               <Row gap={6}>
-                <ClubBadge club={club} size={16} />
+                <ClubBadge club={club} size={20} />
                 <T v="small" muted numberOfLines={1} style={{ flex: 1 }}>
                   {club.name}
                 </T>

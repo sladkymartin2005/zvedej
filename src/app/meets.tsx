@@ -359,7 +359,7 @@ function MeetRow({
       ) : null}
       {club ? (
         <Row gap={6}>
-          {badge ? <ClubBadge club={badge} size={18} /> : null}
+          {badge ? <ClubBadge club={badge} size={20} /> : null}
           <T v="small" muted style={{ flex: 1 }}>
             {club}
           </T>

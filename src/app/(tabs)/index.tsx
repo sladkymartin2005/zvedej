@@ -4,8 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { TrainingHero } from '../../components/home/TrainingHero';
 import { CompetitionsSection, FoldersSection } from '../../components/home/HomeSections';
-import { ClubBadge } from '../../components/ClubBadge';
-import { LionLogo } from '../../components/Logo';
+import { ClubBadge, CsvBadge } from '../../components/ClubBadge';
 import { Avatar, Columns, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useSession } from '../../hooks/useSession';
@@ -37,14 +36,14 @@ export default function CsvScreen() {
   return (
     <Screen wide>
       {!searching && !desktop && (
-        // klepnutí na lva vrátí sekci na začátek
+        // klepnutí na znak vrátí sekci na začátek
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('tab.csv')}
           onPress={() => emitTabEnter('index')}
           style={{ alignSelf: 'center', paddingTop: 4, paddingBottom: 10 }}
         >
-          <LionLogo height={56} />
+          <CsvBadge size={56} />
         </Pressable>
       )}
       <Row
@@ -58,7 +57,7 @@ export default function CsvScreen() {
         {/* počítač: vlevo název sekce, hledání vpravo vedle něj */}
         {desktop && (
           <Row gap={12} style={{ flex: 1 }}>
-            <LionLogo height={40} />
+            <CsvBadge size={40} />
             <T v="h1">{t('tab.csv')}</T>
           </Row>
         )}

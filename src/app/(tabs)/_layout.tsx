@@ -5,7 +5,7 @@ import React from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { springConfig, useReducedMotion } from '../../lib/motion';
 import { useBottomInset } from '../../lib/insets';
-import { LionLogo } from '../../components/Logo';
+import { CsvBadge } from '../../components/ClubBadge';
 import { TourTarget } from '../../components/tour/TourTarget';
 import { Avatar, type IconName } from '../../components/ui';
 import { useAuth } from '../../providers/AuthProvider';
@@ -103,11 +103,7 @@ function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProp
           let label: string;
           if (route.name === 'index') {
             label = t('tab.csv');
-            icon = (
-              <View style={{ opacity: focused ? 1 : 0.65 }}>
-                <LionLogo height={24} />
-              </View>
-            );
+            icon = <CsvBadge size={28} color={color} ink={pillBg} outline={!focused} />;
           } else if (route.name === 'profile') {
             label = inboxCount ? `${t('tab.profile')}: ${inboxCount}` : t('tab.profile');
             icon = (

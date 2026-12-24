@@ -8,7 +8,7 @@ import { FONTS, radius, rounded } from '../lib/theme';
 import { useAuth } from '../providers/AuthProvider';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
-import { LionLogo } from './Logo';
+import { CsvBadge } from './ClubBadge';
 import { TourTarget } from './tour/TourTarget';
 import { Avatar, type IconName } from './ui';
 
@@ -125,9 +125,12 @@ export function DesktopSidebar() {
       {item(
         'index',
         t('tab.csv'),
-        <View style={{ opacity: current === 'index' ? 1 : 0.7 }}>
-          <LionLogo height={22} />
-        </View>,
+        <CsvBadge
+          size={26}
+          color={current === 'index' ? colors.support : colors.textMuted}
+          ink={colors.tabBar}
+          outline={current !== 'index'}
+        />,
         () => openTab('index', '/'),
       )}
       {item('challenge', t('tab.challenge'), icon('challenge', 'play-circle', 'play-circle-outline'), () =>

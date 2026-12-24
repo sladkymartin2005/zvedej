@@ -17,7 +17,7 @@ Ovládání jako na Instagramu – spodní lišta s ikonami:
 
 | Ikona | Sekce | Co umí |
 |---|---|---|
-| 🦁 lev | **Svaz (ČSV)** | Kalendář závodů (nadcházející, **proběhlé od 1. 1.**, **výsledky soutěží**) a novinky z [vzpirani.cz](https://www.vzpirani.cz). Závody jsou barevně odlišené: **MČR** červeně, **liga** modře, **ostatní** šedě. Vyhledávání vzpěračů a klubů, detail klubu s navigací, webem a sociálními sítěmi |
+| kroužek ČSV | **Svaz (ČSV)** | Kalendář závodů (nadcházející, **proběhlé od 1. 1.**, **výsledky soutěží**) a novinky z [vzpirani.cz](https://www.vzpirani.cz). Závody jsou barevně odlišené: **MČR** červeně, **liga** modře, **ostatní** šedě. Vyhledávání vzpěračů a klubů, detail klubu s navigací, webem a sociálními sítěmi |
 | 🏋️ činka | **Tréninky** | Viz níže |
 | ▶️ | **Vzpěrač měsíce** | Videa na celou obrazovku (reels), lajk dvojklikem, téma měsíce, odpočet do konce hlasování, pořadí, síň vítězů, nahlášení nevhodného videa |
 | ⚙️ | **Nastavení** | Světlý / tmavý / systémový režim, čeština / angličtina / slovenština, kg / lb, zaokrouhlování vah, výchozí osa, výchozí pauza mezi sériemi, vibrace, automatické přehrávání a ztlumení videí, viditelnost profilu ve vyhledávání, export tréninků, smazání účtu |
@@ -200,7 +200,7 @@ První příkaz stáhne kluby, druhý kalendář včetně archivu proběhlých z
 ### Omezení
 
 - Živý odpočet na zamčené obrazovce funguje jen v nativní aplikaci (vývojový build `eas build --profile development` nebo build pro obchod), ne v Expo Go ani ve webové verzi na ploše iPhonu. Ve webové verzi to iOS neumožňuje.
-- Loga klubů jsou v `assets/images/clubs/<id>.png` a `src/data/clubLogos.ts` (44 z 51 klubů, staženo z webů a facebookových stránek klubů). Kluby bez loga mají iniciály.
+- Loga klubů a znak svazu v aplikaci nejsou, dokud k nim nebude písemný souhlas. Kluby mají iniciály (`clubInitials` v `src/lib/clubs.ts`), svaz zkratku ČSV (`src/components/ClubBadge.tsx`). Logo klubu, který souhlasil, patří do `assets/images/clubs/<id>.png` a `src/data/clubLogos.ts`.
 - Při migraci databáze nahraj i `supabase/migrations/20261123000000_social.sql` (přátelé a zprávy).
 
 ## Bezpečnost a ochrana údajů (verze 1.3)

@@ -103,19 +103,3 @@ export function AppIcon({ size = 96 }: { size?: number }) {
     />
   );
 }
-
-const LION = require('../../assets/images/csv-lion.png');
-/** poměr stran loga (šířka / výška) */
-export const LION_RATIO = 378 / 306;
-
-/** Logo Českého svazu vzpírání – lev s činkou (bez nápisu ČSV a „zal. 1893“). */
-export function LionLogo({ height = 40, opacity = 1 }: { height?: number; opacity?: number }) {
-  return (
-    <Image
-      source={LION}
-      style={{ height, width: height * LION_RATIO, opacity }}
-      contentFit="contain"
-      accessibilityLabel="Český svaz vzpírání"
-    />
-  );
-}

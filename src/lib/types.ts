@@ -2,8 +2,6 @@ export type Region = 'cechy' | 'morava';
 
 export interface Club {
   id: number;
-  /** logo klubu (URL), pokud ho svaz uvádí */
-  logo?: string | null;
   name: string;
   region: Region;
   city: string;
