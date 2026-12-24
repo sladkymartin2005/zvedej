@@ -1377,6 +1377,12 @@ export function createDemoBackend(): Backend {
         ),
       );
     },
+    async adminOverview() {
+      throw new Error('demo');
+    },
+    async reportError() {
+      throw new Error('demo');
+    },
 
     // ukázka drží tréninky jen v zařízení (TrainingStore bez serveru)
     async loadTraining() {

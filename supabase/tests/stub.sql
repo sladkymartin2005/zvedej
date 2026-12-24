@@ -60,7 +60,7 @@ create function realtime.topic() returns text language sql stable as $$ select n
 -- pg_cron: úlohy se jen zapíšou, nespouštějí se
 create schema cron;
 create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);
-create table cron.job_run_details (jobid bigint, end_time timestamptz);
+create table cron.job_run_details (jobid bigint, status text, start_time timestamptz, end_time timestamptz);
 create function cron.schedule(text, text, text) returns bigint language sql
 as $$ insert into cron.job (jobname, schedule, command) values ($1, $2, $3)
       on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;

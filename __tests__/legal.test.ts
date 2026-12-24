@@ -40,8 +40,8 @@ describe('Právní texty', () => {
     for (const lang of ['cs', 'sk', 'en'] as const) expect(text('rules', lang)).toContain(String(VIDEO_MAX_SECONDS));
   });
   test('každý dokument má na webu vlastní soubor, aby odkaz z obchodu s aplikacemi nevracel chybu 404', () => {
-    const build = JSON.parse(readFileSync('package.json', 'utf8')).scripts['build:web'];
-    const listed = /for d in ([a-z ]+);/.exec(build)?.[1].split(' ');
-    expect(listed?.sort()).toEqual([...LEGAL_DOCS].sort());
+    expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts['build:web']).toContain('node scripts/seo.mjs');
+    const listed = [...readFileSync('scripts/seo.mjs', 'utf8').matchAll(/'legal\/([a-z]+)\/':/g)].map((m) => m[1]);
+    expect(listed.sort()).toEqual([...LEGAL_DOCS].sort());
   });
 });

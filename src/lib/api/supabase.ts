@@ -21,6 +21,7 @@ import type {
   FriendStatus,
   Meet,
   Message,
+  AdminOverview,
   ModerationAppeal,
   MonthlyWinner,
   Profile,
@@ -1358,6 +1359,20 @@ export function createSupabaseBackend(): Backend {
     },
     async resolveAppeal(id, grant, decision) {
       const { error } = await sb.rpc('admin_resolve_appeal', { p_appeal: id, p_grant: grant, p_decision: decision || null });
+      if (error) throw error;
+    },
+    async adminOverview() {
+      const { data, error } = await sb.rpc('admin_overview');
+      if (error) throw error;
+      return data as AdminOverview;
+    },
+    async reportError(r) {
+      const { error } = await sb.rpc('report_error', {
+        p_message: r.message,
+        p_stack: r.stack,
+        p_screen: r.screen,
+        p_app: r.app,
+      });
       if (error) throw error;
     },
 

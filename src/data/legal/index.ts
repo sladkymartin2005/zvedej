@@ -18,7 +18,7 @@ export { LEGAL_DOCS, type LegalDoc, type LegalSection } from './types';
 export const REPORT_URL = `${WEB_URL.replace(/\/$/, '')}/report-content`;
 
 /** Změna data znamená, že si aplikace od přihlášených znovu vyžádá souhlas (TermsGate). */
-export const LEGAL_UPDATED = '2026-12-24';
+export const LEGAL_UPDATED = '2026-12-25';
 
 /** Údaje o provozovateli – doplnit před spuštěním. */
 export const OPERATOR = {

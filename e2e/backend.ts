@@ -45,6 +45,27 @@ export type Backend = {
   training: { data: unknown; updated_at: string } | null;
   /** požadavky na server, např. „POST /auth/v1/signup“ */
   requests: string[];
+  /** server posílá nesmyslná data, aplikace má spadnout do chybové obrazovky */
+  broken?: boolean;
+  /** přihlášený je správce */
+  admin?: boolean;
+  /** odeslané hlášení chyby */
+  errorReport?: unknown;
+};
+
+const overview = {
+  accounts: 12,
+  guests: 3,
+  newAccounts7: 2,
+  active7: 8,
+  active30: 11,
+  videos30: 4,
+  openReports: 1,
+  dbMb: 15,
+  failedJobs: ['zaloha'],
+  errors: [
+    { message: 'TypeError: zkouška', count: 3, last: '2026-12-24T18:00:00Z', screen: '/log/…', app: 'web 1.0.0', stack: 'at Log' },
+  ],
 };
 
 export async function fakeBackend(context: BrowserContext, termsVersion: string): Promise<Backend> {
@@ -83,6 +104,13 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
     if (pathname === '/rest/v1/profiles') return rows([profile]);
     if (pathname === '/rest/v1/profile_private')
       return rows([{ user_id: USER_ID, bodyweight: 68.5, birth_date: '1999-05-05', country: 'CZ', terms_version: termsVersion }]);
+    if (pathname === '/rest/v1/rpc/report_error') {
+      state.errorReport = req.postDataJSON();
+      return route.fulfill({ status: 204, headers });
+    }
+    if (pathname === '/rest/v1/rpc/is_admin') return json(200, !!state.admin);
+    if (pathname === '/rest/v1/rpc/admin_overview') return json(200, overview);
+    if (pathname === '/rest/v1/rpc/coach_athlete_training') return json(200, state.broken ? [] : null);
     if (pathname === '/rest/v1/user_training') {
       if (method === 'POST' || method === 'PATCH') {
         const body = req.postDataJSON();

@@ -12,8 +12,9 @@ const test = base.extend<{ backend: Backend }>({
         // odpovědi 4xx patří ke zkouškám (špatné heslo, stránka se stavem 404), hlídají se chyby aplikace a zákazy CSP
         if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
       });
-      await use(await fakeBackend(context, LEGAL_UPDATED));
-      expect(errors, 'chyby v konzoli prohlížeče').toEqual([]);
+      const backend = await fakeBackend(context, LEGAL_UPDATED);
+      await use(backend);
+      if (!backend.broken) expect(errors, 'chyby v konzoli prohlížeče').toEqual([]);
     },
     { auto: true },
   ],
@@ -75,6 +76,25 @@ test('zapomenuté heslo pošle e-mail s odkazem', async ({ page, backend }) => {
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByRole('button', { name: 'Zapomenuté heslo' }).click();
   await expect.poll(() => backend.requests).toContain('POST /auth/v1/recover');
+});
+
+test('když obrazovka spadne, jde chybu nahlásit a vrátit se', async ({ page, backend }) => {
+  await login(page);
+  backend.broken = true; // server pošle nesmysl místo dat svěřence
+  await page.goto('./team/22222222-2222-4222-8222-222222222222');
+  await expect(page.getByText('Něco se pokazilo')).toBeVisible();
+  await page.getByRole('button', { name: 'Nahlásit chybu' }).click();
+  await expect(page.getByText('Díky, chyba je nahlášená')).toBeVisible();
+  expect(backend.errorReport).toMatchObject({ p_screen: '/team/22222222-2222-4222-8222-222222222222', p_app: 'web 1.0.0' });
+});
+
+test('správce vidí přehled provozu', async ({ page, backend }) => {
+  backend.admin = true;
+  await login(page);
+  await page.goto('./moderation');
+  await page.getByRole('tab', { name: 'Provoz' }).click();
+  await expect(page.getByText('Nepovedené úlohy: zaloha')).toBeVisible();
+  await expect(page.getByText('TypeError: zkouška')).toBeVisible();
 });
 
 test('neznámá adresa má českou stránku a cestu zpátky', async ({ page }) => {

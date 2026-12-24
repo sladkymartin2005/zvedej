@@ -26,6 +26,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Challenge and videos: uploaded videos and their previews, captions, likes and reports.',
         'Communication: friendships, coach connections, messages, blocks and reports. We do not read messages. The exception is a message somebody reports: the administrator handling the report will see it.',
         'Technical data: device identifier for notifications, time of last activity, language. Our providers’ servers briefly log the IP address and browser type for security.',
+        'Error report, only when you tap it after the app crashes: a technical description of the error, the screen and the app version, without saying who sent it. The operator also sees totals (how many people use the app), not who they are.',
       ],
     },
     {
@@ -71,6 +72,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Guest without registration: the data is deleted automatically after 90 days without an entry.',
         'Resolved reports, notices of action and appeals: 1 year. Longer only because of an ongoing dispute or an authority.',
         'Device identifier for notifications: until you sign out, at most 180 days without use.',
+        'Error report: 30 days.',
       ],
     },
     {

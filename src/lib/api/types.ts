@@ -1,4 +1,6 @@
+import type { ErrorReport } from '../errorReport';
 import type {
+  AdminOverview,
   Country,
   ModerationAppeal,
   AssignedPlan,
@@ -254,6 +256,10 @@ export interface Backend {
   mfaVerify(id: string | null, code: string): Promise<void>;
   listAppeals(status: 'open' | 'all'): Promise<ModerationAppeal[]>;
   resolveAppeal(id: string, grant: boolean, decision: string): Promise<void>;
+  /** součty a nahlášené chyby pro správce */
+  adminOverview(): Promise<AdminOverview>;
+  /** chyba, kterou člověk sám nahlásil z chybové obrazovky (bez údaje, kdo to byl) */
+  reportError(report: ErrorReport): Promise<void>;
 
   // ČSV
   fetchFeed(kind: 'calendar' | 'news'): Promise<FeedItem[]>;
