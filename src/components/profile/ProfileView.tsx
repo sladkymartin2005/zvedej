@@ -34,8 +34,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const total = profile.prSnatch && profile.prCleanJerk ? profile.prSnatch + profile.prCleanJerk : null;
   const sinclair =
     total && profile.gender && profile.bodyweight ? sinclairTotal(profile.gender, profile.bodyweight, Math.round(total)) : null;
-  // na počítači jsou videa v pravém sloupci vedle rekordů, jinak přes celou šířku pod nimi
-  const tile = Math.floor(((columns ? width - SIDE_W - 16 : desktop ? width - 32 : width) - 4) / 3);
+  // na počítači jsou videa v pravém sloupci vedle rekordů, jinak pod nimi, zarovnaná s linkami řádků nad nimi
+  const tile = Math.floor((width - (columns ? SIDE_W + 16 : desktop ? 32 : SIDE_PAD * 2) - 4) / 3);
   const category = [
     profile.ageGroup ? ageGroupLabel(profile.ageGroup, profile.gender, settings.lang) : null,
     profile.weightCategory
@@ -185,7 +185,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           {videos.length === 0 ? (
             <Empty icon="videocam-outline" text={t('pr.noVideos')} />
           ) : (
-            <View style={styles.grid}>
+            <View style={[styles.grid, !desktop && { paddingHorizontal: SIDE_PAD }]}>
               {videos.map((v, i) => (
                 <Pressable
                   key={v.id}
@@ -253,11 +253,13 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
 
 /** šířka levého sloupce se jménem a rekordy na počítači */
 const SIDE_W = 460;
+/** okraj obsahu na telefonu */
+const SIDE_PAD = 20;
 
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16, gap: 16 },
+  body: { paddingHorizontal: SIDE_PAD, paddingTop: 14, paddingBottom: 16, gap: 16 },
   meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 14, lineHeight: 20 },
   heading: { fontFamily: FONTS.semi, fontSize: 15 },
   lines: { flexDirection: 'row', borderTopWidth: 3, borderBottomWidth: 3 },
@@ -272,7 +274,7 @@ const styles = StyleSheet.create({
   },
   gridHeader: {
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: SIDE_PAD,
     paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
