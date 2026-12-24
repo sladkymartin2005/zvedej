@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@jest/globals": "~30.5.2",
+    "@playwright/test": "1.63.0",
     "@types/jest": "30.0.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "~19.3.0",
@@ -69,10 +70,12 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "update:clubs": "node scripts/update-clubs.mjs",
-    "build:web": "expo export --platform web && cp dist/index.html dist/404.html && for d in privacy terms rules deletion contact; do mkdir -p dist/legal/$d && cp dist/index.html dist/legal/$d/index.html; done && mkdir -p dist/report-content && cp dist/index.html dist/report-content/index.html && touch dist/.nojekyll && node scripts/licences.mjs dist/licence.txt && node scripts/sw-manifest.mjs",
+    "build:web": "expo export --platform web && node scripts/seo.mjs && touch dist/.nojekyll && node scripts/licences.mjs dist/licence.txt && node scripts/sw-manifest.mjs && node scripts/size-check.mjs",
     "lint": "expo lint",
     "update:feeds": "node --experimental-strip-types --no-warnings scripts/update-feeds.mts",
-    "test": "jest"
+    "test": "jest",
+    "e2e:build": "EXPO_PUBLIC_SUPABASE_URL=https://test-projekt.supabase.co EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_test npm run build:web",
+    "e2e": "playwright test"
   },
   "private": true,
   "jest": {

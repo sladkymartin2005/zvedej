@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, SectionList, View } from 'react-native';
 import { DRILL_GROUP_LABEL, WARMUP_DRILLS, drillName, routineScheme, type DrillGroup } from '../../data/warmupDrills';
