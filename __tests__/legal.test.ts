@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { readFileSync } from 'fs';
 import { LEGAL_DOCS, legalDoc } from '../src/data/legal';
 import { VIDEO_MAX_SECONDS } from '../src/lib/config';
+import { DICTS } from '../src/lib/i18n';
 
 const text = (doc: (typeof LEGAL_DOCS)[number], lang: 'cs' | 'sk' | 'en') =>
   legalDoc(doc, lang).map((s) => [s.h, ...s.p].join('\n')).join('\n');
@@ -20,6 +21,19 @@ describe('Právní texty', () => {
     for (const doc of LEGAL_DOCS) {
       expect(text(doc, 'cs')).not.toMatch(/\b(vaše|vás|vám|můžete|souhlasíte|napište)\b/i);
       for (const lang of ['cs', 'sk', 'en'] as const) expect(text(doc, lang)).not.toMatch(/100 ?%|undefined/);
+    }
+  });
+  test('věková hranice je všude stejná a o souhlasu rodiče s účtem se nemluví', () => {
+    for (const lang of ['cs', 'sk', 'en'] as const) {
+      for (const doc of ['privacy', 'terms'] as const) {
+        expect(text(doc, lang)).toMatch(/\b15\b/);
+        expect(text(doc, lang)).toMatch(/\b16\b/);
+        expect(text(doc, lang)).not.toMatch(/\b13\b|souhlas\S* rodič|súhlas\S* rodič|parental consent/i);
+      }
+      for (const key of ['auth.underAge', 'guest.startHint'] as const) {
+        expect(DICTS[lang][key]).toMatch(/15.*16/);
+        expect(DICTS[lang][key]).not.toMatch(/\b13\b/);
+      }
     }
   });
   test('délka videa v pravidlech odpovídá aplikaci', () => {

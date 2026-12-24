@@ -21,8 +21,8 @@ Android: otevři odkaz v Chrome → menu ⋮ → **Přidat na plochu / Instalova
 | 1.2 | Totéž s heslem 8+ znaků, souhlas s podmínkami | Hláška „zkontroluj e-mail“; přijde e-mail, odkaz účet potvrdí |
 | 1.3 | Přihlášení potvrzeným účtem | Úvodní obrazovka, v Profilu tvé jméno |
 | 1.4 | „Zapomenuté heslo“ → odkaz z e-mailu → nové heslo | Přihlásíš se novým heslem |
-| 1.5 | Registrace **nezletilého** (13–14 let v ČR, 13–15 na Slovensku) | Aplikace požádá o e-mail rodiče; rodiči přijde e-mail s odkazem; po potvrzení rodičem jde účet plně používat |
-| 1.6 | Registrace mladšího 13 let | Registrace odmítnuta s vysvětlením |
+| 1.5 | Registrace **nezletilého** nad hranicí (15 let v Česku, 16 na Slovensku) | Registrace projde, profil je skrytý |
+| 1.6 | Registrace mladšího 15 let v Česku a mladšího 16 let se zemí Slovensko nebo Jiná | Registrace odmítnuta s vysvětlením |
 | 1.7 | „Vyzkoušet bez účtu“ (host) | Aplikace jde používat; nahrávání videa a chat chtějí účet |
 
 ## 2. Trénink a deník

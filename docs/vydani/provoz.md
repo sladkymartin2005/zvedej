@@ -107,17 +107,7 @@ Když bude potřeba hlídání pádů, vybrat službu s daty v EU, vypnout posí
 | Nechodí upozornění | Edge Functions → `web-push` → Logs; u jednoho člověka vypnout a zapnout v Nastavení |
 | Prázdné závody a novinky | Edge Functions → `csv-feed`; změnil se web svazu |
 | Správce ztratil telefon s kódem | Druhý správce ověří hovorem, že je to on. Supabase → Authentication → Users → účet → odebrat druhý faktor. Potom zapnout znovu |
-| Rodič odvolal souhlas | Příkaz níže |
-
-```sql
-begin;
-select set_config('request.jwt.claims', json_build_object(
-  'sub', (select id from auth.users where email = '<e-mail správce>'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
-select public.admin_revoke_parent_consent((select id from auth.users where email = '<e-mail dítěte>'));
-commit;
-```
-
-Účet dítěte se vrátí k samotnému deníku, zruší se přátelé a trenér a videa se skryjí.
+| Účet patří někomu mladšímu 15 let (mimo Česko 16) | Ověřit u toho, kdo to hlásí. Pak Supabase → Authentication → Users → účet smazat a napsat důvod na e-mail účtu |
 
 ## 6. Únik nebo zneužití dat
 

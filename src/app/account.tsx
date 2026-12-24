@@ -3,12 +3,12 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Banner, Button, Field, Header, IconButton, Row, Screen, Segmented, T } from '../components/ui';
-import { ParentNote } from '../components/ParentNote';
+import { AgeNote } from '../components/AgeNote';
 import { LEGAL_UPDATED } from '../data/legal';
 import type { Country } from '../lib/types';
 import { api } from '../lib/api';
 import { PASSWORD_MIN } from '../lib/config';
-import { ageOn, MIN_AGE, parseBirthDate } from '../lib/age';
+import { isTooYoung, parseBirthDate } from '../lib/age';
 import { notify } from '../lib/dialog';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
@@ -33,7 +33,7 @@ export default function AccountScreen() {
     const birthDate = parseBirthDate(bDay, bMonth, bYear);
     if (!firstName.trim() || !lastName.trim()) return notify(t('auth.nameRequired'));
     if (!birthDate) return notify(t('auth.birthInvalid'));
-    if (ageOn(birthDate, new Date()) < MIN_AGE) return notify(t('auth.underAge'));
+    if (isTooYoung(birthDate, country)) return notify(t('auth.underAge'));
     if (!email.includes('@')) return notify(t('auth.invalid', { n: PASSWORD_MIN }));
     if (!consent) return notify(t('auth.consentRequired'));
     setBusy(true);
@@ -107,7 +107,7 @@ export default function AccountScreen() {
                 {num(bMonth, setBMonth, t('auth.mm'), 2, 1)}
                 {num(bYear, setBYear, t('auth.yyyy'), 4, 1.6)}
               </Row>
-              <ParentNote day={bDay} month={bMonth} year={bYear} country={country} />
+              <AgeNote day={bDay} month={bMonth} year={bYear} country={country} />
             </View>
             <View style={{ gap: 6 }}>
               <T v="label" muted>

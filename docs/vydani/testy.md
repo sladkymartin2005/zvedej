@@ -57,6 +57,6 @@ Chromiu. **Safari na iPhonu, VoiceOver, TalkBack, kamera, upozornění a skuteč
 | --- | --- |
 | Sestavení IPA a AAB | Chybí účty Apple a Google, sestavení běží na serverech Expo a je třeba souhlas |
 | Obnova ostré databáze | Není testovací projekt a na bezplatném tarifu není záloha |
-| E-mail rodiči a potvrzovací e-maily | Není zapojená e-mailová služba |
+| Potvrzovací e-maily cizím lidem | Není zapojená e-mailová služba |
 | Zátěž ostrého provozu a útočné zkoušky | Výslovně mimo rozsah |
 | Hlavičky a stav živého webu | Kontejner na adresu webu nemá přístup |

@@ -3,7 +3,6 @@
 select t.user('a', '1990-01-01'), t.user('b', '1991-01-01'), t.user('c', '1992-01-01'),
        t.user('trener', '1980-01-01'), t.user('spravce', '1985-01-01'),
        t.user('teen', (current_date - interval '16 years')::date),
-       t.user('dite', (current_date - interval '13 years 6 months')::date),
        t.user('bezdata', null),
        t.user('host', null, true);
 update public.profiles set is_admin = true where id = t.id('spravce');
@@ -26,7 +25,7 @@ select t.eq('nepřihlášený spustí jen vyjmenované funkce',
   $$select string_agg(p.proname, ',' order by p.proname) from pg_proc p
      where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')
        and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$$,
-  'confirm_parent_consent,current_challenge_month,parent_consent_info,web_push_public_key');
+  'current_challenge_month,web_push_public_key');
 select t.eq('přihlášený nemá TRUNCATE, TRIGGER ani REFERENCES',
   $$select count(*)::text from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')$$, '0');
 select t.eq('RLS je zapnuté na všech tabulkách',
@@ -52,13 +51,11 @@ select t.denied('nestanu se správcem', $$update public.profiles set is_admin = 
 select t.denied('příznak správce u cizího profilu nečtu', $$select is_admin from public.profiles$$);
 select t.denied('důvod zablokování u profilu nečtu', $$select ban_reason from public.profiles$$);
 select t.denied('cizí závody nečtu', $$select 1 where public.friend_meets(t.id('a')) is not null$$);
-select t.denied('nezjistím, jestli cizí účet čeká na souhlas rodiče', $$select 1 where public.needs_parent(t.id('dite'))$$);
 select t.denied('trénink cizího člověka nečtu jako trenér', $$select public.coach_athlete_training(t.id('a'))$$, 'FORBIDDEN');
 select t.denied('moderaci neotevřu', $$select * from public.admin_list_reports()$$, 'FORBIDDEN');
 select t.denied('odvolání jiných nevidím', $$select * from public.admin_list_appeals()$$, 'FORBIDDEN');
 select t.denied('nikoho neodblokuju', $$select public.admin_unban(t.id('a'))$$, 'FORBIDDEN');
 select t.denied('cizí video neodstraním', $$select public.admin_remove_video(gen_random_uuid(), 'x')$$, 'FORBIDDEN');
-select t.denied('souhlas rodiče neodvolám', $$select public.admin_revoke_parent_consent(t.id('dite'))$$, 'FORBIDDEN');
 select t.denied('oznámení cizímu nepošlu', $$select public.send_push(t.id('a'), 'message', '{}', '{}', '{}')$$);
 
 -- ---------------------------------------------------------------- profilová fotka
@@ -168,53 +165,43 @@ select t.denied('host nenahraje video', $$insert into public.challenge_videos (u
 select t.eq('hosta server odmítne u nahrání do R2', $$select public.r2_upload_check()$$, 'restricted');
 select t.allowed('host si uloží trénink', $$insert into public.user_training (user_id, data) values (t.id('host'), '{}')$$);
 
--- ---------------------------------------------------------------- děti a souhlas rodiče
-select t.login('dite');
-select t.eq('dítě bez souhlasu rodiče je omezené', 'select public.is_restricted()::text', 'true');
-select t.denied('dítě si souhlas samo nezruší', $$update public.profile_private set parent_consent_required = false where user_id = t.id('dite')$$);
-select t.denied('dítě si souhlas samo nezapíše', $$update public.profile_private set parent_consent_at = now() where user_id = t.id('dite')$$);
-select t.denied('dítě si nezmění datum narození', $$update public.profile_private set birth_date = '1990-01-01' where user_id = t.id('dite')$$);
-select t.denied('dítě si údaje nesmaže a nezaloží znovu', $$delete from public.profile_private where user_id = t.id('dite')$$);
-select t.denied('dítě registraci nezopakuje s jiným věkem', $$select public.complete_registration('X', 'Y', '1990-01-01')$$);
-select t.eq('dítě zůstalo omezené', 'select public.is_restricted()::text', 'true');
-select t.denied('dítě bez souhlasu nepošle žádost', $$insert into public.friendships (requester_id, addressee_id) values (t.id('dite'), t.id('a'))$$);
-select t.denied('dítě bez souhlasu nepřijme trenéra', $$select public.accept_coach(t.id('trener'))$$);
-update public.profiles set is_public = true, is_coach = true where id = t.id('dite');
-select t.eq('dítě bez souhlasu se nezveřejní', $$select is_public::text || is_coach::text from public.profiles where id = t.id('dite')$$, 'falsefalse');
-select t.denied('vlastní e-mail jako e-mail rodiče neprojde', $$select public.request_parent_consent(' Dite@example.test ')$$, 'OWN_EMAIL');
-select t.allowed('žádost rodiči vytvořím', $$select public.request_parent_consent('rodic@example.test')$$);
-select t.denied('dítě přihlášené svým účtem souhlas nepotvrdí',
-  $$select 1 where public.confirm_parent_consent((select parent_token from public.profile_private), 'Jan Rodič', 'rodic@example.test')$$);
-select t.visitor();
+-- ---------------------------------------------------------------- věková hranice (Česko 15, jinde 16)
 select t.logout();
-select set_config('t.token', (select parent_token::text from public.profile_private where user_id = t.id('dite')), false);
-select t.visitor();
-select t.denied('e-mail dítěte jako potvrzení rodiče neprojde',
-  $$select 1 where public.confirm_parent_consent(current_setting('t.token')::uuid, 'Jan Rodič', 'dite@example.test')$$);
-select t.eq('rodič souhlas potvrdí', $$select public.confirm_parent_consent(current_setting('t.token')::uuid, 'Jan Rodič', 'rodic@example.test')::text$$, 'true');
-select t.eq('odkaz platí jen jednou', $$select public.confirm_parent_consent(current_setting('t.token')::uuid, 'Jan Rodič', 'rodic@example.test')::text$$, 'false');
-select t.login('dite');
-select t.eq('po souhlasu omezení končí', 'select public.is_restricted()::text', 'false');
-select t.allowed('po souhlasu pošle žádost', $$insert into public.friendships (requester_id, addressee_id) values (t.id('dite'), t.id('a'))$$);
-select t.checked('r2:challenge/' || t.id('dite') || '/v1.mp4');
-insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('dite'), t.id('dite') || '/v1.mp4', 'r2:challenge/' || t.id('dite') || '/v1.mp4');
-update public.profiles set is_public = true where id = t.id('dite');
-select t.login('spravce');
-select t.allowed('správce odvolá souhlas rodiče', $$select public.admin_revoke_parent_consent(t.id('dite'))$$);
+select t.denied('14letý se v Česku nezaregistruje', $$select t.user('cz14', (current_date - interval '15 years' + interval '1 day')::date)$$, 'UNDER_AGE');
+select t.allowed('v den 15. narozenin se v Česku zaregistruje', $$select t.user('cz15', (current_date - interval '15 years')::date)$$);
+select t.denied('15letý se na Slovensku nezaregistruje',
+  $$select t.user('sk15', (current_date - interval '16 years' + interval '1 day')::date, false, '{"country":"SK"}')$$, 'UNDER_AGE');
+select t.allowed('v den 16. narozenin se na Slovensku zaregistruje', $$select t.user('sk16', (current_date - interval '16 years')::date, false, '{"country":"SK"}')$$);
+select t.denied('15letý se v jiné zemi nezaregistruje',
+  $$select t.user('jinde15', (current_date - interval '15 years')::date, false, '{"country":"OTHER"}')$$, 'UNDER_AGE');
+select t.denied('neznámá země se bere jako cizina',
+  $$select t.user('de15', (current_date - interval '15 years')::date, false, '{"country":"DE"}')$$, 'UNDER_AGE');
+select t.eq('odmítnutá registrace nenechá v databázi nic',
+  $$select count(*)::text from auth.users where email in ('cz14@example.test', 'sk15@example.test', 'jinde15@example.test', 'de15@example.test')$$, '0');
+select t.eq('po souhlasu rodiče v databázi nezůstalo nic',
+  $$select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname ~ 'parent')
+        || ':' || (select count(*) from information_schema.columns where table_schema = 'public' and column_name ~ 'parent')$$, '0:0');
+select t.login('host');
+select t.denied('host mladší 15 let účet nedokončí',
+  $$select public.complete_registration('X', 'Y', (current_date - interval '14 years')::date, 'CZ', 'v1')$$, 'UNDER_AGE');
+select t.denied('15letý host mimo Česko účet nedokončí',
+  $$select public.complete_registration('X', 'Y', (current_date - interval '15 years')::date, 'SK', 'v1')$$, 'UNDER_AGE');
+select t.login('cz15');
+select t.eq('15letý v Česku má účet bez omezení', 'select public.is_restricted()::text', 'false');
+select t.denied('nezletilý si nezmění datum narození', $$update public.profile_private set birth_date = '1990-01-01' where user_id = t.id('cz15')$$);
+select t.denied('nezletilý si údaje nesmaže a nezaloží znovu', $$delete from public.profile_private where user_id = t.id('cz15')$$);
+select t.denied('nezletilý registraci nezopakuje s jiným věkem', $$select public.complete_registration('X', 'Y', '1990-01-01')$$);
 select t.logout();
-select t.eq('po odvolání je dítě skryté, bez vazeb a bez viditelných videí',
-  $$select (select is_public from public.profiles where id = t.id('dite'))::text
-        || (select count(*) from public.friendships where t.id('dite') in (requester_id, addressee_id))
-        || (select count(*) from public.coach_links where t.id('dite') in (coach_id, athlete_id))
-        || (select count(*) from public.challenge_videos where user_id = t.id('dite') and not hidden)$$, 'false000');
+select t.eq('nezletilý je na začátku skrytý', $$select is_public::text from public.profiles where id = t.id('cz15')$$, 'false');
 select t.login('bezdata');
 select t.eq('účet bez data narození je omezený', 'select public.is_restricted()::text', 'true');
 select t.logout();
 select t.eq('účet bez data narození není veřejný', $$select is_public::text from public.profiles where id = t.id('bezdata')$$, 'false');
 select t.login('bezdata');
+select t.denied('účet bez data narození nedokončí nikdo mladší',
+  $$select public.complete_registration('Eva', 'Nová', (current_date - interval '14 years')::date, 'CZ', 'v1')$$, 'UNDER_AGE');
 select t.allowed('registraci jednou dokončím', $$select public.complete_registration('Eva', 'Nová', '1995-05-05', 'CZ', 'v1')$$);
 select t.eq('po doplnění data omezení končí', 'select public.is_restricted()::text', 'false');
-select t.denied('mladší 13 let se nezaregistruje', $$select t.user('male', (current_date - interval '12 years')::date)$$, 'UNDER_AGE');
 
 -- ---------------------------------------------------------------- oznámení na web
 select t.login('c');

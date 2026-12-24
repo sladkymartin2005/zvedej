@@ -3,7 +3,7 @@ import 'react-native-url-polyfill/auto';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import { authStorage } from '../authStorage';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, WEB_URL } from '../config';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
 import { currentMonthKey } from '../date';
@@ -473,8 +473,6 @@ export function createSupabaseBackend(): Backend {
           const bd = priv.birth_date as string | null;
           const age = bd ? ageOn(bd, new Date()) : p.birthYear ? new Date().getFullYear() - p.birthYear : null;
           p.isMinor = age !== null && age < 18;
-          p.needsParentConsent = !!priv.parent_consent_required && !priv.parent_consent_at;
-          p.parentEmail = priv.parent_email ?? null;
           p.termsVersion = priv.terms_version ?? null;
         }
       }
@@ -1311,37 +1309,6 @@ export function createSupabaseBackend(): Backend {
       else if (data?.storage_path) await sb.storage.from('training-videos').remove([data.storage_path]);
     },
 
-    async requestParentConsent(parentEmail) {
-      const { data, error } = await sb.rpc('request_parent_consent', { p_parent_email: parentEmail.trim() });
-      if (error) throw error;
-      const token = data as string;
-      const link = `${WEB_URL.replace(/\/?$/, '/')}parent/${token}`;
-      let emailed = false;
-      try {
-        const { data: r } = await sb.functions.invoke('parent-consent-mail', { body: { token } });
-        emailed = !!r?.sent;
-      } catch {}
-      return { link, emailed };
-    },
-    async parentConsentInfo(token) {
-      const { data, error } = await sb.rpc('parent_consent_info', { p_token: token });
-      if (error || !data?.[0]) return null;
-      const r = data[0];
-      return {
-        childFirstName: r.child_first_name ?? '',
-        birthYear: r.child_birth_year ?? null,
-        confirmed: !!r.already_confirmed,
-      };
-    },
-    async confirmParentConsent(token, parentName, parentEmail) {
-      const { data, error } = await sb.rpc('confirm_parent_consent', {
-        p_token: token,
-        p_parent_name: parentName,
-        p_parent_email: parentEmail,
-      });
-      if (error) throw error;
-      return !!data;
-    },
     async acceptTerms(version) {
       const { error } = await sb.rpc('accept_terms', { p_version: version });
       if (error) throw error;

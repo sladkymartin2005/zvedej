@@ -39,7 +39,7 @@ export function TodayView() {
   const [picked, setPicked] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const day = plan?.days.find((d) => d.id === picked) ?? todayDay;
-  const { profile, session } = useAuth();
+  const { session } = useAuth();
   const [invites, setInvites] = useState<MyCoach[]>([]);
   const [newPlans, setNewPlans] = useState<AssignedPlan[]>([]);
   const sync = training.syncCoachPlans;
@@ -345,16 +345,7 @@ export function TodayView() {
               />
             )}
 
-            {/* 3) upozornění (souhlas rodičů, trenér, účet) – jen když nějaké jsou */}
-            {profile?.needsParentConsent && (
-              <Notice
-                icon="people"
-                color={colors.primaryText}
-                title={t('parent.banner')}
-                sub={t('parent.bannerSub')}
-                onPress={() => router.push('/parent-request')}
-              />
-            )}
+            {/* 3) upozornění (trenér, účet) – jen když nějaké jsou */}
             {session?.needsPassword && (
               <Notice
                 icon="lock-closed"

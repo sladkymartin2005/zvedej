@@ -22,7 +22,7 @@ export type FeedKind = keyof typeof CSV_FEEDS;
 export const VIDEO_MAX_SECONDS = 60;
 export const VIDEO_MAX_MB = 50;
 
-/** veřejná adresa webové aplikace (odkazy pro rodiče, pozvánky) */
+/** veřejná adresa webové aplikace (pozvánky) */
 export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://sladkymartin2005.github.io/zvedej/';
 
 export const FEEDBACK_EMAIL = process.env.EXPO_PUBLIC_FEEDBACK_EMAIL ?? '';

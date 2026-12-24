@@ -10,7 +10,7 @@ jmenuji se [Jméno Příjmení] a [jsem závodník / trenér oddílu …]. S kam
 - kalendář závodů, výsledky a novinky převzaté z webu vzpirani.cz s odkazem na zdroj,
 - vyhledávání vzpěračů a klubů.
 
-Aplikace je **zdarma, bez reklam a bez prodeje dat**. Data ukládáme v EU a nezletilí mají zvláštní ochranu (souhlas rodičů, skrytý profil). V aplikaci je jasně uvedeno, že nejde o oficiální aplikaci ČSV.
+Aplikace je **zdarma, bez reklam a bez prodeje dat**. Data ukládáme v EU a nezletilí mají zvláštní ochranu (registrace až od 15 let, skrytý profil). V aplikaci je jasně uvedeno, že nejde o oficiální aplikaci ČSV.
 
 Vyzkoušet si ji můžete hned bez registrace: **https://sladkymartin2005.github.io/zvedej/** (tlačítko „Vyzkoušet bez účtu (demo)“).
 

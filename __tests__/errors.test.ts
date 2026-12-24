@@ -32,12 +32,10 @@ describe('Hlášky pro uživatele', () => {
   test.each([
     ['RATE_LIMIT', 'err.tooMany'],
     ['BANNED', 'err.banned'],
-    ['restricted', 'parent.neededForThis'],
+    ['restricted', 'guest.needAccount'],
     ['INVALID_AVATAR', 'err.avatar'],
     ['TEXT_NOT_ALLOWED', 'err.text'],
     ['ALREADY_REGISTERED', 'err.alreadyRegistered'],
-    ['OWN_EMAIL', 'err.ownEmail'],
-    ['SELF_CONFIRM', 'err.selfConfirm'],
     ['INVALID_EMAIL', 'err.email'],
     ['MINOR_CLUB', 'coach.minorClub'],
     ['BLOCKED', 'safety.blockedChat'],

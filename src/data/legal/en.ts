@@ -25,7 +25,6 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Recovery diary, only if you turn it on: sleep, energy, muscle fatigue, mood, pain or injury. This is health data. Please do not write health information into workout notes, they do not have the same protection.',
         'Challenge and videos: uploaded videos and their previews, captions, likes and reports.',
         'Communication: friendships, coach connections, messages, blocks and reports. We do not read messages. The exception is a message somebody reports: the administrator handling the report will see it.',
-        'Parent or guardian: name, e-mail, declaration and time of consent.',
         'Technical data: device identifier for notifications, time of last activity, language. Our providers’ servers briefly log the IP address and browser type for security.',
       ],
     },
@@ -40,12 +39,11 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       ],
     },
     {
-      h: '4. Age and parental consent',
+      h: '4. Age',
       p: [
-        'The app is for people aged 13 and over. In Czechia you can consent to data processing yourself from the age of 15 (Section 7 of Act No. 110/2019 Coll.); in Slovakia and elsewhere we use 16 (Art. 8 GDPR).',
-        'If you are younger, only the training diary works until a parent agrees. The parent gets a link, reads what the app does and confirms with a name, e-mail and declaration. They can withdraw consent by e-mail at any time.',
+        'The app is for people aged 15 and over in Czechia (Section 7 of Act No. 110/2019 Coll.) and 16 and over in Slovakia and elsewhere (Art. 8 GDPR). We check this using the country and date of birth you enter when registering. Younger people cannot create an account, even if a parent agrees.',
         'Until 18 your profile is hidden by default and only friends and your coach can message you. You can only connect with a coach from your own club.',
-        'If we find that an account belongs to someone under 13 or that parental consent is missing, we restrict or delete it.',
+        'If we find that an account belongs to someone younger, we restrict or delete it.',
       ],
     },
     {
@@ -55,7 +53,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'A hidden profile is visible only to friends, people you send a friend request to, your coach or athletes, people you message with and the administrator.',
         'Friends also see your competition history. They see bodyweight and Sinclair only if you allow it.',
         'A coach you connect with: training diary, maxes, plans, competition results and training videos. Bodyweight and recovery only with separate consent. You end the connection in Settings → My coaches.',
-        'Providers processing data for us: Supabase (database, sign-in, photos; servers in Ireland), Cloudflare (videos and bot protection), GitHub (web version), Expo (delivering notifications in the mobile app) and an e-mail service for parental consent. They may use the data only on our instructions and under a data processing agreement.',
+        'Providers processing data for us: Supabase (database, sign-in, photos; servers in Ireland), Cloudflare (videos, encrypted database backups and bot protection), GitHub (web version and running the backups) and Expo (delivering notifications in the mobile app). They may use the data only on our instructions and under a data processing agreement.',
         'A message notification contains the sender’s name and the beginning of the message and passes through Apple, Google or your browser vendor. You can turn message notifications off in Settings.',
         'We hand data to authorities only when the law requires it.',
       ],
@@ -69,7 +67,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '7. How long we keep it',
       p: [
-        'Account and its content: until you delete the account. It then disappears from the database immediately, photo and video files usually within an hour and within 30 days at the latest. If a database backup exists, it is also overwritten within 30 days.',
+        'Account and its content: until you delete the account. It then disappears from the database immediately, photo and video files usually within an hour and within 30 days at the latest. In encrypted database backups it stays for up to 30 days, then the backup is deleted.',
         'Guest without registration: the data is deleted automatically after 90 days without an entry.',
         'Resolved reports, notices of action and appeals: 1 year. Longer only because of an ongoing dispute or an authority.',
         'Device identifier for notifications: until you sign out, at most 180 days without use.',
@@ -94,7 +92,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '10. E-mails and changes',
       p: [
-        'We send only necessary e-mails: registration confirmation, password reset, parental consent and outcomes of reports. We send no marketing.',
+        'We send only necessary e-mails: registration confirmation, password reset and outcomes of reports. We send no marketing.',
         'If we change this text substantially, we will tell you in the app before the change takes effect.',
       ],
     },
@@ -104,7 +102,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       h: '1. What this is',
       p: [
         `Zvedej is operated by ${op}. By registering you enter into an agreement with us on using the app under these terms. The app is free and there is nothing to pay in it.`,
-        'It is for weightlifters and coaches aged 13 and over. Under 15 in Czechia and under 16 in Slovakia and elsewhere you need the consent of a parent or guardian.',
+        'It is for weightlifters and coaches aged 15 and over in Czechia and 16 and over in Slovakia and elsewhere. If you are younger, you may not create an account or use the app.',
         'Zvedej is not an official app of the Czech Weightlifting Federation. Competitions and news come from public feeds of vzpirani.cz with a link to the source.',
       ],
     },
@@ -220,7 +218,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: 'Where to write',
       p: [
-        `Help with the app, personal data and withdrawal of parental consent: ${email}. We reply in Czech, Slovak and English, to data protection requests within one month.`,
+        `Help with the app and personal data: ${email}. We reply in Czech, Slovak and English, to data protection requests within one month.`,
         `The same address is the point of contact for users and for Member States’ authorities, the European Commission and the European Board for Digital Services (Art. 11 and 12 of Regulation (EU) 2022/2065).`,
         `Report illegal content without an account: ${reportUrl}.`,
       ],

@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { msToMidnight } from '../src/lib/date';
 import { sinclairCoefficient, sinclairTotal } from '../src/lib/categories';
 import { platesPerSide, PLATES_KG, formatNumber, formatBodyweight, parseNum } from '../src/lib/units';
-import { ageOn, consentAge, parseBirthDate } from '../src/lib/age';
+import { ageOn, isTooYoung, parseBirthDate } from '../src/lib/age';
 import { readiness, readinessLevel } from '../src/lib/wellness';
 
 describe('Sinclair (koeficienty 2021–2024 podle powerlifter.cz)', () => {
@@ -43,7 +43,7 @@ describe('Čísla a jednotky', () => {
   });
 });
 
-describe('Věk a souhlas rodičů', () => {
+describe('Věková hranice', () => {
   test('datum narození', () => {
     expect(parseBirthDate('31', '2', '2010')).toBeNull();
     expect(parseBirthDate('5', '6', '2012')).toBe('2012-06-05');
@@ -52,10 +52,16 @@ describe('Věk a souhlas rodičů', () => {
     expect(ageOn('2010-11-26', new Date(2026, 10, 25))).toBe(15);
     expect(ageOn('2010-11-25', new Date(2026, 10, 25))).toBe(16);
   });
-  test('hranice pro souhlas: Česko 15, Slovensko a jinde 16', () => {
-    expect(consentAge('CZ')).toBe(15);
-    expect(consentAge('SK')).toBe(16);
-    expect(consentAge('OTHER')).toBe(16);
+  const day = new Date(2026, 11, 24);
+  test.each([
+    ['CZ', '2011-12-25', true], // 14 let, zítra 15
+    ['CZ', '2011-12-24', false], // dnes 15
+    ['SK', '2010-12-25', true], // 15 let, zítra 16
+    ['SK', '2010-12-24', false], // dnes 16
+    ['OTHER', '2011-12-24', true],
+    ['OTHER', '2010-12-24', false],
+  ] as const)('%s, narození %s: mladší než hranice = %s', (country, birth, young) => {
+    expect(isTooYoung(birth, country, day)).toBe(young);
   });
 });
 

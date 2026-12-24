@@ -57,10 +57,6 @@ export interface Profile {
   isPublic: boolean;
   /** jen vlastní profil: nezletilý (do 18 let) */
   isMinor?: boolean;
-  /** jen vlastní profil: čeká se na souhlas zákonného zástupce */
-  needsParentConsent?: boolean;
-  /** jen vlastní profil: e-mail rodiče, kterému šla žádost */
-  parentEmail?: string | null;
   /** jen vlastní profil: odsouhlasená verze podmínek */
   termsVersion?: string | null;
   /** Trenér: má záložku Tým */
