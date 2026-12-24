@@ -1,11 +1,12 @@
-# Každou noc zašifrovaná záloha databáze do soukromého bucketu zvedej-zalohy na Cloudflare R2.
+# Třikrát denně zašifrovaná záloha databáze do soukromého bucketu zvedej-zalohy na Cloudflare R2.
 # Postup, tajné hodnoty a obnova: docs/vydani/provoz.md, část 3. Ručně: Actions → Záloha databáze → Run workflow.
 # Nic z databáze se neukládá do artefaktů ani nevypisuje, repozitář je veřejný.
 name: Záloha databáze
 
 on:
   schedule:
-    - cron: '23 2 * * *' # 3:23 v zimě, 4:23 v létě
+    # GitHub plánované úlohy občas zpozdí o hodiny nebo vynechá, proto víc pokusů denně
+    - cron: '23 2,10,18 * * *' # 3:23, 11:23 a 19:23 v zimě, v létě o hodinu později
   workflow_dispatch:
 
 permissions:
