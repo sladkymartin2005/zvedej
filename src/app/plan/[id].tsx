@@ -21,7 +21,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { api } from '../../lib/api';
 import { exerciseName } from '../../data/exercises';
 import { schemeLabel } from '../../components/training/format';
-import { radius } from '../../lib/theme';
+import { FONTS, radius } from '../../lib/theme';
 
 const WEEKS: number[] = [0, ...range(1, 24)];
 const INCREMENTS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
@@ -106,7 +106,7 @@ export default function PlanEditor() {
           title={t('tr.newPlan')}
         />
         <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
-          <Row gap={6}>
+          <Row gap={8}>
             {[1, 2, 3].map((n) => (
               <View
                 key={n}
@@ -129,13 +129,13 @@ export default function PlanEditor() {
           </Row>
         </View>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
             {step === 1 && <BasicsSection plan={plan} patch={patch} />}
             {step === 2 && (
               <>
                 <T v="h2">{t('tr.whichDays')}</T>
                 <T muted>{t('tr.whichDaysHint')}</T>
-                <View style={{ gap: 10 }}>
+                <View style={{ gap: 12 }}>
                   {WD.map((w) => {
                     const on = plan.days.some((d) => d.weekdays.includes(w));
                     return (
@@ -156,7 +156,7 @@ export default function PlanEditor() {
                 <T muted>{t('tr.addExercisesHint')}</T>
                 {plan.days.map((d) => (
                   <Card key={d.id}>
-                    <T style={{ fontSize: 22, fontWeight: '800' }}>{dayLabel(d, wdName)}</T>
+                    <T v="h2">{dayLabel(d, wdName)}</T>
                     <DayExercises plan={plan} day={d} onChange={(fn) => patchDay(d.id, fn)} />
                     <DayRoutines day={d} onChange={(fn) => patchDay(d.id, fn)} />
                   </Card>
@@ -165,7 +165,7 @@ export default function PlanEditor() {
             )}
           </ScrollView>
         </KeyboardAvoidingView>
-        <View style={{ padding: 16, gap: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
           {step < 3 ? (
             <Button
               title={t('tr.next')}
@@ -213,13 +213,14 @@ export default function PlanEditor() {
         }
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <BasicsSection plan={plan} patch={patch} />
           <DaysSection plan={plan} setPlan={setPlan} patchDay={patchDay} wdName={wdName} />
 
-          <View style={{ gap: 10, marginTop: 10 }}>
+          <View style={{ gap: 12, marginTop: 12 }}>
             {isCoach && (
               <Button
+                kind="secondary"
                 icon="paper-plane-outline"
                 title={t('coach.sendToAthletes')}
                 onPress={() => {
@@ -230,6 +231,7 @@ export default function PlanEditor() {
             )}
             {!isRunning && (
               <Button
+                kind="secondary"
                 icon="play-outline"
                 title={t('tr.activate')}
                 onPress={() => {
@@ -266,7 +268,7 @@ export default function PlanEditor() {
             />
             {plan.status !== 'archived' && (
               <Button
-                kind="ghost"
+                kind="secondary"
                 icon="archive-outline"
                 title={t('tr.archive')}
                 onPress={() => {
@@ -305,7 +307,7 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
   const chip = (iso: string) => formatDate(iso, locale, { weekday: 'short', day: 'numeric', month: 'numeric' });
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <Field
         label={t('tr.planName')}
         placeholder={t('tr.planNamePh')}
@@ -317,7 +319,7 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
           {t('tr.startDate')}
         </T>
         <T v="h3">{formatDate(plan.startDate, locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</T>
-        <Row style={{ flexWrap: 'wrap' }} gap={6}>
+        <Row style={{ flexWrap: 'wrap' }} gap={8}>
           <Chip label={t('common.today')} on={plan.startDate === today} onPress={() => patch({ startDate: today })} />
           <Chip label={chip(nextMon)} on={plan.startDate === nextMon} onPress={() => patch({ startDate: nextMon })} />
           <Chip
@@ -329,7 +331,7 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
         </Row>
         {calendar && <CalendarPicker value={plan.startDate} onChange={(iso) => patch({ startDate: iso })} />}
         {/* řádky mají vlastní okraj, zarovnají se s obsahem karty */}
-        <View style={{ marginHorizontal: -14, marginBottom: -8 }}>
+        <View style={{ marginHorizontal: -16, marginBottom: -8 }}>
           <ListItem
             icon="time-outline"
             title={t('tr.blockLength')}
@@ -406,14 +408,14 @@ function DaysSection({
       {plan.days.map((d) => {
         const label = dayLabel(d, wdName);
         return (
-          <Card key={d.id} style={{ gap: 10 }}>
+          <Card key={d.id} style={{ gap: 12 }}>
             <Row>
               <Field
                 value={label}
                 onChangeText={(name) => patchDay(d.id, (x) => ({ ...x, name, nameAuto: false }))}
                 style={{ flex: 1 }}
                 placeholder={t('tr.dayName2')}
-                inputStyle={{ fontSize: 20, fontWeight: '800' }}
+                inputStyle={{ fontSize: 22, fontFamily: FONTS.black }}
               />
               <IconButton
                 name="trash-outline"
@@ -492,7 +494,7 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={plan.name}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
         <Banner icon="person-circle-outline" text={t('coach.readOnlyPlan', { name: plan.fromCoach?.coachName ?? '' })} />
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="small" muted>
@@ -506,7 +508,7 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
         </Row>
         {plan.days.map((d) => (
           <Card key={d.id} style={{ gap: 8 }}>
-            <T style={{ fontSize: 20, fontWeight: '800' }}>{dayLabel(d, wdName)}</T>
+            <T v="h2">{dayLabel(d, wdName)}</T>
             {d.exercises.length === 0 && <T muted>{t('tr.noExercises')}</T>}
             {d.exercises.map((e, i) => (
               <View

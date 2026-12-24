@@ -36,7 +36,7 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          padding: 10,
+          padding: 12,
           ...rounded(radius.md),
           borderWidth: 1,
           borderColor: colors.primary,

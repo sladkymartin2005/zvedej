@@ -59,7 +59,7 @@ export default function GroupScreen() {
         title={isNew ? t('coach.newGroup') : t('coach.editGroup')}
         right={<Button small title={t('common.save')} onPress={save} loading={busy} />}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Field
           label={t('coach.groupName')}
           placeholder={t('coach.groupNamePh')}

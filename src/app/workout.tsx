@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBottomInset } from '../lib/insets';
 import { WeightSheet } from '../components/training/ToolsView';
@@ -21,7 +21,7 @@ import {
   weekStreak,
   workoutFromDay,
 } from '../lib/training';
-import { Button, Chip, Empty, Field, Header, IconButton, Row, Screen, Sheet, T } from '../components/ui';
+import { Button, Chip, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR } from '../components/ui';
 import { ITEM_H, range, Wheel } from '../components/WheelPicker';
 import { exerciseName } from '../data/exercises';
 import { toast, undoToast } from '../lib/dialog';
@@ -37,7 +37,7 @@ import {
   showRestOngoing,
 } from '../lib/restNotifications';
 import { keepAwake } from '../lib/keepAwake';
-import { radius, rounded } from '../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
 import { formatBodyweight, formatNumber, formatWeight, ROUND_KG, type Unit } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
@@ -52,17 +52,27 @@ const RPE = range(1, 10, 0.5);
 /** Modrý pruh, který plynule ubíhá zprava doleva; jeho pravý okraj je měkký jako mlha. */
 function RestFill({ until, total, color }: { until: number; total: number; color: string }) {
   const [w, setW] = useState(0);
-  const [prog] = useState(() => new Animated.Value(1));
+  const [x] = useState(() => new Animated.Value(0));
+  const bar = useRef<React.ComponentRef<typeof View>>(null);
   const FOG = 70;
   useEffect(() => {
     if (!w) return;
     const left = Math.max(0, until - Date.now());
-    prog.setValue(Math.min(1, left / total));
-    const anim = Animated.timing(prog, { toValue: 0, duration: left, easing: Easing.linear, useNativeDriver: true });
+    const end = -(w + FOG);
+    const start = end * (1 - Math.min(1, left / total));
+    if (Platform.OS === 'web') {
+      // celou pauzu ho posouvá prohlížeč sám, nic se přitom nepočítá ani nepřekresluje
+      const anim = (bar.current as unknown as HTMLElement).animate(
+        [{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }],
+        { duration: left, fill: 'forwards' },
+      );
+      return () => anim.cancel();
+    }
+    x.setValue(start);
+    const anim = Animated.timing(x, { toValue: end, duration: left, easing: Easing.linear, useNativeDriver: true });
     anim.start();
     return () => anim.stop();
-  }, [until, total, w, prog]);
-  const translateX = prog.interpolate({ inputRange: [0, 1], outputRange: [-(w + FOG), 0] });
+  }, [until, total, w, x]);
   // mlha na okraji slábne po plynulé křivce (bez viditelné hrany)
   const eased = easedGradient(color, 1, 0, w / (w + FOG || 1), 1);
   const fog = {
@@ -72,7 +82,13 @@ function RestFill({ until, total, color }: { until: number; total: number; color
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
-        <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: w + FOG, transform: [{ translateX }] }}>
+        <Animated.View
+          ref={bar}
+          style={[
+            { position: 'absolute', top: 0, bottom: 0, left: 0, width: w + FOG },
+            Platform.OS !== 'web' && { transform: [{ translateX: x }] },
+          ]}
+        >
           <LinearGradient
             {...fog}
             start={{ x: 0, y: 0 }}
@@ -325,7 +341,7 @@ export default function WorkoutScreen() {
   if (!active) {
     return (
       <Screen>
-        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} />} title={t('tab.training')} />
+        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />} title={t('tab.training')} />
         <Empty icon="barbell-outline" text={t('tr.noLogs')} />
       </Screen>
     );
@@ -337,7 +353,8 @@ export default function WorkoutScreen() {
   const planDay = plan?.days.find((d) => d.id === active.dayId);
   const noWeight = active.exercises.some((e) => e.sets.some((s) => !s.kg && !s.done));
   const lifts = planDay && noWeight ? missingMaxes(planDay, training.data.maxes) : [];
-  const left = rest && !rest.over ? Math.max(0, rest.until - now) : 0;
+  // hodiny mimo pauzu stojí: první překreslení po odškrtnutí by jinak ukázalo víc, než kolik pauza má
+  const left = rest && !rest.over ? Math.min(rest.total, Math.max(0, rest.until - now)) : 0;
 
   return (
     <Screen>
@@ -411,16 +428,16 @@ export default function WorkoutScreen() {
             {/* modrý podklad, červená plynule ubíhá zprava doleva a její okraj se rozplývá */}
             {!rest.over && <RestFill until={rest.until} total={rest.total} color={colors.primary} />}
             {rest.over ? (
-              <Row style={{ padding: 14 }} gap={12}>
+              <Row style={{ padding: 16 }} gap={12}>
                 <View style={{ flex: 1 }}>
                   <T v="caption" color="rgba(255,255,255,0.85)">
                     {t('tr.upNext')}
                   </T>
-                  <T color="#FFF" style={{ fontSize: 26, fontWeight: '900', lineHeight: 32 }} numberOfLines={2}>
+                  <T color={FLAG.white} style={{ fontSize: 28, fontFamily: FONTS.black, lineHeight: 34 }} numberOfLines={2}>
                     {rest.next ? rest.next.name : t('tr.restOver')}
                   </T>
                   {rest.next && (
-                    <T color="#FFF" style={{ fontSize: 17, fontWeight: '700' }}>
+                    <T color={FLAG.white} style={{ fontSize: 17, fontWeight: '700' }}>
                       {loadOf(rest.next, settings.unit)}
                     </T>
                   )}
@@ -432,32 +449,32 @@ export default function WorkoutScreen() {
                     onPress={checkNext}
                     style={styles.bigCheck}
                   >
-                    <Ionicons name="checkmark" size={34} color="#FFF" />
+                    <Ionicons name="checkmark" size={34} color={FLAG.white} />
                   </Pressable>
                 )}
-                <IconButton name="close" color="#FFF" onPress={stopRest} />
+                <IconButton name="close" color={FLAG.white} onPress={stopRest} label={t('common.close')} />
               </Row>
             ) : (
-              <Row style={{ padding: 14, justifyContent: 'space-between' }} gap={10}>
+              <Row style={{ padding: 16, justifyContent: 'space-between' }} gap={12}>
                 <View style={{ flex: 1 }}>
                   <T v="caption" color="rgba(255,255,255,0.9)">
                     {t('tr.rest')}
                   </T>
-                  <T color="#FFF" style={{ fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+                  <T color={FLAG.white} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, ...TABULAR }}>
                     {mmss(Math.ceil(left / 1000))}
                   </T>
                   {rest.next && (
-                    <T v="small" color="#FFF" numberOfLines={1} style={{ fontWeight: '700' }}>
+                    <T v="small" color={FLAG.white} numberOfLines={1} style={{ fontWeight: '700' }}>
                       {rest.next.name}, {formatWeight(rest.next.kg, settings.unit)}
                     </T>
                   )}
                 </View>
-                <View style={{ gap: 6, alignItems: 'flex-end' }}>
-                  <Row gap={6}>
+                <View style={{ gap: 8, alignItems: 'flex-end' }}>
+                  <Row gap={8}>
                     <Button small kind="secondary" title="−30 s" onPress={() => shift(-30000)} />
                     <Button small kind="secondary" title="+30 s" onPress={() => shift(30000)} />
                   </Row>
-                  <IconButton name="close" color="#FFF" onPress={stopRest} />
+                  <IconButton name="close" color={FLAG.white} onPress={stopRest} label={t('common.close')} />
                 </View>
               </Row>
             )}
@@ -507,7 +524,7 @@ export default function WorkoutScreen() {
             </View>
             {/* políčko hmotnosti v jedné rovině s vybraným řádkem náročnosti */}
             <Pressable accessibilityRole="button" onPress={() => setBwSheet(true)} style={{ flex: 1, alignItems: 'center' }}>
-              <T v="label" muted style={{ marginBottom: 6 + ITEM_H }}>
+              <T v="label" muted style={{ marginBottom: 8 + ITEM_H }}>
                 {t('tr.bodyweight')}
               </T>
               <View
@@ -521,12 +538,12 @@ export default function WorkoutScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 6,
+                  gap: 8,
                   paddingHorizontal: 12,
                 }}
               >
                 <Ionicons name="scale-outline" size={18} color={colors.primaryText} />
-                <T style={{ fontSize: 18, fontWeight: '800' }}>{bw ? formatBodyweight(bw, settings.unit) : '—'}</T>
+                <T tabular style={{ fontSize: 17, fontFamily: FONTS.black }}>{bw ? formatBodyweight(bw, settings.unit) : '—'}</T>
               </View>
             </Pressable>
           </Row>
@@ -536,11 +553,11 @@ export default function WorkoutScreen() {
             onChangeText={setNotes}
             multiline
             placeholder={t('tr.notesPh')}
-            inputStyle={{ minHeight: 44, paddingTop: 9, paddingBottom: 9, fontSize: 15 }}
+            inputStyle={{ minHeight: 44, paddingTop: 8, paddingBottom: 8, fontSize: 15 }}
           />
         </ScrollView>
         {/* tlačítko je mimo posuvnou část, takže je vždy vidět */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
           <Button
             style={{ minHeight: 54, ...rounded(radius.md) }}
             icon="checkmark-circle-outline"
@@ -592,7 +609,7 @@ const styles = StyleSheet.create({
     height: 62,
     borderRadius: radius.pill,
     borderWidth: 3,
-    borderColor: '#FFF',
+    borderColor: FLAG.white,
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',

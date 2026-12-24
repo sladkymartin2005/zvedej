@@ -3,12 +3,13 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { formatTonnage } from '../../components/training/format';
+import { Sections, usePager } from '../../components/Sections';
 import { TeamOverview } from '../../components/coach/TeamOverview';
+import { ChipScroller } from '../../components/ChipScroller';
 import {
   Avatar,
   Button,
   Card,
-  Chip,
   Empty,
   Header,
   IconButton,
@@ -20,6 +21,7 @@ import {
   Segmented,
   T,
 } from '../../components/ui';
+import { AnimatedRows } from '../../components/AnimatedRows';
 import { ageGroupLabel, sinclairTotal } from '../../lib/categories';
 import { api } from '../../lib/api';
 import { memberSummary, monthStats } from '../../lib/coach';
@@ -27,7 +29,7 @@ import { addDays, toISODate } from '../../lib/date';
 import { readiness } from '../../lib/wellness';
 import { confirm } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import type { CoachGroup, TeamMember } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
@@ -35,13 +37,15 @@ import { useIsDesktop } from '../../lib/layout';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useAttempt, useRemote } from '../../hooks/useRemote';
 
-type Tab = 'today' | 'athletes' | 'groups' | 'ranking';
+const TABS = ['today', 'athletes', 'groups', 'ranking'] as const;
+type Tab = (typeof TABS)[number];
 
 /** Trenér: přehled týmu, skupiny a žebříček. */
 export default function TeamScreen() {
   const { t } = useSettings();
   const desktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>('today');
+  const pager = usePager(0);
   const { data: team, failed, reload: loadTeam } = useRemote(api.coachTeam);
   const [groups, setGroups] = useState<CoachGroup[]>([]);
   const [unread, setUnread] = useState<Record<string, number>>({});
@@ -67,8 +71,9 @@ export default function TeamScreen() {
         title={t('coach.team')}
         right={<IconButton name="person-add-outline" onPress={() => router.push('/team/invite')} label={t('coach.invite')} />}
       />
-      <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
         <Segmented
+          pager={pager}
           value={tab}
           onChange={setTab}
           options={[
@@ -85,14 +90,20 @@ export default function TeamScreen() {
         ) : (
           <Loading />
         )
-      ) : tab === 'today' ? (
-        <TeamOverview team={team} />
-      ) : tab === 'athletes' ? (
-        <Athletes team={team} unread={unread} onChange={load} />
-      ) : tab === 'groups' ? (
-        <Groups team={team} groups={groups} />
       ) : (
-        <Ranking team={team} groups={groups} />
+        <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
+          {(k) =>
+            k === 'today' ? (
+              <TeamOverview team={team} />
+            ) : k === 'athletes' ? (
+              <Athletes team={team} unread={unread} onChange={load} />
+            ) : k === 'groups' ? (
+              <Groups team={team} groups={groups} />
+            ) : (
+              <Ranking team={team} groups={groups} />
+            )
+          }
+        </Sections>
       )}
     </Screen>
   );
@@ -149,8 +160,8 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
               ...rounded(radius.lg),
               borderWidth: 1,
               borderColor: stale ? colors.accent : colors.outline,
-              padding: 14,
-              gap: 10,
+              padding: 16,
+              gap: 12,
             }}
           >
             <Row gap={12}>
@@ -171,10 +182,10 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
               {unreadCount > 0 && (
                 <Row
                   gap={4}
-                  style={{ backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}
+                  style={{ backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 }}
                 >
-                  <Ionicons name="chatbubble" size={12} color="#FFF" />
-                  <T v="caption" color="#FFF" style={{ fontFamily: FONTS.bold }}>
+                  <Ionicons name="chatbubble" size={12} color={FLAG.white} />
+                  <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
                     {unreadCount}
                   </T>
                 </Row>
@@ -223,7 +234,7 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
       })}
 
       {pending.length > 0 && (
-        <View style={{ gap: 8, marginTop: 8 }}>
+        <AnimatedRows style={{ gap: 8, marginTop: 8 }}>
           <T v="label" muted>
             {t('coach.pendingInvites')}
           </T>
@@ -252,7 +263,7 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
               </Card>
             );
           })}
-        </View>
+        </AnimatedRows>
       )}
     </ScrollView>
   );
@@ -328,7 +339,7 @@ function Ranking({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] })
     .sort((a, b) => b.value - a.value);
   const fmt = (v: number) =>
     v < 0 ? '—' : mode === 'tonnage' ? formatTonnage(v, settings.unit) : mode === 'count' ? String(v) : formatNumber(v, 1);
-  const medal = ['#F1B100', '#A8B3C2', '#C8814A'];
+  const medal = [GOLD, '#A8B3C2', '#C8814A'];
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
@@ -342,12 +353,11 @@ function Ranking({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] })
         ]}
       />
       {groups.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          <Chip label={t('coach.everyone')} on={!group} onPress={() => setGroup(null)} />
-          {groups.map((g) => (
-            <Chip key={g.id} label={g.name} on={group === g.id} onPress={() => setGroup(g.id)} />
-          ))}
-        </ScrollView>
+        <ChipScroller
+          items={[{ key: '', label: t('coach.everyone') }, ...groups.map((g) => ({ key: g.id, label: g.name }))]}
+          value={group ?? ''}
+          onChange={(id) => setGroup(id || null)}
+        />
       )}
       <T v="small" muted>
         {mode === 'sinclair' ? t('coach.rankSinclairHint') : t('coach.rankMonthHint')}
@@ -371,7 +381,7 @@ function Ranking({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] })
                 backgroundColor: i < 3 && value > 0 ? medal[i] : colors.primarySoft,
               }}
             >
-              <T style={{ fontFamily: FONTS.black }} color={i < 3 && value > 0 ? '#FFF' : colors.primaryText}>
+              <T style={{ fontFamily: FONTS.black }} color={i < 3 && value > 0 ? FLAG.white : colors.primaryText}>
                 {i + 1}
               </T>
             </View>

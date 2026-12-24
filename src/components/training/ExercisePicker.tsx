@@ -51,7 +51,7 @@ export function ExercisePicker({
 
   return (
     <Sheet visible={visible} onClose={onClose} title={t('tr.addExercise')} full>
-      <View style={{ paddingHorizontal: 16, gap: 10, flex: 1 }}>
+      <View style={{ paddingHorizontal: 16, gap: 12, flex: 1 }}>
         <SearchBar value={q} onChangeText={setQ} placeholder={t('tr.searchExercise')} />
         <Row>
           <Field
@@ -79,7 +79,7 @@ export function ExercisePicker({
           keyboardShouldPersistTaps="handled"
           stickySectionHeadersEnabled={false}
           renderSectionHeader={({ section }) => (
-            <T v="label" muted style={{ marginTop: 14, marginBottom: 4 }}>
+            <T v="label" muted style={{ marginTop: 16, marginBottom: 4 }}>
               {section.title}
             </T>
           )}

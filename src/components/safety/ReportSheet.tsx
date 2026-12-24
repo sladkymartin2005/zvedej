@@ -81,7 +81,7 @@ export function ReportSheet({
         <T v="small" muted>
           {t('safety.reportTitle')}
         </T>
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 8 }}>
           {REASONS.map((r) => {
             const on = reason === r;
             return (
@@ -93,9 +93,9 @@ export function ReportSheet({
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 10,
-                  paddingVertical: 9,
-                  paddingHorizontal: 14,
+                  gap: 12,
+                  paddingVertical: 8,
+                  paddingHorizontal: 16,
                   ...rounded(radius.md),
                   borderWidth: 1.5,
                   borderColor: on ? colors.primary : colors.border,

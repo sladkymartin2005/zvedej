@@ -3,6 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { ProgressCharts } from '../../components/coach/ProgressCharts';
+import { Sections, usePager } from '../../components/Sections';
 import { LogList } from '../../components/training/LogView';
 import {
   Avatar,
@@ -18,6 +19,7 @@ import {
   Segmented,
   T,
 } from '../../components/ui';
+import { AnimatedRows } from '../../components/AnimatedRows';
 import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { api } from '../../lib/api';
 import { formatDate } from '../../lib/date';
@@ -28,10 +30,11 @@ import { formatBodyweight, formatWeight } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { radius, rounded } from '../../lib/theme';
+import { FONTS, radius, rounded } from '../../lib/theme';
 import { useAttempt, useRemote } from '../../hooks/useRemote';
 
-type Tab = 'log' | 'charts' | 'plans';
+const TABS = ['log', 'charts', 'plans'] as const;
+type Tab = (typeof TABS)[number];
 
 /** Trenér: detail svěřence – deník, grafy a plány. */
 export default function AthleteScreen() {
@@ -39,6 +42,7 @@ export default function AthleteScreen() {
   const { t, colors, settings } = useSettings();
   const { session } = useAuth();
   const [tab, setTab] = useState<Tab>('log');
+  const pager = usePager(0);
   const [profile, setProfile] = useState<Profile | null>(null);
   const {
     data,
@@ -71,7 +75,7 @@ export default function AthleteScreen() {
   const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() : '';
 
   const header = (
-    <View style={{ gap: 12, paddingTop: 12, paddingBottom: 4 }}>
+    <View style={{ gap: 12, paddingVertical: 12 }}>
       <Row gap={12}>
         <Avatar uri={profile?.avatarUrl} name={name} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -87,16 +91,21 @@ export default function AthleteScreen() {
         <IconButton name="chatbubble-ellipses-outline" label={t('soc.message')} onPress={() => router.push(`/chat/${id}`)} />
       </Row>
       {data && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -16 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
+        >
           {MAX_LIFTS.filter((l) => data.maxes[l]).map((l) => (
             <View
               key={l}
-              style={{ backgroundColor: colors.primarySoft, ...rounded(radius.sm), paddingHorizontal: 12, paddingVertical: 6 }}
+              style={{ backgroundColor: colors.primarySoft, ...rounded(radius.sm), paddingHorizontal: 12, paddingVertical: 8 }}
             >
               <T v="caption" color={colors.primaryText}>
                 {maxName(l, settings.lang)}
               </T>
-              <T style={{ fontWeight: '800' }} color={colors.primaryText}>
+              <T tabular style={{ fontFamily: FONTS.black }} color={colors.primaryText}>
                 {formatWeight(data.maxes[l], settings.unit)}
               </T>
             </View>
@@ -132,6 +141,7 @@ export default function AthleteScreen() {
       <View style={{ paddingHorizontal: 16 }}>
         {header}
         <Segmented
+          pager={pager}
           value={tab}
           onChange={setTab}
           options={[
@@ -147,17 +157,23 @@ export default function AthleteScreen() {
         ) : (
           <Loading />
         )
-      ) : tab === 'log' ? (
-        <LogList
-          logs={data.logs}
-          customExercises={data.customExercises}
-          onOpen={(l) => router.push({ pathname: '/team/log', params: { athlete: id, log: l.id } })}
-          unread={(l) => unread[`${id}:${l.id}`] ?? 0}
-        />
-      ) : tab === 'charts' ? (
-        <ChartsTab data={data} />
       ) : (
-        <PlansTab athleteId={id} data={data} />
+        <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
+          {(k) =>
+            k === 'log' ? (
+              <LogList
+                logs={data.logs}
+                customExercises={data.customExercises}
+                onOpen={(l) => router.push({ pathname: '/team/log', params: { athlete: id, log: l.id } })}
+                unread={(l) => unread[`${id}:${l.id}`] ?? 0}
+              />
+            ) : k === 'charts' ? (
+              <ChartsTab data={data} />
+            ) : (
+              <PlansTab athleteId={id} data={data} />
+            )
+          }
+        </Sections>
       )}
     </Screen>
   );
@@ -196,8 +212,8 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
   }, [athleteId, plans]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
-      <Card style={{ gap: 6 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
+      <Card style={{ gap: 8 }}>
         <T v="label" muted>
           {t('coach.currentPlan')}
         </T>
@@ -220,31 +236,33 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
       ) : assigned.length === 0 ? (
         <T muted>{t('coach.noSentPlans')}</T>
       ) : (
-        assigned.map((p) => (
-          <Card key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="paper-plane" size={18} color={colors.primaryText} />
-            <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
-              {p.name}
-            </T>
-            <Button
-              small
-              kind="ghost"
-              title={t('coach.unassign')}
-              onPress={async () => {
-                if (
-                  !(await confirm(t('coach.unassignQ'), {
-                    ok: t('coach.unassign'),
-                    cancel: t('common.cancel'),
-                    destructive: true,
-                  }))
-                )
-                  return;
-                if (!(await attempt(api.unassignPlan(p.id, athleteId)))) return;
-                setAssigned((l) => (l ?? []).filter((x) => x.id !== p.id));
-              }}
-            />
-          </Card>
-        ))
+        <AnimatedRows style={{ gap: 12 }}>
+          {assigned.map((p) => (
+            <Card key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Ionicons name="paper-plane" size={18} color={colors.primaryText} />
+              <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
+                {p.name}
+              </T>
+              <Button
+                small
+                kind="ghost"
+                title={t('coach.unassign')}
+                onPress={async () => {
+                  if (
+                    !(await confirm(t('coach.unassignQ'), {
+                      ok: t('coach.unassign'),
+                      cancel: t('common.cancel'),
+                      destructive: true,
+                    }))
+                  )
+                    return;
+                  if (!(await attempt(api.unassignPlan(p.id, athleteId)))) return;
+                  setAssigned((l) => (l ?? []).filter((x) => x.id !== p.id));
+                }}
+              />
+            </Card>
+          ))}
+        </AnimatedRows>
       )}
       <Banner icon="information-circle-outline" text={t('coach.sendPlanHint')} />
       <Button icon="add" title={t('coach.newPlanFor')} onPress={() => router.push('/plan/new')} />

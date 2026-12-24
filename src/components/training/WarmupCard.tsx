@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { copyRoutine } from '../../lib/training';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, IconButton, Row, SwapIcon, T } from '../ui';
@@ -19,7 +19,7 @@ export function WarmupCard() {
   const all = w ? w.items.length > 0 && w.items.every((i) => done.has(i.id)) : false;
 
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       {w ? (
         <View
           style={{
@@ -27,14 +27,16 @@ export function WarmupCard() {
             ...rounded(radius.lg),
             borderWidth: 1,
             borderColor: colors.border,
-            padding: 14,
+            padding: 16,
             gap: 8,
           }}
         >
           <Row gap={8}>
             <SwapIcon name={all ? 'checkmark-circle' : 'body-outline'} size={20} color={all ? colors.success : colors.support} />
-            <Pressable style={{ flex: 1 }} onPress={() => setOpen((o) => !o)}>
-              <T style={{ fontFamily: FONTS.bold, fontSize: 16 }}>{t('rt.warmup')}</T>
+            <Pressable accessibilityRole="button" aria-expanded={open} style={{ flex: 1 }} onPress={() => setOpen((o) => !o)}>
+              <T v="h3" color={colors.text}>
+                {t('rt.warmup')}
+              </T>
               <T v="caption" muted>
                 {w.name}
               </T>
@@ -42,7 +44,12 @@ export function WarmupCard() {
             <T v="small" muted style={{ fontVariant: ['tabular-nums'] }}>
               {done.size}/{w.items.length}
             </T>
-            <IconButton name={open ? 'chevron-up' : 'chevron-down'} size={20} onPress={() => setOpen((o) => !o)} />
+            <IconButton
+              name={open ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              label={t(open ? 'common.collapse' : 'common.expand')}
+              onPress={() => setOpen((o) => !o)}
+            />
             <IconButton
               name="close"
               size={20}
@@ -73,7 +80,7 @@ export function WarmupCard() {
                         : a,
                     );
                   }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}
                 >
                   <SwapIcon name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.success : colors.textMuted} />
                   <T style={{ flex: 1, textDecorationLine: on ? 'line-through' : 'none', opacity: on ? 0.6 : 1 }}>

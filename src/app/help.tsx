@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, Header, IconButton, Row, Screen, SearchBar, SwapIcon, T } from '../components/ui';
 import { HELP } from '../data/help';
-import { BRAND, FONTS, radius, rounded } from '../lib/theme';
+import { BRAND, FLAG, FONTS, radius, rounded } from '../lib/theme';
 import { startTour } from '../lib/tour';
 import { useSettings } from '../providers/SettingsProvider';
 
@@ -30,10 +30,10 @@ export default function HelpScreen() {
         title={t('help.title')}
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 10 }}>
-          <Row gap={10}>
-            <Ionicons name="compass" size={26} color="#FFF" />
-            <T v="h3" color="#FFF" style={{ flex: 1 }}>
+        <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 12 }}>
+          <Row gap={12}>
+            <Ionicons name="compass" size={26} color={FLAG.white} />
+            <T v="h3" color={FLAG.white} style={{ flex: 1 }}>
               {t('help.tourTitle')}
             </T>
           </Row>
@@ -48,7 +48,7 @@ export default function HelpScreen() {
               router.back();
               setTimeout(() => startTour(1), 400);
             }}
-            style={{ backgroundColor: '#FFF' }}
+            style={{ backgroundColor: FLAG.white }}
             textColor={BRAND}
           />
         </View>
@@ -70,7 +70,7 @@ export default function HelpScreen() {
                 accessibilityRole="button"
                 aria-expanded={isOpen}
                 onPress={() => setOpen(isOpen ? null : s.id)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}
               >
                 <View
                   style={{
@@ -90,9 +90,9 @@ export default function HelpScreen() {
                 <SwapIcon name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
               </Pressable>
               {isOpen && (
-                <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 12 }}>
+                <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
                   {s.items.map((i) => (
-                    <View key={i.q} style={{ gap: 3 }}>
+                    <View key={i.q} style={{ gap: 4 }}>
                       <T style={{ fontFamily: FONTS.bold }}>{i.q}</T>
                       <T v="small" muted style={{ lineHeight: 20 }}>
                         {i.a}

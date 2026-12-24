@@ -10,7 +10,7 @@ import { TEMPLATES, type PlanTemplate, type TemplateGoal, type TemplateLevel } f
 import { confirm, toast } from '../lib/dialog';
 import { useColumns, useIsDesktop } from '../lib/layout';
 import type { TKey } from '../lib/i18n';
-import { BRAND, FONTS, lightPalette, radius, rounded } from '../lib/theme';
+import { BRAND, FLAG, FONTS, lightPalette, radius, rounded } from '../lib/theme';
 import { activePlan, dayLabel } from '../lib/training';
 import { formatNumber } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
@@ -67,7 +67,7 @@ export default function PlanLibrary() {
             />
           ))}
         </ScrollView>
-        <View style={columns ? { flexDirection: 'row', flexWrap: 'wrap', margin: -6 } : { gap: 12 }}>
+        <View style={columns ? { flexDirection: 'row', flexWrap: 'wrap', margin: -8 } : { gap: 12 }}>
           {list.map((tp) => {
             const built = tp.build(settings.lang);
             return (
@@ -96,7 +96,7 @@ export default function PlanLibrary() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Ionicons name={GOAL_ICON[tp.goal]} size={22} color="#FFF" />
+                      <Ionicons name={GOAL_ICON[tp.goal]} size={22} color={FLAG.white} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <T v="h3">{built.name}</T>
@@ -126,13 +126,13 @@ export default function PlanLibrary() {
 /** na počítači dvě karty vedle sebe, stejně vysoké */
 function LibraryCell({ children }: { children: React.ReactNode }) {
   const columns = useColumns();
-  return <View style={columns ? { width: '50%', padding: 6 } : undefined}>{children}</View>;
+  return <View style={columns ? { width: '50%', padding: 8 } : undefined}>{children}</View>;
 }
 
 function Tag({ color, text }: { color: string; text: string }) {
   return (
-    <View style={{ borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: color }}>
-      <T v="caption" color="#FFF" style={{ fontFamily: FONTS.bold }}>
+    <View style={{ borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: color }}>
+      <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
         {text}
       </T>
     </View>
@@ -194,7 +194,7 @@ function Preview({
           </Row>
         ) : null}
         {built.days.map((d) => (
-          <View key={d.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 14, gap: 6 }}>
+          <View key={d.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <T v="h3">{dayLabel(d, wdName)}</T>
               <T v="caption" muted>
@@ -202,7 +202,7 @@ function Preview({
               </T>
             </Row>
             {d.exercises.map((e) => (
-              <Row key={e.id} style={{ justifyContent: 'space-between', gap: 10 }}>
+              <Row key={e.id} style={{ justifyContent: 'space-between', gap: 12 }}>
                 <T v="small" style={{ flex: 1, fontFamily: FONTS.semi }}>
                   {exerciseName(e.exerciseId, settings.lang)}
                 </T>

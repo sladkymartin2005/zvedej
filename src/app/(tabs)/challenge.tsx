@@ -3,7 +3,9 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FADE, GlideView, type Track } from '../../components/GlideView';
+import { Glide } from '../../lib/glide';
 import { useTopInset } from '../../lib/insets';
 import { ReelsPager } from '../../components/reels/ReelsPager';
 import { Avatar, Button, Chip, Row, Sheet, T } from '../../components/ui';
@@ -13,7 +15,7 @@ import { currentMonthKey, formatMonth, timeLeftInMonth } from '../../lib/date';
 import { notify, toast } from '../../lib/dialog';
 import { easedGradient } from '../../lib/gradient';
 import { useReducedMotion } from '../../lib/motion';
-import { BRAND, BLUE, radius, rounded } from '../../lib/theme';
+import { BLUE, BRAND, FLAG, FONTS, GOLD, NIGHT, radius, rounded } from '../../lib/theme';
 import { useTabEnter } from '../../lib/tabReset';
 import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
 import type { ChallengeTheme, ChallengeVideo, MonthlyWinner } from '../../lib/types';
@@ -53,7 +55,7 @@ export default function ChallengeScreen() {
   const loadId = useRef(0);
   // Hlavička nad videi: po prvním swipnutí zmizí, aby nic nepřekáželo.
   const [chrome, setChrome] = useState(true);
-  const [fade] = useState(() => new Animated.Value(1));
+  const [bar] = useState(() => new Glide(1, 0.005));
   const reduce = useReducedMotion();
   const [measuredH, setMeasuredH] = useState(0);
   const openView = (k: View_) => {
@@ -65,8 +67,8 @@ export default function ChallengeScreen() {
   useTabEnter('challenge', () => openView('reels'));
   const headerShown = view !== 'reels' || chrome;
   useEffect(() => {
-    Animated.timing(fade, { toValue: headerShown ? 1 : 0, duration: reduce ? 0 : 220, useNativeDriver: true }).start();
-  }, [fade, headerShown, reduce]);
+    bar.to(headerShown ? 1 : 0, { response: 0.28, fade: true });
+  }, [bar, headerShown]);
   const onSwipeStart = useCallback(() => setChrome(false), []);
   const onIndexChange = useCallback((i: number) => {
     if (i === 0) setChrome(true);
@@ -151,7 +153,7 @@ export default function ChallengeScreen() {
     <View
       style={{
         flex: 1,
-        backgroundColor: view === 'reels' ? (desktop ? colors.bg : '#233B59') : '#000',
+        backgroundColor: view === 'reels' ? (desktop ? colors.bg : NIGHT.backdrop) : NIGHT.bg,
         alignItems: desktop ? 'center' : undefined,
       }}
     >
@@ -176,7 +178,7 @@ export default function ChallengeScreen() {
           ) : (
             <View style={[styles.empty, { paddingTop: headerH }]}>
               <Ionicons name="videocam-outline" size={56} color={BLUE[300]} />
-              <T color="#FFF" style={{ textAlign: 'center' }}>
+              <T color={FLAG.white} style={{ textAlign: 'center' }}>
                 {videos ? t('ch.noVideos') : (failed ?? t('common.loading'))}
               </T>
               {!videos && failed && <Button icon="refresh" title={t('common.retry')} onPress={load} />}
@@ -190,7 +192,7 @@ export default function ChallengeScreen() {
             keyExtractor={(v) => v.id}
             contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 12, paddingBottom: 24, gap: 8 }}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor="#FFF" />
+              <RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor={FLAG.white} />
             }
             ListEmptyComponent={
               <ListNote
@@ -200,6 +202,7 @@ export default function ChallengeScreen() {
             }
             renderItem={({ item, index }) => (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   setVideos(ranking);
                   setSort('top');
@@ -207,14 +210,14 @@ export default function ChallengeScreen() {
                   setPagerKey((k) => k + 1);
                   openView('reels');
                 }}
-                style={[styles.rankRow, index === 0 && { borderColor: '#F2C230' }]}
+                style={[styles.rankRow, index === 0 && { borderColor: GOLD }]}
               >
-                <T v="h3" color={index === 0 ? '#F2C230' : '#FFF'} style={{ width: 34, textAlign: 'center' }}>
+                <T v="h3" color={index === 0 ? GOLD : FLAG.white} style={{ width: 34, textAlign: 'center' }}>
                   {index + 1}
                 </T>
                 <Avatar uri={item.author.avatarUrl} name={`${item.author.firstName} ${item.author.lastName}`} size={42} />
                 <View style={{ flex: 1 }}>
-                  <T color="#FFF" style={{ fontWeight: '700' }} numberOfLines={1}>
+                  <T color={FLAG.white} style={{ fontWeight: '700' }} numberOfLines={1}>
                     {item.author.firstName} {item.author.lastName}
                   </T>
                   <T v="caption" color="rgba(255,255,255,0.7)" numberOfLines={1}>
@@ -222,8 +225,8 @@ export default function ChallengeScreen() {
                   </T>
                 </View>
                 <Row gap={4}>
-                  <Ionicons name="heart" size={16} color="#A50F15" />
-                  <T color="#FFF" style={{ fontWeight: '800' }}>
+                  <Ionicons name="heart" size={16} color={BRAND} />
+                  <T color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
                     {item.likesCount}
                   </T>
                 </Row>
@@ -237,8 +240,8 @@ export default function ChallengeScreen() {
             data={winners ?? []}
             keyExtractor={(w) => w.month}
             numColumns={2}
-            columnWrapperStyle={{ gap: 10 }}
-            contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 12, paddingBottom: 24, gap: 10 }}
+            columnWrapperStyle={{ gap: 12 }}
+            contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 12, paddingBottom: 24, gap: 12 }}
             ListEmptyComponent={
               <ListNote
                 text={winners ? t('ch.noWinners') : (winnersFailed ?? t('common.loading'))}
@@ -264,17 +267,17 @@ export default function ChallengeScreen() {
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: BLUE[800] }]} />
                 )}
                 <View style={styles.winnerShade} />
-                <Ionicons name="trophy" size={30} color="#F2C230" />
+                <Ionicons name="trophy" size={30} color={GOLD} />
                 <Avatar uri={item.author.avatarUrl} name={`${item.author.firstName} ${item.author.lastName}`} size={56} ring />
-                <T color="#FFF" style={{ fontWeight: '800', textAlign: 'center' }} numberOfLines={2}>
+                <T color={FLAG.white} style={{ fontFamily: FONTS.bold, textAlign: 'center' }} numberOfLines={2}>
                   {item.author.id ? `${item.author.firstName} ${item.author.lastName}`.trim() : t('ch.deletedUser')}
                 </T>
                 <T v="caption" color="rgba(255,255,255,0.85)">
                   {formatMonth(item.month, locale)}
                 </T>
                 <Row gap={4}>
-                  <Ionicons name="heart" size={13} color="#A50F15" />
-                  <T v="caption" color="#FFF">
+                  <Ionicons name="heart" size={13} color={BRAND} />
+                  <T v="caption" color={FLAG.white}>
                     {item.likes}
                   </T>
                 </Row>
@@ -284,18 +287,15 @@ export default function ChallengeScreen() {
         )}
 
         {/* překryvná hlavička: měkký stín místo pruhu, po swipnutí zmizí */}
-        <Animated.View
+        <GlideView
+          glide={bar}
+          track={reduce ? FADE : BAR}
           pointerEvents={headerShown ? 'box-none' : 'none'}
           onLayout={(e) => {
             const h = Math.round(e.nativeEvent.layout.height);
             if (h !== measuredH) setMeasuredH(h);
           }}
-          style={[
-            styles.header,
-            { paddingTop: topInset + 6 },
-            view !== 'reels' && { backgroundColor: '#000' },
-            { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) }] },
-          ]}
+          style={[styles.header, { paddingTop: topInset + 6 }, view !== 'reels' && { backgroundColor: NIGHT.bg }]}
         >
           {view === 'reels' && (
             <LinearGradient pointerEvents="none" {...HEADER_SHADE} style={[styles.headerShade, { height: headerH + 60 }]} />
@@ -309,11 +309,11 @@ export default function ChallengeScreen() {
               hitSlop={6}
             >
               <HitArea slop={6} />
-              <T color="#FFF" style={{ fontWeight: '800', fontSize: 17 }}>
+              <T color={FLAG.white} style={{ fontFamily: FONTS.bold, fontSize: 17 }}>
                 i
               </T>
             </Pressable>
-            <Row role="tablist" style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
+            <Row role="tablist" style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
               {(['reels', 'ranking', 'winners'] as View_[]).map((k) => {
                 const on = view === k;
                 return (
@@ -327,7 +327,7 @@ export default function ChallengeScreen() {
                     <HitArea slop={{ top: 10, bottom: 10, left: 6, right: 6 }} />
                     <T
                       v="body"
-                      color={on ? '#FFF' : 'rgba(255,255,255,0.6)'}
+                      color={on ? FLAG.white : 'rgba(255,255,255,0.6)'}
                       numberOfLines={1}
                       style={[styles.tabText, on && styles.tabTextOn]}
                     >
@@ -345,16 +345,16 @@ export default function ChallengeScreen() {
               hitSlop={6}
             >
               <HitArea slop={6} />
-              <Ionicons name={myVideo ? 'checkmark' : 'add'} size={myVideo ? 20 : 24} color="#FFF" />
+              <Ionicons name={myVideo ? 'checkmark' : 'add'} size={myVideo ? 20 : 24} color={FLAG.white} />
             </Pressable>
           </Row>
           {(theme || view === 'reels') && (
-            <Row style={{ justifyContent: 'center', gap: 6 }}>
+            <Row style={{ justifyContent: 'center', gap: 8 }}>
               {theme && (
                 <Pressable onPress={() => setRules(true)} style={[styles.themePill, styles.glass]} accessibilityRole="button">
-                  <T v="small" color="#FFF" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  <T v="small" color={FLAG.white} numberOfLines={1} style={{ flexShrink: 1 }}>
                     {t('ch.themeShort')}:{' '}
-                    <T v="small" color="#FFF" style={{ fontWeight: '800' }}>
+                    <T v="small" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
                       {theme.title[settings.lang]}
                     </T>
                   </T>
@@ -380,22 +380,21 @@ export default function ChallengeScreen() {
                   <Ionicons
                     name={sort === 'random' ? 'shuffle' : sort === 'top' ? 'trophy-outline' : 'time-outline'}
                     size={14}
-                    color="#FFF"
+                    color={FLAG.white}
                   />
                 </Pressable>
               )}
             </Row>
           )}
-        </Animated.View>
+        </GlideView>
 
         {/* po schování hlavičky jen nenápadné kolečko, které ji vrátí */}
         {view === 'reels' && (
-          <Animated.View
+          <GlideView
+            glide={bar}
+            track={BACK}
             pointerEvents={headerShown ? 'none' : 'box-none'}
-            style={[
-              styles.restore,
-              { top: topInset + 8, opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
-            ]}
+            style={[styles.restore, { top: topInset + 8 }]}
           >
             <Pressable
               accessibilityRole="button"
@@ -405,9 +404,9 @@ export default function ChallengeScreen() {
               hitSlop={10}
             >
               <HitArea slop={10} />
-              <Ionicons name="trophy" size={16} color="#FFF" />
+              <Ionicons name="trophy" size={16} color={FLAG.white} />
             </Pressable>
-          </Animated.View>
+          </GlideView>
         )}
 
         <VideoMenu
@@ -458,8 +457,8 @@ export default function ChallengeScreen() {
 function ListNote({ text, retry }: { text: string; retry?: () => void }) {
   const { t } = useSettings();
   return (
-    <View style={{ alignItems: 'center', gap: 14, padding: 24 }}>
-      <T color="#FFF" style={{ textAlign: 'center' }}>
+    <View style={{ alignItems: 'center', gap: 16, padding: 24 }}>
+      <T color={FLAG.white} style={{ textAlign: 'center' }}>
         {text}
       </T>
       {retry && <Button small icon="refresh" title={t('common.retry')} onPress={retry} />}
@@ -467,17 +466,21 @@ function ListNote({ text, retry }: { text: string; retry?: () => void }) {
   );
 }
 
-const HEADER_SHADE = easedGradient('#000000', 0.5, 0);
+/** hlavička se při schování kousek zvedne, kolečko s pohárem se objeví místo ní */
+const BAR: Track = { input: [0, 1], opacity: [0, 1], translateY: [-16, 0] };
+const BACK: Track = { input: [0, 1], opacity: [1, 0] };
+
+const HEADER_SHADE = easedGradient(NIGHT.bg, 0.5, 0);
 
 const styles = StyleSheet.create({
-  header: { position: 'absolute', top: 0, left: 0, right: 0, gap: 10, paddingHorizontal: 12, paddingBottom: 10 },
+  header: { position: 'absolute', top: 0, left: 0, right: 0, gap: 12, paddingHorizontal: 12, paddingBottom: 12 },
   headerShade: { position: 'absolute', top: 0, left: 0, right: 0 },
   glass: { backgroundColor: 'rgba(0,0,0,0.28)' },
   circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   uploadBtn: { backgroundColor: BRAND },
-  tabText: { fontWeight: '800', paddingBottom: 3, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
-  tabTextOn: { borderBottomColor: '#FFF' },
-  themePill: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: radius.pill, flexShrink: 1 },
+  tabText: { fontFamily: FONTS.bold, paddingBottom: 4, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
+  tabTextOn: { borderBottomColor: FLAG.white },
+  themePill: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, flexShrink: 1 },
   sortBtn: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   restore: { position: 'absolute', right: 14 },
   restoreBtn: {
@@ -492,8 +495,8 @@ const styles = StyleSheet.create({
   rankRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 10,
+    gap: 12,
+    padding: 12,
     ...rounded(radius.md),
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1,
@@ -505,8 +508,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    padding: 10,
+    gap: 8,
+    padding: 12,
   },
   winnerShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(5,15,46,0.55)' },
 });

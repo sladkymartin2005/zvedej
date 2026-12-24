@@ -14,10 +14,12 @@ import {
   sortMeets,
   type MeetMetric,
 } from '../lib/meets';
-import { BRAND, darkPalette, FONTS, lightPalette } from '../lib/theme';
+import { BLUE, BRAND, FONTS, darkPalette, lightPalette } from '../lib/theme';
 import type { Gender, Meet } from '../lib/types';
 import { formatNumber, toDisplay } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
+import { Crossfade } from './Crossfade';
+import { Reveal } from './Reveal';
 import { T } from './ui';
 import { pressed } from '../lib/a11y';
 
@@ -28,8 +30,8 @@ const AXIS = 32;
 
 /** Barvy křivek, světlý a tmavý režim zvlášť: nadhoz červeně, Sinclair stejně jako v seznamu závodů. */
 const LINE: Record<'light' | 'dark', Record<MeetMetric, string>> = {
-  light: { snatch: '#1FA39A', cleanJerk: BRAND, total: '#1A56A0', sinclair: lightPalette.sinclair },
-  dark: { snatch: '#23B0A0', cleanJerk: '#E5484D', total: '#3F86E0', sinclair: darkPalette.sinclair },
+  light: { snatch: '#1FA39A', cleanJerk: BRAND, total: BLUE[500], sinclair: lightPalette.sinclair },
+  dark: { snatch: '#23B0A0', cleanJerk: darkPalette.danger, total: '#3F86E0', sinclair: darkPalette.sinclair },
 };
 
 /** Kulaté kroky osy, nejvýš pět dílků, mezi kterými leží všechny hodnoty. */
@@ -58,19 +60,6 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
   const span = times[times.length - 1] - times[0];
   // závody ze stejného dne se rozloží rovnoměrně
   const xs = times.map((v, i) => AXIS + PAD + (span ? (v - times[0]) / span : i / (list.length - 1)) * (w - AXIS - PAD * 2));
-  const curves = metrics.filter((k) => shown.includes(k)).map((k) => ({
-    k,
-    pts: list.flatMap((m, i) => {
-      const v = meetValue(m, k, gender);
-      return v ? [{ id: m.id, x: xs[i], v: k === 'sinclair' ? v : toDisplay(v, settings.unit) }] : [];
-    }),
-  }));
-  const vals = curves.flatMap((c) => c.pts.map((p) => p.v));
-  const axis = vals.length ? ticks(Math.min(...vals), Math.max(...vals)) : [];
-  const lo = axis[0] ?? 0;
-  const hi = axis[axis.length - 1] ?? 1;
-  const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (h - PAD * 2);
-  const curX = xs[list.indexOf(cur)];
   const noWeight = own && shown.includes('sinclair') && list.some((m) => meetTotal(m) && !meetSinclair(m, gender));
 
   return (
@@ -88,48 +77,22 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
           style={{ flex: 1, minHeight: MIN_H }}
           onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         >
-          {axis.map((v) => (
-            <T key={v} v="caption" muted tabular style={[styles.tick, { top: y(v) - 8 }]}>
-              {formatNumber(v, 0)}
-            </T>
-          ))}
           {w > 0 ? (
-            <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-              {axis.map((v) => (
-                <Line
-                  key={v}
-                  x1={AXIS}
-                  x2={w}
-                  y1={y(v)}
-                  y2={y(v)}
-                  stroke={colors.border}
-                  strokeWidth={StyleSheet.hairlineWidth}
+            <Crossfade id={metrics.filter((k) => shown.includes(k)).join()} style={StyleSheet.absoluteFill} pointerEvents="none">
+              {(ids, first) => (
+                <Plot
+                  first={first}
+                  metrics={ids ? (ids.split(',') as MeetMetric[]) : []}
+                  list={list}
+                  cur={cur}
+                  gender={gender}
+                  xs={xs}
+                  w={w}
+                  h={h}
+                  line={line}
                 />
-              ))}
-              {vals.length ? <Line x1={curX} x2={curX} y1={PAD} y2={h - PAD} stroke={colors.textMuted} strokeWidth={1} /> : null}
-              {curves.map(({ k, pts }) => (
-                <React.Fragment key={k}>
-                  <Polyline
-                    points={pts.map((p) => `${p.x},${y(p.v)}`).join(' ')}
-                    fill="none"
-                    stroke={line[k]}
-                    strokeWidth={2}
-                    strokeLinejoin="round"
-                  />
-                  {pts.map((p) => (
-                    <Circle
-                      key={p.id}
-                      cx={p.x}
-                      cy={y(p.v)}
-                      r={p.id === cur.id ? 6 : 4}
-                      fill={line[k]}
-                      stroke={colors.bg}
-                      strokeWidth={p.id === cur.id ? 2 : 1}
-                    />
-                  ))}
-                </React.Fragment>
-              ))}
-            </Svg>
+              )}
+            </Crossfade>
           ) : null}
           {/* dotyková plocha každého závodu sahá do půlky cesty k sousedům */}
           {w > 0
@@ -189,6 +152,85 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
         </T>
       ) : null}
     </View>
+  );
+}
+
+/** Křivky zaškrtnutých hodnot i s osou, která se podle nich zvětší nebo zmenší. */
+function Plot({
+  first,
+  metrics,
+  list,
+  cur,
+  gender,
+  xs,
+  w,
+  h,
+  line,
+}: {
+  first: boolean;
+  metrics: MeetMetric[];
+  list: Meet[];
+  cur: Meet;
+  gender: Gender | null;
+  xs: number[];
+  w: number;
+  h: number;
+  line: Record<MeetMetric, string>;
+}) {
+  const { settings, colors } = useSettings();
+  const curves = metrics.map((k) => ({
+    k,
+    pts: list.flatMap((m, i) => {
+      const v = meetValue(m, k, gender);
+      return v ? [{ id: m.id, x: xs[i], v: k === 'sinclair' ? v : toDisplay(v, settings.unit) }] : [];
+    }),
+  }));
+  const vals = curves.flatMap((c) => c.pts.map((p) => p.v));
+  const axis = vals.length ? ticks(Math.min(...vals), Math.max(...vals)) : [];
+  const lo = axis[0] ?? 0;
+  const hi = axis[axis.length - 1] ?? 1;
+  const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (h - PAD * 2);
+  const curX = xs[list.indexOf(cur)];
+  return (
+    <>
+      {axis.map((v) => (
+        <T key={v} v="caption" muted tabular style={[styles.tick, { top: y(v) - 8 }]}>
+          {formatNumber(v, 0)}
+        </T>
+      ))}
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        {axis.map((v) => (
+          <Line key={v} x1={AXIS} x2={w} y1={y(v)} y2={y(v)} stroke={colors.border} strokeWidth={StyleSheet.hairlineWidth} />
+        ))}
+        {vals.length ? <Line x1={curX} x2={curX} y1={PAD} y2={h - PAD} stroke={colors.textMuted} strokeWidth={1} /> : null}
+      </Svg>
+      <Reveal width={w} animate={first}>
+        <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+          {curves.map(({ k, pts }) => (
+            <React.Fragment key={k}>
+              <Polyline
+                points={pts.map((p) => `${p.x},${y(p.v)}`).join(' ')}
+                fill="none"
+                stroke={line[k]}
+                strokeWidth={2}
+                strokeLinejoin="round"
+              />
+              {pts.map((p) => (
+                <Circle
+                  key={p.id}
+                  cx={p.x}
+                  cy={y(p.v)}
+                  r={p.id === cur.id ? 6 : 4}
+                  fill={line[k]}
+                  stroke={colors.bg}
+                  strokeWidth={p.id === cur.id ? 2 : 1}
+                />
+              ))}
+            </React.Fragment>
+          ))}
+        </Svg>
+      </Reveal>
+    </>
   );
 }
 

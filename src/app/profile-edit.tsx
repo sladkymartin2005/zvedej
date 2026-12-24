@@ -3,8 +3,24 @@ import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { ClubSheet } from '../components/ClubSheet';
+import { SlotNumber } from '../components/SlotNumber';
 import { WeightSheet } from '../components/training/ToolsView';
-import { Avatar, Banner, Button, Card, Chip, Field, Header, IconButton, ListItem, Row, Screen, Sheet, T } from '../components/ui';
+import {
+  Avatar,
+  Banner,
+  Button,
+  Card,
+  Chip,
+  Field,
+  Header,
+  IconButton,
+  ListItem,
+  Row,
+  Screen,
+  Sheet,
+  T,
+  TABULAR,
+} from '../components/ui';
 import { range, Wheel } from '../components/WheelPicker';
 import { api } from '../lib/api';
 import {
@@ -17,6 +33,7 @@ import {
 } from '../lib/categories';
 import { getClub } from '../lib/clubs';
 import { pickAvatar } from '../lib/pickAvatar';
+import { FONTS } from '../lib/theme';
 import type { AgeGroupId, Gender, Profile } from '../lib/types';
 import { formatBodyweight, formatNumber, parseNum, toDisplay, toStoredKg } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
@@ -110,9 +127,9 @@ export default function ProfileEdit() {
         </View>
       )}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', gap: 8 }}>
-            <Pressable onPress={pickPhoto}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('pr.changePhoto')} onPress={pickPhoto}>
               <Avatar uri={newAvatar?.uri ?? p.avatarUrl} name={`${p.firstName} ${p.lastName}`} size={96} ring />
             </Pressable>
             <Row>
@@ -134,7 +151,7 @@ export default function ProfileEdit() {
             </T>
           </View>
 
-          <Row gap={10}>
+          <Row gap={12}>
             <Field
               label={t('auth.firstName')}
               value={p.firstName}
@@ -205,7 +222,7 @@ export default function ProfileEdit() {
               <T v="label" muted>
                 {t('pr.ageGroup')}
               </T>
-              <Row style={{ flexWrap: 'wrap' }} gap={6}>
+              <Row style={{ flexWrap: 'wrap' }} gap={8}>
                 {groups.map((g) => (
                   <Chip
                     key={g}
@@ -231,7 +248,7 @@ export default function ProfileEdit() {
             {t('pr.weightCategory')}
           </T>
           {p.gender ? (
-            <Row style={{ flexWrap: 'wrap' }} gap={6}>
+            <Row style={{ flexWrap: 'wrap' }} gap={8}>
               {cats.map((c) => (
                 <Chip key={c} label={formatCategory(c)} on={p.weightCategory === c} onPress={() => set({ weightCategory: c })} />
               ))}
@@ -242,10 +259,10 @@ export default function ProfileEdit() {
             </T>
           )}
 
-          <T v="label" muted style={{ marginTop: 6 }}>
+          <T v="label" muted style={{ marginTop: 8 }}>
             {t('pr.prs')}
           </T>
-          <Row gap={10}>
+          <Row gap={12}>
             <Field
               label={`${t('pr.snatch')} (${unit})`}
               value={snatch}
@@ -264,12 +281,14 @@ export default function ProfileEdit() {
             />
           </Row>
           {parseNum(snatch) && parseNum(cj) ? (
-            <T muted>
-              {t('pr.total')}:{' '}
-              <T style={{ fontWeight: '800' }}>
-                {formatNumber((parseNum(snatch) ?? 0) + (parseNum(cj) ?? 0))} {unit}
-              </T>
-            </T>
+            <Row gap={8}>
+              <T muted>{t('pr.total')}</T>
+              <SlotNumber
+                text={`${formatNumber((parseNum(snatch) ?? 0) + (parseNum(cj) ?? 0))} ${unit}`}
+                height={28}
+                style={{ fontSize: 22, fontFamily: FONTS.black, ...TABULAR }}
+              />
+            </Row>
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>

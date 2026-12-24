@@ -1,47 +1,54 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
-import Svg, { Circle } from 'react-native-svg';
 import { addDays, parseISODate, startOfWeek, toISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
-import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
+import { Glide } from '../../lib/glide';
+import { BRAND, FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import { weekStats, weekStreak } from '../../lib/training';
 import type { TrainingData, TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
+import { GlideView, type Track } from '../GlideView';
 import { formatTonnage } from './format';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const SIZE = 86;
+const STROKE = 9;
 
-/** Kroužek postupu (0–1), plynule se dotáčí při změně */
-function Ring({ progress, size = 86, stroke = 9 }: { progress: number; size?: number; stroke?: number }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const [anim] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    Animated.timing(anim, {
-      toValue: Math.min(1, Math.max(0, progress)),
-      duration: 900,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [anim, progress]);
-  const offset = anim.interpolate({ inputRange: [0, 1], outputRange: [c, 0] });
+// půlkruh zprava se otočí za prvních 50 %, půlkruh zleva za druhých 50 %; každý je vidět jen ve své půlce
+const RIGHT: Track = { input: [0, 0.5], rotate: [-180, 0] };
+const LEFT: Track = { input: [0.5, 1], rotate: [-180, 0] };
+const TIP: Track = { input: [0, 0.01, 1], rotate: [0, 3.6, 360], opacity: [0, 1, 1] };
+const START: Track = { input: [0, 0.01], opacity: [0, 1] };
+
+/** Kroužek postupu (0–1). Při otevření ukáže stav rovnou, po změně se dotočí jen o rozdíl, a to až když je obrazovka vidět. */
+function Ring({ progress }: { progress: number }) {
+  const goal = Math.min(1, Math.max(0, progress));
+  const [turn] = useState(() => new Glide(goal, 0.002));
+  useFocusEffect(useCallback(() => turn.to(goal, { response: 0.4 }), [turn, goal]));
+  const color = goal >= 1 ? GOLD : FLAG.white;
   return (
-    <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-      <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.18)" strokeWidth={stroke} fill="none" />
-      <AnimatedCircle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        stroke={progress >= 1 ? '#F1B100' : '#FFFFFF'}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        fill="none"
-        strokeDasharray={`${c} ${c}`}
-        strokeDashoffset={offset}
-      />
-    </Svg>
+    <View style={styles.ring}>
+      <View style={[styles.ringArc, { borderColor: 'rgba(255,255,255,0.18)' }]} />
+      <View style={[styles.half, { right: 0 }]}>
+        <GlideView glide={turn} track={RIGHT} style={[styles.ringBox, { right: 0 }]}>
+          <View style={[styles.halfArc, styles.arcRight, { borderColor: color }]} />
+        </GlideView>
+      </View>
+      <View style={[styles.half, { left: 0 }]}>
+        <GlideView glide={turn} track={LEFT} style={[styles.ringBox, { left: 0 }]}>
+          <View style={[styles.halfArc, styles.arcLeft, { borderColor: color }]} />
+        </GlideView>
+      </View>
+      {/* zaoblený začátek a konec */}
+      <GlideView glide={turn} track={START} style={styles.ringBox}>
+        <View style={[styles.cap, { backgroundColor: color }]} />
+      </GlideView>
+      <GlideView glide={turn} track={TIP} style={styles.ringBox}>
+        <View style={[styles.cap, { backgroundColor: color }]} />
+      </GlideView>
+    </View>
   );
 }
 
@@ -82,7 +89,7 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
           <Ring progress={done / goal} />
           <View style={styles.ringCenter}>
             {reached ? (
-              <Ionicons name="trophy" size={26} color="#F1B100" />
+              <Ionicons name="trophy" size={26} color={GOLD} />
             ) : (
               <Text style={styles.ringText}>
                 {done}
@@ -99,14 +106,14 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
           const isToday = i === today;
           const plannedDay = planned.has(i);
           return (
-            <View key={i} style={{ alignItems: 'center', gap: 6, flex: 1 }}>
-              <Text style={[styles.dayName, isToday && { color: '#FFF' }]}>{t(`tr.weekday.${i}` as TKey)}</Text>
+            <View key={i} style={{ alignItems: 'center', gap: 8, flex: 1 }}>
+              <Text style={[styles.dayName, isToday && { color: FLAG.white }]}>{t(`tr.weekday.${i}` as TKey)}</Text>
               <View
                 style={[
                   styles.dot,
-                  on && { backgroundColor: '#FFF', borderColor: '#FFF' },
+                  on && { backgroundColor: FLAG.white, borderColor: FLAG.white },
                   !on && plannedDay && { borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.6)' },
-                  isToday && !on && { borderColor: '#FFF', borderWidth: 2 },
+                  isToday && !on && { borderColor: FLAG.white, borderWidth: 2 },
                 ]}
               >
                 {on && <Ionicons name="checkmark" size={16} color={BRAND} />}
@@ -122,13 +129,21 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
 const styles = StyleSheet.create({
   card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 20, gap: 20, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  big: { color: '#FFF', fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  big: { color: FLAG.white, fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
   sub: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '500' },
   ton: { color: 'rgba(255,255,255,0.78)', fontSize: 13, marginTop: 4 },
+  ring: { width: SIZE, height: SIZE },
+  ringBox: { position: 'absolute', top: 0, width: SIZE, height: SIZE },
+  ringArc: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: STROKE },
+  half: { position: 'absolute', top: 0, width: SIZE / 2, height: SIZE, overflow: 'hidden' },
+  halfArc: { position: 'absolute', top: 0, width: SIZE / 2, height: SIZE, borderWidth: STROKE },
+  arcRight: { right: 0, borderLeftWidth: 0, borderTopRightRadius: SIZE / 2, borderBottomRightRadius: SIZE / 2 },
+  arcLeft: { left: 0, borderRightWidth: 0, borderTopLeftRadius: SIZE / 2, borderBottomLeftRadius: SIZE / 2 },
+  cap: { position: 'absolute', top: 0, left: (SIZE - STROKE) / 2, width: STROKE, height: STROKE, borderRadius: STROKE / 2 },
   ringWrap: { alignItems: 'center', gap: 4 },
-  ringCenter: { position: 'absolute', top: 0, height: 86, width: 86, alignItems: 'center', justifyContent: 'center' },
-  ringText: { color: '#FFF', fontSize: 26, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  ringOf: { color: 'rgba(255,255,255,0.78)', fontSize: 16, fontFamily: FONTS.semi },
+  ringCenter: { position: 'absolute', top: 0, height: SIZE, width: SIZE, alignItems: 'center', justifyContent: 'center' },
+  ringText: { color: FLAG.white, fontSize: 28, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  ringOf: { color: 'rgba(255,255,255,0.78)', fontSize: 15, fontFamily: FONTS.semi },
   ringLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontFamily: FONTS.semi, letterSpacing: 0.4 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
   dayName: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontFamily: FONTS.semi },

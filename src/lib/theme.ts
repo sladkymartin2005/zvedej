@@ -55,6 +55,20 @@ export const FLAG = { blue: '#003E71', red: '#A50F15', white: '#FFFFFF' };
 /** hlavní barva aplikace: tmavší červená (stejná jako načítací obrazovka) */
 export const BRAND = '#A50F15';
 
+/** Výzva: černá obrazovka přes celý displej a lišta na ní, v obou režimech stejná */
+export const NIGHT = {
+  bg: '#000000',
+  surface: '#1C1C1E',
+  line: '#2C2C2E',
+  on: '#FFFFFF',
+  off: 'rgba(255,255,255,0.62)',
+  /** podklad, než se video načte */
+  backdrop: '#233B59',
+};
+
+/** Zlatá: poháry, první místo a upozornění na tmavém podkladu */
+export const GOLD = '#F1B100';
+
 export const BLUE = {
   50: '#EEF3F9',
   100: '#DCE7F4',

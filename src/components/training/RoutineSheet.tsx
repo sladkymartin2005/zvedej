@@ -49,12 +49,12 @@ export function RoutinePickSheet({
 
   return (
     <Sheet visible={visible} onClose={onClose} title={kind === 'warmup' ? t('rt.pickWarmup') : t('rt.pickAccessory')} full>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 16 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 16 }}>
         {mine.map((r) => (
           <RoutineCard key={r.id} r={r} kind={kind} current={current} onPress={() => onPick(r)} />
         ))}
         {presets.length > 0 && (
-          <T v="label" muted style={{ marginTop: 6 }}>
+          <T v="label" muted style={{ marginTop: 8 }}>
             {t('rt.presets')}
           </T>
         )}
@@ -83,15 +83,12 @@ export function RoutinePickSheet({
           onPress={() => setCreating(newRoutine(kind))}
         />
       </ScrollView>
-      {creating && (
-        <RoutineEditor
-          key={creating.id}
-          initial={creating}
-          onClose={() => setCreating(null)}
-          // nová rozcvička se rovnou vybere
-          onSaved={onPick}
-        />
-      )}
+      <RoutineEditor
+        routine={creating}
+        onClose={() => setCreating(null)}
+        // nová rozcvička se rovnou vybere
+        onSaved={onPick}
+      />
     </Sheet>
   );
 }
@@ -118,7 +115,7 @@ function RoutineCard({
       style={{
         backgroundColor: colors.surface,
         ...rounded(radius.lg),
-        padding: 14,
+        padding: 16,
         gap: 4,
         borderWidth: current === r.name ? 2 : 1,
         borderColor: current === r.name ? colors.primary : colors.border,

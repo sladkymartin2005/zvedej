@@ -4,7 +4,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SIDEBAR_WIDTH } from '../lib/layout';
 import { emitTabEnter } from '../lib/tabReset';
-import { FONTS, radius, rounded } from '../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../lib/theme';
 import { useAuth } from '../providers/AuthProvider';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
@@ -172,17 +172,17 @@ const styles = StyleSheet.create({
   side: {
     width: SIDEBAR_WIDTH,
     borderRightWidth: StyleSheet.hairlineWidth,
-    paddingTop: 22,
+    paddingTop: 24,
     paddingBottom: 16,
     paddingHorizontal: 12,
     gap: 2,
   },
-  brandBox: { alignSelf: 'flex-start', paddingHorizontal: 10, marginBottom: 20 },
-  brand: { fontSize: 30, fontFamily: FONTS.logo },
-  item: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, ...rounded(radius.md) },
+  brandBox: { alignSelf: 'flex-start', paddingHorizontal: 12, marginBottom: 20 },
+  brand: { fontSize: 28, fontFamily: FONTS.logo },
+  item: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, ...rounded(radius.md) },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 30, alignItems: 'center' },
   label: { flex: 1, fontSize: 15 },
-  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#FFF', fontFamily: FONTS.bold, fontSize: 11.5 },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: FLAG.white, fontFamily: FONTS.bold, fontSize: 12 },
 });

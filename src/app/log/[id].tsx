@@ -11,6 +11,7 @@ import { Button, Card, Empty, Field, Header, IconButton, Row, Screen, Stat } fro
 import { todayISO, formatDate, parseISODate } from '../../lib/date';
 import { undoToast } from '../../lib/dialog';
 import { pluralWord } from '../../lib/i18n';
+import { formatNumber } from '../../lib/units';
 import { uid } from '../../lib/id';
 import { logRecords, logSetCount, logTonnage, weekStreak } from '../../lib/training';
 import { ShareSheet } from '../../components/share/ShareSheet';
@@ -38,7 +39,7 @@ export default function LogDetail() {
   if (!log) {
     return (
       <Screen>
-        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} />} />
+        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />} />
         <Empty text={t('tr.noLogs')} />
       </Screen>
     );
@@ -65,9 +66,9 @@ export default function LogDetail() {
         <Field value={log.title} onChangeText={(title) => setLog({ ...log, title })} />
         <Card style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
           <Stat value={logSetCount(log)} label={pluralWord(settings.lang, 'set', logSetCount(log))} />
-          <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('tr.tonnage')} />
-          {log.durationMin ? <Stat value={log.durationMin} label="min" /> : null}
-          {log.rpe ? <Stat value={log.rpe} label="RPE" /> : null}
+          <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('log.weekTonnage')} />
+          {log.durationMin ? <Stat value={log.durationMin} label={pluralWord(settings.lang, 'minute', log.durationMin)} /> : null}
+          {log.rpe ? <Stat value={formatNumber(log.rpe)} label="RPE" /> : null}
         </Card>
         <WorkoutEditor exercises={log.exercises} onChange={(exercises) => setLog({ ...log, exercises })} />
         <Field

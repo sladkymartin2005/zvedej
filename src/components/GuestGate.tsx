@@ -14,7 +14,7 @@ export function GuestGate({ title }: { title?: string }) {
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={title ?? ''}
       />
-      <View style={{ flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <View style={{ flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <View
           style={{
             width: 72,

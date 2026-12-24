@@ -5,6 +5,7 @@ import { FlatList, Keyboard, Pressable, ScrollView, View, type ScrollViewInstanc
 import { TrainingHero } from '../../components/home/TrainingHero';
 import { CompetitionsSection, FoldersSection } from '../../components/home/HomeSections';
 import { ClubBadge, CsvBadge } from '../../components/ClubBadge';
+import { Sections, usePager } from '../../components/Sections';
 import { Avatar, Columns, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useSession } from '../../hooks/useSession';
@@ -41,7 +42,7 @@ export default function CsvScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('tab.csv')}
           onPress={() => emitTabEnter('index')}
-          style={{ alignSelf: 'center', paddingTop: 4, paddingBottom: 10 }}
+          style={{ alignSelf: 'center', paddingTop: 4, paddingBottom: 12 }}
         >
           <CsvBadge size={56} />
         </Pressable>
@@ -50,7 +51,7 @@ export default function CsvScreen() {
         style={
           desktop
             ? { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16, justifyContent: 'space-between' }
-            : { paddingHorizontal: 20, paddingTop: searching ? 8 : 0, paddingBottom: 16 }
+            : { paddingHorizontal: 16, paddingTop: searching ? 12 : 0, paddingBottom: searching ? 12 : 16 }
         }
         gap={8}
       >
@@ -78,7 +79,7 @@ export default function CsvScreen() {
         <ScrollView
           ref={scroller}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: desktop ? 16 : 20, paddingBottom: 40 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
         >
           <Columns
             gap={0}
@@ -99,13 +100,17 @@ export default function CsvScreen() {
   );
 }
 
+const FILTERS = ['lifters', 'clubs'] as const;
+type Filter = (typeof FILTERS)[number];
+
 function SearchResults({ q }: { q: string }) {
   const { t, colors } = useSettings();
   const me = useSession();
   const dq = useDebounced(q, 300);
   const [result, setResult] = useState<{ q: string; list: Profile[]; failed?: boolean } | null>(null);
   const [counts, setCounts] = useState<Record<number, number>>({});
-  const [filter, setFilter] = useState<'lifters' | 'clubs'>('lifters');
+  const [filter, setFilter] = useState<Filter>('lifters');
+  const pager = usePager(0);
 
   useEffect(() => {
     api
@@ -133,6 +138,7 @@ function SearchResults({ q }: { q: string }) {
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <Segmented
+          pager={pager}
           value={filter}
           onChange={setFilter}
           options={[
@@ -141,50 +147,54 @@ function SearchResults({ q }: { q: string }) {
           ]}
         />
       </View>
-      {filter === 'lifters' ? (
-        people === null ? (
-          <Loading />
-        ) : (
-          <FlatList
-            data={people}
-            keyboardShouldPersistTaps="handled"
-            keyExtractor={(p) => p.id}
-            contentContainerStyle={{ paddingBottom: 24 }}
-            ListEmptyComponent={
-              <T muted style={{ textAlign: 'center', padding: 24 }}>
-                {t(result?.failed ? 'common.error' : 'csv.noResults')}
-              </T>
-            }
-            renderItem={({ item }) => (
-              <ListItem
-                title={`${item.firstName} ${item.lastName}`}
-                subtitle={[clubName(item.clubId), item.weightCategory ? formatCategory(item.weightCategory) : null]
-                  .filter(Boolean)
-                  .join(', ')}
-                onPress={() => router.push(`/user/${item.id}`)}
-                left={<Avatar uri={item.avatarUrl} name={`${item.firstName} ${item.lastName}`} size={40} />}
+      <Sections pager={pager} keys={FILTERS} value={filter} onChange={setFilter}>
+        {(k) =>
+          k === 'lifters' ? (
+            people === null ? (
+              <Loading />
+            ) : (
+              <FlatList
+                data={people}
+                keyboardShouldPersistTaps="handled"
+                keyExtractor={(p) => p.id}
+                contentContainerStyle={{ paddingBottom: 24 }}
+                ListEmptyComponent={
+                  <T muted style={{ textAlign: 'center', padding: 24 }}>
+                    {t(result?.failed ? 'common.error' : 'csv.noResults')}
+                  </T>
+                }
+                renderItem={({ item }) => (
+                  <ListItem
+                    title={`${item.firstName} ${item.lastName}`}
+                    subtitle={[clubName(item.clubId), item.weightCategory ? formatCategory(item.weightCategory) : null]
+                      .filter(Boolean)
+                      .join(', ')}
+                    onPress={() => router.push(`/user/${item.id}`)}
+                    left={<Avatar uri={item.avatarUrl} name={`${item.firstName} ${item.lastName}`} size={40} />}
+                  />
+                )}
               />
-            )}
-          />
-        )
-      ) : (
-        <FlatList
-          data={clubs}
-          keyboardShouldPersistTaps="handled"
-          keyExtractor={(c) => String(c.id)}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          renderItem={({ item }) => (
-            <ListItem
-              left={<ClubBadge club={item} size={34} />}
-              title={item.name}
-              subtitle={`${item.city}, ${t(item.region === 'cechy' ? 'csv.region.cechy' : 'csv.region.morava')}`}
-              value={counts[item.id] ? `${counts[item.id]}` : undefined}
-              right={counts[item.id] ? <Ionicons name="person" size={14} color={colors.textMuted} /> : undefined}
-              onPress={() => router.push(`/club/${item.id}`)}
+            )
+          ) : (
+            <FlatList
+              data={clubs}
+              keyboardShouldPersistTaps="handled"
+              keyExtractor={(c) => String(c.id)}
+              contentContainerStyle={{ paddingBottom: 24 }}
+              renderItem={({ item }) => (
+                <ListItem
+                  left={<ClubBadge club={item} size={34} />}
+                  title={item.name}
+                  subtitle={`${item.city}, ${t(item.region === 'cechy' ? 'csv.region.cechy' : 'csv.region.morava')}`}
+                  value={counts[item.id] ? `${counts[item.id]}` : undefined}
+                  right={counts[item.id] ? <Ionicons name="person" size={14} color={colors.textMuted} /> : undefined}
+                  onPress={() => router.push(`/club/${item.id}`)}
+                />
+              )}
             />
-          )}
-        />
-      )}
+          )
+        }
+      </Sections>
     </View>
   );
 }

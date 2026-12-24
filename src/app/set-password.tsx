@@ -43,7 +43,7 @@ export default function SetPasswordScreen() {
         }
         title={t('guest.setPassword')}
       />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <Banner icon="lock-closed-outline" text={t('guest.setPasswordHint')} />
         <Field label={t('auth.password')} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
         <Field

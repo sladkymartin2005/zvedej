@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { bestLiftSeries, maxSeries, monthlyTonnage, topExercises, weeklyTonnage } from '../../lib/coach';
@@ -11,10 +11,15 @@ import { weekReadiness, wellnessSeries } from '../../lib/wellness';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { formatTonnage } from '../training/format';
-import { Card, Chip, Columns, Empty, Row, Segmented, T } from '../ui';
+import { Crossfade } from '../Crossfade';
+import { Reveal } from '../Reveal';
+import { ChipScroller } from '../ChipScroller';
+import { Card, Columns, Empty, Row, Segmented, T } from '../ui';
 import { BarChart } from './Charts';
 
-const H = 170;
+const H = 168;
+/** graf i s řádkem dat pod ním */
+const CHART_H = H + 20;
 type Pt = { date: string; kg: number };
 
 /**
@@ -74,16 +79,11 @@ export function ProgressCharts({
         <Card style={{ gap: 12 }}>
           <T v="h3">{t('prog.maxTitle')}</T>
           {lifts.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {lifts.map((l) => (
-                <Chip
-                  key={l}
-                  label={maxName(l, settings.lang, data.customExercises)}
-                  on={lift === l}
-                  onPress={() => setLift(l)}
-                />
-              ))}
-            </ScrollView>
+            <ChipScroller
+              items={lifts.map((l) => ({ key: l, label: maxName(l, settings.lang, data.customExercises) }))}
+              value={lift}
+              onChange={setLift}
+            />
           )}
           <Row gap={0} style={{ justifyContent: 'space-between' }}>
             <Big label={t('prog.currentMax')} value={curMax ? w(curMax) : '—'} />
@@ -96,9 +96,11 @@ export function ProgressCharts({
           </Row>
           {maxes.length || best.length ? (
             <>
-              <TimeChart maxes={maxes} best={best} />
+              <Crossfade id={lift} style={{ height: CHART_H }}>
+                {(l, first) => <TimeChart first={first} maxes={maxSeries(data, l)} best={bestLiftSeries(data.logs, l)} />}
+              </Crossfade>
               <Row gap={16} style={{ flexWrap: 'wrap' }}>
-                <Legend color="accent" dashed text={t('prog.legendMax')} />
+                <Legend color="accentText" dashed text={t('prog.legendMax')} />
                 <Legend color="support" text={t('prog.legendBest')} />
               </Row>
             </>
@@ -143,21 +145,26 @@ export function ProgressCharts({
 function Big({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   const { colors } = useSettings();
   return (
-    <View style={{ flex: 1, gap: 1 }}>
-      <T style={{ fontFamily: FONTS.black, fontSize: 18 }} color={accent ? colors.successText : undefined} numberOfLines={1}>
+    <View style={{ flex: 1, gap: 2 }}>
+      <T
+        tabular
+        style={{ fontFamily: FONTS.black, fontSize: 17 }}
+        color={accent ? colors.successText : undefined}
+        numberOfLines={1}
+      >
         {value}
       </T>
-      <T v="caption" muted numberOfLines={1}>
+      <T v="caption" muted numberOfLines={2}>
         {label}
       </T>
     </View>
   );
 }
 
-function Legend({ color, text, dashed }: { color: 'accent' | 'support'; text: string; dashed?: boolean }) {
+function Legend({ color, text, dashed }: { color: 'accentText' | 'support'; text: string; dashed?: boolean }) {
   const { colors } = useSettings();
   return (
-    <Row gap={6}>
+    <Row gap={8}>
       <Svg width={22} height={8}>
         <Line
           x1={1}
@@ -178,11 +185,13 @@ function Legend({ color, text, dashed }: { color: 'accent' | 'support'; text: st
 }
 
 /** Graf s časovou osou: schodovitá čára maxima + body nejtěžších vah z tréninků. */
-function TimeChart({ maxes, best }: { maxes: Pt[]; best: Pt[] }) {
+function TimeChart({ maxes, best, first }: { maxes: Pt[]; best: Pt[]; first: boolean }) {
   const { colors, locale, settings } = useSettings();
   const [w, setW] = useState(0);
   const unit = settings.unit;
   const all = [...maxes, ...best];
+  // prolnutí na cvik, který ještě nemá žádný bod
+  if (!all.length) return null;
   const today = todayISO();
   const dates = all.map((p) => p.date).sort();
   const start = dates[0];
@@ -209,45 +218,58 @@ function TimeChart({ maxes, best }: { maxes: Pt[]; best: Pt[] }) {
   return (
     <View style={{ gap: 4 }}>
       <View style={{ height: H }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        <T v="caption" muted style={{ position: 'absolute', left: 0, top: -2, fontSize: 11, fontWeight: '600' }}>
+        <T v="caption" muted style={{ position: 'absolute', left: 0, top: -2, fontWeight: '600' }}>
           {hi} {unit}
         </T>
-        <T v="caption" muted style={{ position: 'absolute', left: 0, bottom: -2, fontSize: 11, fontWeight: '600' }}>
+        <T v="caption" muted style={{ position: 'absolute', left: 0, bottom: -2, fontWeight: '600' }}>
           {lo} {unit}
         </T>
         {w > 0 && (
-          <Svg width={w} height={H}>
-            {[0.25, 0.5, 0.75].map((f) => (
-              <Line key={f} x1={0} x2={w} y1={H * f} y2={H * f} stroke={colors.border} strokeWidth={1} strokeDasharray="4 4" />
-            ))}
-            {best.length > 1 && (
-              <Polyline
-                points={best.map((p) => `${x(p.date)},${y(p.kg)}`).join(' ')}
-                fill="none"
-                stroke={colors.support}
-                strokeOpacity={0.45}
-                strokeWidth={1.5}
-                strokeLinejoin="round"
-              />
-            )}
-            {best.map((p, i) => (
-              <Circle key={i} cx={x(p.date)} cy={y(p.kg)} r={3} fill={colors.support} />
-            ))}
-            {step ? (
-              <Path d={step} fill="none" stroke={colors.accentText} strokeWidth={3} strokeDasharray="7 4" strokeLinecap="round" />
-            ) : null}
-            {maxes.map((p, i) => (
-              <Circle
-                key={`m${i}`}
-                cx={x(p.date)}
-                cy={y(p.kg)}
-                r={4.5}
-                fill={colors.accentText}
-                stroke={colors.surface}
-                strokeWidth={1.5}
-              />
-            ))}
-          </Svg>
+          <>
+            <Svg width={w} height={H}>
+              {[0.25, 0.5, 0.75].map((f) => (
+                <Line key={f} x1={0} x2={w} y1={H * f} y2={H * f} stroke={colors.border} strokeWidth={1} strokeDasharray="4 4" />
+              ))}
+            </Svg>
+            <Reveal width={w} animate={first}>
+              <Svg width={w} height={H}>
+                {best.length > 1 && (
+                  <Polyline
+                    points={best.map((p) => `${x(p.date)},${y(p.kg)}`).join(' ')}
+                    fill="none"
+                    stroke={colors.support}
+                    strokeOpacity={0.45}
+                    strokeWidth={1.5}
+                    strokeLinejoin="round"
+                  />
+                )}
+                {best.map((p, i) => (
+                  <Circle key={i} cx={x(p.date)} cy={y(p.kg)} r={3} fill={colors.support} />
+                ))}
+                {step ? (
+                  <Path
+                    d={step}
+                    fill="none"
+                    stroke={colors.accentText}
+                    strokeWidth={3}
+                    strokeDasharray="7 4"
+                    strokeLinecap="round"
+                  />
+                ) : null}
+                {maxes.map((p, i) => (
+                  <Circle
+                    key={`m${i}`}
+                    cx={x(p.date)}
+                    cy={y(p.kg)}
+                    r={4.5}
+                    fill={colors.accentText}
+                    stroke={colors.surface}
+                    strokeWidth={1.5}
+                  />
+                ))}
+              </Svg>
+            </Reveal>
+          </>
         )}
       </View>
       <Row style={{ justifyContent: 'space-between' }}>

@@ -78,7 +78,7 @@ export default function ReportContentScreen() {
     <Screen>
       <Header left={<IconButton name="chevron-back" onPress={back} label={t('common.back')} />} title={t('dsa.title')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           {sent ? (
             <View style={{ alignItems: 'center', gap: 12, paddingVertical: 32 }}>
               <Ionicons name="checkmark-circle" size={56} color={colors.success} />
@@ -107,7 +107,7 @@ export default function ReportContentScreen() {
               <T v="label" muted>
                 {t('dsa.category')}
               </T>
-              <View style={{ gap: 6 }}>
+              <View style={{ gap: 8 }}>
                 {CATEGORIES.map((c) => {
                   const on = category === c;
                   return (
@@ -119,9 +119,9 @@ export default function ReportContentScreen() {
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        gap: 10,
-                        paddingVertical: 10,
-                        paddingHorizontal: 14,
+                        gap: 12,
+                        paddingVertical: 12,
+                        paddingHorizontal: 16,
                         ...rounded(radius.md),
                         borderWidth: 1.5,
                         borderColor: on ? colors.primary : colors.border,

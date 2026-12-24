@@ -54,11 +54,11 @@ export default function CoachesScreen() {
           <Loading />
         )
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
           {pending.map((c) => {
             const name = `${c.profile.firstName} ${c.profile.lastName}`.trim();
             return (
-              <Card key={c.profile.id} style={{ gap: 10 }}>
+              <Card key={c.profile.id} style={{ gap: 12 }}>
                 <Row gap={12}>
                   <Avatar uri={c.profile.avatarUrl} name={name} size={44} />
                   <View style={{ flex: 1 }}>

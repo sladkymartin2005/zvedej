@@ -62,7 +62,7 @@ export default function ClubScreen() {
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={t('pr.club')}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         <Card>
           <Row gap={12}>
             <ClubBadge club={club} size={48} />

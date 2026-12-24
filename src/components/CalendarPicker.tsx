@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { parseISODate, toISODate, todayISO, weekdayMon0 } from '../lib/date';
 import type { TKey } from '../lib/i18n';
-import { radius } from '../lib/theme';
+import { FLAG, radius } from '../lib/theme';
 import { useSettings } from '../providers/SettingsProvider';
 import { IconButton, Row, T } from './ui';
 
@@ -28,13 +28,13 @@ export function CalendarPicker({ value, onChange }: { value: string; onChange: (
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
 
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <IconButton name="chevron-back" onPress={() => shift(-1)} />
+        <IconButton name="chevron-back" label={t('common.prevMonth')} onPress={() => shift(-1)} />
         <T v="h3" style={{ textTransform: 'capitalize' }}>
           {title}
         </T>
-        <IconButton name="chevron-forward" onPress={() => shift(1)} />
+        <IconButton name="chevron-forward" label={t('common.nextMonth')} onPress={() => shift(1)} />
       </Row>
       <Row gap={0}>
         {[0, 1, 2, 3, 4, 5, 6].map((w) => (
@@ -65,7 +65,7 @@ export function CalendarPicker({ value, onChange }: { value: string; onChange: (
                     borderColor: colors.primary,
                   }}
                 >
-                  <T style={{ fontWeight: on || isToday ? '800' : '500' }} color={on ? '#FFF' : undefined}>
+                  <T style={{ fontWeight: on || isToday ? '800' : '500' }} color={on ? FLAG.white : undefined}>
                     {Number(iso.slice(8))}
                   </T>
                 </Pressable>

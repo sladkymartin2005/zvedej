@@ -24,12 +24,12 @@ export function FormBanner() {
         ...rounded(radius.lg),
         borderWidth: 1.5,
         borderColor: colors.warning,
-        padding: 14,
-        gap: 10,
+        padding: 16,
+        gap: 12,
         backgroundColor: 'rgba(179,95,0,0.08)',
       }}
     >
-      <Row gap={10} style={{ alignItems: 'flex-start' }}>
+      <Row gap={12} style={{ alignItems: 'flex-start' }}>
         <Ionicons name="battery-half" size={22} color={colors.warning} />
         <View style={{ flex: 1, gap: 2 }}>
           <T style={{ fontFamily: FONTS.bold }}>{t('sug.lowTitle', { n: score })}</T>

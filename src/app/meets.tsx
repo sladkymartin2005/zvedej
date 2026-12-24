@@ -5,6 +5,7 @@ import { ClubBadge } from '../components/ClubBadge';
 import { MeetChart } from '../components/MeetChart';
 import { isMedal, Medal } from '../components/Medal';
 import { Button, Empty, Header, IconButton, ListItem, Loading, PressScale, Row, Screen, Segmented, T } from '../components/ui';
+import { Sections, usePager } from '../components/Sections';
 import { api } from '../lib/api';
 import { getClub } from '../lib/clubs';
 import { formatDate } from '../lib/date';
@@ -31,6 +32,10 @@ import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
 import { useAttempt } from '../hooks/useRemote';
 import { HitArea } from '../components/HitArea';
+
+const TABS = ['list', 'chart'] as const;
+type Tab = (typeof TABS)[number];
+const LIST_ONLY: readonly Tab[] = ['list'];
 
 const add = () => router.push('/meet-edit');
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
@@ -77,7 +82,8 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
   const attempt = useAttempt();
   const sections = useMemo(() => meetsByYear(meets), [meets]);
   const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<'list' | 'chart'>('list');
+  const [tab, setTab] = useState<Tab>('list');
+  const pager = usePager(0);
   // vybraný rok mohl zmizet smazáním posledního závodu
   const shown = sections.find((s) => s.title === picked) ?? sections[0];
   const top = useMemo(() => yearBests(shown?.data ?? []), [shown]);
@@ -93,100 +99,105 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
           ) : undefined
         }
       />
-      {name ? <T style={{ fontFamily: FONTS.bold, marginHorizontal: 20, marginTop: 12 }}>{name}</T> : null}
+      {name ? <T style={{ fontFamily: FONTS.bold, marginHorizontal: 16, marginTop: 12 }}>{name}</T> : null}
       {meets.length ? (
         <Segmented
+          pager={pager}
           options={[
             { key: 'list', label: t('meet.tabList') },
             { key: 'chart', label: t('meet.chart') },
           ]}
           value={tab}
           onChange={setTab}
-          style={{ marginHorizontal: 20, marginTop: 12 }}
+          style={{ marginHorizontal: 16, marginTop: 12 }}
         />
       ) : null}
-      {meets.length && tab === 'chart' ? (
-        <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20, paddingBottom: 12 }}>
-          <MeetChart meets={meets} gender={gender} own={own} />
-        </ScrollView>
-      ) : (
-        <SectionList
-          // obrazovka ukazuje vždy jeden rok, přepíná se nahoře
-          sections={shown ? [shown] : []}
-          keyExtractor={(m) => m.id}
-          stickySectionHeadersEnabled={false}
-          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-          ListEmptyComponent={
-            <View style={{ gap: 16, alignItems: 'flex-start' }}>
-              <T muted>{t(own ? 'meet.empty' : 'meet.emptyFriend')}</T>
-              {own ? <Button title={t('meet.add')} onPress={add} /> : null}
-            </View>
-          }
-          ListHeaderComponent={
-            shown ? (
-              <Best
-                year={shown.title}
-                meets={shown.data}
-                years={sections.map((s) => s.title)}
-                onYear={setPicked}
-                gender={gender}
-              />
-            ) : undefined
-          }
-          renderSectionHeader={({ section }) => (
-            <View style={[styles.head, { borderBottomColor: colors.outline }]}>
-              <T v="h3" style={{ flex: 1 }}>
-                {plural(settings.lang, 'meet', section.data.length)}
-              </T>
-              {MEET_LIFTS.map((l) => (
-                <T key={l} v="caption" muted style={styles[l]}>
-                  {t(LIFT_LABEL[l])}
-                </T>
-              ))}
-            </View>
-          )}
-          ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
-          renderItem={({ item }) => (
-            <MeetRow
-              meet={item}
-              gender={gender}
-              own={own}
-              best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }}
-            />
-          )}
-          ListFooterComponent={
-            meets.length ? (
-              <View style={{ marginTop: 16, gap: 4 }}>
-                <T v="caption" color={colors.accentText}>
-                  {t('meet.prLegend')}
-                </T>
-                {own || shown.data.some((m) => m.bodyweight) ? (
-                  <T v="caption" color={colors.sinclair}>
-                    {t('meet.sinclairLegend')}
+      <Sections pager={pager} keys={meets.length ? TABS : LIST_ONLY} value={meets.length ? tab : 'list'} onChange={setTab}>
+        {(k) =>
+          k === 'chart' ? (
+            <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 12 }}>
+              <MeetChart meets={meets} gender={gender} own={own} />
+            </ScrollView>
+          ) : (
+            <SectionList
+              // obrazovka ukazuje vždy jeden rok, přepíná se nahoře
+              sections={shown ? [shown] : []}
+              keyExtractor={(m) => m.id}
+              stickySectionHeadersEnabled={false}
+              contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+              ListEmptyComponent={
+                <View style={{ gap: 16, alignItems: 'flex-start' }}>
+                  <T muted>{t(own ? 'meet.empty' : 'meet.emptyFriend')}</T>
+                  {own ? <Button title={t('meet.add')} onPress={add} /> : null}
+                </View>
+              }
+              ListHeaderComponent={
+                shown ? (
+                  <Best
+                    year={shown.title}
+                    meets={shown.data}
+                    years={sections.map((s) => s.title)}
+                    onYear={setPicked}
+                    gender={gender}
+                  />
+                ) : undefined
+              }
+              renderSectionHeader={({ section }) => (
+                <View style={[styles.head, { borderBottomColor: colors.outline }]}>
+                  <T v="h3" style={{ flex: 1 }}>
+                    {plural(settings.lang, 'meet', section.data.length)}
                   </T>
-                ) : null}
-                {own && (!gender || shown.data.some((m) => !m.bodyweight)) ? (
-                  <T v="caption" muted>
-                    {t(gender ? 'meet.chartNoSinclair' : 'meet.genderHint')}
-                  </T>
-                ) : null}
-                {own ? (
-                  <View style={{ marginTop: 12, marginHorizontal: -16 }}>
-                    <ListItem
-                      icon="eye-outline"
-                      title={t('pr.showBodyweight')}
-                      subtitle={t('pr.showBodyweightHint')}
-                      wrap
-                      toggle={profile?.showBodyweight ?? false}
-                      onToggle={(showBodyweight) => attempt(saveProfile({ showBodyweight }))}
-                    />
+                  {MEET_LIFTS.map((l) => (
+                    <T key={l} v="caption" muted style={styles[l]}>
+                      {t(LIFT_LABEL[l])}
+                    </T>
+                  ))}
+                </View>
+              )}
+              ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
+              renderItem={({ item }) => (
+                <MeetRow
+                  meet={item}
+                  gender={gender}
+                  own={own}
+                  best={{ snatch: top.snatch === item.id, cleanJerk: top.cleanJerk === item.id }}
+                />
+              )}
+              ListFooterComponent={
+                meets.length ? (
+                  <View style={{ marginTop: 16, gap: 4 }}>
+                    <T v="caption" color={colors.accentText}>
+                      {t('meet.prLegend')}
+                    </T>
+                    {own || shown.data.some((m) => m.bodyweight) ? (
+                      <T v="caption" color={colors.sinclair}>
+                        {t('meet.sinclairLegend')}
+                      </T>
+                    ) : null}
+                    {own && (!gender || shown.data.some((m) => !m.bodyweight)) ? (
+                      <T v="caption" muted>
+                        {t(gender ? 'meet.chartNoSinclair' : 'meet.genderHint')}
+                      </T>
+                    ) : null}
+                    {own ? (
+                      <View style={{ marginTop: 12, marginHorizontal: -16 }}>
+                        <ListItem
+                          icon="eye-outline"
+                          title={t('pr.showBodyweight')}
+                          subtitle={t('pr.showBodyweightHint')}
+                          wrap
+                          toggle={profile?.showBodyweight ?? false}
+                          onToggle={(showBodyweight) => attempt(saveProfile({ showBodyweight }))}
+                        />
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-              </View>
-            ) : undefined
-          }
-        />
-      )}
+                ) : undefined
+              }
+            />
+          )
+        }
+      </Sections>
     </Screen>
   );
 }
@@ -358,7 +369,7 @@ function MeetRow({
         </T>
       ) : null}
       {club ? (
-        <Row gap={6}>
+        <Row gap={8}>
           {badge ? <ClubBadge club={badge} size={20} /> : null}
           <T v="small" muted style={{ flex: 1 }}>
             {club}
@@ -393,7 +404,7 @@ function MeetRow({
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'baseline', borderBottomWidth: 2, marginTop: 32, paddingBottom: 8 },
   year: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2 },
-  row: { paddingVertical: 14, gap: 2 },
+  row: { paddingVertical: 16, gap: 2 },
   // sloupce výsledků drží stejnou šířku v záhlaví i v řádcích
   snatch: { width: 48, textAlign: 'right' },
   cleanJerk: { width: 52, textAlign: 'right' },

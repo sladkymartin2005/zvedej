@@ -162,11 +162,11 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {err ? (
-          <T color={colors.accentText} style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+          <T color={colors.accentText} style={{ paddingHorizontal: 16, paddingTop: 12 }}>
             {err}
           </T>
         ) : null}
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <InputLine
             label={t('pr.snatch')}
             unit={unit}
@@ -220,7 +220,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           >
             <View style={{ flex: 1, gap: 8 }}>
               <T muted>{t(profile.gender === 'F' ? 'meet.clubF' : 'meet.club')}</T>
-              <Row gap={10}>
+              <Row gap={12}>
                 {badge ? <ClubBadge club={badge} size={32} /> : null}
                 <T style={[styles.value, { flex: 1 }]}>{club ?? t('pr.noClub')}</T>
               </Row>
@@ -261,18 +261,18 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           <InputLine label={t('meet.note')} value={m.note ?? ''} maxLength={500} onChangeText={(note) => set({ note })} />
 
           {orig ? (
-            <Pressable
-              accessibilityRole="button"
-              style={[styles.link, { marginTop: 12 }]}
+            <Button
+              kind="ghost"
+              icon="trash-outline"
+              title={t('common.delete')}
+              style={{ marginTop: 16 }}
               onPress={() => {
                 const undo = training.removeWithUndo('meet', orig.id);
                 allowLeave();
                 close();
                 undoToast(t('undo.meet'), t('common.undo'), undo);
               }}
-            >
-              <T color={colors.danger}>{t('common.delete')}</T>
-            </Pressable>
+            />
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -435,8 +435,7 @@ const styles = StyleSheet.create({
   input: { fontSize: 16, fontFamily: FONTS.bold, height: 50, padding: 0 },
   value: { fontSize: 16, fontFamily: FONTS.bold },
   total: { fontSize: 22, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  club: { paddingVertical: 14 },
-  link: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', marginBottom: 12 },
-  medal: { alignItems: 'center', gap: 5 },
+  club: { paddingVertical: 16 },
+  medal: { alignItems: 'center', gap: 4 },
   mark: { width: 18, height: 2, borderRadius: 1 },
 });

@@ -1,9 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { PushPrompt } from '../components/PushPrompt';
+import { AnimatedRows } from '../components/AnimatedRows';
 import { ClubBadge } from '../components/ClubBadge';
 import { Avatar, Button, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, Segmented, T } from '../components/ui';
+import { Sections, usePager } from '../components/Sections';
 import { api } from '../lib/api';
 import { getClub } from '../lib/clubs';
 import { useIsDesktop } from '../lib/layout';
@@ -15,10 +17,14 @@ import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useAttempt, useRemote } from '../hooks/useRemote';
 
+const TABS = ['friends', 'requests'] as const;
+type Tab = (typeof TABS)[number];
+
 export default function FriendsScreen() {
   const { t, colors } = useSettings();
   const desktop = useIsDesktop();
-  const [tab, setTab] = useState<'friends' | 'requests'>('friends');
+  const [tab, setTab] = useState<Tab>('friends');
+  const pager = usePager(0);
   const { data, failed, reload: load } = useRemote(api.friendsOverview);
   useFocusEffect(load);
   const attempt = useAttempt();
@@ -41,16 +47,17 @@ export default function FriendsScreen() {
     const row = (
       <Row style={{ paddingVertical: 8 }} gap={12}>
         <Pressable
+          accessibilityRole="button"
           onPress={() => router.push(`/user/${p.id}`)}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
         >
           <Avatar uri={p.avatarUrl} name={`${p.firstName} ${p.lastName}`} size={48} online={isOnline(seen)} />
           <View style={{ flex: 1 }}>
-            <T style={{ fontSize: 16, fontWeight: '700' }} numberOfLines={1}>
+            <T style={{ fontWeight: '700' }} numberOfLines={1}>
               {p.firstName} {p.lastName}
             </T>
             {club && (
-              <Row gap={6}>
+              <Row gap={8}>
                 <ClubBadge club={club} size={20} />
                 <T v="small" muted numberOfLines={1} style={{ flex: 1 }}>
                   {club.name}
@@ -73,7 +80,7 @@ export default function FriendsScreen() {
       </Row>
     );
     return below ? (
-      <View style={{ paddingBottom: 10 }}>
+      <View style={{ paddingBottom: 12 }}>
         {row}
         {below}
       </View>
@@ -99,8 +106,9 @@ export default function FriendsScreen() {
           )
         }
       />
-      <View style={{ padding: 16, paddingBottom: 6 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
         <Segmented
+          pager={pager}
           value={tab}
           onChange={setTab}
           options={[
@@ -116,79 +124,86 @@ export default function FriendsScreen() {
         ) : (
           <Loading />
         )
-      ) : tab === 'friends' ? (
-        <FlatList
-          data={data.friends}
-          keyExtractor={(p) => p.id}
-          contentContainerStyle={{ padding: 16, paddingTop: 4 }}
-          ListEmptyComponent={<Empty icon="people-outline" text={t('soc.noFriends')} />}
-          renderItem={({ item }) =>
-            person(
-              item,
-              <Row gap={2}>
-                <IconButton
-                  name="chatbubble-ellipses-outline"
-                  onPress={() => router.push(`/chat/${item.id}`)}
-                  label={t('soc.message')}
-                />
-                <IconButton
-                  name="person-remove-outline"
-                  color={colors.textMuted}
-                  label={t('soc.removeFriend')}
-                  onPress={async () => {
-                    if (
-                      !(await confirm(t('soc.removeFriendQ'), {
-                        ok: t('soc.removeFriend'),
-                        cancel: t('common.cancel'),
-                        destructive: true,
-                      }))
-                    )
-                      return;
-                    await attempt(api.removeFriend(item.id));
-                    load();
-                  }}
-                />
-              </Row>,
-            )
-          }
-        />
       ) : (
-        <FlatList
-          data={requests}
-          keyExtractor={(x) => x.kind + x.p.id}
-          contentContainerStyle={{ padding: 16, paddingTop: 4 }}
-          ListEmptyComponent={<Empty icon="mail-open-outline" text={t('soc.noRequests')} />}
-          renderItem={({ item }) =>
-            person(
-              item.p,
-              item.kind === 'in' ? undefined : (
-                <Button
-                  small
-                  kind="ghost"
-                  title={t('common.cancel')}
-                  onPress={async () => {
-                    await attempt(api.removeFriend(item.p.id));
-                    load();
-                  }}
-                />
-              ),
-              item.kind === 'in' ? t('soc.incoming') : t('soc.requestSent'),
-              // tlačítka pod jménem, ať se vejde celé jméno i klub
-              item.kind === 'in' ? (
-                <Row gap={8}>
-                  <Button small title={t('soc.accept')} onPress={() => respond(item.p.id, true)} style={{ flex: 1 }} />
-                  <Button
-                    small
-                    kind="secondary"
-                    title={t('soc.decline')}
-                    onPress={() => respond(item.p.id, false)}
-                    style={{ flex: 1 }}
-                  />
-                </Row>
-              ) : undefined,
+        <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
+          {(k) =>
+            k === 'friends' ? (
+              <FlatList
+                data={data.friends}
+                keyExtractor={(p) => p.id}
+                contentContainerStyle={{ padding: 16, paddingTop: 4 }}
+                ListEmptyComponent={<Empty icon="people-outline" text={t('soc.noFriends')} />}
+                renderItem={({ item }) =>
+                  person(
+                    item,
+                    <Row gap={2}>
+                      <IconButton
+                        name="chatbubble-ellipses-outline"
+                        onPress={() => router.push(`/chat/${item.id}`)}
+                        label={t('soc.message')}
+                      />
+                      <IconButton
+                        name="person-remove-outline"
+                        color={colors.textMuted}
+                        label={t('soc.removeFriend')}
+                        onPress={async () => {
+                          if (
+                            !(await confirm(t('soc.removeFriendQ'), {
+                              ok: t('soc.removeFriend'),
+                              cancel: t('common.cancel'),
+                              destructive: true,
+                            }))
+                          )
+                            return;
+                          await attempt(api.removeFriend(item.id));
+                          load();
+                        }}
+                      />
+                    </Row>,
+                  )
+                }
+              />
+            ) : (
+              <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4 }}>
+                <AnimatedRows>
+                  {!requests.length && <Empty icon="mail-open-outline" text={t('soc.noRequests')} />}
+                  {requests.map((item) => (
+                    <View key={item.kind + item.p.id}>
+                      {person(
+                        item.p,
+                        item.kind === 'in' ? undefined : (
+                          <Button
+                            small
+                            kind="ghost"
+                            title={t('common.cancel')}
+                            onPress={async () => {
+                              await attempt(api.removeFriend(item.p.id));
+                              load();
+                            }}
+                          />
+                        ),
+                        item.kind === 'in' ? t('soc.incoming') : t('soc.requestSent'),
+                        // tlačítka pod jménem, ať se vejde celé jméno i klub
+                        item.kind === 'in' ? (
+                          <Row gap={8}>
+                            <Button small title={t('soc.accept')} onPress={() => respond(item.p.id, true)} style={{ flex: 1 }} />
+                            <Button
+                              small
+                              kind="secondary"
+                              title={t('soc.decline')}
+                              onPress={() => respond(item.p.id, false)}
+                              style={{ flex: 1 }}
+                            />
+                          </Row>
+                        ) : undefined,
+                      )}
+                    </View>
+                  ))}
+                </AnimatedRows>
+              </ScrollView>
             )
           }
-        />
+        </Sections>
       )}
     </Screen>
   );

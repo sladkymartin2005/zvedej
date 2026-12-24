@@ -5,6 +5,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { IconButton, Row, T } from './ui';
+import { FLAG } from '../lib/theme';
 
 /** Odznáček s počtem v rohu ikony. */
 export function CountBadge({ n, top = -2, right = -4 }: { n: number; top?: number; right?: number }) {
@@ -28,7 +29,7 @@ export function CountBadge({ n, top = -2, right = -4 }: { n: number; top?: numbe
         paddingHorizontal: 4,
       }}
     >
-      <T v="caption" color="#FFF" style={{ fontWeight: '800', fontSize: 11, lineHeight: 14 }}>
+      <T v="caption" color={FLAG.white} style={{ fontWeight: '800', fontSize: 12, lineHeight: 14 }}>
         {n > 9 ? '9+' : n}
       </T>
     </View>
@@ -41,7 +42,7 @@ export function SocialButtons() {
   const { unread, requests } = useInbox();
   if (!session) return null;
   return (
-    <Row gap={6}>
+    <Row gap={8}>
       <View>
         <IconButton name="people-outline" label={t('soc.friends')} onPress={() => router.push('/friends')} />
         <CountBadge n={requests} />

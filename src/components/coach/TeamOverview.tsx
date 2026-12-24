@@ -6,7 +6,7 @@ import { useToday } from '../../hooks/useToday';
 import { teamToday, type TeamTodayRow } from '../../lib/coach';
 import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import { logSetCount, logTonnage } from '../../lib/training';
 import type { TeamMember } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
@@ -29,7 +29,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
   const attention = new Set([...o.pain, ...o.lowReadiness].map((r) => r.member.profile.id)).size;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 48 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
       {/* souhrn dne */}
       <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.lg), padding: 16, gap: 12 }}>
         <T v="caption" color="rgba(255,255,255,0.95)" style={{ fontFamily: FONTS.bold, letterSpacing: 0.6 }}>
@@ -122,7 +122,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
 function Big({ value, label, warn }: { value: string; label: string; warn?: boolean }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <T tabular style={{ fontSize: 26, lineHeight: 32, fontFamily: FONTS.black, color: warn ? '#FFE08A' : '#FFFFFF' }}>
+      <T tabular style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, color: warn ? GOLD : FLAG.white }}>
         {value}
       </T>
       <T v="caption" color="rgba(255,255,255,0.95)" style={{ textAlign: 'center' }}>
@@ -204,7 +204,7 @@ function Item({
         <View
           style={{ minWidth: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: color }}
         >
-          <T v="small" color="#FFF" style={{ fontFamily: FONTS.black, textAlign: 'center' }}>
+          <T v="small" color={FLAG.white} style={{ fontFamily: FONTS.black, textAlign: 'center' }}>
             {badge}
           </T>
         </View>

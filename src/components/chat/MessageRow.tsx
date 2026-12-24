@@ -1,18 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useDrag } from '../../hooks/useDrag';
 import { isPending, type ChatMessage } from '../../lib/chatMessages';
-import { useReducedMotion } from '../../lib/motion';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { Glide } from '../../lib/glide';
+import { rubberband } from '../../lib/motion';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
+import { GlideView, MOVE_X, type Track } from '../GlideView';
 import { T } from '../ui';
 
-/** kam až jde zprávu odtáhnout a odkud už se puštěním odpoví (px) */
-const MAX_DRAG = 76;
+/** odkud už se puštěním odpoví a jak velký je odpor za touhle hranicí (px) */
 const REPLY_AT = 52;
-/** web: vodorovný tah patří zprávě, svislý dál posouvá chat */
-const PAN_Y = (Platform.OS === 'web' ? { touchAction: 'pan-y' } : {}) as ViewStyle;
-const NATIVE = Platform.OS !== 'web';
+const STIFF = 60;
+/** okraj displeje, kde má přednost systémové gesto zpět */
+const EDGE = 24;
+
+const ENTER: Track = { input: [0, 0.5, 1], opacity: [0, 1, 1], translateY: [44, 22, 0], scale: [0.8, 0.9, 1] };
+const ICON: Track = { input: [0, 14, REPLY_AT], opacity: [0, 0, 1], scale: [0, 0, 1] };
 
 export interface Quote {
   /** kdo citovanou zprávu napsal */
@@ -51,68 +56,62 @@ export function MessageRow({
   rowRef: (view: React.ComponentRef<typeof View> | null) => void;
 }) {
   const { colors, tap, t } = useSettings();
-  const reduced = useReducedMotion();
   const pending = isPending(item);
   // animuje se jen právě odeslaná zpráva, ne starší při posouvání chatu
-  const [enter] = useState(() => new Animated.Value(pending && !reduced ? 0 : 1));
-  const [drag] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    Animated.timing(enter, { toValue: 1, duration: 280, easing: Easing.out(Easing.back(1.4)), useNativeDriver: NATIVE }).start();
-  }, [enter]);
+  const [enter] = useState(() => new Glide(pending ? 0 : 1, 0.005));
+  useEffect(() => enter.to(1, { response: 0.32 }), [enter]);
 
-  // obsluha tažení čte vždy aktuální hodnoty přes ref (PanResponder se vytváří jen jednou)
-  const latest = useRef({ onReply, tap, armed: false });
-  useEffect(() => {
-    latest.current.onReply = onReply;
-    latest.current.tap = tap;
-  });
-  // eslint-disable-next-line react-hooks/refs -- ref se čte jen v obsluze tažení, ne při vykreslení
-  const [pan] = useState(() => {
-    const back = () => {
-      latest.current.armed = false;
-      Animated.spring(drag, { toValue: 0, speed: 24, bounciness: 6, useNativeDriver: false }).start();
-    };
-    return PanResponder.create({
-      // jen zřetelně vodorovný tah doprava, jinak se posouvá chat
-      onMoveShouldSetPanResponder: (_, g) => !!latest.current.onReply && g.dx > 10 && g.dx > Math.abs(g.dy) * 1.6,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_, g) => {
-        const x = Math.max(0, g.dx - 10);
+  const [x] = useState(() => new Glide(0));
+  const armed = useRef(false);
+  const back = (velocity = 0) => {
+    armed.current = false;
+    x.to(0, { response: 0.3, velocity });
+  };
+  const base = useRef(0);
+  const { ref: dragRef, panHandlers } = useDrag(
+    'x',
+    {
+      accept: (at) => at > EDGE,
+      claim: (d) => d > 0,
+      start: () => {
+        base.current = x.stop();
+      },
+      move: (d) => {
+        const to = Math.max(0, base.current + d);
         // za hranicí odpovědi jde tah ztuha
-        drag.setValue(Math.min(MAX_DRAG, x < REPLY_AT ? x : REPLY_AT + (x - REPLY_AT) * 0.3));
-        if (x >= REPLY_AT && !latest.current.armed) latest.current.tap();
-        latest.current.armed = x >= REPLY_AT;
+        x.set(to < REPLY_AT ? to : REPLY_AT + rubberband(to - REPLY_AT, STIFF));
+        if (to >= REPLY_AT && !armed.current) tap();
+        armed.current = to >= REPLY_AT;
       },
-      onPanResponderRelease: () => {
-        if (latest.current.armed) latest.current.onReply?.();
-        back();
+      end: (v) => {
+        if (armed.current) onReply?.();
+        back(v);
       },
-      onPanResponderTerminate: back,
-    });
-  });
+      cancel: back,
+    },
+    !!onReply,
+  );
 
-  const icon = drag.interpolate({ inputRange: [0, 14, REPLY_AT], outputRange: [0, 0, 1], extrapolate: 'clamp' });
   return (
-    <View ref={rowRef} onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={PAN_Y} {...pan.panHandlers}>
+    <View ref={rowRef} onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
       {marked && <View pointerEvents="none" style={[styles.mark, { backgroundColor: colors.primarySoft, borderLeftColor: colors.support }]} />}
-      <Animated.View
-        aria-hidden
-        pointerEvents="none"
-        style={[styles.icon, { backgroundColor: colors.supportFill, opacity: icon, transform: [{ scale: icon }] }]}
-      >
-        <Ionicons name="arrow-undo" size={16} color="#FFF" />
-      </Animated.View>
-      <Animated.View style={{ transform: [{ translateX: drag }] }}>
-        <Animated.View
-          style={{
-            alignItems: mine ? 'flex-end' : 'flex-start',
-            transformOrigin: 'bottom right',
-            opacity: enter.interpolate({ inputRange: [0, 0.5], outputRange: [0, 1], extrapolate: 'clamp' }),
-            transform: [
-              { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [44, 0] }) },
-              { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) },
-            ],
-          }}
+      {onReply && (
+        <GlideView
+          glide={x}
+          track={ICON}
+          aria-hidden
+          pointerEvents="none"
+          style={[styles.icon, { backgroundColor: colors.supportFill }]}
+        >
+          <Ionicons name="arrow-undo" size={16} color={FLAG.white} />
+        </GlideView>
+      )}
+      <View ref={dragRef} {...panHandlers}>
+      <GlideView glide={x} track={MOVE_X}>
+        <GlideView
+          glide={enter}
+          track={ENTER}
+          style={{ alignItems: mine ? 'flex-end' : 'flex-start', transformOrigin: 'bottom right' }}
         >
           <Pressable
             onLongPress={onMenu}
@@ -124,11 +123,11 @@ export function MessageRow({
             onAccessibilityAction={() => onReply?.()}
             style={{
               maxWidth: '82%',
-              paddingHorizontal: 14,
-              paddingVertical: 9,
+              paddingHorizontal: 16,
+              paddingVertical: 8,
               ...rounded(radius.lg),
-              borderBottomRightRadius: mine ? 4 : 18,
-              borderBottomLeftRadius: mine ? 18 : 4,
+              // roh, kterým zpráva ukazuje na odesílatele
+              ...(mine ? { borderBottomRightRadius: 4 } : { borderBottomLeftRadius: 4 }),
               backgroundColor: mine ? colors.primary : colors.surface,
               borderWidth: mine ? 0 : 1,
               borderColor: colors.border,
@@ -141,12 +140,12 @@ export function MessageRow({
                 style={[
                   styles.quote,
                   mine
-                    ? { backgroundColor: 'rgba(255,255,255,0.16)', borderLeftColor: '#FFF' }
+                    ? { backgroundColor: 'rgba(255,255,255,0.16)', borderLeftColor: FLAG.white }
                     : { backgroundColor: colors.surfaceAlt, borderLeftColor: colors.support },
                 ]}
               >
                 {quote.name ? (
-                  <T v="caption" numberOfLines={1} color={mine ? '#FFF' : colors.support} style={{ fontFamily: FONTS.bold }}>
+                  <T v="caption" numberOfLines={1} color={mine ? FLAG.white : colors.support} style={{ fontFamily: FONTS.bold }}>
                     {quote.name}
                   </T>
                 ) : null}
@@ -155,7 +154,7 @@ export function MessageRow({
                 </T>
               </Pressable>
             )}
-            <T color={mine ? '#FFF' : undefined} style={{ fontSize: 15.5, lineHeight: 21 }} selectable>
+            <T color={mine ? FLAG.white : undefined} selectable>
               {item.body}
             </T>
           </Pressable>
@@ -169,8 +168,9 @@ export function MessageRow({
               {pending && <Ionicons name="time-outline" size={12} color={colors.textMuted} />}
             </View>
           ) : null}
-        </Animated.View>
-      </Animated.View>
+        </GlideView>
+      </GlideView>
+      </View>
     </View>
   );
 }
@@ -188,6 +188,6 @@ const styles = StyleSheet.create({
   },
   // pruh přes celou šířku chatu (okraje seznamu jsou 16)
   mark: { position: 'absolute', left: -16, right: -16, top: -4, bottom: -4, borderLeftWidth: 4 },
-  quote: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 5, marginBottom: 6 },
-  caption: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, marginHorizontal: 6 },
+  quote: { borderLeftWidth: 3, borderRadius: radius.xs, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 8 },
+  caption: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginHorizontal: 8 },
 });

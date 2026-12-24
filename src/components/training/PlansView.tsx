@@ -7,6 +7,7 @@ import { formatDate, weeksBetween } from '../../lib/date';
 import { plural } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
 import type { TrainingPlan } from '../../lib/types';
+import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Card, Row, SectionTitle, T } from '../ui';
@@ -32,16 +33,16 @@ export function PlansView() {
             {p.name || t('tr.newPlan')}
           </T>
           {isRunning && (
-            <Row gap={5}>
+            <Row gap={4}>
               <Ionicons name="radio-button-on" size={16} color={colors.success} />
-              <T v="small" color={colors.successText} style={{ fontWeight: '800' }}>
+              <T v="small" color={colors.successText} style={{ fontFamily: FONTS.bold }}>
                 {t('tr.activeLabel')}
               </T>
             </Row>
           )}
         </Row>
         {p.fromCoach ? (
-          <Row gap={5}>
+          <Row gap={4}>
             <Ionicons name="person-circle-outline" size={15} color={colors.support} />
             <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }}>
               {t('coach.planFrom', { name: p.fromCoach.coachName })}

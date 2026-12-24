@@ -35,7 +35,7 @@ export default function AppealScreen() {
         left={<IconButton name="close" onPress={() => router.back()} label={t('common.back')} />}
         title={t('appeal.title')}
       />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
         {reason ? (
           <T muted>
             {t('notice.reason')}: {reason}

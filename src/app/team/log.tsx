@@ -7,7 +7,7 @@ import { Card, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, Stat
 import { exerciseName } from '../../data/exercises';
 import { api } from '../../lib/api';
 import { formatDate } from '../../lib/date';
-import type { TKey } from '../../lib/i18n';
+import { pluralWord, type TKey } from '../../lib/i18n';
 import { logSetCount, logTonnage } from '../../lib/training';
 import { formatBodyweight, formatNumber, formatWeight } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -43,9 +43,11 @@ export default function CoachLogScreen() {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           <T v="h2">{log.title}</T>
           <Card style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-            <Stat value={logSetCount(log)} label={t('tr.set')} />
-            <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('tr.tonnage')} />
-            {log.durationMin ? <Stat value={log.durationMin} label="min" /> : null}
+            <Stat value={logSetCount(log)} label={pluralWord(settings.lang, 'set', logSetCount(log))} />
+            <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('log.weekTonnage')} />
+            {log.durationMin ? (
+              <Stat value={log.durationMin} label={pluralWord(settings.lang, 'minute', log.durationMin)} />
+            ) : null}
             {log.rpe ? <Stat value={formatNumber(log.rpe)} label="RPE" /> : null}
           </Card>
           {(log.feeling || log.bodyweight) && (
@@ -67,17 +69,17 @@ export default function CoachLogScreen() {
             </Card>
           ) : null}
           {log.exercises.map((e) => (
-            <Card key={e.id} style={{ gap: 6 }}>
+            <Card key={e.id} style={{ gap: 8 }}>
               <T v="h3">{exerciseName(e.exerciseId, settings.lang, data?.training?.customExercises ?? [], e.customName)}</T>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {e.sets.map((s, i) => (
                   <View
                     key={i}
                     style={{
                       backgroundColor: colors.bg,
                       ...rounded(radius.sm),
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
+                      paddingHorizontal: 12,
+                      paddingVertical: 4,
                       borderWidth: 1,
                       borderColor: colors.outline,
                     }}

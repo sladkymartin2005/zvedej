@@ -36,7 +36,7 @@ export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onC
 
   return (
     <Sheet visible={visible} onClose={close} title={t('st.deleteAccount')}>
-      <View style={{ gap: 14, paddingHorizontal: 16 }}>
+      <View style={{ gap: 16, paddingHorizontal: 16 }}>
         <T>{t('st.deleteAccountQ')}</T>
         <Field
           label={t('st.deletePassword')}

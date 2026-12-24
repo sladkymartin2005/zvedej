@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { api } from '../../lib/api';
 import { canCompressVideo, compressVideo, lastCompressFailure } from '../../lib/compressVideo';
 import { confirm, notify } from '../../lib/dialog';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, NIGHT, radius, rounded } from '../../lib/theme';
 import type { TrainingVideo, WorkoutComment } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -103,7 +103,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
   return (
     <View style={{ gap: 12 }}>
       {/* videa nástupů */}
-      <Card style={{ gap: 10 }}>
+      <Card style={{ gap: 12 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={8}>
             <Ionicons name="videocam" size={18} color={colors.primaryText} />
@@ -119,7 +119,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
           </T>
         ) : (
           videos.map((v) => (
-            <View key={v.id} style={{ gap: 6 }}>
+            <View key={v.id} style={{ gap: 8 }}>
               <VideoBox uri={v.url} />
               <Row style={{ justifyContent: 'space-between' }}>
                 <T v="caption" muted>
@@ -171,10 +171,10 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
           comments.map((c) => {
             const mine = c.authorId === me;
             return (
-              <View key={c.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+              <View key={c.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
                 <Avatar uri={c.authorAvatar} name={c.authorName} size={32} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Row gap={6}>
+                  <Row gap={8}>
                     <T v="small" style={{ fontFamily: FONTS.bold }}>
                       {c.authorName}
                     </T>
@@ -183,7 +183,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                         style={{
                           backgroundColor: colors.primarySoft,
                           ...rounded(radius.xs),
-                          paddingHorizontal: 6,
+                          paddingHorizontal: 8,
                           paddingVertical: 1,
                         }}
                       >
@@ -201,6 +201,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                   </T>
                   {mine && (
                     <Pressable
+                      accessibilityRole="button"
                       onPress={async () => {
                         if (
                           !(await confirm(t('common.confirmDelete'), {
@@ -244,9 +245,9 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                 borderColor: colors.border,
                 backgroundColor: colors.bg,
                 color: colors.text,
-                paddingHorizontal: 14,
-                paddingTop: 11,
-                paddingBottom: 11,
+                paddingHorizontal: 16,
+                paddingTop: 12,
+                paddingBottom: 12,
                 fontSize: 16,
               },
               webNoOutline,
@@ -266,7 +267,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="send" size={19} color="#FFF" />
+            <Ionicons name="send" size={19} color={FLAG.white} />
           </Pressable>
         </Row>
       </Card>
@@ -279,7 +280,7 @@ function VideoBox({ uri }: { uri: string }) {
     p.loop = false;
   });
   return (
-    <View style={{ height: 260, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: '#000' }}>
+    <View style={{ height: 260, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: NIGHT.bg }}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />
     </View>
   );

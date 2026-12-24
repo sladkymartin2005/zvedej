@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { toast } from '../../lib/dialog';
 import { readiness, wellnessFor } from '../../lib/wellness';
+import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Card, Row, T } from '../ui';
@@ -25,7 +26,7 @@ export function WellnessCard() {
       <Card onPress={() => router.push('/wellness')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Ionicons name="moon-outline" size={24} color={colors.support} />
         <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: '800' }}>{t('well.title')}</T>
+          <T style={{ fontFamily: FONTS.bold }}>{t('well.title')}</T>
           <T v="caption" muted>
             {t('well.intro')}
           </T>
@@ -37,13 +38,13 @@ export function WellnessCard() {
   if (today) {
     const score = readiness(today);
     return (
-      <Card onPress={() => router.push('/wellness')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Card onPress={() => router.push('/wellness')} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <ReadinessRing score={score} size={58} />
         <View style={{ flex: 1, gap: 2 }}>
           <T v="label" muted>
             {t('well.readinessToday')}
           </T>
-          <T style={{ fontWeight: '800' }}>{readinessText(score, t)}</T>
+          <T style={{ fontFamily: FONTS.bold }}>{readinessText(score, t)}</T>
           {today.pain ? (
             <T v="caption" color={colors.accentText}>
               {t('well.painNoted')}
@@ -57,16 +58,16 @@ export function WellnessCard() {
 
   return (
     <Card style={{ gap: 12 }}>
-      <Row style={{ justifyContent: 'space-between' }} gap={10}>
+      <Row style={{ justifyContent: 'space-between' }} gap={12}>
         <Ionicons name="moon" size={22} color={colors.support} />
         <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: '800' }}>{t('well.howToday')}</T>
+          <T style={{ fontFamily: FONTS.bold }}>{t('well.howToday')}</T>
           <T v="caption" muted>
             {t('well.tenSeconds')}
           </T>
         </View>
         {!open && (
-          <T color={colors.primaryText} style={{ fontWeight: '800' }} onPress={() => setOpen(true)}>
+          <T color={colors.primaryText} style={{ fontFamily: FONTS.bold }} onPress={() => setOpen(true)}>
             {t('well.fillIn')}
           </T>
         )}

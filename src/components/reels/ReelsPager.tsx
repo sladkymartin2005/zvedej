@@ -5,23 +5,24 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, FlatList, Platform, Pressable, StyleSheet, View, type ListViewToken } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, Platform, Pressable, StyleSheet, View, type ListViewToken } from 'react-native';
 import { clubName } from '../../lib/clubs';
 import { toast } from '../../lib/dialog';
 import { currentMonthKey } from '../../lib/date';
 import { easedGradient } from '../../lib/gradient';
 import type { ChallengeVideo } from '../../lib/types';
+import { Glide } from '../../lib/glide';
+import { GlideView, type Track } from '../GlideView';
 import { useSettings } from '../../providers/SettingsProvider';
 import { plural } from '../../lib/i18n';
 import { Avatar, SwapIcon, T } from '../ui';
-import { radius } from '../../lib/theme';
+import { BRAND, FLAG, FONTS, GOLD, NIGHT, lightPalette, radius } from '../../lib/theme';
 import { playWebReel } from './webPlayback';
 import { coverSize, reelMode, reelUrl } from './reelWindow';
 import { useReelSources } from './useReelSources';
 import { pressed } from '../../lib/a11y';
 
 type Size = { width: number; height: number };
-const BACKDROP = ['#344F70', '#526780', '#233B59'] as const;
 // Při rychlém přejetí přes více položek nezakládáme přehrávač pro každou z nich.
 const VIEWABILITY = { itemVisiblePercentThreshold: 60, minimumViewTime: 80 };
 
@@ -90,7 +91,7 @@ export function ReelsPager({
 
   return (
     <View
-      style={{ flex: 1, backgroundColor: BACKDROP[0] }}
+      style={{ flex: 1, backgroundColor: NIGHT.backdrop }}
       onLayout={({ nativeEvent: { layout: { width, height } } }) => {
         setBox((prev) => prev.width === width && prev.height === height ? prev : { width, height });
       }}
@@ -179,7 +180,9 @@ function ReelItem({
   const { t, colors, tap, settings } = useSettings();
   const [muted, setMuted] = useState(!soundOn);
   const toggleSound = useRef<(() => void) | null>(null);
-  const [heart] = useState(() => new Animated.Value(0));
+  const [heart] = useState(() => new Glide(0, 0.005));
+  const heartTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(heartTimer.current), []);
   const lastTap = useRef(0);
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
@@ -231,11 +234,9 @@ function ReelItem({
       if (!canLike) likeBlocked();
       else {
         if (!video.likedByMe) like(true);
-        heart.setValue(0);
-        Animated.sequence([
-          Animated.spring(heart, { toValue: 1, useNativeDriver: true, friction: 4 }),
-          Animated.timing(heart, { toValue: 0, duration: 250, delay: 350, useNativeDriver: true }),
-        ]).start();
+        clearTimeout(heartTimer.current);
+        heart.to(1, { response: 0.3, damping: 0.7, fade: true });
+        heartTimer.current = setTimeout(() => heart.to(0, { response: 0.28, fade: true }), 600);
       }
     } else {
       lastTap.current = now;
@@ -249,14 +250,9 @@ function ReelItem({
   const club = clubName(video.author.clubId);
 
   return (
-    <View style={{ height: box.height, overflow: 'hidden', backgroundColor: BACKDROP[0] }}>
+    <View style={{ height: box.height, overflow: 'hidden', backgroundColor: NIGHT.backdrop }}>
       {/* náhled i video vyplní celou plochu (bez pruhů po stranách), než se video načte, je vidět náhled */}
-      <LinearGradient colors={BACKDROP} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      {!!thumbnail && (
-        <>
-          <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        </>
-      )}
+      {!!thumbnail && <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" />}
       {active && !!uri && !broken && (
         <ReelVideo
           key={uri}
@@ -278,7 +274,7 @@ function ReelItem({
       />
       {active && uri === undefined && (
         <View pointerEvents="none" style={styles.center}>
-          <ActivityIndicator color="#FFF" />
+          <ActivityIndicator color={FLAG.white} />
         </View>
       )}
       {active && (uri === '' || broken) && (
@@ -288,9 +284,9 @@ function ReelItem({
           accessibilityRole="button"
           accessibilityLabel={`${t('ch.playFailed')}. ${t('common.retry')}`}
         >
-          <Ionicons name="refresh" size={40} color="#FFF" />
-          <T color="#FFF">{t('ch.playFailed')}</T>
-          <T color="#FFF" style={{ fontWeight: '800' }}>
+          <Ionicons name="refresh" size={40} color={FLAG.white} />
+          <T color={FLAG.white}>{t('ch.playFailed')}</T>
+          <T color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
             {t('common.retry')}
           </T>
         </Pressable>
@@ -301,15 +297,9 @@ function ReelItem({
           <Ionicons name="play" size={72} color="rgba(255,255,255,0.85)" />
         </View>
       )}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.center,
-          { opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.1] }) }] },
-        ]}
-      >
-        <Ionicons name="heart" size={120} color="#FFFFFF" />
-      </Animated.View>
+      <GlideView glide={heart} track={HEART} pointerEvents="none" style={styles.center}>
+        <Ionicons name="heart" size={120} color={FLAG.white} />
+      </GlideView>
 
       <LinearGradient
         pointerEvents="none"
@@ -318,9 +308,9 @@ function ReelItem({
       />
 
       {rank !== null && rank <= 3 && (
-        <View style={[styles.rank, { top: topInset + 8, backgroundColor: rank === 1 ? '#F2C230' : 'rgba(255,255,255,0.9)' }]}>
-          <Ionicons name="trophy" size={14} color="#7F0A0F" />
-          <T v="small" color="#0B1B33" style={{ fontWeight: '800' }}>
+        <View style={[styles.rank, { top: topInset + 8, backgroundColor: rank === 1 ? GOLD : 'rgba(255,255,255,0.9)' }]}>
+          <Ionicons name="trophy" size={14} color={BRAND} />
+          <T v="small" color={lightPalette.text} style={{ fontFamily: FONTS.bold }}>
             #{rank}
           </T>
         </View>
@@ -345,8 +335,8 @@ function ReelItem({
           onPress={() => like(!video.likedByMe)}
           style={[styles.sideButton, { opacity: canLike ? 1 : 0.7 }]}
         >
-          <SwapIcon name={video.likedByMe ? 'heart' : 'heart-outline'} size={36} color={video.likedByMe ? colors.like : '#FFF'} />
-          <T v="small" color="#FFF" style={{ fontWeight: '800' }}>
+          <SwapIcon name={video.likedByMe ? 'heart' : 'heart-outline'} size={36} color={video.likedByMe ? colors.like : FLAG.white} />
+          <T v="small" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
             {video.likesCount}
           </T>
         </Pressable>
@@ -357,7 +347,7 @@ function ReelItem({
             onPress={() => onMore(video)}
             style={styles.sideButton}
           >
-            <Ionicons name="ellipsis-horizontal" size={28} color="#FFF" />
+            <Ionicons name="ellipsis-horizontal" size={28} color={FLAG.white} />
           </Pressable>
         )}
       </View>
@@ -368,11 +358,11 @@ function ReelItem({
           accessibilityRole="link"
           accessibilityLabel={name}
           onPress={() => router.push(`/user/${video.author.id}`)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
         >
           <Avatar uri={video.author.avatarUrl} name={name} size={38} />
           <View style={{ flexShrink: 1 }}>
-            <T v="h3" color="#FFF" numberOfLines={1}>
+            <T v="h3" color={FLAG.white} numberOfLines={1}>
               {name}
             </T>
             {club && (
@@ -383,7 +373,7 @@ function ReelItem({
           </View>
         </Pressable>
         {video.caption && (
-          <T color="#FFF" numberOfLines={3}>
+          <T color={FLAG.white} numberOfLines={3}>
             {video.caption}
           </T>
         )}
@@ -499,7 +489,7 @@ function ReelVideo({
       </View>
       {status === 'loading' && (
         <View pointerEvents="none" style={styles.center}>
-          <ActivityIndicator color="#FFF" />
+          <ActivityIndicator color={FLAG.white} />
         </View>
       )}
     </View>
@@ -518,7 +508,8 @@ function webVideo(v: VideoView | null): HTMLVideoElement | null {
 }
 
 /** ztmavení pod popiskem videa – plynulý náběh, žádná viditelná hrana */
-const SHADE = easedGradient('#000000', 0, 0.75);
+const HEART: Track = { input: [0, 1], opacity: [0, 1], scale: [0.4, 1.1], extend: true };
+const SHADE = easedGradient(NIGHT.bg, 0, 0.75);
 
 const styles = StyleSheet.create({
   // Expo na webu styluje přímo <video>. Bez šířky a výšky se po načtení metadat
@@ -529,7 +520,7 @@ const styles = StyleSheet.create({
   side: { position: 'absolute', right: 6, alignItems: 'center', gap: 12 },
   // dotyková plocha aspoň 48 × 48 (na webu hitSlop neplatí)
   sideButton: { alignItems: 'center', justifyContent: 'center', minWidth: 48, minHeight: 48 },
-  failed: { gap: 6 },
+  failed: { gap: 8 },
   meta: { position: 'absolute', left: 14, right: 80, gap: 8 },
   rank: {
     position: 'absolute',
@@ -537,7 +528,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: radius.pill,
   },

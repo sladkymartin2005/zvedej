@@ -23,7 +23,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings, type ThemeMode } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { useRequireAccount } from '../../hooks/useRequireAccount';
-import { BRAND, radius, rounded } from '../../lib/theme';
+import { BRAND, FLAG, radius, rounded } from '../../lib/theme';
 import { errorText } from '../../lib/errors';
 import { useIsDesktop } from '../../lib/layout';
 import { useAttempt } from '../../hooks/useRemote';
@@ -70,8 +70,8 @@ export default function SettingsScreen() {
             main={
               <>
                 {session?.isAnonymous && (
-                  <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 10 }}>
-                    <T v="h3" color="#FFF">
+                  <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 12 }}>
+                    <T v="h3" color={FLAG.white}>
                       {t('guest.youAreGuest')}
                     </T>
                     <T v="small" color="rgba(255,255,255,0.85)">
@@ -81,7 +81,7 @@ export default function SettingsScreen() {
                       icon="person-add-outline"
                       title={t('guest.createAccount')}
                       onPress={() => router.push('/account')}
-                      style={{ backgroundColor: '#FFFFFF' }}
+                      style={{ backgroundColor: FLAG.white }}
                       textColor={BRAND}
                     />
                   </View>
@@ -109,7 +109,7 @@ export default function SettingsScreen() {
                 </TourTarget>
 
                 <ListGroup title={t('st.appearance')}>
-                  <View style={{ padding: 12, gap: 8 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                     <T v="small" muted>
                       {t('st.theme')}
                     </T>
@@ -122,7 +122,7 @@ export default function SettingsScreen() {
                       ]}
                     />
                   </View>
-                  <View style={{ padding: 12, gap: 8 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                     <T v="small" muted>
                       {t('st.language')}
                     </T>
@@ -132,7 +132,7 @@ export default function SettingsScreen() {
                       options={(Object.keys(LANG_LABELS) as Lang[]).map((l) => ({ key: l, label: LANG_LABELS[l] }))}
                     />
                   </View>
-                  <View style={{ padding: 12, gap: 8 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                     <T v="small" muted>
                       {t('st.units')}
                     </T>
@@ -158,7 +158,7 @@ export default function SettingsScreen() {
 
                 <ListGroup title={t('st.training')}>
                   {settings.unit === 'kg' && (
-                    <View style={{ padding: 12, gap: 8 }}>
+                    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                       <T v="small" muted>
                         {t('st.barWeight')}
                       </T>
@@ -344,7 +344,7 @@ export default function SettingsScreen() {
           />
           {api.mode === 'demo' && <Banner text={t('common.demo')} />}
 
-          <View style={{ alignItems: 'center', gap: 6, marginTop: 8 }}>
+          <View style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
             <AppIcon size={64} />
             <T v="h3">Zvedej!</T>
             <T v="small" muted>

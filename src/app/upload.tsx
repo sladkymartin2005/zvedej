@@ -16,7 +16,7 @@ import type { ChallengeTheme } from '../lib/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { GuestGate } from '../components/GuestGate';
-import { radius, rounded } from '../lib/theme';
+import { NIGHT, radius, rounded } from '../lib/theme';
 
 /** Největší video, které se na webu smí nahrát bez zmenšení (větší má moc vysoký datový tok). */
 const RAW_MAX_MB = 20;
@@ -169,7 +169,7 @@ function UploadScreenInner() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Header left={<IconButton name="close" onPress={() => router.back()} label={t('common.close')} />} title={t('ch.upload')} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
         {theme && (
           <Card>
             <T v="label" muted>
@@ -224,7 +224,7 @@ function UploadScreenInner() {
             </T>
             {error && <Banner icon="alert-circle-outline" text={error} />}
             {uploading && (
-              <View style={{ gap: 6 }}>
+              <View style={{ gap: 8 }}>
                 <T v="small" muted>
                   {compressing ? t('ch.compressing') : t('ch.uploading')} {Math.round(progress * 100)} %
                 </T>
@@ -254,7 +254,7 @@ function Preview({ uri, playing }: { uri: string; playing: boolean }) {
     else player.pause();
   }, [playing, player]);
   return (
-    <View style={{ height: 380, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: '#000' }}>
+    <View style={{ height: 380, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: NIGHT.bg }}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />
     </View>
   );

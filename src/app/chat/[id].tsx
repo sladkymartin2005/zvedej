@@ -2,9 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated,
   AppState,
-  Easing,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +15,7 @@ import { ChatPanes } from '../../components/chat/ChatPanes';
 import { ConversationList } from '../../components/chat/ConversationList';
 import { MessageRow, type Quote } from '../../components/chat/MessageRow';
 import { ReportSheet, type ReportTarget } from '../../components/safety/ReportSheet';
+import { HitArea } from '../../components/HitArea';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import {
   Avatar,
@@ -39,10 +38,11 @@ import { api } from '../../lib/api';
 import { confirmMessage, isPending, mergeMessages, PENDING, showsTime, type ChatMessage } from '../../lib/chatMessages';
 import { notify } from '../../lib/dialog';
 import { uuid } from '../../lib/id';
+import { GlideView, type Track } from '../../components/GlideView';
 import { useBottomInset } from '../../lib/insets';
 import { useColumns } from '../../lib/layout';
-import { useReducedMotion } from '../../lib/motion';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { Glide } from '../../lib/glide';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import type { FriendStatus, Message, Profile } from '../../lib/types';
 import { activityLabel, isOnline } from '../../lib/presence';
 import { usePresence } from '../../hooks/usePresence';
@@ -66,6 +66,12 @@ export default function ChatScreen() {
   );
 }
 
+/** šipka v tlačítku odletí doprava a vrátí se zleva */
+const PLANE: Track = {
+  input: [0, 0.45, 0.499, 0.5, 0.55, 1],
+  opacity: [1, 0, 0, 0, 0, 1],
+  translateX: [0, 23.4, 26, -26, -23.4, 0],
+};
 const CONTAIN = (Platform.OS === 'web' ? { overscrollBehavior: 'contain', overflowAnchor: 'none' } : {}) as ViewStyle;
 
 /** do této vzdálenosti od poslední zprávy (px) je chat „dole“ a drží se u ní */
@@ -101,8 +107,7 @@ function ChatScreenInner() {
   // zpráva, na kterou právě odpovídám
   const [replying, setReplying] = useState<ChatMessage | null>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const reduced = useReducedMotion();
-  const [plane] = useState(() => new Animated.Value(0));
+  const [plane] = useState(() => new Glide(0, 0.005));
   // zpráva, na kterou jsem přešel z citace (na chvíli se zvýrazní)
   const [jumped, setJumped] = useState<string | null>(null);
   const frameRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -259,14 +264,8 @@ function ChatScreenInner() {
     const replyTo = replying;
     setReplying(null);
     // šipka v tlačítku odletí a vrátí se zpátky
-    plane.setValue(0);
-    if (!reduced)
-      Animated.timing(plane, {
-        toValue: 1,
-        duration: 420,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: Platform.OS !== 'web',
-      }).start();
+    plane.set(0);
+    plane.to(1, { response: 0.42 });
     // zpráva se ukáže hned (průhledněji), server ji potvrdí na pozadí
     const temp: Message = {
       id: `${PENDING}${Date.now()}`,
@@ -317,10 +316,11 @@ function ChatScreenInner() {
         // vedle seznamu konverzací není kam se vracet
         left={columns ? undefined : <IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         center={
-          <Pressable onPress={() => router.push(`/user/${id}`)}>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/user/${id}`)} style={{ maxWidth: '100%' }}>
+            <HitArea slop={8} />
             <Row gap={8}>
               <Avatar uri={user?.avatarUrl} name={name} size={30} online={isOnline(seenAt)} />
-              <View style={{ flexShrink: 1 }}>
+              <View style={{ flexShrink: 1, minWidth: 0 }}>
                 <T v="h3" numberOfLines={1}>
                   {name}
                 </T>
@@ -369,8 +369,8 @@ function ChatScreenInner() {
                   style={{
                     alignSelf: 'flex-start',
                     marginTop: 8,
-                    paddingHorizontal: 14,
-                    paddingVertical: 9,
+                    paddingHorizontal: 16,
+                    paddingVertical: 8,
                     ...rounded(radius.lg),
                     borderBottomLeftRadius: 4,
                     backgroundColor: colors.surface,
@@ -378,7 +378,7 @@ function ChatScreenInner() {
                     borderColor: colors.border,
                   }}
                 >
-                  <T muted style={{ fontSize: 18, lineHeight: 20, letterSpacing: 2, fontWeight: '800' }}>
+                  <T muted style={{ fontSize: 17, lineHeight: 20, letterSpacing: 2, fontWeight: '800' }}>
                     •••
                   </T>
                 </View>
@@ -441,9 +441,9 @@ function ChatScreenInner() {
         ) : (
           <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
             {replying && (
-              <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+              <Row gap={12} style={{ paddingHorizontal: 16, paddingTop: 12 }}>
                 <Ionicons name="arrow-undo" size={18} color={colors.support} />
-                <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: colors.support, paddingLeft: 9 }}>
+                <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: colors.support, paddingLeft: 8 }}>
                   <T v="caption" numberOfLines={1} color={colors.support} style={{ fontFamily: FONTS.bold }}>
                     {t('soc.replyTo', { name: quoteOf(replying).name })}
                   </T>
@@ -483,8 +483,8 @@ function ChatScreenInner() {
                     backgroundColor: colors.surface,
                     color: colors.text,
                     paddingHorizontal: 16,
-                    paddingTop: 11,
-                    paddingBottom: 11,
+                    paddingTop: 12,
+                    paddingBottom: 12,
                     fontSize: 16,
                   },
                   webNoOutline,
@@ -504,16 +504,9 @@ function ChatScreenInner() {
                   justifyContent: 'center',
                 }}
               >
-                <Animated.View
-                  style={{
-                    opacity: plane.interpolate({ inputRange: [0, 0.45, 0.5, 0.55, 1], outputRange: [1, 0, 0, 0, 1] }),
-                    transform: [
-                      { translateX: plane.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: [0, 26, -26, 0] }) },
-                    ],
-                  }}
-                >
-                  <Ionicons name="send" size={19} color="#FFF" />
-                </Animated.View>
+                <GlideView glide={plane} track={PLANE}>
+                  <Ionicons name="send" size={19} color={FLAG.white} />
+                </GlideView>
               </Pressable>
             </Row>
           </View>

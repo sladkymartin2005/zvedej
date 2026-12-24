@@ -3,8 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  Animated,
-  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -19,6 +17,8 @@ import { api } from '../lib/api';
 import { PASSWORD_MIN } from '../lib/config';
 import { LANG_LABELS, type Lang } from '../lib/i18n';
 import { radius, rounded } from '../lib/theme';
+import { GlideView, type Track } from '../components/GlideView';
+import { Glide } from '../lib/glide';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useIsDesktop } from '../lib/layout';
 import { isTooYoung, parseBirthDate } from '../lib/age';
@@ -40,9 +40,9 @@ export default function AuthScreen() {
   const bottomInset = useBottomInset();
   const isDark = settings.theme === 'dark';
   const { width: screenW } = useWindowDimensions();
-  const [appear] = useState(() => new Animated.Value(0));
+  const [appear] = useState(() => new Glide(0, 0.005));
   useEffect(() => {
-    Animated.timing(appear, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    appear.to(1, { response: 0.45 });
   }, [appear]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -153,8 +153,6 @@ export default function AuthScreen() {
     />
   );
 
-  const rise = appear.interpolate({ inputRange: [0, 1], outputRange: [18, 0] });
-
   // nápis Zvedej (Kanit skloněný, modrá z vlajky);
   // obrázek generuje scripts/make-wordmark.mjs, v tmavém režimu bílá verze
   const wordmark = (width: number) => (
@@ -185,18 +183,16 @@ export default function AuthScreen() {
   if (!formOpen) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <Animated.View
-          style={[styles.heroArea, { paddingTop: topInset + 16, opacity: appear, transform: [{ translateY: rise }] }]}
-        >
-          <View style={{ alignItems: 'center', gap: 18 }}>
+        <GlideView glide={appear} track={APPEAR} style={[styles.heroArea, { paddingTop: topInset + 16 }]}>
+          <View style={{ alignItems: 'center', gap: 16 }}>
             {wordmark(Math.min(screenW - 56, 380))}
             <T muted style={{ textAlign: 'center', paddingHorizontal: 40, lineHeight: 22 }}>
               {t('auth.subtitle')}
             </T>
           </View>
-        </Animated.View>
+        </GlideView>
 
-        <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(bottomInset, 8) + 28, gap: 10 }}>
+        <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(bottomInset, 8) + 28, gap: 12 }}>
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
           {msg && <Banner text={msg} />}
           <Button
@@ -284,12 +280,12 @@ export default function AuthScreen() {
         style={desktop ? { width: 520, justifyContent: 'center' } : { flex: 1 }}
       >
         <ScrollView
-          contentContainerStyle={[{ padding: 20, gap: 12 }, desktop && { padding: 48, flexGrow: 1, justifyContent: 'center' }]}
+          contentContainerStyle={[{ padding: 16, gap: 12 }, desktop && { padding: 48, flexGrow: 1, justifyContent: 'center' }]}
           keyboardShouldPersistTaps="handled"
         >
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
           {desktop && mode === 'login' && (
-            <View style={{ gap: 8, marginBottom: 6 }}>
+            <View style={{ gap: 8, marginBottom: 8 }}>
               <Button
                 title={t('guest.start')}
                 loading={guestBusy}
@@ -299,7 +295,7 @@ export default function AuthScreen() {
               <T v="caption" muted style={{ textAlign: 'center' }}>
                 {t('guest.startHint')}
               </T>
-              <Row gap={10} style={{ marginTop: 10 }}>
+              <Row gap={12} style={{ marginTop: 12 }}>
                 <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
                 <T v="caption" muted>
                   {t('guest.orLogin')}
@@ -310,7 +306,7 @@ export default function AuthScreen() {
           )}
           <T v="h2">{mode === 'login' ? t('auth.login') : t('auth.register')}</T>
           {mode === 'register' && (
-            <Row gap={10}>
+            <Row gap={12}>
               <Field
                 label={t('auth.firstName')}
                 value={firstName}
@@ -328,11 +324,11 @@ export default function AuthScreen() {
             </Row>
           )}
           {mode === 'register' && (
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <T v="label" muted>
                 {t('auth.birthDate')}
               </T>
-              <Row gap={10}>
+              <Row gap={12}>
                 {numField(bDay, setBDay, '', t('auth.dd'), 2, 1, 'birthdate-day')}
                 {numField(bMonth, setBMonth, '', t('auth.mm'), 2, 1, 'birthdate-month')}
                 {numField(bYear, setBYear, '', t('auth.yyyy'), 4, 1.6, 'birthdate-year')}
@@ -341,7 +337,7 @@ export default function AuthScreen() {
             </View>
           )}
           {mode === 'register' && (
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <T v="label" muted>
                 {t('auth.country')}
               </T>
@@ -377,7 +373,7 @@ export default function AuthScreen() {
               accessibilityRole="checkbox"
               aria-checked={consent}
               onPress={() => setConsent(!consent)}
-              style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 4 }}
+              style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 4 }}
             >
               <Ionicons
                 name={consent ? 'checkbox' : 'square-outline'}
@@ -453,9 +449,11 @@ const WORDMARK_WHITE = require('../../assets/images/wordmark-white.png');
 /** poměr stran obrázku loga (šířka / výška) */
 const WORDMARK_RATIO = 1433 / 381;
 
+const APPEAR: Track = { input: [0, 1], opacity: [0, 1], translateY: [16, 0] };
+
 const styles = StyleSheet.create({
   heroArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 },
   formHeader: { alignItems: 'center', paddingBottom: 12 },
-  footLink: { paddingVertical: 6, fontWeight: '600', fontSize: 12, flexShrink: 0 },
+  footLink: { paddingVertical: 8, fontWeight: '600', fontSize: 12, flexShrink: 0 },
   back: { position: 'absolute', left: 12, bottom: 22, padding: 4 },
 });

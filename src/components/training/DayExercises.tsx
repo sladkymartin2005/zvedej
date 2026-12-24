@@ -8,6 +8,7 @@ import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Chip, Field, IconButton, Row, T } from '../ui';
+import { AnimatedRows } from '../AnimatedRows';
 import { ExercisePicker } from './ExercisePicker';
 import { SchemeSheet } from './SchemeSheet';
 import { schemeLabel } from './format';
@@ -59,48 +60,67 @@ export function DayExercises({
     : null;
 
   return (
-    <View style={{ gap: 4 }}>
-      {day.exercises.length === 0 && (
-        <T muted style={{ paddingVertical: 8 }}>
-          {t('tr.noExercises')}
-        </T>
-      )}
-      {day.exercises.map((e, idx) => (
-        <View key={e.id} style={{ borderTopWidth: idx ? 1 : 0, borderTopColor: colors.border, paddingVertical: 12, gap: 8 }}>
-          <Row>
-            <T style={{ flex: 1, fontSize: 18, fontWeight: '800', lineHeight: 24 }}>
-              {exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName)}
-            </T>
-            <IconButton name="arrow-up" size={18} onPress={() => move(e.id, -1)} />
-            <IconButton name="arrow-down" size={18} onPress={() => move(e.id, 1)} />
-            <IconButton
-              name="close"
-              size={20}
-              color={colors.danger}
-              onPress={() => onChange((d) => ({ ...d, exercises: d.exercises.filter((y) => y.id !== e.id) }))}
-            />
-          </Row>
-          <Row style={{ flexWrap: 'wrap' }} gap={8}>
-            {e.schemes.map((s) => (
-              <Chip
-                key={s.id}
-                icon="create-outline"
-                label={schemeLabel(s, training.data, plan, week, settings.unit, ROUND_KG)}
-                onPress={() => setEdit({ exId: e.id, scheme: s })}
+    <>
+      <AnimatedRows style={{ gap: 4 }}>
+        {day.exercises.length === 0 && (
+          <T muted style={{ paddingVertical: 8 }}>
+            {t('tr.noExercises')}
+          </T>
+        )}
+        {day.exercises.map((e, idx) => (
+          <View key={e.id} style={{ borderTopWidth: idx ? 1 : 0, borderTopColor: colors.border, paddingVertical: 12, gap: 8 }}>
+            <Row>
+              <T v="h3" color={colors.text} style={{ flex: 1 }}>
+                {exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName)}
+              </T>
+              {idx > 0 && (
+                <IconButton
+                  name="arrow-up"
+                  size={18}
+                  color={colors.textMuted}
+                  label={t('common.moveUp')}
+                  onPress={() => move(e.id, -1)}
+                />
+              )}
+              {idx < day.exercises.length - 1 && (
+                <IconButton
+                  name="arrow-down"
+                  size={18}
+                  color={colors.textMuted}
+                  label={t('common.moveDown')}
+                  onPress={() => move(e.id, 1)}
+                />
+              )}
+              <IconButton
+                name="trash-outline"
+                size={18}
+                color={colors.textMuted}
+                label={t('common.delete')}
+                onPress={() => onChange((d) => ({ ...d, exercises: d.exercises.filter((y) => y.id !== e.id) }))}
               />
-            ))}
-            <Chip icon="add" label={t('tr.addScheme')} onPress={() => setEdit({ exId: e.id, scheme: null })} />
-          </Row>
-          {showNotes && (
-            <Field
-              placeholder={`${t('tr.note')} (${t('common.optional')})`}
-              value={e.note ?? ''}
-              onChangeText={(note) => patchEx(e.id, (x) => ({ ...x, note }))}
-            />
-          )}
-        </View>
-      ))}
-      <Button small kind="secondary" icon="add" title={t('tr.addExercise')} onPress={() => setPicker(true)} />
+            </Row>
+            <Row style={{ flexWrap: 'wrap' }} gap={8}>
+              {e.schemes.map((s) => (
+                <Chip
+                  key={s.id}
+                  icon="create-outline"
+                  label={schemeLabel(s, training.data, plan, week, settings.unit, ROUND_KG)}
+                  onPress={() => setEdit({ exId: e.id, scheme: s })}
+                />
+              ))}
+              <Chip icon="add" label={t('tr.addScheme')} onPress={() => setEdit({ exId: e.id, scheme: null })} />
+            </Row>
+            {showNotes && (
+              <Field
+                placeholder={`${t('tr.note')} (${t('common.optional')})`}
+                value={e.note ?? ''}
+                onChangeText={(note) => patchEx(e.id, (x) => ({ ...x, note }))}
+              />
+            )}
+          </View>
+        ))}
+        <Button small kind="secondary" icon="add" title={t('tr.addExercise')} onPress={() => setPicker(true)} />
+      </AnimatedRows>
 
       <ExercisePicker
         visible={picker}
@@ -140,6 +160,6 @@ export function DayExercises({
           );
         }}
       />
-    </View>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { maxName } from '../../data/exercises';
+import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, Card, Row, T } from '../ui';
@@ -14,7 +15,7 @@ export function MissingMaxes({ lifts, onSet }: { lifts: string[]; onSet?: (id: s
   if (!lifts.length && !edit) return null;
   return (
     <Card style={{ borderColor: colors.primary }}>
-      <T style={{ fontWeight: '800' }}>{t('tr.missingMaxes')}</T>
+      <T style={{ fontFamily: FONTS.bold }}>{t('tr.missingMaxes')}</T>
       <T v="small" muted>
         {t('tr.missingMaxesSub')}
       </T>

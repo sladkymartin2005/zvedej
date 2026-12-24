@@ -16,12 +16,13 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import { WeekHero } from './WeekHero';
 import { WellnessCard } from '../wellness/WellnessCard';
+import { ChipScroller } from '../ChipScroller';
 import { Banner, Button, Card, Chip, Columns, Row, T } from '../ui';
 import { DayExercises } from './DayExercises';
 import { schemeLabel } from './format';
 import { MissingMaxes } from './MissingMaxes';
 import { useColumns, useIsDesktop } from '../../lib/layout';
-import { radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 
 export function TodayView() {
   const { t, colors, settings, locale } = useSettings();
@@ -66,6 +67,14 @@ export function TodayView() {
   };
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
   const label = (d: PlanDay) => dayLabel(d, wdName, todayWd);
+  const dayChip = (d: PlanDay) =>
+    d.nameAuto || !d.weekdays.length
+      ? label(d)
+      : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}: ${label(d)}`;
+  const pickDay = (id: string) => {
+    setPicked(id);
+    setEditing(false);
+  };
 
   const start = (p: TrainingPlan | null, d: PlanDay | null) => {
     if (active) return router.push('/workout');
@@ -109,7 +118,7 @@ export function TodayView() {
   );
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
       {/* na počítači vlevo dnešní trénink, vpravo přehled plánu a týdne */}
       <Columns
         main={
@@ -125,18 +134,18 @@ export function TodayView() {
                     <T v="label" color="rgba(255,255,255,0.85)">
                       {t('tr.continue')}
                     </T>
-                    <T v="h3" color="#FFF">
+                    <T v="h3" color={FLAG.white}>
                       {active.title}
                     </T>
                   </View>
-                  <Ionicons name="play-circle" size={44} color="#FFF" />
+                  <Ionicons name="play-circle" size={44} color={FLAG.white} />
                 </Row>
               </Card>
             )}
 
             {/* 2) hlavní akce: bez plánu → vytvořit plán, s plánem → dnešní trénink */}
             {!plan ? (
-              <Card style={{ ...rounded(radius.lg), padding: 18, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
+              <Card style={{ ...rounded(radius.lg), padding: 16, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
                 <Row gap={12}>
                   <View
                     style={{
@@ -151,7 +160,7 @@ export function TodayView() {
                     <Ionicons name="barbell" size={24} color={colors.support} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <T v="h2" style={{ fontSize: 20 }}>
+                    <T v="h2">
                       {t('tr.noActivePlan')}
                     </T>
                     <T v="small" muted>
@@ -204,8 +213,8 @@ export function TodayView() {
               <Card
                 style={{
                   ...rounded(radius.lg),
-                  padding: 18,
-                  gap: 10,
+                  padding: 16,
+                  gap: 12,
                   borderWidth: 1.5,
                   borderColor: day ? colors.accent : colors.primary,
                 }}
@@ -235,7 +244,7 @@ export function TodayView() {
                 {day ? (
                   <>
                     <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                      <T v="h1" style={{ flex: 1, fontSize: 26 }}>
+                      <T v="h1" style={{ flex: 1 }}>
                         {label(day)}
                       </T>
                       <T v="small" muted style={{ marginBottom: 4 }}>
@@ -256,15 +265,15 @@ export function TodayView() {
                         {day.exercises.map((e, i) => (
                           <Row
                             key={e.id}
-                            gap={10}
+                            gap={12}
                             style={{
-                              paddingVertical: 9,
+                              paddingVertical: 8,
                               alignItems: 'flex-start',
                               borderTopWidth: i ? 1 : 0,
                               borderTopColor: colors.border,
                             }}
                           >
-                            <T style={{ flex: 1, fontWeight: '700', fontSize: 16 }}>
+                            <T style={{ flex: 1, fontWeight: '700' }}>
                               {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
                             </T>
                             <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
@@ -294,8 +303,8 @@ export function TodayView() {
                     />
                   </>
                 ) : (
-                  <View style={{ gap: 6, paddingVertical: 4 }}>
-                    <T v="h2" style={{ fontSize: 22 }}>
+                  <View style={{ gap: 8, paddingVertical: 4 }}>
+                    <T v="h2">
                       {t('tr.restTitle')}
                     </T>
                     <T muted>{t('tr.restHint')}</T>
@@ -303,31 +312,23 @@ export function TodayView() {
                 )}
 
                 {plan.days.length > 1 || !day ? (
-                  <View style={{ gap: 6, marginTop: 2 }}>
+                  <View style={{ gap: 8 }}>
                     <T v="caption" muted>
                       {t('tr.pickDay')}
                     </T>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={[{ gap: 8 }, desktop && { flexWrap: 'wrap', width: '100%' }]}
-                    >
-                      {plan.days.map((d) => (
-                        <Chip
-                          key={d.id}
-                          label={
-                            d.nameAuto
-                              ? label(d)
-                              : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}${d.weekdays.length ? ': ' : ''}${label(d)}`
-                          }
-                          on={day?.id === d.id}
-                          onPress={() => {
-                            setPicked(d.id);
-                            setEditing(false);
-                          }}
-                        />
-                      ))}
-                    </ScrollView>
+                    {desktop ? (
+                      <Row gap={8} style={{ flexWrap: 'wrap' }}>
+                        {plan.days.map((d) => (
+                          <Chip key={d.id} label={dayChip(d)} on={day?.id === d.id} onPress={() => pickDay(d.id)} />
+                        ))}
+                      </Row>
+                    ) : (
+                      <ChipScroller
+                        items={plan.days.map((d) => ({ key: d.id, label: dayChip(d) }))}
+                        value={day?.id}
+                        onChange={pickDay}
+                      />
+                    )}
                   </View>
                 ) : null}
               </Card>
@@ -375,11 +376,11 @@ export function TodayView() {
               />
             ))}
             {newPlans.length > 0 && (
-              <Card style={{ gap: 10, backgroundColor: colors.success, borderColor: colors.success }}>
-                <Row gap={10}>
-                  <Ionicons name="paper-plane" size={22} color="#FFF" />
+              <Card style={{ gap: 12, backgroundColor: colors.success, borderColor: colors.success }}>
+                <Row gap={12}>
+                  <Ionicons name="paper-plane" size={22} color={FLAG.white} />
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '800' }} color="#FFF">
+                    <T style={{ fontFamily: FONTS.bold }} color={FLAG.white}>
                       {t('coach.newPlanBanner', { name: newPlans[0].coachName })}
                     </T>
                     <T v="small" color="rgba(255,255,255,0.9)">
@@ -392,7 +393,7 @@ export function TodayView() {
                   kind="secondary"
                   title={t('coach.gotIt')}
                   onPress={seeNewPlans}
-                  style={{ alignSelf: 'flex-start', backgroundColor: '#FFF' }}
+                  style={{ alignSelf: 'flex-start', backgroundColor: FLAG.white }}
                 />
               </Card>
             )}
@@ -404,13 +405,13 @@ export function TodayView() {
             {/* 4) aktivní plán – kompaktně */}
             {plan && (
               <Card onPress={() => router.push(`/plan/${plan.id}`)} style={{ gap: 8 }}>
-                <Row gap={10}>
+                <Row gap={12}>
                   <Ionicons name="calendar" size={20} color={colors.success} />
                   <View style={{ flex: 1 }}>
-                    <T v="caption" color={colors.successText} style={{ fontWeight: '800' }}>
+                    <T v="caption" color={colors.successText} style={{ fontFamily: FONTS.bold }}>
                       {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
                     </T>
-                    <T style={{ fontWeight: '800', fontSize: 16 }} numberOfLines={1}>
+                    <T v="h3" color={colors.text} numberOfLines={1}>
                       {plan.name}
                     </T>
                   </View>
@@ -469,7 +470,7 @@ function Notice({
     <Card onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: color, borderWidth: 1.5 }}>
       <Ionicons name={icon} size={22} color={color} />
       <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '800' }}>{title}</T>
+        <T style={{ fontFamily: FONTS.bold }}>{title}</T>
         <T v="caption" muted>
           {sub}
         </T>
@@ -493,9 +494,9 @@ function SectionHead({
 }) {
   return (
     // nadpis sekce bez barevného kolečka s ikonou: stačí text
-    <Row gap={10} style={{ marginTop: 8 }}>
+    <Row gap={12} style={{ marginTop: 8 }}>
       <View style={{ flex: 1 }}>
-        <T v="h2" style={{ fontSize: 20 }}>
+        <T v="h2">
           {title}
         </T>
         {sub ? (

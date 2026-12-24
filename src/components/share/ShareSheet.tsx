@@ -59,7 +59,7 @@ export function ShareSheet({
 
   return (
     <Sheet visible={visible} onClose={onClose} title={t('share.title')}>
-      <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingBottom: 8 }}>
+      <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingBottom: 8 }}>
         {records.length > 0 && (
           <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
             <Chip label={t('share.workout')} icon="barbell-outline" on={pick < 0} onPress={() => setPick(-1)} />

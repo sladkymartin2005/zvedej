@@ -113,7 +113,7 @@ export function VideoMenu({
           <T v="small" muted>
             {t('ch.adminRemoveHint')}
           </T>
-          <Row style={{ flexWrap: 'wrap' }} gap={6}>
+          <Row style={{ flexWrap: 'wrap' }} gap={8}>
             {ADMIN_REASONS.map((k) => {
               const text = t(`ch.adminReason.${k}`);
               return <Chip key={k} label={text} on={reason === text} onPress={() => setReason(text)} />;

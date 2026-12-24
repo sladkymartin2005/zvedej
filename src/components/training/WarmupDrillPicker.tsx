@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, SectionList, View } from 'react-native';
+import { Pressable, SectionList, View } from 'react-native';
 import { DRILL_GROUP_LABEL, WARMUP_DRILLS, drillName, routineScheme, type DrillGroup } from '../../data/warmupDrills';
 import { undoToast } from '../../lib/dialog';
 import { uid } from '../../lib/id';
@@ -8,7 +8,8 @@ import { FONTS, radius, rounded } from '../../lib/theme';
 import type { RoutineItem } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button, Chip, Field, IconButton, Row, SearchBar, Sheet, T } from '../ui';
+import { ChipScroller } from '../ChipScroller';
+import { Button, Field, IconButton, Row, SearchBar, Sheet, T } from '../ui';
 
 const norm = (s: string) =>
   s
@@ -98,13 +99,13 @@ export function WarmupDrillPicker({
 
   return (
     <Sheet visible={visible} onClose={close} title={t('tr.addExercise')} full>
-      <View style={{ paddingHorizontal: 16, gap: 10, flex: 1 }}>
+      <View style={{ paddingHorizontal: 16, gap: 12, flex: 1 }}>
         <SearchBar value={q} onChangeText={setQ} placeholder={t('tr.searchExercise')} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 6 }}>
-          {GROUPS.map((g) => (
-            <Chip key={g} label={DRILL_GROUP_LABEL[g][settings.lang]} on={newGroup === g} onPress={() => goTo(g)} />
-          ))}
-        </ScrollView>
+        <ChipScroller
+          items={GROUPS.map((g) => ({ key: g, label: DRILL_GROUP_LABEL[g][settings.lang] }))}
+          value={newGroup}
+          onChange={goTo}
+        />
         <SectionList
           ref={list}
           sections={sections}
@@ -138,10 +139,10 @@ export function WarmupDrillPicker({
           renderSectionHeader={({ section }) => (
             <View
               style={{
-                marginTop: 14,
-                paddingTop: 10,
+                marginTop: 16,
+                paddingTop: 12,
                 paddingBottom: 4,
-                paddingHorizontal: 10,
+                paddingHorizontal: 12,
                 borderWidth: 1,
                 borderBottomWidth: 0,
                 borderColor: frame(section.key),
@@ -160,7 +161,7 @@ export function WarmupDrillPicker({
             return (
               <View
                 style={{
-                  paddingHorizontal: 10,
+                  paddingHorizontal: 12,
                   paddingBottom: last ? 6 : 0,
                   borderLeftWidth: 1,
                   borderRightWidth: 1,

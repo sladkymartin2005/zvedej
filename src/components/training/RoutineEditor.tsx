@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { undoToast } from '../../lib/dialog';
 import { uid } from '../../lib/id';
@@ -9,9 +8,13 @@ import type { Routine, RoutineItem } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button, Empty, Field, IconButton, Row, Sheet, T } from '../ui';
+import { AnimatedRows } from '../AnimatedRows';
+import { Button, Empty, Field, IconButton, Row, Sheet, StepButton, T } from '../ui';
 import { ExercisePicker } from './ExercisePicker';
 import { WarmupDrillPicker } from './WarmupDrillPicker';
+
+/** výška pole pro psaní, kroky vedle něj jsou zarovnané na jeho střed */
+const INPUT_H = 44;
 
 /** Nová rozcvička / doplňky. */
 export const newRoutine = (kind: Routine['kind']): Routine => ({
@@ -27,10 +30,28 @@ export const newRoutine = (kind: Routine['kind']): Routine => ({
  * (mobilita, protažení, aktivace), do doplňků z běžného katalogu cviků.
  */
 export function RoutineEditor({
+  routine,
+  ...rest
+}: {
+  /** upravovaná rozcvička; null = panel je zavřený */
+  routine: Routine | null;
+  onClose: () => void;
+  onSaved?: (r: Routine) => void;
+}) {
+  // naposled otevřená rozcvička zůstane v panelu, dokud nezajede; další otevření začíná znovu
+  const [shown, setShown] = useState({ routine, last: routine, n: 0 });
+  if (shown.routine !== routine)
+    setShown({ routine, last: routine ?? shown.last, n: routine && !shown.routine ? shown.n + 1 : shown.n });
+  return shown.last && <Editor key={shown.n} visible={!!routine} initial={shown.last} {...rest} />;
+}
+
+function Editor({
+  visible,
   initial,
   onClose,
   onSaved,
 }: {
+  visible: boolean;
   initial: Routine;
   onClose: () => void;
   onSaved?: (r: Routine) => void;
@@ -56,104 +77,111 @@ export function RoutineEditor({
   };
 
   return (
-    <Sheet visible onClose={onClose} title={r.kind === 'warmup' ? t('rt.warmup') : t('rt.accessory')} full>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 12 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Field
-          label={t('rt.name')}
-          value={r.name}
-          onChangeText={(name) => setR({ ...r, name })}
-          placeholder={r.kind === 'warmup' ? t('rt.namePhWarmup') : t('rt.namePhAccessory')}
-        />
-        {r.items.length === 0 && <Empty icon="list-outline" text={t('rt.noItems')} />}
-        {r.items.map((it, idx) => (
-          <View key={it.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 12, gap: 8 }}>
+    <Sheet visible={visible} onClose={onClose} title={r.kind === 'warmup' ? t('rt.warmup') : t('rt.accessory')} full>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
+        <AnimatedRows style={{ gap: 12 }}>
+          <Field
+            label={t('rt.name')}
+            value={r.name}
+            onChangeText={(name) => setR({ ...r, name })}
+            placeholder={r.kind === 'warmup' ? t('rt.namePhWarmup') : t('rt.namePhAccessory')}
+          />
+          {r.items.length === 0 && <Empty icon="list-outline" text={t('rt.noItems')} />}
+          {r.items.map((it, idx) => (
+            <View key={it.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 12, gap: 8 }}>
+              <Row gap={8}>
+                {rename?.id === it.id ? (
+                  <Field
+                    style={{ flex: 1 }}
+                    value={rename.text}
+                    onChangeText={(v) => setRename({ id: it.id, text: v })}
+                    onSubmitEditing={finishRename}
+                    onBlur={finishRename}
+                    returnKeyType="done"
+                    autoFocus
+                  />
+                ) : (
+                  <T style={{ flex: 1, fontFamily: FONTS.semi }}>
+                    {it.exerciseId ? exerciseName(it.exerciseId, settings.lang, training.data.customExercises) : it.text}
+                  </T>
+                )}
+                {idx > 0 && (
+                  <IconButton
+                    name="arrow-up"
+                    size={18}
+                    color={colors.textMuted}
+                    label={t('common.moveUp')}
+                    onPress={() => {
+                      const items = [...r.items];
+                      [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
+                      setR({ ...r, items });
+                    }}
+                  />
+                )}
+                {!it.exerciseId && rename?.id !== it.id ? (
+                  <IconButton
+                    name="create-outline"
+                    size={18}
+                    color={colors.textMuted}
+                    label={t('rt.renameItem')}
+                    onPress={() => setRename({ id: it.id, text: it.text ?? '' })}
+                  />
+                ) : null}
+                <IconButton
+                  name="trash-outline"
+                  size={18}
+                  color={colors.textMuted}
+                  label={t('common.delete')}
+                  onPress={() => setR({ ...r, items: r.items.filter((x) => x.id !== it.id) })}
+                />
+              </Row>
+              <Row gap={12}>
+                <Stepper label={t('rt.sets')} value={it.sets} onChange={(sets) => patch(it.id, { sets })} max={10} />
+                <Stepper label={t('rt.reps')} value={it.reps} onChange={(reps) => patch(it.id, { reps })} max={50} />
+                {it.exerciseId ? (
+                  <View style={{ flex: 1, minWidth: 0, maxWidth: 88, alignItems: 'center', gap: 4 }}>
+                    <T v="caption" muted>
+                      kg
+                    </T>
+                    <Field
+                      style={{ alignSelf: 'stretch' }}
+                      inputStyle={{ textAlign: 'center', paddingHorizontal: 4 }}
+                      keyboardType="number-pad"
+                      accessibilityLabel={`${exerciseName(it.exerciseId, settings.lang, training.data.customExercises)} (kg)`}
+                      placeholder="–"
+                      value={it.kg ? formatNumber(it.kg, 0) : ''}
+                      onChangeText={(v) => {
+                        // jen celá kila; desetinná čárka by se při psaní hned ztratila
+                        const n = Number(v.replace(/\D/g, ''));
+                        patch(it.id, { kg: n ? Math.min(n, 500) : null });
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </Row>
+            </View>
+          ))}
+          <Button
+            kind="secondary"
+            icon={r.kind === 'warmup' ? 'body-outline' : 'barbell-outline'}
+            title={t('tr.addExercise')}
+            onPress={() => setPicker(true)}
+          />
+          {/* rozcvička: vlastní cvik se zakládá v katalogu (zůstane tam), doplňky mají volnou položku */}
+          {r.kind !== 'warmup' && (
             <Row gap={8}>
-              {rename?.id === it.id ? (
-                <Field
-                  style={{ flex: 1 }}
-                  value={rename.text}
-                  onChangeText={(v) => setRename({ id: it.id, text: v })}
-                  onSubmitEditing={finishRename}
-                  onBlur={finishRename}
-                  returnKeyType="done"
-                  autoFocus
-                />
-              ) : (
-                <T style={{ flex: 1, fontFamily: FONTS.semi }}>
-                  {it.exerciseId ? exerciseName(it.exerciseId, settings.lang, training.data.customExercises) : it.text}
-                </T>
-              )}
-              {idx > 0 && (
-                <IconButton
-                  name="arrow-up"
-                  size={18}
-                  color={colors.textMuted}
-                  onPress={() => {
-                    const items = [...r.items];
-                    [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
-                    setR({ ...r, items });
-                  }}
-                />
-              )}
-              {!it.exerciseId && rename?.id !== it.id ? (
-                <IconButton
-                  name="create-outline"
-                  size={18}
-                  color={colors.textMuted}
-                  label={t('rt.renameItem')}
-                  onPress={() => setRename({ id: it.id, text: it.text ?? '' })}
-                />
-              ) : null}
-              <IconButton
-                name="trash-outline"
-                size={18}
-                color={colors.textMuted}
-                onPress={() => setR({ ...r, items: r.items.filter((x) => x.id !== it.id) })}
+              <Field
+                style={{ flex: 1 }}
+                value={text}
+                onChangeText={setText}
+                placeholder={t('rt.textPh')}
+                onSubmitEditing={addText}
+                returnKeyType="done"
               />
+              <Button small icon="add" title={t('common.add')} onPress={addText} disabled={!text.trim()} />
             </Row>
-            <Row gap={10}>
-              <Stepper label={t('rt.sets')} value={it.sets} onChange={(sets) => patch(it.id, { sets })} max={10} />
-              <Stepper label={t('rt.reps')} value={it.reps} onChange={(reps) => patch(it.id, { reps })} max={50} />
-              {it.exerciseId ? (
-                <Field
-                  style={{ width: 76 }}
-                  inputStyle={{ textAlign: 'center', paddingHorizontal: 6 }}
-                  keyboardType="number-pad"
-                  placeholder="kg"
-                  value={it.kg ? formatNumber(it.kg, 0) : ''}
-                  onChangeText={(v) => {
-                    // jen celá kila; desetinná čárka by se při psaní hned ztratila
-                    const n = Number(v.replace(/\D/g, ''));
-                    patch(it.id, { kg: n ? Math.min(n, 500) : null });
-                  }}
-                />
-              ) : null}
-            </Row>
-          </View>
-        ))}
-        <Button
-          kind="secondary"
-          icon={r.kind === 'warmup' ? 'body-outline' : 'barbell-outline'}
-          title={t('tr.addExercise')}
-          onPress={() => setPicker(true)}
-        />
-        {/* rozcvička: vlastní cvik se zakládá v katalogu (zůstane tam), doplňky mají volnou položku */}
-        {r.kind !== 'warmup' && (
-          <Row gap={8}>
-            <Field
-              style={{ flex: 1 }}
-              value={text}
-              onChangeText={setText}
-              placeholder={t('rt.textPh')}
-              onSubmitEditing={addText}
-              returnKeyType="done"
-            />
-            <Button small icon="add" title={t('common.add')} onPress={addText} disabled={!text.trim()} />
-          </Row>
-        )}
+          )}
+        </AnimatedRows>
       </ScrollView>
       <View style={{ paddingHorizontal: 16, gap: 8, paddingTop: 8 }}>
         <Button
@@ -204,32 +232,18 @@ export function RoutineEditor({
 }
 
 function Stepper({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) {
-  const { colors } = useSettings();
-  const btn = (icon: 'remove' | 'add', next: number) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onChange(Math.min(max, Math.max(1, next)))}
-      style={{
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        backgroundColor: colors.primarySoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Ionicons name={icon} size={16} color={colors.support} />
-    </Pressable>
-  );
+  const step = (by: number) => onChange(Math.min(max, Math.max(1, value + by)));
   return (
-    <View style={{ alignItems: 'center', gap: 2 }}>
+    <View style={{ alignItems: 'center', gap: 4 }}>
       <T v="caption" muted>
         {label}
       </T>
-      <Row gap={6}>
-        {btn('remove', value - 1)}
-        <T style={{ minWidth: 22, textAlign: 'center', fontFamily: FONTS.bold }}>{value}</T>
-        {btn('add', value + 1)}
+      <Row gap={4} style={{ minHeight: INPUT_H }}>
+        <StepButton icon="remove" label={label} onPress={() => step(-1)} />
+        <T tabular style={{ minWidth: 24, textAlign: 'center', fontFamily: FONTS.bold }}>
+          {value}
+        </T>
+        <StepButton icon="add" label={label} onPress={() => step(1)} />
       </Row>
     </View>
   );

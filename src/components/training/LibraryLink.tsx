@@ -4,7 +4,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, T } from '../ui';
-import { radius, rounded } from '../../lib/theme';
+import { FLAG, radius, rounded } from '../../lib/theme';
 
 /** Odkaz na knihovnu plánů začátečníků. */
 export function LibraryLink() {
@@ -17,7 +17,7 @@ export function LibraryLink() {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        padding: 14,
+        padding: 16,
         ...rounded(radius.lg),
         backgroundColor: colors.primarySoft,
       }}
@@ -32,7 +32,7 @@ export function LibraryLink() {
           justifyContent: 'center',
         }}
       >
-        <Ionicons name="library" size={20} color="#FFF" />
+        <Ionicons name="library" size={20} color={FLAG.white} />
       </View>
       <View style={{ flex: 1 }}>
         <T v="h3" color={colors.support}>

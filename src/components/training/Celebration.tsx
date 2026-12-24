@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../lib/insets';
 import { plural, pluralWord, type TKey } from '../../lib/i18n';
-import { BRAND, FONTS, FLAG, radius, rounded } from '../../lib/theme';
+import { BRAND, FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import { spring, useReducedMotion } from '../../lib/motion';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button } from '../ui';
@@ -28,7 +28,7 @@ import { formatNumber, toDisplay } from '../../lib/units';
 import { useTraining } from '../../providers/TrainingProvider';
 import { HitArea } from '../HitArea';
 
-const COLORS = [FLAG.red, '#FFFFFF', '#F1B100', '#4F86C9', FLAG.red, '#FFFFFF'];
+const COLORS = [FLAG.red, FLAG.white, GOLD, '#4F86C9', FLAG.red, FLAG.white];
 const PIECES = 46;
 
 /** Jeden kousek konfet: padá s mírným kýváním a otáčením */
@@ -141,7 +141,7 @@ export function Celebration({
         >
           <Animated.View style={{ alignItems: 'center', gap: compact ? 6 : 10, opacity: pop, transform: [{ scale }] }}>
             <View style={[styles.medal, compact && styles.medalCompact]}>
-              <Ionicons name="trophy" size={compact ? 38 : 56} color="#F1B100" />
+              <Ionicons name="trophy" size={compact ? 38 : 56} color={GOLD} />
             </View>
             <Text style={styles.title}>{t('cel.title')}</Text>
             <Text style={styles.cheer}>{t(`cel.cheer.${cheer}` as TKey)}</Text>
@@ -174,7 +174,7 @@ export function Celebration({
         </ScrollView>
         {guest && onSaveAccount ? (
           <View style={styles.guest}>
-            <Ionicons name="cloud-upload-outline" size={26} color="#FFF" />
+            <Ionicons name="cloud-upload-outline" size={26} color={FLAG.white} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.guestTitle}>{t('guest.saveTitle')}</Text>
               <Text style={styles.guestText}>{t('guest.saveText')}</Text>
@@ -187,7 +187,7 @@ export function Celebration({
             icon="person-add-outline"
             kind="secondary"
             onPress={onSaveAccount}
-            style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: '#FFFFFF' }}
+            style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: FLAG.white }}
           />
         ) : null}
         {data.log ? (
@@ -196,7 +196,7 @@ export function Celebration({
             icon="share-outline"
             kind="secondary"
             onPress={() => setSharing(true)}
-            style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: '#FFFFFF' }}
+            style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: FLAG.white }}
             textColor={BRAND}
           />
         ) : null}
@@ -235,7 +235,7 @@ function RecordRow({ record, customExercises }: { record: ShareRecord; customExe
       </Text>
       {updated ? (
         <View style={styles.maxDone} accessibilityLiveRegion="polite">
-          <Ionicons name="checkmark" size={16} color="#FFF" />
+          <Ionicons name="checkmark" size={16} color={FLAG.white} />
           <Text style={styles.recordText}>{t('tr.maxUpdated')}</Text>
         </View>
       ) : offered ? (
@@ -270,13 +270,13 @@ const styles = StyleSheet.create({
     borderRadius: 52,
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 2,
-    borderColor: '#F1B100',
+    borderColor: GOLD,
     alignItems: 'center',
     justifyContent: 'center',
   },
   medalCompact: { width: 68, height: 68, borderRadius: 34 },
   scroll: { flex: 1, alignSelf: 'stretch' },
-  title: { color: '#FFF', fontSize: 34, fontFamily: FONTS.black, textAlign: 'center' },
+  title: { color: FLAG.white, fontSize: 34, fontFamily: FONTS.black, textAlign: 'center' },
   cheer: { color: 'rgba(255,255,255,0.85)', fontSize: 17, fontWeight: '500', textAlign: 'center' },
   stats: {
     flexDirection: 'row',
@@ -285,10 +285,10 @@ const styles = StyleSheet.create({
     ...rounded(radius.lg),
     paddingVertical: 16,
   },
-  statValue: { color: '#FFF', fontSize: 26, fontFamily: FONTS.black },
+  statValue: { color: FLAG.white, fontSize: 28, fontFamily: FONTS.black },
   statLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '500' },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  streakText: { color: '#FFF', fontSize: 18, fontFamily: FONTS.bold },
+  streakText: { color: FLAG.white, fontSize: 17, fontFamily: FONTS.bold },
   guest: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -307,12 +307,12 @@ const styles = StyleSheet.create({
     ...rounded(radius.lg),
     padding: 14,
   },
-  recordTitle: { color: '#F1B100', fontSize: 16, fontFamily: FONTS.black },
-  recordText: { color: '#FFF', fontSize: 14, fontFamily: FONTS.semi },
+  recordTitle: { color: GOLD, fontSize: 17, fontFamily: FONTS.black },
+  recordText: { color: FLAG.white, fontSize: 13, fontFamily: FONTS.semi },
   recordRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  maxButton: { backgroundColor: '#FFF', ...rounded(radius.md), paddingHorizontal: 12, paddingVertical: 8 },
-  maxButtonText: { color: BRAND, fontSize: 14, fontFamily: FONTS.bold },
+  maxButton: { backgroundColor: FLAG.white, ...rounded(radius.md), paddingHorizontal: 12, paddingVertical: 8 },
+  maxButtonText: { color: BRAND, fontSize: 15, fontFamily: FONTS.bold },
   maxDone: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  guestTitle: { color: '#FFF', fontSize: 16, fontFamily: FONTS.bold },
+  guestTitle: { color: FLAG.white, fontSize: 17, fontFamily: FONTS.bold },
   guestText: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
 });

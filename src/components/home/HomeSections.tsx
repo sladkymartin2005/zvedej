@@ -5,7 +5,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { useFeed } from '../../hooks/useFeed';
-import { FLAG, FONTS, type Palette, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded, type Palette } from '../../lib/theme';
 import { useColumns, useIsDesktop } from '../../lib/layout';
 import { shortPlace } from '../../lib/place';
 import type { FeedItem } from '../../lib/types';
@@ -19,9 +19,7 @@ function SectionTitle({ title, link, onLink, first }: { title: string; link?: st
   const { colors } = useSettings();
   return (
     <View style={[styles.secTitle, first && { marginTop: 0 }]}>
-      <T v="h2" style={{ fontSize: 21 }}>
-        {title}
-      </T>
+      <T v="h2">{title}</T>
       {link ? (
         <Pressable onPress={onLink} hitSlop={12} accessibilityRole="link">
           <HitArea slop={12} />
@@ -55,7 +53,7 @@ export function CompetitionsSection() {
       <SectionTitle title={t('home.comps')} link={t('home.calendarLink')} onLink={() => router.push('/calendar')} />
       {feed.loading ? (
         <SkeletonGroup>
-          <View style={{ flexDirection: 'row', gap: 14, paddingBottom: 16 }}>
+          <View style={{ flexDirection: 'row', gap: 16, paddingBottom: 16 }}>
             <Skeleton width={160} height={122} r={radius.lg} />
             <Skeleton width={160} height={122} r={radius.lg} />
             <Skeleton width={60} height={122} r={radius.lg} />
@@ -75,9 +73,9 @@ export function CompetitionsSection() {
           horizontal
           showsHorizontalScrollIndicator={false}
           // karty dojedou až k okraji displeje, první začíná zarovnaná s nadpisem
-          style={{ marginHorizontal: -20, marginBottom: -14 }}
+          style={{ marginHorizontal: -16, marginBottom: -16 }}
           // spodní odsazení je větší kvůli stínu karet (jinak ho posuvník usekne rovnou hranou)
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 30, gap: 12 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 32, gap: 12 }}
           decelerationRate="fast"
           snapToInterval={172}
           snapToAlignment="start"
@@ -111,7 +109,7 @@ function CompCard({
   const month = meta.find((p) => p.type === 'month')?.value ?? '';
   const weekday = meta.find((p) => p.type === 'weekday')?.value ?? '';
   const place = shortPlace(item.place);
-  const light = colors.bg === '#FFFFFF';
+  const light = colors.bg === FLAG.white;
   const mcr = item.category === 'mcr';
   return (
     <PressScale
@@ -122,7 +120,7 @@ function CompCard({
         styles.comp,
         style,
         {
-          backgroundColor: light ? '#FFFFFF' : colors.surface,
+          backgroundColor: light ? FLAG.white : colors.surface,
           borderColor: colors.outline,
           boxShadow: light ? '0 1px 2px rgba(11,27,51,0.06), 0 8px 24px rgba(11,27,51,0.08)' : undefined,
         },
@@ -143,7 +141,7 @@ function CompCard({
           ? `${month} ${d ? d.getDate() : ''}.–${new Date(`${item.endDate}T12:00:00`).getDate()}.`
           : `${month}, ${weekday}`}
       </T>
-      <T v="h3" numberOfLines={2} style={{ marginTop: 10, minHeight: 40, fontSize: 15, lineHeight: 20 }}>
+      <T v="h3" numberOfLines={2} style={{ marginTop: 12, minHeight: 40, fontSize: 15, lineHeight: 20 }}>
         {item.title}
       </T>
       {place ? (
@@ -163,7 +161,7 @@ function Ribbon({ label }: { label: string }) {
   return (
     <View style={styles.ribbonClip} pointerEvents="none" accessibilityLabel={label}>
       <View style={styles.sash}>
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />
+        <View style={{ flex: 1, backgroundColor: FLAG.white }} />
         <View style={{ flex: 1, backgroundColor: FLAG.red }} />
         <View style={{ flex: 1, backgroundColor: FLAG.blue }} />
       </View>
@@ -207,7 +205,7 @@ export function FoldersSection() {
       icon: 'play-circle-outline',
       title: t('tab.challenge'),
       sub: t('home.voteSub'),
-      bg: light ? '#FBEDED' : colors.surface,
+      bg: colors.surface,
       fg: colors.accentText,
       go: () => router.navigate('/challenge'),
     },
@@ -232,7 +230,7 @@ export function FoldersSection() {
               </View>
               <Ionicons name="arrow-forward" size={17} color={f.fg} style={{ opacity: 0.6 }} />
             </View>
-            <View style={{ marginTop: 18 }}>
+            <View style={{ marginTop: 16 }}>
               <T v="h3" numberOfLines={1}>
                 {f.title}
               </T>
@@ -270,24 +268,24 @@ export function FoldersSection() {
 }
 
 const styles = StyleSheet.create({
-  secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 36, marginBottom: 14 },
-  comp: { width: 160, ...rounded(radius.lg), padding: 14, borderWidth: 1.5 },
+  secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 36, marginBottom: 16 },
+  comp: { width: 160, ...rounded(radius.lg), padding: 16, borderWidth: 1.5 },
   // jen na webu (počítač): tři stejně široké karty v řadě
   compGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 } as unknown as ViewStyle,
   compCell: { width: 'auto' },
-  day: { fontFamily: FONTS.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  day: { fontFamily: FONTS.black, fontSize: 28, lineHeight: 30, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     borderRadius: radius.pill,
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: '#FFF' },
-  badgeText: { color: '#FFF', fontFamily: FONTS.bold, fontSize: 11 },
+  dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: FLAG.white },
+  badgeText: { color: FLAG.white, fontFamily: FONTS.bold, fontSize: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  folder: { flexBasis: '47%', flexGrow: 1, ...rounded(radius.lg), padding: 18, minHeight: 132 },
+  folder: { flexBasis: '47%', flexGrow: 1, ...rounded(radius.lg), padding: 16, minHeight: 132 },
   ribbonClip: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, ...rounded(radius.lg), overflow: 'hidden' },
   // 45° šerpa: střed ~22 px od rohu, přesahy ořízne zaoblení karty
   sash: {
@@ -301,6 +299,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
     boxShadow: '0 1px 3px rgba(11,27,51,0.18)',
   },
-  wide: { flexDirection: 'row', alignItems: 'center', gap: 14, ...rounded(radius.lg), padding: 18, marginTop: 12 },
+  wide: { flexDirection: 'row', alignItems: 'center', gap: 16, ...rounded(radius.lg), padding: 16, marginTop: 12 },
   folderIcon: { width: 42, height: 42, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
 });

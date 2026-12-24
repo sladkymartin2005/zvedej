@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { sinclairCoefficient, sinclairTotal } from '../../lib/categories';
 import { maxLiftIds } from '../../lib/training';
+import { FONTS } from '../../lib/theme';
 import type { Gender } from '../../lib/types';
 import {
   formatBodyweight,
@@ -22,7 +23,9 @@ import {
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button, Card, Chip, Columns, Field, ListGroup, ListItem, Row, SectionTitle, Sheet, T } from '../ui';
+import { AnimatedRows } from '../AnimatedRows';
+import { SlotNumber } from '../SlotNumber';
+import { Button, Card, Chip, Columns, Field, ListGroup, ListItem, Row, SectionTitle, Sheet, T, TABULAR } from '../ui';
 import { range, Wheel } from '../WheelPicker';
 import { ExercisePicker } from './ExercisePicker';
 
@@ -92,7 +95,7 @@ function DecimalWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0, 
   };
 
   return (
-    <View style={{ paddingHorizontal: 16, gap: 14, alignItems: 'center' }}>
+    <View style={{ paddingHorizontal: 16, gap: 16, alignItems: 'center' }}>
       <Field
         value={text}
         onChangeText={onType}
@@ -103,8 +106,9 @@ function DecimalWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0, 
         style={{ alignSelf: 'stretch' }}
         inputStyle={{
           textAlign: 'center',
-          fontSize: 26,
-          fontWeight: '800',
+          fontSize: 28,
+          fontFamily: FONTS.black,
+          ...TABULAR,
           height: 58,
           borderColor: invalid ? colors.danger : colors.border,
         }}
@@ -112,7 +116,7 @@ function DecimalWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0, 
       />
       <Row style={{ justifyContent: 'center', alignItems: 'center' }} gap={4}>
         <Wheel label={unit} values={wholes} value={whole} onChange={(w) => fromWheels(w, tenth)} width={110} />
-        <T style={{ fontSize: 28, fontWeight: '800', marginTop: 22 }}>{formatNumber(0.5)[1]}</T>
+        <T style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, marginTop: 24 }}>{formatNumber(0.5)[1]}</T>
         <Wheel label={t('pr.tenths')} values={TENTHS} value={tenth} onChange={(d) => fromWheels(whole, d)} width={80} />
       </Row>
       <Row style={{ alignSelf: 'stretch' }}>
@@ -147,7 +151,7 @@ function WholeWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0 }: 
   const values = useMemo(() => (unit === 'kg' ? KG : LB).filter((v) => v >= min), [unit, min]);
   const [v, setV] = useState(() => Math.round(toDisplay(kg, unit)));
   return (
-    <View style={{ paddingHorizontal: 16, gap: 14, alignItems: 'center' }}>
+    <View style={{ paddingHorizontal: 16, gap: 16, alignItems: 'center' }}>
       <Wheel label={unit} values={values} value={v} onChange={setV} format={(x) => formatNumber(x, 0)} width={140} />
       <Row style={{ alignSelf: 'stretch' }}>
         {onClear && (
@@ -174,57 +178,12 @@ function WholeWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0 }: 
 }
 
 export function ToolsView() {
-  const { t, settings } = useSettings();
-  const { data, setMax, addMaxLift, removeMaxLift } = useTraining();
-  const [editMax, setEditMax] = useState<string | null>(null);
-  const [picker, setPicker] = useState(false);
-  const lifts = maxLiftIds(data);
-  const isDefault = (id: string) => MAX_LIFTS.includes(id);
-
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
       <Columns
         equal
         gap={16}
-        main={
-          <>
-            <View style={{ gap: 6 }}>
-              <SectionTitle>{t('tr.maxes')}</SectionTitle>
-              <T v="small" muted>
-                {t('tr.maxesHint')}
-              </T>
-            </View>
-            <ListGroup>
-              {lifts.map((id) => (
-                <ListItem
-                  key={id}
-                  title={maxName(id, settings.lang, data.customExercises)}
-                  value={data.maxes[id] ? formatWeight(data.maxes[id], settings.unit) : '—'}
-                  onPress={() => setEditMax(id)}
-                />
-              ))}
-            </ListGroup>
-            <Row gap={8} style={{ marginTop: -6, flexWrap: 'wrap' }}>
-              <Button small kind="secondary" icon="add" title={t('tr.addMaxExercise')} onPress={() => setPicker(true)} />
-              <Button
-                small
-                kind="secondary"
-                icon="trending-up"
-                title={t('prog.maxChartBtn')}
-                onPress={() => router.push('/progress')}
-              />
-            </Row>
-
-            <ListGroup>
-              <ListItem
-                icon="body-outline"
-                title={t('rt.title')}
-                subtitle={t('rt.toolsHint')}
-                onPress={() => router.push('/routines')}
-              />
-            </ListGroup>
-          </>
-        }
+        main={<Maxes />}
         side={
           <>
             <PlateCalculator />
@@ -233,7 +192,56 @@ export function ToolsView() {
           </>
         }
       />
+    </ScrollView>
+  );
+}
 
+/** Moje maxima. Samostatně, aby se s otevřením panelu znovu nevykreslovaly i kalkulačky. */
+function Maxes() {
+  const { t, settings } = useSettings();
+  const { data, setMax, addMaxLift, removeMaxLift } = useTraining();
+  const [editMax, setEditMax] = useState<string | null>(null);
+  const [picker, setPicker] = useState(false);
+  const lifts = maxLiftIds(data);
+  const isDefault = (id: string) => MAX_LIFTS.includes(id);
+
+  return (
+    <>
+      <View style={{ gap: 8 }}>
+        <SectionTitle>{t('tr.maxes')}</SectionTitle>
+        <T v="small" muted>
+          {t('tr.maxesHint')}
+        </T>
+      </View>
+      <ListGroup>
+        {lifts.map((id) => (
+          <ListItem
+            key={id}
+            title={maxName(id, settings.lang, data.customExercises)}
+            value={data.maxes[id] ? formatWeight(data.maxes[id], settings.unit) : '—'}
+            onPress={() => setEditMax(id)}
+          />
+        ))}
+      </ListGroup>
+      <Row gap={8} style={{ marginTop: -8, flexWrap: 'wrap' }}>
+        <Button small kind="secondary" icon="add" title={t('tr.addMaxExercise')} onPress={() => setPicker(true)} />
+        <Button
+          small
+          kind="secondary"
+          icon="trending-up"
+          title={t('prog.maxChartBtn')}
+          onPress={() => router.push('/progress')}
+        />
+      </Row>
+
+      <ListGroup>
+        <ListItem
+          icon="body-outline"
+          title={t('rt.title')}
+          subtitle={t('rt.toolsHint')}
+          onPress={() => router.push('/routines')}
+        />
+      </ListGroup>
       <ExercisePicker
         visible={picker}
         onClose={() => setPicker(false)}
@@ -256,7 +264,7 @@ export function ToolsView() {
         }
         clearLabel={editMax && !isDefault(editMax) ? t('tr.removeMax') : t('common.delete')}
       />
-    </ScrollView>
+    </>
   );
 }
 
@@ -338,6 +346,11 @@ function Plate({ p, unit }: { p: number; unit: 'kg' | 'lb' }) {
   );
 }
 
+/** Klíč podle váhy a pořadí stejných kotoučů: přidaný kotouč nemění ty, které už na ose jsou. */
+function plateKeys(plates: number[]): [string, number][] {
+  return plates.map((p, i) => [`${p}-${plates.slice(0, i).filter((x) => x === p).length}`, p]);
+}
+
 /** délka kusu osy vlevo od kotoučů */
 const SHAFT_W = 44;
 
@@ -350,26 +363,22 @@ function BarbellSide({ plates, collars, unit }: { plates: number[]; collars: boo
       <View style={[styles.shaft, { width: SHAFT_W }]} />
       <View style={{ position: 'absolute', left: SHAFT_W, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center' }}>
         {/* objímka osy pod kotouči, uzávěrem, malými kotouči a kouskem za nimi */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 12 }}>
-          <View style={styles.sleeve} />
-          {big.map((p, i) => (
-            <Plate key={i} p={p} unit={unit} />
+        <AnimatedRows axis="x" slide={36} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 12 }}>
+          <View key="sleeve" style={styles.sleeve} />
+          {plateKeys(big).map(([key, p]) => (
+            <Plate key={key} p={p} unit={unit} />
           ))}
           {collars && (
-            <View style={styles.collar}>
+            <View key="collar" style={styles.collar}>
               <View style={styles.collarKnob} />
               <View style={styles.collarLine} />
             </View>
           )}
           {/* malé kotouče samostatně na ose vpravo od uzávěru */}
-          {small.length > 0 && (
-            <View style={{ marginLeft: 3, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-              {small.map((p, i) => (
-                <Plate key={i} p={p} unit={unit} />
-              ))}
-            </View>
-          )}
-        </View>
+          {plateKeys(small).map(([key, p]) => (
+            <Plate key={key} p={p} unit={unit} />
+          ))}
+        </AnimatedRows>
       </View>
     </View>
   );
@@ -394,7 +403,7 @@ function PlateCalculator() {
         <T muted>{t('tr.targetWeight')}</T>
         <Button small kind="secondary" title={`${formatNumber(target, 0)} ${unit}`} onPress={() => setPick(true)} />
       </Row>
-      <Row style={{ flexWrap: 'wrap' }} gap={6}>
+      <Row style={{ flexWrap: 'wrap' }} gap={8}>
         <T v="small" muted>
           {t('tr.bar')}:
         </T>
@@ -402,7 +411,10 @@ function PlateCalculator() {
           <Chip key={b} label={`${b} ${unit}`} on={bar === b} onPress={() => setBar(b)} />
         ))}
       </Row>
-      <ListItem title={t('tr.collars')} toggle={collars} onToggle={setCollars} />
+      {/* řádek má vlastní okraj, zarovná se s obsahem karty */}
+      <View style={{ marginHorizontal: -16, marginVertical: -8 }}>
+        <ListItem title={t('tr.collars')} toggle={collars} onToggle={setCollars} />
+      </View>
       <BarbellSide plates={r.plates} collars={collars} unit={unit} />
       <T style={{ fontWeight: '700' }}>
         {t('tr.perSide')}: {r.plates.length ? r.plates.map((p) => formatNumber(p)).join(' + ') : '—'}
@@ -461,9 +473,11 @@ function SinclairCalc() {
         <T v="small" muted>
           {t('tr.coef')} {formatNumber(coef, 4)}
         </T>
-        <T v="h2">
-          {formatNumber(sinclairTotal(gender, bw, total), 2)} {t('tr.points')}
-        </T>
+        <SlotNumber
+          text={`${sinclairTotal(gender, bw, total).toFixed(2).replace('.', formatNumber(0.5)[1])} ${t('tr.points')}`}
+          height={28}
+          style={styles.result}
+        />
       </Row>
       <WeightSheet
         visible={edit !== null}
@@ -485,12 +499,14 @@ function Converter() {
   return (
     <Card>
       <T v="h3">{t('tr.converter')}</T>
-      <Row gap={10}>
+      <Row gap={12}>
         <Field
           label="kg"
           value={kg}
           keyboardType="decimal-pad"
           style={{ flex: 1 }}
+          inputStyle={TABULAR}
+          face={<SlotNumber text={kg} height={24} style={styles.converted} />}
           onChangeText={(s) => {
             setKg(s);
             const n = parseNum(s);
@@ -502,6 +518,8 @@ function Converter() {
           value={lb}
           keyboardType="decimal-pad"
           style={{ flex: 1 }}
+          inputStyle={TABULAR}
+          face={<SlotNumber text={lb} height={24} style={styles.converted} />}
           onChangeText={(s) => {
             setLb(s);
             const n = parseNum(s);
@@ -514,6 +532,8 @@ function Converter() {
 }
 
 const styles = StyleSheet.create({
+  converted: { fontSize: 16, ...TABULAR },
+  result: { fontSize: 22, fontFamily: FONTS.black, ...TABULAR },
   barWrap: { height: 124, justifyContent: 'center', overflow: 'hidden' },
   shaft: { position: 'absolute', left: 0, height: 12, borderRadius: 3, top: 56, backgroundColor: '#B8BEC8' },
   sleeve: {
@@ -522,7 +542,7 @@ const styles = StyleSheet.create({
     right: 0,
     height: 20,
     top: '50%',
-    marginTop: -10,
+    marginTop: -12,
     borderRadius: 4,
     backgroundColor: '#9AA1AD',
   },

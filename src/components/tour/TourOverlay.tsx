@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import type { TKey } from '../../lib/i18n';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import { getTourState, measureTarget, setTourStep, subscribeTour, type Rect } from '../../lib/tour';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button, Row, T, type IconName } from '../ui';
@@ -108,7 +108,7 @@ export function TourOverlay() {
                 height: hole.h,
                 ...rounded(radius.md),
                 borderWidth: 3,
-                borderColor: '#F1B100',
+                borderColor: GOLD,
               }}
             />
           </>
@@ -143,7 +143,7 @@ export function TourOverlay() {
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name={s.icon} size={20} color="#FFF" />
+              <Ionicons name={s.icon} size={20} color={FLAG.white} />
             </View>
             <T v="h3" style={{ flex: 1 }}>
               {t(s.title)}

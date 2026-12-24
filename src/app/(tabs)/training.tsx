@@ -7,14 +7,16 @@ import { TodayView } from '../../components/training/TodayView';
 import { ToolsView } from '../../components/training/ToolsView';
 import { OfflineBadge } from '../../components/OfflineBadge';
 import { Button, Header, Screen, Segmented, T } from '../../components/ui';
+import { Sections, usePager } from '../../components/Sections';
 import { TourTarget } from '../../components/tour/TourTarget';
 import { useIsDesktop } from '../../lib/layout';
-import { radius, rounded } from '../../lib/theme';
+import { FLAG, radius, rounded } from '../../lib/theme';
 import { useTabEnter } from '../../lib/tabReset';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 
-type Tab = 'today' | 'log' | 'tools';
+const TABS = ['today', 'log', 'tools'] as const;
+type Tab = (typeof TABS)[number];
 
 export default function TrainingScreen() {
   const { t, colors } = useSettings();
@@ -22,6 +24,7 @@ export default function TrainingScreen() {
   const coach = !!profile?.isCoach;
   const desktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>('today');
+  const pager = usePager(0);
   useTabEnter('training', () => setTab('today'));
   return (
     <Screen wide>
@@ -43,7 +46,7 @@ export default function TrainingScreen() {
       />
       {/* Plány (a u trenéra Tým) jako samostatná tlačítka mezi nadpisem a přepínačem */}
       {!desktop && (
-        <TourTarget id="tr-plans" style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 10 }}>
+        <TourTarget id="tr-plans" style={{ flexDirection: 'row', gap: 12, marginHorizontal: 16, marginTop: 12 }}>
           <BigLink
             icon="calendar"
             title={t('tr.sheetPlans')}
@@ -64,10 +67,11 @@ export default function TrainingScreen() {
           )}
         </TourTarget>
       )}
-      <View style={{ paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
         <OfflineBadge />
         <TourTarget id="tr-seg" style={desktop && { maxWidth: 520 }}>
           <Segmented
+            pager={pager}
             value={tab}
             onChange={setTab}
             options={[
@@ -78,11 +82,9 @@ export default function TrainingScreen() {
           />
         </TourTarget>
       </View>
-      <View style={{ flex: 1 }}>
-        {tab === 'today' && <TodayView />}
-        {tab === 'log' && <LogView />}
-        {tab === 'tools' && <ToolsView />}
-      </View>
+      <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
+        {(k) => (k === 'today' ? <TodayView /> : k === 'log' ? <LogView /> : <ToolsView />)}
+      </Sections>
     </Screen>
   );
 }
@@ -111,7 +113,7 @@ function BigLink({
           flex: 1,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: compact ? 10 : 12,
+          gap: 12,
           padding: 12,
           ...rounded(radius.lg),
           backgroundColor: color,
@@ -129,17 +131,17 @@ function BigLink({
           justifyContent: 'center',
         }}
       >
-        <Ionicons name={icon} size={20} color="#FFF" />
+        <Ionicons name={icon} size={20} color={FLAG.white} />
       </View>
       <View style={{ flex: 1 }}>
-        <T v="h3" color="#FFF" numberOfLines={1}>
+        <T v="h3" color={FLAG.white} numberOfLines={1}>
           {title}
         </T>
-        <T v="caption" color="rgba(255,255,255,0.95)" numberOfLines={1}>
+        <T v="caption" color="rgba(255,255,255,0.95)" numberOfLines={2}>
           {sub}
         </T>
       </View>
-      {!compact && <Ionicons name="chevron-forward" size={20} color="#FFF" />}
+      {!compact && <Ionicons name="chevron-forward" size={20} color={FLAG.white} />}
     </Pressable>
   );
 }

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
+import { AnimatedRows } from '../components/AnimatedRows';
 import { RoutineEditor, newRoutine } from '../components/training/RoutineEditor';
 import { routineItemName } from '../components/training/RoutineSheet';
 import { Button, Header, IconButton, PressScale, Row, Screen, SectionTitle, T } from '../components/ui';
@@ -22,7 +23,7 @@ export default function RoutinesScreen() {
     const list = mine.filter((r) => r.kind === kind && !isLegacyRoutine(r)).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
     const presets = ROUTINE_PRESETS.filter((p) => p.kind === kind && !mine.some((r) => r.name === p.build(settings.lang).name));
     return (
-      <View style={{ gap: 10 }}>
+      <AnimatedRows style={{ gap: 12 }}>
         <SectionTitle>{kind === 'warmup' ? t('rt.warmups') : t('rt.accessories')}</SectionTitle>
         {list.map((r) => (
           <PressScale
@@ -34,7 +35,7 @@ export default function RoutinesScreen() {
               ...rounded(radius.lg),
               borderWidth: 1,
               borderColor: colors.border,
-              padding: 14,
+              padding: 16,
               gap: 4,
             }}
           >
@@ -70,7 +71,7 @@ export default function RoutinesScreen() {
             />
           ))}
         </Row>
-      </View>
+      </AnimatedRows>
     );
   };
 
@@ -80,11 +81,11 @@ export default function RoutinesScreen() {
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={t('rt.title')}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 48 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}>
         <T muted>{t('rt.intro')}</T>
         {section('warmup')}
       </ScrollView>
-      {edit && <RoutineEditor key={edit.id} initial={edit} onClose={() => setEdit(null)} />}
+      <RoutineEditor routine={edit} onClose={() => setEdit(null)} />
     </Screen>
   );
 }

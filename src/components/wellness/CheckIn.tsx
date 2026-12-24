@@ -1,13 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { TKey } from '../../lib/i18n';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import type { WellnessEntry } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
 import { PAIN_AREAS } from '../../lib/wellness';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Button, Chip, Field, Row, SwapIcon, T } from '../ui';
+import { HitArea } from '../HitArea';
+import { Button, Chip, Field, Row, StepButton, SwapIcon, T } from '../ui';
 
 const FACES = ['😫', '😕', '😐', '🙂', '😄'];
 const SCALES = ['sleep', 'energy', 'soreness', 'mood'] as const;
@@ -43,14 +43,14 @@ export function CheckIn({
   return (
     <View style={{ gap: 12 }}>
       {SCALES.map((s) => (
-        <View key={s} style={{ gap: 6 }}>
+        <View key={s} style={{ gap: 8 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <T style={{ fontFamily: FONTS.bold }}>{t(`well.${s}` as TKey)}</T>
             <T v="caption" muted>
               {vals[s] ? t(`well.${s}.${vals[s]}` as TKey) : t(`well.${s}.hint` as TKey)}
             </T>
           </Row>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
             {FACES.map((f, i) => {
               const v = i + 1;
               const on = vals[s] === v;
@@ -82,10 +82,12 @@ export function CheckIn({
 
       <Row style={{ justifyContent: 'space-between' }}>
         <T style={{ fontFamily: FONTS.bold }}>{t('well.hours')}</T>
-        <Row gap={6}>
-          <Step icon="remove" onPress={() => setHours((h) => Math.max(0, h - 0.5))} />
-          <T style={{ fontFamily: FONTS.black, fontSize: 18, minWidth: 64, textAlign: 'center' }}>{formatNumber(hours, 1)} h</T>
-          <Step icon="add" onPress={() => setHours((h) => Math.min(14, h + 0.5))} />
+        <Row gap={8}>
+          <StepButton icon="remove" label={t('well.hours')} onPress={() => setHours((h) => Math.max(0, h - 0.5))} />
+          <T tabular style={{ fontFamily: FONTS.black, fontSize: 17, minWidth: 64, textAlign: 'center' }}>
+            {formatNumber(hours, 1)} h
+          </T>
+          <StepButton icon="add" label={t('well.hours')} onPress={() => setHours((h) => Math.min(14, h + 0.5))} />
         </Row>
       </Row>
 
@@ -100,7 +102,7 @@ export function CheckIn({
       </Pressable>
       {painOn && (
         <View style={{ gap: 8, paddingLeft: 4 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {PAIN_AREAS.map((a) => (
               <Chip key={a} label={t(`well.area.${a}` as TKey)} on={area === a} onPress={() => setArea(a)} />
             ))}
@@ -111,6 +113,8 @@ export function CheckIn({
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
               <Pressable
+                accessibilityRole="radio"
+                aria-checked={n === level}
                 key={n}
                 onPress={() => setLevel(n)}
                 accessibilityLabel={`${n}`}
@@ -125,7 +129,8 @@ export function CheckIn({
                   borderColor: n <= level ? colors.primary : colors.border,
                 }}
               >
-                <T v="caption" color={n <= level ? '#FFF' : colors.textMuted}>
+                <HitArea slop={{ top: 8, bottom: 8 }} />
+                <T v="caption" color={n <= level ? FLAG.white : colors.textMuted}>
                   {n}
                 </T>
               </Pressable>
@@ -154,25 +159,5 @@ export function CheckIn({
         }
       />
     </View>
-  );
-}
-
-function Step({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => void }) {
-  const { colors } = useSettings();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={{
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: colors.primarySoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Ionicons name={icon} size={18} color={colors.support} />
-    </Pressable>
   );
 }

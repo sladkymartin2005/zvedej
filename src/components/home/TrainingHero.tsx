@@ -7,7 +7,7 @@ import { exerciseName } from '../../data/exercises';
 import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
-import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
+import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, copyRoutine, dayForDate, dayLabel, planWeek, weekStreak, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatWeight, ROUND_KG } from '../../lib/units';
@@ -166,23 +166,23 @@ export function TrainingHero() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 22, paddingTop: 20 },
-  eyebrow: { color: 'rgba(255,255,255,0.72)', fontSize: 14, fontWeight: '500' },
-  title: { color: '#FFF', fontFamily: FONTS.black, fontSize: 30, lineHeight: 36, letterSpacing: -0.5, marginTop: 4 },
+  card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 24, paddingTop: 20 },
+  eyebrow: { color: 'rgba(255,255,255,0.78)', fontSize: 13, fontWeight: '500' },
+  title: { color: FLAG.white, fontFamily: FONTS.black, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, marginTop: 4 },
   sub: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21, marginTop: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   chip: {
     backgroundColor: 'rgba(255,255,255,0.13)',
     borderRadius: radius.pill,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     maxWidth: '100%',
   },
-  chipText: { color: '#FFF', fontSize: 13.5, fontWeight: '600' },
+  chipText: { color: FLAG.white, fontSize: 13, fontWeight: '600' },
   chipMuted: { color: 'rgba(255,255,255,0.78)', fontWeight: '500' },
   actionDesktop: { alignSelf: 'flex-start', minWidth: 240 },
-  start: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
-  light: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
-  footer: { color: 'rgba(255,255,255,0.78)', fontSize: 12.5, textAlign: 'center', marginTop: 12 },
-  link: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 2, marginBottom: -12, paddingVertical: 12 },
+  start: { minHeight: 52, ...rounded(radius.md), backgroundColor: FLAG.white },
+  light: { minHeight: 52, ...rounded(radius.md), backgroundColor: FLAG.white },
+  footer: { color: 'rgba(255,255,255,0.78)', fontSize: 12, textAlign: 'center', marginTop: 12 },
+  link: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 2, marginBottom: -12, paddingVertical: 12 },
 });

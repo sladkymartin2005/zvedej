@@ -1,254 +1,52 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { router, useIsFocused } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import React from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { springConfig, useReducedMotion } from '../../lib/motion';
-import { useBottomInset } from '../../lib/insets';
-import { CsvBadge } from '../../components/ClubBadge';
-import { TourTarget } from '../../components/tour/TourTarget';
-import { Avatar, type IconName } from '../../components/ui';
-import { useAuth } from '../../providers/AuthProvider';
-import { useSettings } from '../../providers/SettingsProvider';
-import type { TKey } from '../../lib/i18n';
-import { emitTabEnter } from '../../lib/tabReset';
+import { Platform, View } from 'react-native';
+import { FloatingTabBar } from '../../components/TabBar';
 import { useIsDesktop } from '../../lib/layout';
-import { BRAND, radius } from '../../lib/theme';
-import { CountBadge } from '../../components/SocialButtons';
-import { useInbox } from '../../providers/InboxProvider';
+import { useSettings } from '../../providers/SettingsProvider';
 
-const ICONS: Record<string, { on: IconName; off: IconName; label: TKey }> = {
-  training: { on: 'barbell', off: 'barbell-outline', label: 'tab.training' },
-  challenge: { on: 'play-circle', off: 'play-circle-outline', label: 'tab.challenge' },
-  settings: { on: 'settings', off: 'settings-outline', label: 'tab.settings' },
-};
-
-/** Pružina pro rozměry (šířka/poloha) – ty nejdou animovat v nativním vlákně. */
-const layoutSpring = (v: Animated.Value, to: number, response: number, damping: number) =>
-  Animated.spring(v, { toValue: to, ...springConfig(response, damping), useNativeDriver: false });
+/** prolnutí obrazovek při přepnutí záložky */
+const FADE_MS = 150;
 
 /**
- * Plovoucí spodní lišta (telefon): Svaz, Videa, Tréninky, Profil, Nastavení.
- * Výběr se při přepnutí přelije jako kapka – přední okraj vyrazí rychleji než zadní,
- * takže se cestou natáhne a v cíli zase stáhne.
+ * Obrazovka záložky: při přepnutí se krátce prolne přes předchozí. Animuje ji přímo prohlížeč,
+ * takže neškubne, ani když se obrazovka teprve vykresluje. Poloha posunu zůstává.
  */
-function FloatingTabBar({ state, emitter, navigateToTab }: Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab'>) {
-  const bottomInset = useBottomInset();
-  const { colors, t, tap } = useSettings();
-  const { profile } = useAuth();
-  const inbox = useInbox();
-  const inboxCount = inbox.unread + inbox.requests;
-  const reduce = useReducedMotion();
-  const current = state.routes[state.index]?.name;
-  const video = current === 'challenge';
-  const [w, setW] = React.useState(0);
-  // záložky s delším popiskem (Nastavení) dostanou víc místa, aby měl text v kapce všude stejný okraj
-  const weights = state.routes.map((r) => TAB_WEIGHT[r.name] ?? 1);
-  const weightSum = weights.reduce((a, b) => a + b, 0);
-  const unitW = w > 0 ? (w - 2 * INSET) / weightSum : 0;
-  const slotW = (i: number) => unitW * weights[i];
-
-  const dark = video || colors.bg !== '#FFFFFF';
-  const outerBg = video ? '#000000' : colors.bg;
-  const pillBg = video ? '#1C1C1E' : dark ? colors.surface : colors.bg;
-  const blob = video ? 'rgba(255,255,255,0.16)' : colors.primarySoft;
-  const on = video ? '#FFFFFF' : colors.support;
-  const off = video ? 'rgba(255,255,255,0.62)' : colors.textMuted;
-
-  // kapka: uvnitř místa záložky, souměrně, u všech záložek stejně široká;
-  // od okraje pilulky i od červeného tlačítka drží odstup (nic nepřesahuje)
-  let start = INSET;
-  for (let i = 0; i < state.index; i++) start += slotW(i);
-  const itemW = slotW(state.index);
-  const L = start + SIDE;
-  const R = start + itemW - SIDE;
-
+function TabScene({ children }: { children: React.ReactNode }) {
+  const focused = useIsFocused();
+  const { colors } = useSettings();
+  const ref = React.useRef<React.ComponentRef<typeof View>>(null);
+  const first = React.useRef(true);
+  React.useLayoutEffect(() => {
+    // úvodní obrazovka po spuštění se neprolíná
+    if (first.current && focused && !switched) {
+      first.current = false;
+      switched = true;
+      return;
+    }
+    first.current = false;
+    if (!focused || Platform.OS !== 'web') return;
+    const el = ref.current as unknown as HTMLElement | null;
+    el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
+  }, [focused]);
   return (
-    <View
-      style={{
-        backgroundColor: outerBg,
-        paddingHorizontal: 6,
-        paddingTop: 8,
-        // lišta se nesmí dotýkat spodního okraje displeje: nad domovskou čárou malá mezera,
-        // na iPhonech s tlačítkem (bez spodního odsazení) větší
-        paddingBottom: bottomInset > 0 ? bottomInset + 8 : 26,
-      }}
-    >
-      <View
-        accessibilityRole="tablist"
-        onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={[
-          styles.pill,
-          {
-            backgroundColor: pillBg,
-            borderColor: video ? '#2C2C2E' : colors.border,
-            boxShadow: dark ? '0 6px 20px rgba(0,0,0,0.45)' : '0 6px 20px rgba(11,27,51,0.10)',
-          },
-        ]}
-      >
-        {itemW > 0 && (
-          <Blob left={L} right={w - R} index={state.index} hidden={current === 'training'} color={blob} reduce={reduce} />
-        )}
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
-          const color = focused ? on : off;
-          const onPress = () => {
-            tap();
-            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (event.defaultPrevented) return;
-            emitTabEnter(route.name);
-            if (!focused) navigateToTab(route.key);
-          };
-          let icon: React.ReactNode;
-          let label: string;
-          if (route.name === 'index') {
-            label = t('tab.csv');
-            icon = <CsvBadge size={28} color={color} ink={pillBg} outline={!focused} />;
-          } else if (route.name === 'profile') {
-            label = inboxCount ? `${t('tab.profile')}: ${inboxCount}` : t('tab.profile');
-            icon = (
-              <View style={[styles.avatarWrap, { borderColor: focused ? on : 'transparent' }]}>
-                <Avatar uri={profile?.avatarUrl} name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`} size={20} />
-                <CountBadge n={inboxCount} top={-6} right={-10} />
-              </View>
-            );
-          } else if (route.name === 'training') {
-            // Tréninky: vždy červený zaoblený čtverec uvnitř lišty
-            label = t('tab.training');
-            icon = (
-              <View style={[styles.trainingBox, focused && styles.trainingBoxOn]}>
-                <Ionicons name="barbell" size={22} color="#FFFFFF" />
-              </View>
-            );
-          } else {
-            const i = ICONS[route.name];
-            label = t(route.name === 'challenge' ? 'tab.challengeShort' : i.label);
-            icon = <Ionicons name={focused ? i.on : i.off} size={22} color={color} />;
-          }
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityLabel={label}
-              aria-selected={focused}
-              onPress={onPress}
-              style={[styles.pillItem, { flex: weights[index] }]}
-            >
-              {/* název i počet nových už říká popisek tlačítka */}
-              <View aria-hidden pointerEvents="none">
-                <TourTarget id={`tab-${route.name}`} style={{ alignItems: 'center', justifyContent: 'center' }}>
-                  {icon}
-                </TourTarget>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View ref={ref} style={{ flex: 1, backgroundColor: colors.bg }}>
+      {children}
     </View>
   );
 }
+let switched = false;
 
-/** časy okrajů kapky: přední vyrazí rychle, zadní dobíhá */
-const LEAD_MS = 300;
-const TRAIL_MS = 520;
-const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+/** Web: předchozí obrazovka zůstane pod novou, dokud se nová neprolne. Samotné prolnutí dělá `TabScene`. */
+const KEEP_PREVIOUS = {
+  transitionSpec: { animation: 'timing' as const, config: { duration: FADE_MS + 50 } },
+  sceneStyleInterpolator: () => ({ sceneStyle: {} }),
+};
 
-/**
- * Výběr pod aktivní záložkou. Na webu (i aplikace na ploše iPhonu) animuje přímo prohlížeč
- * přes CSS přechody – běží plynule i když je JavaScript zrovna zaneprázdněný.
- * V nativní aplikaci pružina z Animated.
- */
-function Blob({
-  left,
-  right,
-  index,
-  hidden,
-  color,
-  reduce,
-}: {
-  left: number;
-  right: number;
-  index: number;
-  hidden: boolean;
-  color: string;
-  reduce: boolean;
-}) {
-  // směr pohybu podle předchozí záložky (předchozí hodnota uložená ve stavu, ne v ref)
-  const [hist, setHist] = React.useState({ cur: index, prev: index });
-  if (hist.cur !== index) setHist({ cur: index, prev: hist.cur });
-  const forward = index >= (hist.cur !== index ? hist.cur : hist.prev);
-
-  if (Platform.OS === 'web') {
-    const leftMs = reduce ? 0 : forward ? TRAIL_MS : LEAD_MS;
-    const rightMs = reduce ? 0 : forward ? LEAD_MS : TRAIL_MS;
-    return (
-      <View
-        pointerEvents="none"
-        style={[
-          styles.blob,
-          {
-            backgroundColor: color,
-            left,
-            right,
-            opacity: hidden ? 0 : 1,
-            // RN Web předá vlastnosti přechodu do CSS
-            transitionProperty: 'left, right, opacity',
-            transitionDuration: `${leftMs}ms, ${rightMs}ms, 200ms`,
-            transitionTimingFunction: `${EASE}, ${EASE}, ease`,
-          } as object,
-        ]}
-      />
-    );
-  }
-  return <NativeBlob left={left} right={right} forward={forward} hidden={hidden} color={color} reduce={reduce} />;
-}
-
-function NativeBlob({
-  left: L,
-  right: R,
-  forward,
-  hidden,
-  color,
-  reduce,
-}: {
-  left: number;
-  right: number;
-  forward: boolean;
-  hidden: boolean;
-  color: string;
-  reduce: boolean;
-}) {
-  const [left] = React.useState(() => new Animated.Value(L));
-  const [right] = React.useState(() => new Animated.Value(R));
-  const [opacity] = React.useState(() => new Animated.Value(hidden ? 0 : 1));
-  React.useEffect(() => {
-    if (reduce) {
-      left.setValue(L);
-      right.setValue(R);
-      return;
-    }
-    const lead = (v: Animated.Value, to: number) => layoutSpring(v, to, 0.3, 0.92);
-    const trail = (v: Animated.Value, to: number) => layoutSpring(v, to, 0.5, 0.9);
-    Animated.parallel(forward ? [trail(left, L), lead(right, R)] : [lead(left, L), trail(right, R)]).start();
-  }, [L, R, forward, reduce, left, right]);
-  React.useEffect(() => {
-    Animated.timing(opacity, { toValue: hidden ? 0 : 1, duration: reduce ? 0 : 200, useNativeDriver: false }).start();
-  }, [hidden, reduce, opacity]);
-  return <Animated.View pointerEvents="none" style={[styles.blob, { backgroundColor: color, left, right, opacity }]} />;
-}
-
-/** mezera mezi horním/dolním okrajem pilulky a výběrem */
-const PAD = 4;
-/** vnitřní odsazení lišty po stranách */
-const INSET = 4;
-/** odsazení kapky od kraje místa záložky (od okraje pilulky je tak INSET + SIDE) */
-const SIDE = 2;
-/** poměrná šířka záložek (výchozí 1); bez popisků jsou všechny stejně široké */
-const TAB_WEIGHT: Record<string, number> = {};
 export default function TabsLayout() {
   // na počítači (široké okno v prohlížeči) je navigace vlevo (DesktopSidebar), na telefonu dole
   const desktop = useIsDesktop();
-  const { colors } = useSettings();
   // nejčastěji otevíranou záložku Tréninky připravíme dopředu, aby se po klepnutí ukázala hned
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -260,12 +58,14 @@ export default function TabsLayout() {
   }, []);
   return (
     <Tabs
+      screenLayout={({ children }) => <TabScene>{children}</TabScene>}
       tabBar={(p) => (desktop ? null : <FloatingTabBar {...p} />)}
       screenOptions={{
         headerShown: false,
         tabBarPosition: 'bottom',
-        // pozadí kolem sloupce s obsahem na počítači
-        sceneStyle: { backgroundColor: colors.bg },
+        ...(Platform.OS === 'web' ? KEEP_PREVIOUS : { animation: 'fade' as const }),
+        // podklad kreslí TabScene, aby se prolínal s obsahem
+        sceneStyle: { backgroundColor: 'transparent' },
       }}
     >
       <Tabs.Screen name="index" />
@@ -276,29 +76,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  avatarWrap: { borderWidth: 2, borderRadius: 20, borderCurve: 'continuous', padding: 1 },
-  pill: {
-    flexDirection: 'row',
-    height: 62,
-    paddingHorizontal: INSET,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  blob: { position: 'absolute', top: PAD, bottom: PAD, borderRadius: radius.pill },
-  pillItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  trainingBox: {
-    width: 52,
-    height: 40,
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    backgroundColor: BRAND,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 4px 10px rgba(165,15,21,0.35)',
-  },
-  trainingBoxOn: { transform: [{ scale: 1.06 }], boxShadow: '0 0 0 3px rgba(165,15,21,0.22), 0 4px 12px rgba(165,15,21,0.45)' },
-  pillLabel: { fontSize: 10.5, letterSpacing: -0.1 },
-});
