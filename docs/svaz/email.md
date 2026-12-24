@@ -15,7 +15,7 @@ Aplikace je **zdarma, bez reklam a bez prodeje dat**. Data ukládáme v EU a nez
 Vyzkoušet si ji můžete hned bez registrace: **https://sladkymartin2005.github.io/zvedej/** (tlačítko „Vyzkoušet bez účtu (demo)“).
 
 **Rádi bychom se zeptali na tři věci:**
-1. Můžeme v aplikaci používat **logo svazu**, případně **loga klubů**? Pokud ne, nahradíme je.
+1. Můžeme v aplikaci používat **logo svazu**, případně **loga klubů**? Teď místo nich ukazujeme zkratky a bez souhlasu to tak zůstane.
 2. Souhlasíte s tím, že aplikace přebírá **kalendář závodů a novinky** z veřejných RSS na vzpirani.cz (vždy s odkazem na zdroj)?
 3. Měli byste zájem aplikaci **představit klubům a trenérům**? Uvítáme i vaše připomínky, co by se hodilo přidat.
 

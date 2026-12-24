@@ -87,5 +87,5 @@ Priorita: **V** = vysoká, **S** = střední, **N** = nízká. Stav: ✅ opraven
 | 24 | N | Úvodní animace (činka) je bílá i v tmavém režimu. | Je to značka aplikace a běží dřív, než se načte nastavení režimu. Ikona a splash iOS jsou také bílé. |
 | 25 | N | Chybová obrazovka (`ErrorScreen`) je vždy světlá. | Ukazuje se, když spadne celá aplikace, tedy i poskytovatel nastavení; musí fungovat bez něj. |
 | 26 | N | Zásady ochrany osobních údajů a podmínky vykají, aplikace tyká. | U právních textů je vykání obvyklé a vhodné. |
-| 27 | N | Spodní lišta: Tréninky jsou jen červené tlačítko bez popisku. | Odsouhlasený návrh (`docs/navrhy/navrhy-spodni-lista.png`). |
-| 28 | N | Profil ve stylu plakátu. | Odsouhlasený návrh (`docs/navrhy/navrhy-profil-*.png`). |
+| 27 | N | Spodní lišta: Tréninky jsou jen červené tlačítko bez popisku. | Odsouhlasený návrh (obrázek je mimo repozitář, je na něm znak svazu). |
+| 28 | N | Profil ve stylu plakátu. | Odsouhlasený návrh (obrázky jsou mimo repozitář, je na nich znak svazu). |

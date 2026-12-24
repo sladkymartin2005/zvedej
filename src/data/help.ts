@@ -34,7 +34,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Spodní lišta',
-        a: 'Lev = Svaz (závody a novinky), činka = Tréninky, tlačítko přehrát = Výzva měsíce, ozubené kolo = Nastavení, tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek. Na počítači je místo lišty panel vlevo, kde najdeš i Zprávy a Přátele.',
+        a: 'ČSV = Svaz (závody a novinky), činka = Tréninky, tlačítko přehrát = Výzva měsíce, ozubené kolo = Nastavení, tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek. Na počítači je místo lišty panel vlevo, kde najdeš i Zprávy a Přátele.',
       },
       {
         q: 'Jazyk, jednotky, vzhled',
@@ -49,11 +49,11 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Kalendář závodů',
-        a: 'Lev → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky).',
+        a: 'Svaz → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky).',
       },
       {
         q: 'Novinky',
-        a: 'Lev → Novinky. Přebírá články z webu vzpirani.cz. Klepnutím otevřeš celý článek.',
+        a: 'Svaz → Novinky. Přebírá články z webu vzpirani.cz. Klepnutím otevřeš celý článek.',
       },
       {
         q: 'Hledání vzpěračů a klubů',

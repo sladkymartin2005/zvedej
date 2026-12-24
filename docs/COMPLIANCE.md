@@ -53,8 +53,8 @@ moderace v [vydani/moderace.md](vydani/moderace.md).
    proměnné `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL`. Bez nich aplikace nabídne dítěti odkaz ke sdílení rodiči.
 6. **Moderace**: pravidelně (ideálně denně) projít Nahlášení a Odvolání. Oznámení z veřejného formuláře (typ „Oznámení zvenku“) vyřiď a oznamovateli pošli rozhodnutí e-mailem (tlačítko v přehledu). Spusť migraci `20261210000000_dsa_notice.sql`. ⚠️ Obsah ohrožující děti
    (sexuální obsah s nezletilými) ihned nahlásit Policii ČR a zachovat důkazy.
-7. **Loga klubů a svazu**: ⚠️ loga jsou chráněná (autorské právo / ochranné známky). Vyžádej si od klubů
-   a od ČSV souhlas s jejich použitím, nebo je nahraď zkratkami. Totéž platí pro lva v logu ČSV.
+7. **Loga klubů a svazu**: loga jsou chráněná (autorské právo / ochranné známky), proto je aplikace od 24. 12. 2026
+   nepoužívá a ukazuje iniciály. Logo se smí vrátit jen klubu (nebo svazu), který dal písemný souhlas.
 8. **Obsah z webu ČSV** (kalendář, novinky): přebíráme z veřejných RSS s odkazem na zdroj; souhlas svazu
    je stále vhodné mít písemně (viz připravený e-mail).
 9. **Hudba ve videích výzvy**: podmínky ukládají uživatelům nahrávat jen obsah, ke kterému mají práva.

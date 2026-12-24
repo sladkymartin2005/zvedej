@@ -1,77 +1,66 @@
 import { Image } from 'expo-image';
 import React from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CLUB_LOGOS, CLUB_LOGOS_DARK_INK } from '../data/clubLogos';
+import { clubInitials } from '../lib/clubs';
+import { FONTS } from '../lib/theme';
 import type { Club } from '../lib/types';
 import { useSettings } from '../providers/SettingsProvider';
-import { T } from './ui';
 
-/** Ikona klubu: jeho logo (src/data/clubLogos.ts nebo URL z dat), jinak iniciály klubu. */
-export function ClubBadge({
-  club,
-  size = 28,
-}: {
-  club: (Pick<Club, 'name' | 'logo'> & { id?: number }) | null | undefined;
-  size?: number;
-}) {
-  const { colors, isDark } = useSettings();
-  if (!club) return null;
-  const local = club.id != null ? CLUB_LOGOS[club.id] : undefined;
-  if (local || club.logo) {
-    const img = (
-      <Image
-        source={local ?? { uri: club.logo! }}
-        style={{ width: size, height: size }}
-        contentFit="contain"
-        accessibilityLabel={club.name}
-      />
-    );
-    // logo s tmavou kresbou by v tmavém režimu zaniklo – podložíme ho světlým kruhem
-    if (isDark && club.id != null && CLUB_LOGOS_DARK_INK.has(club.id)) {
-      const pad = Math.round(size * 0.12);
-      return (
-        <View
-          style={{
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            backgroundColor: '#F4F6F9',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Image
-            source={local ?? { uri: club.logo! }}
-            style={{ width: size - pad * 2, height: size - pad * 2 }}
-            contentFit="contain"
-            accessibilityLabel={club.name}
-          />
-        </View>
-      );
-    }
-    return img;
-  }
-  const initials = club.name
-    .replace(/[^\p{L}\s]/gu, '')
-    .split(/\s+/)
-    .filter((w) => w.length > 1 && !/^(TJ|SK|SKV|ASK|KS|PSK|CSSK)$/i.test(w))
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join('');
+/** Zkratka v kroužku místo loga. Celý název je vždy napsaný vedle, čtečka proto kroužek přeskočí. */
+function InitialsBadge({ text, size, color, ink, outline }: { text: string; size: number; color: string; ink: string; outline?: boolean }) {
   return (
     <View
+      aria-hidden
       style={{
         width: size,
         height: size,
-        borderRadius: size / 4,
-        backgroundColor: colors.primary,
+        borderRadius: size / 2,
+        backgroundColor: outline ? 'transparent' : color,
+        borderWidth: outline ? 1.5 : 0,
+        borderColor: color,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <T color="#FFF" style={{ fontWeight: '800', fontSize: size * 0.4 }}>
-        {initials || club.name[0]}
-      </T>
+      <Text
+        allowFontScaling={false}
+        style={{
+          color: outline ? color : ink,
+          fontFamily: FONTS.black,
+          fontSize: size * (text.length > 2 ? 0.34 : 0.4),
+          letterSpacing: text.length > 2 ? -0.2 : 0,
+        }}
+      >
+        {text}
+      </Text>
     </View>
   );
+}
+
+/** Znak klubu: logo, pokud k němu klub dal souhlas (src/data/clubLogos.ts), jinak iniciály. */
+export function ClubBadge({ club, size = 28 }: { club: Pick<Club, 'id' | 'name'> | null | undefined; size?: number }) {
+  const { colors, isDark } = useSettings();
+  if (!club) return null;
+  const logo = CLUB_LOGOS[club.id];
+  if (!logo) return <InitialsBadge text={clubInitials(club.name)} size={size} color={colors.primary} ink="#FFFFFF" />;
+  // logo s tmavou kresbou by v tmavém režimu zaniklo – podložíme ho světlým kruhem
+  const plate = isDark && CLUB_LOGOS_DARK_INK.has(club.id);
+  const pad = plate ? Math.round(size * 0.12) : 0;
+  return (
+    <View style={{ padding: pad, borderRadius: size / 2, backgroundColor: plate ? '#F4F6F9' : 'transparent' }}>
+      <Image
+        source={logo}
+        style={{ width: size - pad * 2, height: size - pad * 2 }}
+        contentFit="contain"
+        accessibilityLabel={club.name}
+      />
+    </View>
+  );
+}
+
+/** Zkratka Českého svazu vzpírání. Znak svazu (lev) aplikace bez souhlasu nepoužívá. */
+export function CsvBadge({ size = 40, color, ink = '#FFFFFF', outline }: { size?: number; color?: string; ink?: string; outline?: boolean }) {
+  const { colors } = useSettings();
+  return <InitialsBadge text="ČSV" size={size} color={color ?? colors.supportFill} ink={ink} outline={outline} />;
 }
