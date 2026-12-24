@@ -245,11 +245,7 @@ export interface Backend {
   ): Promise<TrainingVideo>;
   deleteTrainingVideo(video: TrainingVideo): Promise<void>;
 
-  // souhlas rodičů, podmínky, odvolání
-  /** dítě požádá rodiče o souhlas: vrátí odkaz pro rodiče a zda šel e-mail */
-  requestParentConsent(parentEmail: string): Promise<{ link: string; emailed: boolean }>;
-  parentConsentInfo(token: string): Promise<{ childFirstName: string; birthYear: number | null; confirmed: boolean } | null>;
-  confirmParentConsent(token: string, parentName: string, parentEmail: string): Promise<boolean>;
+  // podmínky, odvolání
   acceptTerms(version: string): Promise<void>;
   fileAppeal(noticeId: string, body: string): Promise<void>;
   /** dvoufázové ověření správce: nový klíč do ověřovací aplikace */

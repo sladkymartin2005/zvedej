@@ -25,7 +25,6 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Denník regenerácie, len keď ho zapneš: spánok, energia, únava svalov, nálada, bolesť alebo zranenie. To sú údaje o zdraví. Zdravotné údaje prosím nepíš do poznámok k tréningu, tie takú ochranu nemajú.',
         'Výzva a videá: nahrané videá a ich náhľady, popisky, lajky a nahlásenia.',
         'Komunikácia: priateľstvá, spojenie s trénerom, správy, blokovanie a nahlásenia. Správy nečítame. Výnimkou je správa, ktorú niekto nahlási: tú uvidí správca, ktorý nahlásenie rieši.',
-        'Rodič alebo zákonný zástupca: meno, e-mail, vyhlásenie a čas súhlasu.',
         'Technické údaje: identifikátor zariadenia pre upozornenia, čas poslednej aktivity, jazyk. Servery našich dodávateľov si kvôli bezpečnosti krátko zaznamenajú IP adresu a typ prehliadača.',
       ],
     },
@@ -40,12 +39,11 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       ],
     },
     {
-      h: '4. Vek a súhlas rodičov',
+      h: '4. Vek',
       p: [
-        'Aplikácia je od 13 rokov. V Česku si súhlas so spracúvaním údajov môžeš dať sám od 15 rokov (§ 7 zákona č. 110/2019 Sb.), na Slovensku a inde počítame s hranicou 16 rokov (čl. 8 GDPR).',
-        'Keď si mladší, funguje ti do súhlasu rodiča len tréningový denník. Rodič dostane odkaz, prečíta si, čo aplikácia robí, a súhlas potvrdí menom, e-mailom a vyhlásením. Odvolať ho môže kedykoľvek e-mailom.',
+        'Aplikácia je v Česku od 15 rokov (§ 7 zákona č. 110/2019 Sb.) a na Slovensku aj inde od 16 rokov (čl. 8 GDPR). Kontrolujeme to podľa krajiny a dátumu narodenia, ktoré zadáš pri registrácii. Mladší si účet nezaloží, ani keď rodičia súhlasia.',
         'Do 18 rokov je tvoj profil na začiatku skrytý a písať ti môžu len priatelia a tvoj tréner. Pripojiť sa môžeš len k trénerovi zo svojho klubu.',
-        'Keď zistíme, že účet patrí niekomu mladšiemu ako 13 rokov alebo že súhlas rodiča chýba, účet obmedzíme alebo zmažeme.',
+        'Keď zistíme, že účet patrí niekomu mladšiemu, obmedzíme ho alebo zmažeme.',
       ],
     },
     {
@@ -55,7 +53,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Skrytý profil uvidia len priatelia, ľudia, ktorým pošleš žiadosť o priateľstvo, tvoj tréner alebo zverenci, ľudia, s ktorými si píšeš, a správca.',
         'Priatelia uvidia aj históriu pretekov. Telesnú hmotnosť a Sinclair uvidia len vtedy, keď to povolíš.',
         'Tréner, ku ktorému sa pripojíš: denník tréningov, maximá, plány, výsledky pretekov a tréningové videá. Hmotnosť a regeneráciu len so zvláštnym súhlasom. Spojenie zrušíš v Nastavenia → Moji tréneri.',
-        'Dodávatelia, ktorí pre nás údaje spracúvajú: Supabase (databáza, prihlásenie, fotky; servery v Írsku), Cloudflare (videá a ochrana proti robotom), GitHub (webová verzia), Expo (doručenie upozornení v mobilnej aplikácii) a e-mailová služba pre súhlas rodiča. Údaje smú použiť len podľa našich pokynov a na základe zmluvy o spracúvaní.',
+        'Dodávatelia, ktorí pre nás údaje spracúvajú: Supabase (databáza, prihlásenie, fotky; servery v Írsku), Cloudflare (videá, šifrované zálohy databázy a ochrana proti robotom), GitHub (webová verzia a spúšťanie záloh) a Expo (doručenie upozornení v mobilnej aplikácii). Údaje smú použiť len podľa našich pokynov a na základe zmluvy o spracúvaní.',
         'Upozornenie na správu obsahuje meno odosielateľa a začiatok správy a prechádza cez Apple, Google alebo výrobcu prehliadača. Upozornenia na správy vypneš v Nastaveniach.',
         'Úradom údaje odovzdáme, len keď nám to ukladá zákon.',
       ],
@@ -69,7 +67,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '7. Ako dlho údaje máme',
       p: [
-        'Účet a jeho obsah: kým účet nezmažeš. Po zmazaní zmizne z databázy hneď, súbory s fotkami a videami zvyčajne do hodiny a najneskôr do 30 dní. Ak existuje záloha databázy, prepíše sa tiež najneskôr do 30 dní.',
+        'Účet a jeho obsah: kým účet nezmažeš. Po zmazaní zmizne z databázy hneď, súbory s fotkami a videami zvyčajne do hodiny a najneskôr do 30 dní. V šifrovaných zálohách databázy zostane najdlhšie 30 dní, potom sa záloha zmaže.',
         'Hosť bez registrácie: po 90 dňoch bez zápisu sa dáta zmažú samy.',
         'Vybavené nahlásenia, oznámenia o zásahu a odvolania: 1 rok. Dlhšie len kvôli prebiehajúcemu sporu alebo úradu.',
         'Identifikátor zariadenia pre upozornenia: do odhlásenia, najdlhšie 180 dní bez použitia.',
@@ -94,7 +92,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '10. E-maily a zmeny',
       p: [
-        'Posielame len nutné e-maily: potvrdenie registrácie, obnovu hesla, súhlas rodiča a vybavenie nahlásenia. Reklamu neposielame.',
+        'Posielame len nutné e-maily: potvrdenie registrácie, obnovu hesla a vybavenie nahlásenia. Reklamu neposielame.',
         'Keď tento text podstatne zmeníme, dáme ti vedieť v aplikácii skôr, ako zmena začne platiť.',
       ],
     },
@@ -104,7 +102,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       h: '1. O čo ide',
       p: [
         `Aplikáciu Zvedej prevádzkuje ${op}. Registráciou s nami uzatváraš zmluvu o jej používaní podľa týchto podmienok. Aplikácia je zadarmo a nič v nej neplatíš.`,
-        'Je pre vzpieračov a trénerov od 13 rokov. Do 16 rokov na Slovensku a inde a do 15 rokov v Česku potrebuješ súhlas rodiča alebo zákonného zástupcu.',
+        'Je pre vzpieračov a trénerov, v Česku od 15 rokov, na Slovensku a inde od 16 rokov. Kto je mladší, nesmie si účet založiť ani aplikáciu používať.',
         'Zvedej nie je oficiálna aplikácia Českého svazu vzpírání. Preteky a novinky preberáme z verejných kanálov webu vzpirani.cz s odkazom na zdroj.',
       ],
     },
@@ -220,7 +218,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: 'Kam napísať',
       p: [
-        `Pomoc s aplikáciou, osobné údaje aj odvolanie súhlasu rodiča: ${email}. Odpovedáme po česky, slovensky a anglicky, na žiadosti o osobných údajoch najneskôr do mesiaca.`,
+        `Pomoc s aplikáciou a osobné údaje: ${email}. Odpovedáme po česky, slovensky a anglicky, na žiadosti o osobných údajoch najneskôr do mesiaca.`,
         `Rovnaká adresa je kontaktné miesto pre používateľov a pre orgány členských štátov, Európsku komisiu a Európsky výbor pre digitálne služby (čl. 11 a 12 nariadenia (EÚ) 2022/2065).`,
         `Nezákonný obsah nahlásiš aj bez účtu: ${reportUrl}.`,
       ],

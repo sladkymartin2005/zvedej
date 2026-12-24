@@ -21,10 +21,10 @@ import { LANG_LABELS, type Lang } from '../lib/i18n';
 import { radius, rounded } from '../lib/theme';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useIsDesktop } from '../lib/layout';
-import { ageOn, consentAge, MIN_AGE, parseBirthDate } from '../lib/age';
+import { isTooYoung, parseBirthDate } from '../lib/age';
 import { LEGAL_UPDATED } from '../data/legal';
 import type { Country } from '../lib/types';
-import { ParentNote } from '../components/ParentNote';
+import { AgeNote } from '../components/AgeNote';
 import { useSettings } from '../providers/SettingsProvider';
 import { errorText } from '../lib/errors';
 import { HitArea } from '../components/HitArea';
@@ -82,7 +82,7 @@ export default function AuthScreen() {
     if (mode === 'register') {
       if (!firstName.trim() || !lastName.trim()) return notify(t('auth.nameRequired'));
       if (!birthDate) return notify(t('auth.birthInvalid'));
-      if (ageOn(birthDate, new Date()) < MIN_AGE) return notify(t('auth.underAge'));
+      if (isTooYoung(birthDate, country)) return notify(t('auth.underAge'));
       if (!consent) return notify(t('auth.consentRequired'));
     }
     if (needCaptcha()) return;
@@ -102,8 +102,7 @@ export default function AuthScreen() {
           termsVersion: LEGAL_UPDATED,
           captchaToken: captcha,
         });
-        if (r.needsConfirmation)
-          notify(ageOn(birthDate, new Date()) < consentAge(country) ? `${t('auth.checkEmail')}\n\n${t('parent.afterSignup')}` : t('auth.checkEmail'));
+        if (r.needsConfirmation) notify(t('auth.checkEmail'));
       }
     } catch (e) {
       notify(errorText(e, t));
@@ -338,7 +337,7 @@ export default function AuthScreen() {
                 {numField(bMonth, setBMonth, '', t('auth.mm'), 2, 1, 'birthdate-month')}
                 {numField(bYear, setBYear, '', t('auth.yyyy'), 4, 1.6, 'birthdate-year')}
               </Row>
-              <ParentNote day={bDay} month={bMonth} year={bYear} country={country} />
+              <AgeNote day={bDay} month={bMonth} year={bYear} country={country} />
             </View>
           )}
           {mode === 'register' && (

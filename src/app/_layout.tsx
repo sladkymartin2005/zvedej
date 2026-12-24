@@ -147,7 +147,6 @@ function App() {
                 <Stack.Screen name="wellness" />
                 <Stack.Screen name="quick-log" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="account" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="parent-request" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="appeal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="set-password" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="join/[id]" />
@@ -165,8 +164,6 @@ function App() {
               <Stack.Screen name="legal/[doc]" />
               {/* veřejný formulář pro nahlášení nezákonného obsahu (DSA čl. 16) – i bez účtu */}
               <Stack.Screen name="report-content" />
-              {/* stránka pro rodiče s odkazem ze žádosti o souhlas (rodič nemusí mít účet) */}
-              <Stack.Screen name="parent/[token]" />
             </Stack>
           </View>
         </View>

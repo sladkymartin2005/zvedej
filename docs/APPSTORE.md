@@ -83,7 +83,7 @@ pouze pro **funkce aplikace** (App Functionality):
 | Uživatelský obsah – fotky nebo videa | profilová fotka, videa do výzvy a pro trenéra |
 | Uživatelský obsah – další obsah, zprávy | zprávy, komentáře trenéra |
 | Identifikátory – ID uživatele | účet |
-| Další údaje – datum narození | ověření věku a souhlasu rodičů |
+| Další údaje – datum narození | kontrola věkové hranice (v Česku 15, jinde 16 let) a ochrana nezletilých |
 
 Analytika, reklama, poloha, nákupy: **nesbíráme**.
 

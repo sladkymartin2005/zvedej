@@ -271,8 +271,8 @@ export const HELP: HelpSection[] = [
         a: 'Nastavení → Data → Stáhnout všechna moje data (JSON). Účet a všechna data smažeš v Nastavení → Smazat účet, pro jistotu se zeptá na heslo.',
       },
       {
-        q: 'Děti a souhlas rodičů',
-        a: 'Aplikaci mohou používat lidé od 13 let. Do 15 let (Česko) nebo 16 let (Slovensko a jinde) je potřeba souhlas rodiče – aplikace mu pošle odkaz. Do té doby funguje jen tréninkový deník.',
+        q: 'Od kolika let je Zvedej',
+        a: 'V Česku od 15 let, na Slovensku a jinde od 16 let. Mladší si účet nezaloží, ani když rodiče souhlasí.',
       },
     ],
   },

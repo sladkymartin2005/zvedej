@@ -16,7 +16,7 @@ slabin. Tabulku nálezů a rozhodnutí má Martin v samostatném dokumentu mimo 
 Texty pro uživatele (zásady, podmínky, pravidla komunity, smazání účtu, kontakt) jsou v `src/data/legal/`
 česky, slovensky a anglicky. Podklady pro App Store jsou v [../APPSTORE.md](../APPSTORE.md).
 
-**Co má zkontrolovat právník:** texty v `src/data/legal/`, prohlášení zákonného zástupce, posouzení vlivu
+**Co má zkontrolovat právník:** texty v `src/data/legal/`, věková hranice, posouzení vlivu
 a zařazení podle nařízení o digitálních službách. **Co má zkontrolovat nezávislý bezpečnostní specialista:**
 pravidla databáze (`supabase/migrations`), Edge Functions a první nativní sestavení. Tahle příprava žádnou z těch
 kontrol nenahrazuje a není to certifikace.

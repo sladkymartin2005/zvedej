@@ -27,6 +27,9 @@ Navazující vydání (hesla u mazání účtu, kontrola videí, soukromí upozo
 
 Mezi kroky a do obnovení stránky nejde ve staré verzi aplikace nahrát video ani smazat účet, ostatní funguje.
 
+Věková hranice 15 a 16 let: nejdřív **aplikace**, potom **databáze** `20261226100000_min_age.sql`, nakonec smazat Edge Function
+`parent-consent-mail` (Supabase → Edge Functions). Migrace se sama zastaví, kdyby našla údaje o souhlasu rodičů nebo mladší účet.
+
 Na co se připravit u prvního vydání:
 - Všichni přihlášení dostanou nové znění podmínek k odsouhlasení (změnilo se datum `LEGAL_UPDATED`).
 - První běh `moderation-sync` smaže staré, už vyměněné profilové fotky a soubory zrušených účtů. Vrátit je nejde.
@@ -114,4 +117,4 @@ Zastavit a opravit: ztráta dat, cizí údaj u jiného účtu, nefunkční přih
 - **Zmizel mi trénink.** Neodhlašuj se a připoj se k internetu. V Nastavení uvidíš, jestli něco čeká na odeslání.
 - **Video se nenahrálo.** Nech aplikaci otevřenou, zkus Wi-Fi. Nejdéle 60 sekund a 50 MB.
 - **Nechodí upozornění na iPhonu.** Aplikaci otevírej z ikony na ploše a povol upozornění v Nastavení.
-- **Jsem mladší 15 let.** Potřebuješ souhlas rodiče. Do té doby ti funguje deník.
+- **Jsem mladší 15 let.** Zvedej je v Česku od 15 let, na Slovensku a jinde od 16. Založ si účet, až ti bude.

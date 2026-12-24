@@ -1,11 +1,10 @@
-/** Datum narození a minimální věk pro registraci. */
-/** nejnižší věk pro registraci (mladší i se souhlasem rodiče ne) */
-export const MIN_AGE = 13;
+import type { Country } from './types';
 
-/** věk pro samostatný souhlas se zpracováním údajů (GDPR čl. 8): Česko 15, Slovensko a jinde 16 */
-export function consentAge(country: 'CZ' | 'SK' | 'OTHER') {
-  return country === 'CZ' ? 15 : 16;
-}
+/**
+ * Nejnižší věk pro registraci: Česko 15 let, Slovensko a jinde 16 (GDPR čl. 8, § 7 zákona č. 110/2019 Sb.).
+ * Stejnou hranici hlídá databáze (funkce min_age).
+ */
+const minAge = (country: Country) => (country === 'CZ' ? 15 : 16);
 
 /** Den/měsíc/rok → YYYY-MM-DD, nebo null pro neplatné datum */
 export function parseBirthDate(d: string, m: string, y: string): string | null {
@@ -25,3 +24,5 @@ export function ageOn(iso: string, now: Date) {
   if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
   return age;
 }
+
+export const isTooYoung = (birthDate: string, country: Country, now = new Date()) => ageOn(birthDate, now) < minAge(country);

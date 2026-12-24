@@ -3,7 +3,7 @@ import { currentMonthKey, prevMonthKey } from '../date';
 import { uuid } from '../id';
 import { activePlan } from '../training';
 import { fallbackTheme } from '../../data/themes';
-import { ageOn, consentAge } from '../age';
+import { ageOn, isTooYoung } from '../age';
 import type {
   ModerationAppeal,
   AssignedPlan,
@@ -49,7 +49,6 @@ const K = {
   assigned: 'zvedej:demo:assigned',
   comments: 'zvedej:demo:comments',
   tvideos: 'zvedej:demo:trainingVideos',
-  parentTokens: 'zvedej:demo:parentTokens',
   appeals: 'zvedej:demo:appeals',
 };
 
@@ -558,6 +557,7 @@ export function createDemoBackend(): Backend {
       emit(s);
     },
     async signUp({ email, firstName, lastName, birthDate, country, termsVersion }) {
+      if (isTooYoung(birthDate, country)) throw new Error('UNDER_AGE');
       const s = { userId: `local-${normalize(email).replace(/[^a-z0-9]/g, '')}`, email };
       const us = (await users()).filter((u) => u.id !== s.userId);
       const age = ageOn(birthDate, new Date());
@@ -570,7 +570,6 @@ export function createDemoBackend(): Backend {
           birthYear: Number(birthDate.slice(0, 4)),
           isMinor: age < 18,
           isPublic: age >= 18,
-          needsParentConsent: age < consentAge(country),
           termsVersion,
         }),
       ]);
@@ -613,6 +612,7 @@ export function createDemoBackend(): Backend {
       emit(s);
     },
     async upgradeGuest({ email, firstName, lastName, birthDate, country, termsVersion }) {
+      if (isTooYoung(birthDate, country)) throw new Error('UNDER_AGE');
       const age = ageOn(birthDate, new Date());
       const s = await session();
       if (!s) throw new Error('not signed in');
@@ -628,7 +628,6 @@ export function createDemoBackend(): Backend {
                 birthYear: Number(birthDate.slice(0, 4)),
                 isPublic: age >= 18,
                 isMinor: age < 18,
-                needsParentConsent: age < consentAge(country),
                 termsVersion,
               }
             : u,
@@ -1333,36 +1332,6 @@ export function createDemoBackend(): Backend {
       );
     },
 
-    async requestParentConsent(parentEmail) {
-      const s = await session();
-      if (!s) throw new Error('not signed in');
-      const token = uuid();
-      const map = await get<Record<string, string>>(K.parentTokens, {});
-      await set(K.parentTokens, { ...map, [token]: s.userId });
-      await set(
-        K.users,
-        (await users()).map((u) => (u.id === s.userId ? { ...u, parentEmail } : u)),
-      );
-      const base =
-        typeof window !== 'undefined' && window.location
-          ? window.location.origin + (window.location.pathname.startsWith('/zvedej') ? '/zvedej/' : '/')
-          : 'https://sladkymartin2005.github.io/zvedej/';
-      return { link: `${base}parent/${token}`, emailed: false };
-    },
-    async parentConsentInfo(token) {
-      const uid = (await get<Record<string, string>>(K.parentTokens, {}))[token];
-      const u = (await users()).find((x) => x.id === uid);
-      return u ? { childFirstName: u.firstName, birthYear: u.birthYear, confirmed: !u.needsParentConsent } : null;
-    },
-    async confirmParentConsent(token) {
-      const uid = (await get<Record<string, string>>(K.parentTokens, {}))[token];
-      if (!uid) return false;
-      await set(
-        K.users,
-        (await users()).map((u) => (u.id === uid ? { ...u, needsParentConsent: false } : u)),
-      );
-      return true;
-    },
     async acceptTerms(version) {
       const s = await session();
       if (!s) return;

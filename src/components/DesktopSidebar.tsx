@@ -47,7 +47,7 @@ const SECTION_OF: Record<string, Section> = {
 };
 
 /** Obrazovky přes celé okno, bez navigace. */
-const NO_SIDEBAR = ['welcome', 'auth', 'parent'];
+const NO_SIDEBAR = ['welcome', 'auth'];
 
 /** Navigace vlevo na počítači. Zůstává na místě i na podstránkách, takže se dá kdykoli přejít jinam. */
 export function DesktopSidebar() {

@@ -207,7 +207,7 @@ První příkaz stáhne kluby, druhý kalendář včetně archivu proběhlých z
 
 - **Zásady ochrany osobních údajů a Podmínky použití** (cs/sk/en) – `src/data/legal.ts`, obrazovka `/legal/privacy` a `/legal/terms`
   (dostupné i bez přihlášení, odkazy v registraci a v Nastavení). Před spuštěním doplň údaje provozovatele v `OPERATOR`.
-- **Registrace:** datum narození, minimální věk 15 let (kontrola v aplikaci i v databázi), nezaškrtnutý souhlas s podmínkami;
+- **Registrace:** datum narození, minimální věk podle země (kontrola v aplikaci i v databázi), nezaškrtnutý souhlas s podmínkami;
   datum souhlasu se ukládá do `profile_private`.
 - **Nahlášení a blokování:** v profilu a chatu přes „⋯“, zprávu nahlásíš podržením. Blokace zruší přátelství
   a znemožní zprávy i žádosti (hlídá databáze).
@@ -271,9 +271,8 @@ update public.profiles set is_admin = true
 
 ## Ochrana dětí a právní soulad (verze 1.6)
 
-- Registrace od 13 let s výběrem země. Do 15 let (Česko) / 16 let (Slovensko a jinde) je potřeba **souhlas zákonného zástupce**:
-  dítě zadá e-mail rodiče, rodič na stránce `/parent/<token>` potvrdí souhlas (jméno, e-mail, prohlášení). Do té doby jen tréninkový deník.
-  E-mail posílá Edge Function `parent-consent-mail` (Resend; bez klíče aplikace nabídne odkaz ke sdílení).
+- Registrace s výběrem země: v Česku od 15 let, na Slovensku a jinde od 16 (`src/lib/age.ts`, v databázi `min_age`).
+  Mladší si účet nezaloží, ani když rodiče souhlasí. Souhlas rodičů aplikace od 24. 12. 2026 neřeší (`20261226100000_min_age.sql`).
 - Nezletilí: profil ve výchozím stavu skrytý, zprávy jen od přátel a vlastního trenéra (hlídá databáze).
 - Odvolání proti rozhodnutí moderátora (DSA čl. 20) přímo v aplikaci; správce je vyřizuje v Nastavení → Správa.
 - Při změně podmínek (`LEGAL_UPDATED`) aplikace požádá o nový souhlas.
@@ -290,7 +289,7 @@ update public.profiles set is_admin = true
 ## Technická kvalita (verze 1.7)
 
 - Automatické testy (`npm test`, Jest + jest-expo, složka `__tests__/`): Sinclair, kotouče na ose, rychlý zápis,
-  slučování dat při synchronizaci, plány od trenéra, regenerace, věk a souhlas rodičů, úplnost překladů.
+  slučování dat při synchronizaci, plány od trenéra, regenerace, věková hranice, úplnost překladů.
 - GitHub Actions (`.github/workflows/ci.yml`) při každém pushi spustí kontrolu typů, lint a testy.
 - Když se v aplikaci něco pokazí, místo bílé obrazovky se ukáže chybová stránka s tlačítkem „Zkusit znovu“
   a možností poslat hlášení e-mailem (`src/components/ErrorScreen.tsx`).

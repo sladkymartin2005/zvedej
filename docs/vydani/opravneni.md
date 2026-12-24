@@ -1,16 +1,16 @@
 # Kdo smí co
 
-Platí pro databázi s migracemi `20261224100000_release_hardening.sql` a `20261224110000_text_filter.sql`.
-Každý řádek hlídá kontrola v `supabase/tests/` (201 kontrol s vymyšlenými účty). Rozhoduje databáze, ne obrazovka
+Platí pro databázi se všemi migracemi po `20261226100000_min_age.sql`.
+Každý řádek hlídá kontrola v `supabase/tests/` (220 kontrol s vymyšlenými účty). Rozhoduje databáze, ne obrazovka
 aplikace. Druhá vrstva jsou práva tabulek: role dostane jen to, co aplikace opravdu používá.
 
-| | Bez účtu | Host | Dítě bez souhlasu rodiče | Přihlášený (cizí) | Přítel | Trenér svého svěřence | Zablokovaný | Vlastník | Správce |
+| | Bez účtu | Host | Účet bez data narození | Přihlášený (cizí) | Přítel | Trenér svého svěřence | Zablokovaný | Vlastník | Správce |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kluby, téma měsíce | čte | čte | čte | čte | čte | čte | čte | čte | čte, téma mění v Supabase |
 | Veřejný profil dospělého | ne | čte | čte | čte | čte | čte | ne | mění | čte |
 | Veřejný profil nezletilého | ne | ne | čte | čte | čte | čte | ne | mění | čte |
 | Skrytý profil | ne | ne | ne | ne | čte | čte | ne | mění | čte |
-| Datum narození, e-mail rodiče | ne | ne | jen svoje | ne | ne | ne | ne | čte, sám nezmění | ne |
+| Datum narození | ne | ne | jen svoje | ne | ne | ne | ne | čte, sám nezmění | ne |
 | Tělesná hmotnost | ne | ne | jen svoje | ne | jen se svolením | jen se svolením | ne | mění | ne |
 | Tréninky a maxima | ne | jen svoje | jen svoje | ne | ne | čte | ne | mění | ne |
 | Regenerace (údaj o zdraví) | ne | jen svoje | jen svoje | ne | ne | jen se svolením | ne | mění | ne |
@@ -21,7 +21,7 @@ aplikace. Druhá vrstva jsou práva tabulek: role dostane jen to, co aplikace op
 | Zprávy | ne | ne | ne | nejvýš 3 do odpovědi, nezletilému nenapíše | píše | píše | ne | čte svoje | jen nahlášenou zprávu |
 | Žádost o přátelství | ne | ne | ne | pošle | – | – | ne | přijme, odmítne | ne |
 | Nahlášení a odvolání | formulář pro nezákonný obsah | nahlásí | nahlásí | nahlásí | nahlásí | nahlásí | formulář | vidí svoje | rozhoduje |
-| Zablokování účtu, odvolání souhlasu rodiče | ne | ne | ne | ne | ne | ne | ne | ne | ano |
+| Zablokování účtu | ne | ne | ne | ne | ne | ne | ne | ne | ano |
 
 Správce, který si zapnul dvoufázové ověření, má správcovská práva až po zadání kódu.
 
@@ -34,7 +34,6 @@ Správce, který si zapnul dvoufázové ověření, má správcovská práva až
 | Pozvání od trenéra | 60 za den |
 | Komentáře k tréninkům | 400 za den |
 | Nahlášení | 40 za den |
-| Žádost o souhlas rodiče | 5 za den |
 | Videa | 1 ve výzvě za měsíc, 20 nahrání za 24 hodin, 60 sekund, 50 MB |
 | Veřejný formulář nezákonného obsahu | 30 za hodinu celkem, 5 z jednoho e-mailu |
 
