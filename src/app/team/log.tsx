@@ -6,7 +6,7 @@ import { formatTonnage } from '../../components/training/format';
 import { Card, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, Stat, T } from '../../components/ui';
 import { exerciseName } from '../../data/exercises';
 import { api } from '../../lib/api';
-import { formatDate } from '../../lib/date';
+import { dayTitle } from '../../lib/date';
 import { pluralWord, type TKey } from '../../lib/i18n';
 import { logSetCount, logTonnage } from '../../lib/training';
 import { formatBodyweight, formatNumber, formatWeight } from '../../lib/units';
@@ -29,13 +29,13 @@ export default function CoachLogScreen() {
     <Screen>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={log ? formatDate(log.date, locale, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}
+        title={log ? dayTitle(log.date, locale) : ''}
       />
       {!data ? (
         failed ? (
           <LoadFailed text={failed} onRetry={reload} />
         ) : (
-          <Loading />
+          <Loading like="event" />
         )
       ) : !log ? (
         <Empty text={t('tr.noLogs')} />

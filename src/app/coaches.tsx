@@ -51,7 +51,7 @@ export default function CoachesScreen() {
         failed ? (
           <LoadFailed text={failed} onRetry={load} />
         ) : (
-          <Loading />
+          <Loading like="group" />
         )
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>

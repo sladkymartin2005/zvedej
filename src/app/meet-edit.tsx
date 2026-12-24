@@ -18,7 +18,7 @@ import { ClubBadge } from '../components/ClubBadge';
 import { ClubSheet } from '../components/ClubSheet';
 import { isMedal, Medal, MEDALS } from '../components/Medal';
 import { SlotNumber } from '../components/SlotNumber';
-import { Button, Empty, Header, IconButton, ListItem, Loading, Row, Screen, SearchBar, Sheet, T } from '../components/ui';
+import { Banner, Button, Empty, Header, IconButton, ListItem, Loading, Row, Screen, SearchBar, Sheet, T } from '../components/ui';
 import { useFeed } from '../hooks/useFeed';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { categoriesFor, formatCategory } from '../lib/categories';
@@ -53,7 +53,7 @@ export default function MeetEdit() {
   const [orig, setOrig] = useState<Meet | null>(null);
   const saved = ready && id && !orig ? data.meets?.find((m) => m.id === id) : undefined;
   if (saved) setOrig(saved);
-  if (!ready || !profile || saved) return <Loading />;
+  if (!ready || !profile || saved) return <Loading like="line" />;
   if (id && !orig)
     return (
       <Screen>
@@ -162,9 +162,9 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {err ? (
-          <T color={colors.accentText} style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-            {err}
-          </T>
+          <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
+            <Banner error text={err} />
+          </View>
         ) : null}
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <InputLine
@@ -409,7 +409,11 @@ function PastEvents({ onPick, onCustom }: { onPick: (e: FeedItem) => void; onCus
           custom ? <ListItem title={t('meet.useOwn', { name: custom })} onPress={() => onCustom(custom)} /> : undefined
         }
         ListEmptyComponent={
-          feed.loading ? <Loading /> : custom ? undefined : <Empty icon="calendar-outline" text={t('meet.noPast')} />
+          feed.loading ? (
+            <Loading like="line" inset={false} />
+          ) : custom ? undefined : (
+            <Empty icon="calendar-outline" text={t('meet.noPast')} />
+          )
         }
         renderItem={({ item }) => (
           <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.border }}>

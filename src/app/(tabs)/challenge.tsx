@@ -7,8 +7,9 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View, useWindowDimensi
 import { FADE, GlideView, type Track } from '../../components/GlideView';
 import { Glide } from '../../lib/glide';
 import { useTopInset } from '../../lib/insets';
+import { RankingLoading, ReelLoading, WINNER_RATIO, WinnersLoading } from '../../components/reels/ReelsLoading';
 import { ReelsPager } from '../../components/reels/ReelsPager';
-import { Avatar, Button, Chip, Row, Sheet, T } from '../../components/ui';
+import { Avatar, Button, Chip, Row, Sheet, T, type IconName } from '../../components/ui';
 import { api, type VideoSort } from '../../lib/api';
 import { clubName } from '../../lib/clubs';
 import { currentMonthKey, formatMonth, timeLeftInMonth } from '../../lib/date';
@@ -148,6 +149,8 @@ export default function ChallengeScreen() {
   const onLike = useVideoLikes(setVideos);
 
   const headerH = measuredH || topInset + 150;
+  // dvě dlaždice vedle sebe: okraje 16 a mezera 12
+  const winnerW = (colW - 44) / 2;
 
   return (
     <View
@@ -175,11 +178,13 @@ export default function ChallengeScreen() {
               onSwipeStart={onSwipeStart}
               onIndexChange={onIndexChange}
             />
+          ) : !videos && !failed ? (
+            <ReelLoading />
           ) : (
             <View style={[styles.empty, { paddingTop: headerH }]}>
-              <Ionicons name="videocam-outline" size={56} color={BLUE[300]} />
+              <Ionicons name={failed && !videos ? 'cloud-offline-outline' : 'videocam-outline'} size={56} color={BLUE[300]} />
               <T color={FLAG.white} style={{ textAlign: 'center' }}>
-                {videos ? t('ch.noVideos') : (failed ?? t('common.loading'))}
+                {videos ? t('ch.noVideos') : failed}
               </T>
               {!videos && failed && <Button icon="refresh" title={t('common.retry')} onPress={load} />}
               {videos && !myVideo && <Button icon="add" title={t('ch.upload')} onPress={() => router.push('/upload')} />}
@@ -190,15 +195,20 @@ export default function ChallengeScreen() {
           <FlatList
             data={ranking}
             keyExtractor={(v) => v.id}
-            contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 12, paddingBottom: 24, gap: 8 }}
+            contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 16, paddingBottom: 24, gap: 8 }}
             refreshControl={
               <RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), load())} tintColor={FLAG.white} />
             }
             ListEmptyComponent={
-              <ListNote
-                text={videos ? t('ch.noVideos') : (failed ?? t('common.loading'))}
-                retry={!videos && failed ? load : undefined}
-              />
+              !videos && !failed ? (
+                <RankingLoading />
+              ) : (
+                <ListNote
+                  icon="trophy-outline"
+                  text={videos ? t('ch.noVideos') : (failed ?? '')}
+                  retry={videos ? undefined : load}
+                />
+              )
             }
             renderItem={({ item, index }) => (
               <Pressable
@@ -241,16 +251,21 @@ export default function ChallengeScreen() {
             keyExtractor={(w) => w.month}
             numColumns={2}
             columnWrapperStyle={{ gap: 12 }}
-            contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 12, paddingBottom: 24, gap: 12 }}
+            contentContainerStyle={{ paddingTop: headerH + 8, paddingHorizontal: 16, paddingBottom: 24, gap: 12 }}
             ListEmptyComponent={
-              <ListNote
-                text={winners ? t('ch.noWinners') : (winnersFailed ?? t('common.loading'))}
-                retry={!winners && winnersFailed ? () => setWinnersTry((n) => n + 1) : undefined}
-              />
+              !winners && !winnersFailed ? (
+                <WinnersLoading width={winnerW} />
+              ) : (
+                <ListNote
+                  icon="trophy-outline"
+                  text={winners ? t('ch.noWinners') : (winnersFailed ?? '')}
+                  retry={winners ? undefined : () => setWinnersTry((n) => n + 1)}
+                />
+              )
             }
             renderItem={({ item }) => (
               <Pressable
-                style={[styles.winner, { width: (colW - 34) / 2 }]}
+                style={[styles.winner, { width: winnerW }]}
                 // smazaný účet: vítěz zůstává v síni bez jména a profilu
                 disabled={!item.author.id}
                 accessibilityRole="button"
@@ -365,7 +380,7 @@ export default function ChallengeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t(`ch.sort.${sort}`)}
                   style={[styles.sortBtn, styles.glass]}
-                  hitSlop={6}
+                  hitSlop={8}
                   onPress={() => {
                     const order: VideoSort[] = ['random', 'top', 'new'];
                     const next = order[(order.indexOf(sort) + 1) % order.length];
@@ -376,7 +391,7 @@ export default function ChallengeScreen() {
                     toast(t(`ch.sort.${next}`));
                   }}
                 >
-                  <HitArea slop={6} />
+                  <HitArea slop={8} />
                   <Ionicons
                     name={sort === 'random' ? 'shuffle' : sort === 'top' ? 'trophy-outline' : 'time-outline'}
                     size={14}
@@ -454,10 +469,11 @@ export default function ChallengeScreen() {
 }
 
 /** Prázdný seznam: načítání, nic tu není, nebo chyba s tlačítkem Zkusit znovu. */
-function ListNote({ text, retry }: { text: string; retry?: () => void }) {
+function ListNote({ icon, text, retry }: { icon: IconName; text: string; retry?: () => void }) {
   const { t } = useSettings();
   return (
     <View style={{ alignItems: 'center', gap: 16, padding: 24 }}>
+      <Ionicons name={retry ? 'cloud-offline-outline' : icon} size={56} color={BLUE[300]} />
       <T color={FLAG.white} style={{ textAlign: 'center' }}>
         {text}
       </T>
@@ -473,7 +489,7 @@ const BACK: Track = { input: [0, 1], opacity: [1, 0] };
 const HEADER_SHADE = easedGradient(NIGHT.bg, 0.5, 0);
 
 const styles = StyleSheet.create({
-  header: { position: 'absolute', top: 0, left: 0, right: 0, gap: 12, paddingHorizontal: 12, paddingBottom: 12 },
+  header: { position: 'absolute', top: 0, left: 0, right: 0, gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
   headerShade: { position: 'absolute', top: 0, left: 0, right: 0 },
   glass: { backgroundColor: 'rgba(0,0,0,0.28)' },
   circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
@@ -482,7 +498,7 @@ const styles = StyleSheet.create({
   tabTextOn: { borderBottomColor: FLAG.white },
   themePill: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, flexShrink: 1 },
   sortBtn: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  restore: { position: 'absolute', right: 14 },
+  restore: { position: 'absolute', right: 17 },
   restoreBtn: {
     width: 36,
     height: 36,
@@ -503,7 +519,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
   },
   winner: {
-    aspectRatio: 0.72,
+    aspectRatio: WINNER_RATIO,
     ...rounded(radius.lg),
     overflow: 'hidden',
     alignItems: 'center',

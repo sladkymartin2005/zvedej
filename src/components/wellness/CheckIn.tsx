@@ -45,8 +45,8 @@ export function CheckIn({
       {SCALES.map((s) => (
         <View key={s} style={{ gap: 8 }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <T style={{ fontFamily: FONTS.bold }}>{t(`well.${s}` as TKey)}</T>
-            <T v="caption" muted>
+            <T style={{ fontFamily: FONTS.bold, flexShrink: 1 }}>{t(`well.${s}` as TKey)}</T>
+            <T v="caption" muted style={{ flexShrink: 1, textAlign: 'right' }}>
               {vals[s] ? t(`well.${s}.${vals[s]}` as TKey) : t(`well.${s}.hint` as TKey)}
             </T>
           </Row>

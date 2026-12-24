@@ -53,10 +53,11 @@ export function CompetitionsSection() {
       <SectionTitle title={t('home.comps')} link={t('home.calendarLink')} onLink={() => router.push('/calendar')} />
       {feed.loading ? (
         <SkeletonGroup>
-          <View style={{ flexDirection: 'row', gap: 16, paddingBottom: 16 }}>
-            <Skeleton width={160} height={122} r={radius.lg} />
-            <Skeleton width={160} height={122} r={radius.lg} />
-            <Skeleton width={60} height={122} r={radius.lg} />
+          {/* stejná výška a mezery jako hotové karty, třetí končí u okraje displeje */}
+          <View style={{ flexDirection: 'row', gap: 12, paddingTop: 2, paddingBottom: 16, marginRight: -16, overflow: 'hidden' }}>
+            <Skeleton width={160} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
+            <Skeleton width={160} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
+            <Skeleton width={160} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
           </View>
         </SkeletonGroup>
       ) : upcoming.length === 0 ? (

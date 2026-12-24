@@ -55,9 +55,10 @@ export default function AuthScreen() {
   const [guestBusy, setGuestBusy] = useState(false);
   const [country, setCountry] = useState<Country>(settings.lang === 'sk' ? 'SK' : 'CZ');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
 
-  const notify = (m: string) => setMsg(m);
+  const notify = (text: string) => setMsg({ text, error: true });
+  const inform = (text: string) => setMsg({ text, error: false });
   // CAPTCHA (Cloudflare Turnstile): token platí na jeden pokus, po každém se widget obnoví
   const useCaptcha = captchaRequired && api.mode === 'supabase';
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -102,7 +103,7 @@ export default function AuthScreen() {
           termsVersion: LEGAL_UPDATED,
           captchaToken: captcha,
         });
-        if (r.needsConfirmation) notify(t('auth.checkEmail'));
+        if (r.needsConfirmation) inform(t('auth.checkEmail'));
       }
     } catch (e) {
       notify(errorText(e, t));
@@ -165,17 +166,29 @@ export default function AuthScreen() {
     />
   );
 
-  const langRow = (
-    <Row style={{ justifyContent: 'center' }} gap={4}>
-      {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
-        <Button
-          key={l}
-          kind={settings.lang === l ? 'secondary' : 'ghost'}
-          small
-          title={LANG_LABELS[l]}
-          onPress={() => update({ lang: l })}
-        />
-      ))}
+  /** drobná patička: podmínky, soukromí a jazyk v jednom řádku */
+  const footer = (
+    <Row style={{ justifyContent: 'center', flexWrap: 'wrap', marginTop: 4, rowGap: 0 }} gap={12}>
+      <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/terms')}>
+        {t('legal.terms')}
+      </T>
+      <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/privacy')}>
+        {t('legal.privacy')}
+      </T>
+      <Row gap={0}>
+        {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
+          <T
+            key={l}
+            v="caption"
+            color={settings.lang === l ? colors.primaryText : undefined}
+            muted={settings.lang !== l}
+            style={[styles.footLink, { paddingHorizontal: 8 }, settings.lang === l && { fontWeight: '700' }]}
+            onPress={() => update({ lang: l })}
+          >
+            {l.toUpperCase()}
+          </T>
+        ))}
+      </Row>
     </Row>
   );
 
@@ -194,46 +207,24 @@ export default function AuthScreen() {
 
         <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(bottomInset, 8) + 28, gap: 12 }}>
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
-          {msg && <Banner text={msg} />}
+          {msg && <Banner {...msg} />}
           <Button
             title={t('guest.start')}
             loading={guestBusy}
             onPress={startGuest}
-            style={{ minHeight: 54, ...rounded(radius.pill), backgroundColor: colors.accent }}
+            style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent }}
           />
           <Button
             icon="mail-outline"
             title={t('auth.withEmail')}
             onPress={() => openForm('login')}
-            style={{ minHeight: 54, ...rounded(radius.pill), backgroundColor: colors.supportFill }}
+            style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: colors.supportFill }}
           />
           <Button kind="ghost" small title={t('auth.toRegister')} onPress={() => openForm('register')} />
           <T v="caption" muted style={{ textAlign: 'center', paddingHorizontal: 12, fontSize: 12, lineHeight: 16 }}>
             {t('guest.startHint')}
           </T>
-          {/* drobná patička: podmínky, soukromí a jazyk v jednom řádku */}
-          <Row style={{ justifyContent: 'center', flexWrap: 'wrap', marginTop: 4, rowGap: 0 }} gap={12}>
-            <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/terms')}>
-              {t('legal.terms')}
-            </T>
-            <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/privacy')}>
-              {t('legal.privacy')}
-            </T>
-            <Row gap={12}>
-              {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
-                <T
-                  key={l}
-                  v="caption"
-                  color={settings.lang === l ? colors.primaryText : undefined}
-                  muted={settings.lang !== l}
-                  style={[styles.footLink, settings.lang === l && { fontWeight: '800' }]}
-                  onPress={() => update({ lang: l })}
-                >
-                  {l.toUpperCase()}
-                </T>
-              ))}
-            </Row>
-          </Row>
+          {footer}
           {api.mode === 'demo' && (
             <Button kind="secondary" icon="flash-outline" title={t('auth.demo')} onPress={() => api.signInDemo?.()} />
           )}
@@ -398,7 +389,7 @@ export default function AuthScreen() {
               </T>
             </Pressable>
           )}
-          {msg && <Banner text={msg} />}
+          {msg && <Banner {...msg} />}
           <Button title={mode === 'login' ? t('auth.login') : t('auth.register')} onPress={submit} loading={busy} />
           <Button
             kind="ghost"
@@ -415,7 +406,7 @@ export default function AuthScreen() {
                 if (needCaptcha()) return;
                 try {
                   await api.resetPassword(email, captcha);
-                  notify(t('auth.resetSent'));
+                  inform(t('auth.resetSent'));
                 } catch (e) {
                   notify(errorText(e, t));
                 } finally {
@@ -424,18 +415,14 @@ export default function AuthScreen() {
               }}
             />
           )}
-          <Row style={{ justifyContent: 'center' }} gap={4}>
-            <Button kind="ghost" small title={t('legal.terms')} onPress={() => router.push('/legal/terms')} />
-            <Button kind="ghost" small title={t('legal.privacy')} onPress={() => router.push('/legal/privacy')} />
-          </Row>
           {api.mode === 'demo' && (
             <>
               <Banner text={t('common.demo')} />
               <Button kind="secondary" icon="flash-outline" title={t('auth.demo')} onPress={() => api.signInDemo?.()} />
             </>
           )}
-          <View style={{ marginTop: 8 }}>{langRow}</View>
-          <T v="caption" muted style={{ textAlign: 'center', marginTop: 12 }}>
+          {footer}
+          <T v="caption" muted style={{ textAlign: 'center' }}>
             {t('app.by')}
           </T>
         </ScrollView>
@@ -454,6 +441,6 @@ const APPEAR: Track = { input: [0, 1], opacity: [0, 1], translateY: [16, 0] };
 const styles = StyleSheet.create({
   heroArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 },
   formHeader: { alignItems: 'center', paddingBottom: 12 },
-  footLink: { paddingVertical: 8, fontWeight: '600', fontSize: 12, flexShrink: 0 },
+  footLink: { paddingVertical: 12, fontWeight: '600', fontSize: 12, flexShrink: 0 },
   back: { position: 'absolute', left: 12, bottom: 22, padding: 4 },
 });

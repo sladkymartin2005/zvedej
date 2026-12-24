@@ -8,7 +8,7 @@ import { Banner, Button, Chip, Header, IconButton, PressScale, Row, Screen, Shee
 import { exerciseName } from '../data/exercises';
 import { TEMPLATES, type PlanTemplate, type TemplateGoal, type TemplateLevel } from '../data/templates';
 import { confirm, toast } from '../lib/dialog';
-import { useColumns, useIsDesktop } from '../lib/layout';
+import { useColumns } from '../lib/layout';
 import type { TKey } from '../lib/i18n';
 import { BRAND, FLAG, FONTS, lightPalette, radius, rounded } from '../lib/theme';
 import { activePlan, dayLabel } from '../lib/training';
@@ -36,7 +36,6 @@ const GOAL_ICON: Record<TemplateGoal, React.ComponentProps<typeof Ionicons>['nam
 export default function PlanLibrary() {
   const { t, settings, colors } = useSettings();
   const training = useTraining();
-  const desktop = useIsDesktop();
   const columns = useColumns();
   const [filter, setFilter] = useState<TemplateLevel | null>(null);
   const [open, setOpen] = useState<PlanTemplate | null>(null);
@@ -48,13 +47,7 @@ export default function PlanLibrary() {
     <Screen wide>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={desktop ? t('lib.title') : undefined}
-        // dlouhý nadpis: menší písmo, aby se vešel na jeden řádek i na iPhonu
-        center={
-          <T v="h3" style={{ fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
-            {t('lib.title')}
-          </T>
-        }
+        title={t('lib.title')}
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

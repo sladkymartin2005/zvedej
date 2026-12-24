@@ -32,7 +32,8 @@ function Actions({ userId }: { userId: string }) {
   }, [userId]);
   useEffect(load, [load]);
 
-  if (status === null) return null;
+  // místo pro tlačítka a řádek s historií, ať videa pod nimi po načtení neposkočí
+  if (status === null) return <View style={{ height: 92 }} />;
   const run = (p: Promise<unknown>) => attempt(p).then(load);
 
   return (
@@ -99,7 +100,8 @@ function Actions({ userId }: { userId: string }) {
           kind="secondary"
           icon="chatbubble-ellipses-outline"
           title={t('soc.message')}
-          style={{ flex: 1 }}
+          // vedle Přijmout a Odmítnout by se text nevešel na řádek
+          style={status === 'incoming' ? { flexBasis: '100%' } : { flex: 1 }}
           onPress={async () => (await needAccount()) && router.push(`/chat/${userId}`)}
         />
       </Row>
@@ -125,12 +127,11 @@ function FriendMeets({ userId }: { userId: string }) {
       alive = false;
     };
   }, [userId]);
-  if (count === undefined) return null;
   if (count === null) return <ProfileRow title={t('meet.title')} value={t('meet.unavailable')} />;
   return (
     <ProfileRow
       title={t('meet.title')}
-      value={String(count)}
+      value={count === undefined ? undefined : String(count)}
       onPress={() => router.push({ pathname: '/meets', params: { user: userId } })}
     />
   );

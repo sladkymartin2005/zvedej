@@ -151,7 +151,7 @@ function SearchResults({ q }: { q: string }) {
         {(k) =>
           k === 'lifters' ? (
             people === null ? (
-              <Loading />
+              <Loading like="search" />
             ) : (
               <FlatList
                 data={people}

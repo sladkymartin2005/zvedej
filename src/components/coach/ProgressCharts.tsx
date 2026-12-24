@@ -85,7 +85,7 @@ export function ProgressCharts({
               onChange={setLift}
             />
           )}
-          <Row gap={0} style={{ justifyContent: 'space-between' }}>
+          <Row gap={8} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Big label={t('prog.currentMax')} value={curMax ? w(curMax) : '—'} />
             <Big
               label={t('prog.gain')}

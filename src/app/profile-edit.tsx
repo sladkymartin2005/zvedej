@@ -123,7 +123,7 @@ export default function ProfileEdit() {
       {/* chyba hned pod tlačítkem Uložit, ať je vidět i bez posouvání */}
       {err && (
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-          <Banner icon="alert-circle-outline" text={err} />
+          <Banner error text={err} />
         </View>
       )}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>

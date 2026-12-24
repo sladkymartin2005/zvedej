@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, useWindowDimensions } from 'react-native';
 import { formatTonnage } from '../../components/training/format';
 import { offerMaxes } from '../../components/training/maxToast';
 import { WorkoutEditor } from '../../components/training/WorkoutEditor';
@@ -8,7 +8,7 @@ import { LogFeedback } from '../../components/coach/LogFeedback';
 import { api } from '../../lib/api';
 import { useAuth } from '../../providers/AuthProvider';
 import { Button, Card, Empty, Field, Header, IconButton, Row, Screen, Stat } from '../../components/ui';
-import { todayISO, formatDate, parseISODate } from '../../lib/date';
+import { dayTitle, parseISODate, todayISO } from '../../lib/date';
 import { undoToast } from '../../lib/dialog';
 import { pluralWord } from '../../lib/i18n';
 import { formatNumber } from '../../lib/units';
@@ -23,6 +23,7 @@ export default function LogDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, settings, locale } = useSettings();
   const training = useTraining();
+  const { width } = useWindowDimensions();
   const orig = training.data.logs.find((l) => l.id === id);
   const [log, setLog] = useState<WorkoutLog | null>(orig ?? null);
   const [sharing, setSharing] = useState(false);
@@ -49,7 +50,7 @@ export default function LogDetail() {
     <Screen>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={formatDate(log.date, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+        title={dayTitle(log.date, locale, width < 360)}
         right={
           <Button
             small

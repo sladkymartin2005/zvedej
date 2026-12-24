@@ -171,7 +171,7 @@ export default function ReportContentScreen() {
               </ListGroup>
 
               {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
-              {error ? <Banner icon="warning-outline" text={error} /> : null}
+              {error ? <Banner error text={error} /> : null}
               <Button title={t('dsa.send')} icon="flag-outline" kind="danger" onPress={send} loading={busy} disabled={!ready} />
               <T v="caption" muted>
                 {t('dsa.footer', { email: OPERATOR.email })}

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect } from 'react';
-import { Platform, ScrollView } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import {
   Avatar,
   Button,
@@ -112,7 +112,12 @@ export default function ClubScreen() {
           failed ? (
             <LoadFailed text={failed} onRetry={reload} />
           ) : (
-            <Loading />
+            <View style={{ gap: 8 }}>
+              <T v="label" muted style={{ marginLeft: 4 }}>
+                {t('csv.members')}
+              </T>
+              <Loading like="group" inset={false} />
+            </View>
           )
         ) : members.length === 0 ? (
           <Empty icon="people-outline" text={t('csv.noMembers')} />

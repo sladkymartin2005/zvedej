@@ -4,7 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
+import { dayTitle, formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
@@ -91,7 +91,7 @@ export function TodayView() {
     router.push('/workout');
   };
 
-  const dateText = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateText = dayTitle(today, locale);
   const isToday = !!todayDay && day?.id === todayDay.id;
 
   /* 6) jiné možnosti (s plánem; bez plánu jsou v hlavní kartě) */
@@ -192,7 +192,7 @@ export function TodayView() {
                 </T>
                 <Row gap={8}>
                   <Button
-                    kind="ghost"
+                    kind="secondary"
                     small
                     icon="flash-outline"
                     title={t('tr.freeWorkout')}
@@ -200,7 +200,7 @@ export function TodayView() {
                     style={{ flex: 1 }}
                   />
                   <Button
-                    kind="ghost"
+                    kind="secondary"
                     small
                     icon="create-outline"
                     title={t('ql.short')}
@@ -225,7 +225,7 @@ export function TodayView() {
                       {isToday || !day ? t('tr.todayTitle') : t('tr.otherDay')}
                     </T>
                     <T v="small" muted>
-                      {dateText.charAt(0).toUpperCase() + dateText.slice(1)}
+                      {dateText}
                     </T>
                   </View>
                   {day && !plan.fromCoach && (

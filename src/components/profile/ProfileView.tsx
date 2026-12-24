@@ -13,7 +13,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
 import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
-import { Banner, Empty, Row, T } from '../ui';
+import { Banner, Empty, Row, Skeleton, SkeletonGroup, T } from '../ui';
 import { PhotoAvatar } from './PhotoAvatar';
 import { ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
@@ -250,6 +250,42 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
         {n}
       </T>
     </View>
+  );
+}
+
+/** Kostra profilu: jméno, kolečko s fotkou a rekordy na stejných místech jako v hotovém profilu. */
+export function ProfileLoading() {
+  const { colors } = useSettings();
+  return (
+    <SkeletonGroup>
+      <View style={styles.body}>
+        <View style={{ gap: 8 }}>
+          <Row gap={16}>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Skeleton width="60%" height={36} />
+              <Skeleton width="75%" height={36} />
+            </View>
+            <Skeleton width={80} height={80} r={40} />
+          </Row>
+          <Row gap={8}>
+            <Skeleton width={26} height={26} r={13} />
+            <Skeleton width="55%" />
+          </Row>
+        </View>
+        <View style={{ gap: 8 }}>
+          <Skeleton width="45%" height={20} />
+          <View style={[styles.lines, { borderColor: colors.border, justifyContent: 'space-around', paddingVertical: 16 }]}>
+            <Skeleton width={56} height={32} />
+            <Skeleton width={56} height={32} />
+            <Skeleton width={56} height={32} />
+          </View>
+        </View>
+        <View style={{ gap: 32, paddingTop: 16 }}>
+          <Skeleton width="50%" />
+          <Skeleton width="40%" />
+        </View>
+      </View>
+    </SkeletonGroup>
   );
 }
 

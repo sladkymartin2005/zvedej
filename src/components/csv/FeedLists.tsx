@@ -83,8 +83,10 @@ export function CalendarSections() {
                 </View>
               ) : undefined
             }
-            ListEmptyComponent={feed.loading ? <Loading /> : <Empty icon="calendar-outline" text={t('csv.empty')} />}
-            ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+            ListEmptyComponent={
+              feed.loading ? <Loading like="event" inset={false} /> : <Empty icon="calendar-outline" text={t('csv.empty')} />
+            }
+            ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
             renderItem={({ item }) => (
               <GridCell>
                 <EventCard item={item} locale={locale} past={k === 'past'} />
@@ -125,7 +127,9 @@ export function ResultsList() {
           {results.stale && !results.loading && <SnapshotBanner />}
         </View>
       }
-      ListEmptyComponent={results.loading ? <Loading /> : <Empty icon="trophy-outline" text={t('csv.empty')} />}
+      ListEmptyComponent={
+        results.loading ? <Loading like="result" inset={false} /> : <Empty icon="trophy-outline" text={t('csv.empty')} />
+      }
       renderItem={({ item }) => (
         <GridCell>
           <ResultCard item={item} locale={locale} />
@@ -235,7 +239,9 @@ export function NewsList() {
         contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.primary} />}
         ListHeaderComponent={feed.stale && !feed.loading ? <SnapshotBanner /> : undefined}
-        ListEmptyComponent={feed.loading ? <Loading /> : <Empty icon="newspaper-outline" text={t('csv.empty')} />}
+        ListEmptyComponent={
+          feed.loading ? <Loading like="news" inset={false} /> : <Empty icon="newspaper-outline" text={t('csv.empty')} />
+        }
         ListFooterComponent={
           feed.items.length > 0 ? (
             <T v="caption" muted style={{ textAlign: 'center', marginTop: 8 }}>

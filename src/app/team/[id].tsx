@@ -155,7 +155,7 @@ export default function AthleteScreen() {
         failed ? (
           <LoadFailed text={failed} onRetry={loadData} />
         ) : (
-          <Loading />
+          <Loading like="event" />
         )
       ) : (
         <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
@@ -232,7 +232,7 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
 
       <T v="h3">{t('coach.sentPlans')}</T>
       {assigned === null ? (
-        <Loading />
+        <Loading like="plan" inset={false} />
       ) : assigned.length === 0 ? (
         <T muted>{t('coach.noSentPlans')}</T>
       ) : (

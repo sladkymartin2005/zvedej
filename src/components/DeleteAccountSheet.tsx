@@ -5,11 +5,11 @@ import { errorKey, errorText } from '../lib/errors';
 import { forgetDevice } from '../lib/push';
 import { useSettings } from '../providers/SettingsProvider';
 import { Captcha, captchaRequired } from './Captcha';
-import { Button, Field, Sheet, T } from './ui';
+import { Banner, Button, Field, Sheet, T } from './ui';
 
 /** Smazání účtu až po zadání hesla: odemčený telefon v cizí ruce na to nestačí. Host heslo nemá, potvrzuje jen dialog. */
 export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { t, colors } = useSettings();
+  const { t } = useSettings();
   const useCaptcha = captchaRequired && api.mode === 'supabase';
   const [password, setPassword] = useState('');
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -48,13 +48,7 @@ export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onC
           autoComplete="current-password"
         />
         {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
-        {error && (
-          <View accessibilityLiveRegion="polite">
-            <T v="small" color={colors.danger}>
-              {error}
-            </T>
-          </View>
-        )}
+        {error && <Banner error text={error} />}
         <Button
           kind="danger"
           title={t('st.deleteAccount')}

@@ -74,7 +74,7 @@ export default function GroupScreen() {
           failed ? (
             <LoadFailed text={failed} onRetry={reload} />
           ) : (
-            <Loading />
+            <Loading like="check" inset={false} />
           )
         ) : team.length === 0 ? (
           <Empty icon="people-outline" text={t('coach.emptyTeam')} />

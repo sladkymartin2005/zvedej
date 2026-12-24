@@ -19,6 +19,8 @@ import {
   Row,
   Screen,
   Segmented,
+  Skeleton,
+  SkeletonGroup,
   T,
 } from '../../components/ui';
 import { AnimatedRows } from '../../components/AnimatedRows';
@@ -88,7 +90,14 @@ export default function TeamScreen() {
         failed ? (
           <LoadFailed text={failed} onRetry={load} />
         ) : (
-          <Loading />
+          <>
+            <View style={{ padding: 16, paddingBottom: 0 }}>
+              <SkeletonGroup>
+                <Skeleton height={126} r={radius.lg} />
+              </SkeletonGroup>
+            </View>
+            <Loading />
+          </>
         )
       ) : (
         <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>

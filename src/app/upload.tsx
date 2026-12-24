@@ -222,7 +222,7 @@ function UploadScreenInner() {
             <T v="small" muted>
               {t('ch.rightsHint')}
             </T>
-            {error && <Banner icon="alert-circle-outline" text={error} />}
+            {error && <Banner error text={error} />}
             {uploading && (
               <View style={{ gap: 8 }}>
                 <T v="small" muted>

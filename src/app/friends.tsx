@@ -122,7 +122,7 @@ export default function FriendsScreen() {
         failed ? (
           <LoadFailed text={failed} onRetry={load} />
         ) : (
-          <Loading />
+          <Loading like="person" />
         )
       ) : (
         <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>

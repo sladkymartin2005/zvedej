@@ -86,6 +86,7 @@ export function T({
   const heading = HEADING.has(v);
   return (
     <RNText
+      accessibilityRole={rest.onPress ? 'link' : undefined}
       lineBreakStrategyIOS={heading ? 'push-out' : undefined}
       textBreakStrategy={heading ? 'balanced' : undefined}
       style={[
@@ -373,7 +374,7 @@ export function Row({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   gap?: number;
-  role?: 'tablist';
+  role?: 'tablist' | 'alert';
 }) {
   return (
     <View role={role} style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>
@@ -926,12 +927,25 @@ export function LoadFailed({ text, onRetry }: { text: string; onRetry: () => voi
   );
 }
 
-export function Banner({ text, icon = 'information-circle-outline' }: { text: string; icon?: IconName }) {
+export function Banner({
+  text,
+  error,
+  icon = error ? 'alert-circle-outline' : 'information-circle-outline',
+}: {
+  text: string;
+  /** něco se nepovedlo nebo chybí: červeně, čtečka to přečte hned */
+  error?: boolean;
+  icon?: IconName;
+}) {
   const { colors } = useSettings();
+  const color = error ? colors.accentText : colors.support;
   return (
-    <Row style={{ backgroundColor: colors.primarySoft, padding: 12, ...rounded(radius.md) }}>
-      <Ionicons name={icon} size={18} color={colors.support} />
-      <T v="small" style={{ flex: 1 }} color={colors.support}>
+    <Row
+      role={error ? 'alert' : undefined}
+      style={{ backgroundColor: error ? colors.accentSoft : colors.primarySoft, padding: 12, ...rounded(radius.md) }}
+    >
+      <Ionicons name={icon} size={18} color={color} />
+      <T v="small" style={{ flex: 1 }} color={color}>
         {text}
       </T>
     </Row>
@@ -998,6 +1012,8 @@ export function ListItem({
   const color = danger ? colors.danger : colors.text;
   // u přepínačů jde o vysvětlení nastavení – nezkracuje se
   const full = wrap || toggle !== undefined;
+  // krátká hodnota (2:00, 84 kg) se ukáže vždy celá; dlouhá (název klubu) dostane všechno, co nepotřebuje název, a zkrátí se
+  const longValue = !!value && value.length > 9;
   const content = (
     <Row style={{ paddingVertical: 12, paddingHorizontal: 16, minHeight: 52 }} gap={12}>
       {left}
@@ -1006,8 +1022,13 @@ export function ListItem({
           <Ionicons name={icon} size={20} color={danger ? colors.danger : colors.textMuted} />
         </View>
       )}
-      {/* název má jistých 40 % řádku, dlouhá hodnota vpravo se zkrátí */}
-      <View style={{ flexGrow: 1, flexShrink: value ? 0 : 1, flexBasis: value ? '40%' : 0, minWidth: 0 }}>
+      <View
+        style={
+          longValue
+            ? { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', maxWidth: '55%' }
+            : { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }
+        }
+      >
         <T color={color} numberOfLines={full ? undefined : 2} style={{ fontWeight: '600' }}>
           {title}
         </T>
@@ -1018,7 +1039,12 @@ export function ListItem({
         )}
       </View>
       {value && (
-        <T v="small" muted numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
+        <T
+          v="small"
+          muted
+          numberOfLines={1}
+          style={longValue ? { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', textAlign: 'right' } : { flexShrink: 0 }}
+        >
           {value}
         </T>
       )}
@@ -1265,7 +1291,8 @@ export function Skeleton({
   return (
     <Animated.View
       style={[
-        { width, height, ...rounded(r), backgroundColor: colors.surfaceAlt },
+        // kolečko zůstane kolečkem, spojité rohy má jen obdélník
+        { width, height, ...(r * 2 >= height ? { borderRadius: r } : rounded(r)), backgroundColor: colors.primarySoft },
         pulse === 'css' ? pulseStyles.on : pulse && { opacity: pulse },
         style,
       ]}
@@ -1311,33 +1338,96 @@ export function SkeletonGroup({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Načítání seznamu: několik řádků ve tvaru karet. */
-export function Loading({ rows = 3 }: { rows?: number }) {
+/** Tvar řádku kostry: `media` je obrázek vlevo (šířka, výška, zaoblení), `lines` výšky řádků textu. */
+type SkeletonShape = {
+  height: number;
+  media?: [number, number, number];
+  lines: number[];
+  box?: 'card' | 'tile' | 'group';
+  gap?: number;
+  /** odsazení obsahu řádku od kraje */
+  pad?: number;
+  /** mezera nad prvním řádkem */
+  top?: number;
+  rows: number;
+};
+
+/** Stejné rozměry jako hotový obsah, aby po načtení nic neposkočilo. Změníš-li řádek seznamu, uprav i tady. */
+const SKELETONS = {
+  /** karta s fotkou a dvěma řádky (svěřenci) */
+  card: { height: 81, media: [44, 44, 22], lines: [14, 11], box: 'card', gap: 12, pad: 16, rows: 3 },
+  /** nízká karta s jedním řádkem (poslané plány) */
+  plan: { height: 71, media: [20, 20, 6], lines: [14], box: 'card', gap: 12, pad: 16, rows: 1 },
+  /** karta závodu nebo výsledků se čtvercem vlevo */
+  event: { height: 103, media: [56, 60, radius.md], lines: [16, 11, 14], box: 'card', gap: 12, pad: 16, rows: 6 },
+  result: { height: 95, media: [56, 60, radius.md], lines: [16, 11], box: 'card', gap: 12, pad: 16, rows: 6 },
+  /** novinka: datum, nadpis a úryvek */
+  news: { height: 211, lines: [11, 16, 16, 11, 11, 11], box: 'card', gap: 12, pad: 16, rows: 3 },
+  /** zaškrtávací řádek (skupiny, posílání plánu) */
+  check: { height: 63, media: [36, 36, 18], lines: [14], box: 'tile', gap: 16, pad: 12, rows: 4 },
+  /** řádky v jednom rámečku (ListGroup) */
+  group: { height: 61, media: [36, 36, 18], lines: [14, 11], box: 'group', pad: 16, rows: 3 },
+  /** volné řádky bez rámečku */
+  chat: { height: 68, media: [52, 52, 26], lines: [14, 11], top: 4, rows: 6 },
+  person: { height: 73, media: [48, 48, 24], lines: [14, 11, 11], top: 4, rows: 6 },
+  search: { height: 64, media: [40, 40, 20], lines: [14, 11], top: 0, rows: 6 },
+  line: { height: 61, lines: [14, 11], pad: 16, rows: 6 },
+} satisfies Record<string, SkeletonShape>;
+
+const LINE_WIDTHS = ['70%', '45%', '60%', '55%', '80%', '50%', '65%'] as const;
+
+/**
+ * Načítání seznamu: řádky ve tvaru toho, co se načítá (`like`).
+ * `inset={false}`, když má okraj už seznam nebo stránka kolem.
+ */
+export function Loading({
+  like = 'card',
+  rows,
+  inset = true,
+}: {
+  like?: keyof typeof SKELETONS;
+  rows?: number;
+  inset?: boolean;
+}) {
   const { colors } = useSettings();
+  const s: SkeletonShape = SKELETONS[like];
+  const box: StyleProp<ViewStyle> =
+    s.box === 'card'
+      ? [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]
+      : s.box === 'tile'
+        ? { ...rounded(radius.md), borderWidth: 1.5, backgroundColor: colors.surface, borderColor: colors.border }
+        : undefined;
+  const list = Array.from({ length: rows ?? s.rows }, (_, i) => (
+    <View
+      key={i}
+      style={[
+        box,
+        {
+          height: s.height,
+          paddingVertical: 0,
+          paddingHorizontal: s.pad ?? 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+        },
+      ]}
+    >
+      {s.media && <Skeleton width={s.media[0]} height={s.media[1]} r={s.media[2]} />}
+      <View style={{ flex: 1, gap: 8 }}>
+        {s.lines.map((h, n) => (
+          <Skeleton key={n} width={LINE_WIDTHS[(i * 3 + n) % LINE_WIDTHS.length]} height={h} />
+        ))}
+      </View>
+    </View>
+  ));
   return (
     <SkeletonGroup>
-      <View style={{ padding: 16, gap: 12 }}>
-        {Array.from({ length: rows }, (_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-              },
-            ]}
-          >
-            <Skeleton width={44} height={44} r={22} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <Skeleton width={i % 2 ? '55%' : '70%'} height={14} />
-              <Skeleton width={i % 2 ? '80%' : '45%'} height={11} />
-            </View>
-          </View>
-        ))}
+      <View style={[{ gap: s.gap ?? 0 }, inset && { paddingHorizontal: 16, paddingTop: s.top ?? 16 }]}>
+        {s.box === 'group' ? (
+          <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>{list}</View>
+        ) : (
+          list
+        )}
       </View>
     </SkeletonGroup>
   );

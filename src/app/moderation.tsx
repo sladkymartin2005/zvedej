@@ -137,7 +137,7 @@ export default function ModerationScreen() {
                 failed ? (
                   <LoadFailed text={failed} onRetry={load} />
                 ) : (
-                  <Loading />
+                  <Loading like="news" />
                 )
               ) : list.length === 0 ? (
                 <Empty icon="shield-checkmark-outline" text={t('mod.empty')} />
@@ -357,7 +357,7 @@ function AppealsList() {
     }
   };
 
-  if (list === null) return failed ? <LoadFailed text={failed} onRetry={load} /> : <Loading />;
+  if (list === null) return failed ? <LoadFailed text={failed} onRetry={load} /> : <Loading like="news" />;
   if (!list.length) return <Empty icon="scale-outline" text={t('appeal.none')} />;
   return (
     <Screen scroll edges={[]}>

@@ -209,7 +209,11 @@ export default function Welcome() {
                 <Q title={t('wel.maxQ')} sub={t('wel.maxSub')} />
                 {!noMaxes &&
                   MAX_IDS.map((id) => (
-                    <Row key={id} gap={12} style={{ backgroundColor: c.soft, ...rounded(radius.lg), padding: 12 }}>
+                    <Row
+                      key={id}
+                      gap={12}
+                      style={{ backgroundColor: c.soft, ...rounded(radius.lg), paddingVertical: 12, paddingHorizontal: 16 }}
+                    >
                       <T color={c.ink} style={{ flex: 1, fontFamily: FONTS.bold, fontSize: 17 }}>
                         {t(`wel.max.${id}` as TKey)}
                       </T>

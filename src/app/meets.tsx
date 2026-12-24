@@ -70,7 +70,7 @@ function FriendHistory({ userId }: { userId: string }) {
   return (
     <Screen edges={['top', 'bottom']}>
       <Header left={<IconButton name="chevron-back" onPress={back} label={t('common.back')} />} title={t('meet.title')} />
-      {res ? <Empty icon="trophy-outline" text={t('meet.friendsOnly')} /> : <Loading />}
+      {res ? <Empty icon="trophy-outline" text={t('meet.friendsOnly')} /> : <Loading like="line" />}
     </Screen>
   );
 }
@@ -126,8 +126,8 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
               stickySectionHeadersEnabled={false}
               contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
               ListEmptyComponent={
-                <View style={{ gap: 16, alignItems: 'flex-start' }}>
-                  <T muted>{t(own ? 'meet.empty' : 'meet.emptyFriend')}</T>
+                <View style={{ alignItems: 'center' }}>
+                  <Empty icon="trophy-outline" text={t(own ? 'meet.empty' : 'meet.emptyFriend')} />
                   {own ? <Button title={t('meet.add')} onPress={add} /> : null}
                 </View>
               }

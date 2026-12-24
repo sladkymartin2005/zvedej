@@ -63,7 +63,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
         {(r) => (
           <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.warning} badge={String(r.readiness)}>
             {r.wellness
-              ? `${t('well.sleep')} ${r.wellness.sleepHours === null ? '—' : formatNumber(r.wellness.sleepHours, 1)} h, ${t('well.energy')} ${r.wellness.energy}/5`
+              ? `${t('well.sleep')} ${r.wellness.sleepHours === null ? '—' : formatNumber(r.wellness.sleepHours, 1)} h, ${t('well.energy')}\u00a0${r.wellness.energy}/5`
               : ''}
           </Item>
         )}

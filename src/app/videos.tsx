@@ -3,10 +3,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useIsDesktop } from '../lib/layout';
+import { ReelLoading } from '../components/reels/ReelsLoading';
 import { ReelsPager } from '../components/reels/ReelsPager';
 import { useVideoLikes } from '../components/reels/useVideoLikes';
 import { VideoMenu } from '../components/reels/VideoMenu';
-import { Button, IconButton, Loading, T } from '../components/ui';
+import { Button, IconButton, T } from '../components/ui';
 import { api } from '../lib/api';
 import { errorText } from '../lib/errors';
 import type { ChallengeVideo } from '../lib/types';
@@ -59,7 +60,7 @@ export default function VideosScreen() {
       {/* na počítači videa ve sloupci na výšku uprostřed */}
       <View style={desktop ? { flex: 1, width: Math.max(360, Math.round((height * 9) / 16)) } : { flex: 1 }}>
         {videos === null && !failed ? (
-          <Loading />
+          <ReelLoading bottomInset={bottomInset} />
         ) : !videos?.length ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}>
             <T color={desktop ? undefined : FLAG.white} style={{ textAlign: 'center' }}>

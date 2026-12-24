@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { ProfileView } from '../../components/profile/ProfileView';
+import { ProfileLoading, ProfileView } from '../../components/profile/ProfileView';
 import { SocialButtons } from '../../components/SocialButtons';
-import { Header, IconButton, Loading, Screen } from '../../components/ui';
+import { Header, IconButton, Screen } from '../../components/ui';
 import { useIsDesktop } from '../../lib/layout';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -26,7 +26,7 @@ export default function ProfileTab() {
           />
         }
       />
-      {profile ? <ProfileView profile={profile} own onRefresh={refreshProfile} /> : <Loading />}
+      {profile ? <ProfileView profile={profile} own onRefresh={refreshProfile} /> : <ProfileLoading />}
     </Screen>
   );
 }

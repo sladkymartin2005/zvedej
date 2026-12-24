@@ -97,7 +97,7 @@ export function ConversationList({ activeId, onOpen }: { activeId?: string; onOp
         failed ? (
           <LoadFailed text={failed} onRetry={load} />
         ) : (
-          <Loading />
+          <Loading like="chat" />
         )
       ) : (
         <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
