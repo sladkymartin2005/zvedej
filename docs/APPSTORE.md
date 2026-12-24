@@ -57,7 +57,7 @@ KOMUNITA
 • Profily vzpěračů a klubů, přátelé a zprávy
 • Výzva Vzpěrač měsíce s videi
 
-Aplikaci můžeš vyzkoušet i bez registrace. Bez reklam a bez sledování.
+Potřebuješ jen účet zdarma. Bez reklam a bez sledování.
 
 Zvedej není oficiální aplikací Českého svazu vzpírání. Informace o závodech přebírá z veřejných zdrojů webu vzpirani.cz.
 
@@ -92,7 +92,9 @@ Analytika, reklama, poloha, nákupy: **nesbíráme**.
 ```
 Testovací účet: <e-mail> / <heslo>   (založit předem, ideálně s pár tréninky a rolí trenéra)
 
-Aplikaci lze vyzkoušet i bez účtu („Začít hned bez registrace“ na úvodní obrazovce).
+Účet je povinný. Aplikace stojí na funkcích mezi uživateli: přátelé, zprávy, trenér a jeho svěřenci,
+měsíční výzva s videi a hlasováním. Při registraci se podle země a data narození kontroluje věk
+(v Česku 15, jinde 16 let) a nezletilým se skryje profil a omezí zprávy. Bez účtu by to nešlo zajistit.
 
 Obsah od uživatelů (profily, zprávy, videa) lze nahlásit (⋯ → Nahlásit) a uživatele zablokovat.
 Nahlášení vyřizuje správce v Nastavení → Správa. Smazání účtu: Nastavení → Smazat účet.
@@ -102,6 +104,9 @@ Režim trenéra: Tréninky → Tým. Trenér pozve svěřence odkazem/QR kódem 
 Aplikace není oficiální aplikací Českého svazu vzpírání; kalendář závodů a novinky přebírá
 z veřejných RSS webu vzpirani.cz s odkazem na zdroj.
 ```
+
+Povinný účet Apple dovoluje jen tam, kde aplikace stojí na funkcích s účtem (pravidlo 5.1.1 v). Proto je důvod
+v poznámkách a testovací účet musí být potvrzený, dospělý a s ukázkovým obsahem.
 
 ## Screenshoty
 

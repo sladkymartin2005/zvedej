@@ -22,8 +22,6 @@ import { LANG_LABELS, type Lang } from '../../lib/i18n';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings, type ThemeMode } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { useRequireAccount } from '../../hooks/useRequireAccount';
-import { BRAND, radius, rounded } from '../../lib/theme';
 import { errorText } from '../../lib/errors';
 import { useIsDesktop } from '../../lib/layout';
 import { useAttempt } from '../../hooks/useRemote';
@@ -32,12 +30,11 @@ const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 
 export default function SettingsScreen() {
-  const { t, settings, update, colors } = useSettings();
+  const { t, settings, update } = useSettings();
   const { session, profile, saveProfile } = useAuth();
   const attempt = useAttempt();
   const desktop = useIsDesktop();
   const { data, saveEverything } = useTraining();
-  const needAccount = useRequireAccount();
   const [restSheet, setRestSheet] = useState(false);
   const [deleteSheet, setDeleteSheet] = useState(false);
   const [rest, setRest] = useState(settings.restSec);
@@ -69,23 +66,6 @@ export default function SettingsScreen() {
             equal
             main={
               <>
-                {session?.isAnonymous && (
-                  <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 10 }}>
-                    <T v="h3" color="#FFF">
-                      {t('guest.youAreGuest')}
-                    </T>
-                    <T v="small" color="rgba(255,255,255,0.85)">
-                      {t('guest.youAreGuestHint')}
-                    </T>
-                    <Button
-                      icon="person-add-outline"
-                      title={t('guest.createAccount')}
-                      onPress={() => router.push('/account')}
-                      style={{ backgroundColor: '#FFFFFF' }}
-                      textColor={BRAND}
-                    />
-                  </View>
-                )}
                 {session?.needsPassword && (
                   <ListGroup>
                     <ListItem
@@ -241,7 +221,7 @@ export default function SettingsScreen() {
                     title={t('coach.iAmCoach')}
                     subtitle={t('coach.iAmCoachHint')}
                     toggle={profile?.isCoach ?? false}
-                    onToggle={async (isCoach) => (await needAccount()) && attempt(saveProfile({ isCoach }))}
+                    onToggle={(isCoach) => attempt(saveProfile({ isCoach }))}
                   />
                 </ListGroup>
 
@@ -275,15 +255,13 @@ export default function SettingsScreen() {
                     icon="log-out-outline"
                     title={t('st.logout')}
                     onPress={async () => {
-                      // host o data přijde vždy; přihlášený jen když se něco nestihlo odeslat
-                      const guest = !!session?.isAnonymous;
-                      const saved = guest || (await saveEverything());
-                      const q = guest ? t('guest.logoutWarning') : saved ? `${t('st.logout')}?` : t('st.logoutUnsaved');
+                      // když se něco nestihlo odeslat, odhlášením by se to ztratilo
+                      const saved = await saveEverything();
                       if (
-                        await confirm(q, {
+                        await confirm(saved ? `${t('st.logout')}?` : t('st.logoutUnsaved'), {
                           ok: saved ? t('st.logout') : t('st.logoutAnyway'),
                           cancel: t('common.cancel'),
-                          destructive: guest || !saved,
+                          destructive: !saved,
                         })
                       ) {
                         await forgetDevice();
@@ -295,23 +273,7 @@ export default function SettingsScreen() {
                     icon="trash-outline"
                     danger
                     title={t('st.deleteAccount')}
-                    onPress={async () => {
-                      if (!session?.isAnonymous) return setDeleteSheet(true);
-                      if (
-                        !(await confirm(t('st.deleteAccountQ'), {
-                          ok: t('common.delete'),
-                          cancel: t('common.cancel'),
-                          destructive: true,
-                        }))
-                      )
-                        return;
-                      try {
-                        await api.deleteAccount();
-                        await forgetDevice();
-                      } catch (e) {
-                        notify(errorText(e, t));
-                      }
-                    }}
+                    onPress={() => setDeleteSheet(true)}
                   />
                 </ListGroup>
 

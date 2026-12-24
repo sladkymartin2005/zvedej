@@ -12,7 +12,7 @@ jmenuji se [Jméno Příjmení] a [jsem závodník / trenér oddílu …]. S kam
 
 Aplikace je **zdarma, bez reklam a bez prodeje dat**. Data ukládáme v EU a nezletilí mají zvláštní ochranu (registrace až od 15 let, skrytý profil). V aplikaci je jasně uvedeno, že nejde o oficiální aplikaci ČSV.
 
-Vyzkoušet si ji můžete hned bez registrace: **https://sladkymartin2005.github.io/zvedej/** (tlačítko „Vyzkoušet bez účtu (demo)“).
+Vyzkoušet si ji můžete po krátké registraci: **https://sladkymartin2005.github.io/zvedej/**.
 
 **Rádi bychom se zeptali na tři věci:**
 1. Můžeme v aplikaci používat **logo svazu**, případně **loga klubů**? Teď místo nich ukazujeme zkratky a bez souhlasu to tak zůstane.

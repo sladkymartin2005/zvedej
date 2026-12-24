@@ -52,7 +52,6 @@ export default function AuthScreen() {
   const [bMonth, setBMonth] = useState('');
   const [bYear, setBYear] = useState('');
   const [consent, setConsent] = useState(false);
-  const [guestBusy, setGuestBusy] = useState(false);
   const [country, setCountry] = useState<Country>(settings.lang === 'sk' ? 'SK' : 'CZ');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -108,19 +107,6 @@ export default function AuthScreen() {
       notify(errorText(e, t));
     } finally {
       setBusy(false);
-      if (useCaptcha) renewCaptcha();
-    }
-  };
-
-  const startGuest = async () => {
-    if (needCaptcha()) return;
-    setGuestBusy(true);
-    try {
-      await api.signInGuest(captcha);
-    } catch (e) {
-      notify(errorText(e, t));
-    } finally {
-      setGuestBusy(false);
       if (useCaptcha) renewCaptcha();
     }
   };
@@ -197,12 +183,9 @@ export default function AuthScreen() {
         </Animated.View>
 
         <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(bottomInset, 8) + 28, gap: 10 }}>
-          {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
-          {msg && <Banner text={msg} />}
           <Button
-            title={t('guest.start')}
-            loading={guestBusy}
-            onPress={startGuest}
+            title={t('auth.register')}
+            onPress={() => openForm('register')}
             style={{ minHeight: 54, ...rounded(radius.pill), backgroundColor: colors.accent }}
           />
           <Button
@@ -211,9 +194,8 @@ export default function AuthScreen() {
             onPress={() => openForm('login')}
             style={{ minHeight: 54, ...rounded(radius.pill), backgroundColor: colors.supportFill }}
           />
-          <Button kind="ghost" small title={t('auth.toRegister')} onPress={() => openForm('register')} />
-          <T v="caption" muted style={{ textAlign: 'center', paddingHorizontal: 12, fontSize: 12, lineHeight: 16 }}>
-            {t('guest.startHint')}
+          <T v="caption" muted style={{ textAlign: 'center', paddingHorizontal: 40, fontSize: 12, lineHeight: 16 }}>
+            {t('auth.underAge')}
           </T>
           {/* drobná patička: podmínky, soukromí a jazyk v jednom řádku */}
           <Row style={{ justifyContent: 'center', flexWrap: 'wrap', marginTop: 4, rowGap: 0 }} gap={12}>
@@ -288,26 +270,6 @@ export default function AuthScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
-          {desktop && mode === 'login' && (
-            <View style={{ gap: 8, marginBottom: 6 }}>
-              <Button
-                title={t('guest.start')}
-                loading={guestBusy}
-                onPress={startGuest}
-                style={{ minHeight: 54, ...rounded(radius.md), backgroundColor: colors.accent }}
-              />
-              <T v="caption" muted style={{ textAlign: 'center' }}>
-                {t('guest.startHint')}
-              </T>
-              <Row gap={10} style={{ marginTop: 10 }}>
-                <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-                <T v="caption" muted>
-                  {t('guest.orLogin')}
-                </T>
-                <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-              </Row>
-            </View>
-          )}
           <T v="h2">{mode === 'login' ? t('auth.login') : t('auth.register')}</T>
           {mode === 'register' && (
             <Row gap={10}>

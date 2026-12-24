@@ -49,7 +49,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '5. Who can see your data',
       p: [
-        'Other signed-in users: name, photo, club, category and records if your profile is public, and the videos you enter in the challenge. Guests without an account never see the profile of anyone under 18.',
+        'Other signed-in users: name, photo, club, category and records if your profile is public, and the videos you enter in the challenge. Without an account no people or videos are visible in the app.',
         'A hidden profile is visible only to friends, people you send a friend request to, your coach or athletes, people you message with and the administrator.',
         'Friends also see your competition history. They see bodyweight and Sinclair only if you allow it.',
         'A coach you connect with: training diary, maxes, plans, competition results and training videos. Bodyweight and recovery only with separate consent. You end the connection in Settings → My coaches.',
@@ -68,7 +68,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       h: '7. How long we keep it',
       p: [
         'Account and its content: until you delete the account. It then disappears from the database immediately, photo and video files usually within an hour and within 30 days at the latest. In encrypted database backups it stays for up to 30 days, then the backup is deleted.',
-        'Guest without registration: the data is deleted automatically after 90 days without an entry.',
+        'Workouts from the time when Zvedej could be used without registration: if you do not create an account for them, they are deleted automatically after 90 days without an entry.',
         'Resolved reports, notices of action and appeals: 1 year. Longer only because of an ongoing dispute or an authority.',
         'Device identifier for notifications: until you sign out, at most 180 days without use.',
       ],

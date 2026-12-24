@@ -7,7 +7,7 @@ import { useSettings } from '../providers/SettingsProvider';
 import { Captcha, captchaRequired } from './Captcha';
 import { Button, Field, Sheet, T } from './ui';
 
-/** Smazání účtu až po zadání hesla: odemčený telefon v cizí ruce na to nestačí. Host heslo nemá, potvrzuje jen dialog. */
+/** Smazání účtu až po zadání hesla: odemčený telefon v cizí ruce na to nestačí. */
 export function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t, colors } = useSettings();
   const useCaptcha = captchaRequired && api.mode === 'supabase';

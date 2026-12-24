@@ -47,14 +47,11 @@ import type { FriendStatus, Message, Profile } from '../../lib/types';
 import { activityLabel, isOnline } from '../../lib/presence';
 import { usePresence } from '../../hooks/usePresence';
 import { useSettings } from '../../providers/SettingsProvider';
-import { GuestGate } from '../../components/GuestGate';
 import { useAuth } from '../../providers/AuthProvider';
 import { errorText } from '../../lib/errors';
 
 export default function ChatScreen() {
-  const { session: guestSession } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
-  if (guestSession?.isAnonymous) return <GuestGate />;
   // jiný chat = nová obrazovka, zprávy se nesmí smíchat a začíná se zase dole
   return (
     <ChatPanes

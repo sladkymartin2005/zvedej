@@ -29,7 +29,7 @@ export function ShareSheet({
   customExercises?: { id: string; name: string }[];
 }) {
   const { t, settings, locale } = useSettings();
-  const { profile, session } = useAuth();
+  const { profile } = useAuth();
   const { width: winW, height: winH } = useWindowDimensions();
   const [pick, setPick] = useState<number>(records.length ? 0 : -1);
   const [busy, setBusy] = useState(false);
@@ -39,7 +39,7 @@ export function ShareSheet({
   // náhled se vejde na výšku panelu i na šířku displeje
   const width = Math.min(winW - 64, (winH * 0.6) / CARD_RATIO, 340);
   const record = pick >= 0 ? (records[pick] ?? null) : null;
-  const name = session?.isAnonymous ? null : profile ? `${profile.firstName} ${profile.lastName}`.trim() : null;
+  const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() : null;
 
   const share = async () => {
     setBusy(true);

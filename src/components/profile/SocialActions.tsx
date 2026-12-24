@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { api } from '../../lib/api';
 import { confirm } from '../../lib/dialog';
 import { useSession } from '../../hooks/useSession';
-import { useRequireAccount } from '../../hooks/useRequireAccount';
 import type { FriendStatus } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button, Row } from '../ui';
@@ -20,7 +19,6 @@ export function SocialActions({ userId }: { userId: string }) {
 function Actions({ userId }: { userId: string }) {
   const { t } = useSettings();
   const [status, setStatus] = useState<FriendStatus | null>(null);
-  const needAccount = useRequireAccount();
   const attempt = useAttempt();
 
   const load = useCallback(() => {
@@ -44,7 +42,7 @@ function Actions({ userId }: { userId: string }) {
             icon="person-add-outline"
             title={t('soc.addFriend')}
             style={{ flex: 1 }}
-            onPress={async () => (await needAccount()) && run(api.sendFriendRequest(userId))}
+            onPress={() => run(api.sendFriendRequest(userId))}
           />
         )}
         {status === 'outgoing' && (
@@ -100,7 +98,7 @@ function Actions({ userId }: { userId: string }) {
           icon="chatbubble-ellipses-outline"
           title={t('soc.message')}
           style={{ flex: 1 }}
-          onPress={async () => (await needAccount()) && router.push(`/chat/${userId}`)}
+          onPress={() => router.push(`/chat/${userId}`)}
         />
       </Row>
       {status === 'friends' ? (

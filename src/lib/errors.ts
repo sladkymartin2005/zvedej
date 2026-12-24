@@ -11,7 +11,7 @@ const RULES: [RegExp, TKey][] = [
   [/MINOR_CLUB/, 'coach.minorClub'],
   [/BLOCKED/, 'safety.blockedChat'],
   [/BANNED/, 'err.banned'],
-  [/\brestricted\b/, 'guest.needAccount'],
+  [/\brestricted\b|ACCOUNT_REQUIRED/, 'err.needAccount'],
   [/INVALID_AVATAR/, 'err.avatar'],
   [/TEXT_NOT_ALLOWED/, 'err.text'],
   [/ALREADY_REGISTERED/, 'err.alreadyRegistered'],
