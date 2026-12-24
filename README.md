@@ -226,7 +226,7 @@ update public.profiles set is_admin = true
 
 ## Trenérský režim (verze 1.4)
 
-- **Zapnutí:** Nastavení → Trenér → „Jsem trenér“. V Trénincích přibude tlačítko **Tým**.
+- **Zapnutí:** Nastavení → Trenér → „Jsem trenér“. V Trénincích přibude tlačítko **Svěřenci**.
 - **Pozvání svěřenců:** odkazem, QR kódem (vytisknout do posilovny) nebo podle jména. Svěřenec musí souhlasit a vidí přesně,
   co trenér uvidí; tělesnou hmotnost sdílí jen se zvláštním souhlasem. Svěřenci do 18 let se mohou připojit jen k trenérovi
   ze svého klubu (hlídá databáze).
@@ -308,7 +308,7 @@ update public.profiles set is_admin = true
   (začátečník, technika, síla, příprava na závod, podle RPE…), náhled a převzetí jedním klepnutím.
 - **Rozcvičky a doplňky** (Nástroje → Rozcvičky a doplňky): vlastní seznamy i předlohy. V tréninku rozcvička
   k odškrtání a doplňky přidané na konec; ke dni plánu se ukládá kopie (vidí ji i svěřenec).
-- **Trenér – přehled týmu** (Tým → Dnes): kdo dnes trénoval, kdo vynechal plánovaný trénink, kdo hlásí bolest
+- **Trenér – přehled týmu** (Svěřenci → Dnes): kdo dnes trénoval, kdo vynechal plánovaný trénink, kdo hlásí bolest
   nebo má nízkou připravenost a kdo dlouho netrénoval.
 
 ## Průvodce, návod a návrh vah (verze 1.9)

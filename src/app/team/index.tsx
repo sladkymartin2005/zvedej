@@ -42,7 +42,7 @@ import { useAttempt, useRemote } from '../../hooks/useRemote';
 const TABS = ['today', 'athletes', 'groups', 'ranking'] as const;
 type Tab = (typeof TABS)[number];
 
-/** Trenér: přehled týmu, skupiny a žebříček. */
+/** Trenér: přehled svěřenců, skupiny a žebříček. */
 export default function TeamScreen() {
   const { t } = useSettings();
   const desktop = useIsDesktop();
@@ -80,7 +80,7 @@ export default function TeamScreen() {
           onChange={setTab}
           options={[
             { key: 'today', label: t('team.overview') },
-            { key: 'athletes', label: t('coach.athletes') },
+            { key: 'athletes', label: t('coach.all') },
             { key: 'groups', label: t('coach.groups') },
             { key: 'ranking', label: t('coach.ranking') },
           ]}

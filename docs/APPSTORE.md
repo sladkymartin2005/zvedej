@@ -97,7 +97,7 @@ Aplikaci lze vyzkoušet i bez účtu („Začít hned bez registrace“ na úvod
 Obsah od uživatelů (profily, zprávy, videa) lze nahlásit (⋯ → Nahlásit) a uživatele zablokovat.
 Nahlášení vyřizuje správce v Nastavení → Správa. Smazání účtu: Nastavení → Smazat účet.
 
-Režim trenéra: Tréninky → Tým. Trenér pozve svěřence odkazem/QR kódem a přiřazuje plány.
+Režim trenéra: Tréninky → Svěřenci. Trenér pozve svěřence odkazem/QR kódem a přiřazuje plány.
 
 Aplikace není oficiální aplikací Českého svazu vzpírání; kalendář závodů a novinky přebírá
 z veřejných RSS webu vzpirani.cz s odkazem na zdroj.

@@ -180,18 +180,18 @@ export const HELP: HelpSection[] = [
   {
     id: 'coach',
     icon: 'people',
-    title: 'Trenér a tým',
+    title: 'Trenér a svěřenci',
     items: [
       {
         q: 'Zapnutí trenérského režimu',
-        a: 'Nastavení → Trenér → Jsem trenér. V Trénincích se objeví tlačítko Tým. Trenérský režim je zdarma.',
+        a: 'Nastavení → Trenér → Jsem trenér. V Trénincích se objeví tlačítko Svěřenci. Pod tlačítkem Plány zůstávají tvoje vlastní plány. Trenérský režim je zdarma.',
       },
       {
         q: 'Pozvání svěřenců',
-        a: 'Tým → ikona přidání: pošli odkaz nebo ukaž QR kód. Svěřenec pozvánku potvrdí a sám rozhodne, jestli trenér uvidí i jeho tělesnou hmotnost a deník regenerace. Nezletilý svěřenec se může připojit jen k trenérovi ze stejného klubu.',
+        a: 'Svěřenci → ikona přidání: pošli odkaz nebo ukaž QR kód. Svěřenec pozvánku potvrdí a sám rozhodne, jestli trenér uvidí i jeho tělesnou hmotnost a deník regenerace. Nezletilý svěřenec se může připojit jen k trenérovi ze stejného klubu.',
       },
       {
-        q: 'Přehled týmu – záložka Dnes',
+        q: 'Přehled svěřenců – záložka Dnes',
         a: 'Kdo dnes trénoval, kdo ještě trénink má, kdo vynechal plánovaný trénink, kdo hlásí bolest nebo má nízkou připravenost a kdo dlouho netrénoval. Klepnutím otevřeš deník svěřence.',
       },
       {
@@ -200,7 +200,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Skupiny, žebříček, komentáře',
-        a: 'Skupiny (např. Junioři) usnadní posílání plánů. Žebříček řadí tým podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
+        a: 'Skupiny (např. Junioři) usnadní posílání plánů. Žebříček řadí svěřence podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
       },
     ],
   },

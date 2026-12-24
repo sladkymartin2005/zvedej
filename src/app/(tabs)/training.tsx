@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { LogView } from '../../components/training/LogView';
 import { TodayView } from '../../components/training/TodayView';
 import { ToolsView } from '../../components/training/ToolsView';
@@ -32,11 +32,11 @@ export default function TrainingScreen() {
         title={t('tab.training')}
         right={
           desktop ? (
-            // počítač: Plány jako tlačítko v záhlaví; Tým je v navigaci vlevo
+            // počítač: Plány jako tlačítko v záhlaví; Svěřenci jsou v navigaci vlevo
             <TourTarget id="tr-plans">
               <Button
                 icon="calendar"
-                title={t('tr.sheetPlans')}
+                title={coach ? t('tr.myPlans') : t('tr.sheetPlans')}
                 onPress={() => router.push('/plans')}
                 style={{ backgroundColor: colors.supportFill, minHeight: 44 }}
               />
@@ -44,7 +44,7 @@ export default function TrainingScreen() {
           ) : undefined
         }
       />
-      {/* Plány (a u trenéra Tým) jako samostatná tlačítka mezi nadpisem a přepínačem */}
+      {/* Plány (a u trenéra Svěřenci) jako samostatná tlačítka mezi nadpisem a přepínačem */}
       {!desktop && (
         <TourTarget id="tr-plans" style={{ flexDirection: 'row', gap: 12, marginHorizontal: 16, marginTop: 12 }}>
           <BigLink
@@ -104,6 +104,9 @@ function BigLink({
   onPress: () => void;
   compact?: boolean;
 }) {
+  // na nejužších displejích menší ikona, ať se „Svěřenci“ vejdou celí
+  const narrow = useWindowDimensions().width < 360;
+  const iconBox = narrow ? 28 : 36;
   return (
     <Pressable
       accessibilityRole="button"
@@ -113,7 +116,7 @@ function BigLink({
           flex: 1,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
+          gap: narrow ? 8 : 12,
           padding: 12,
           ...rounded(radius.lg),
           backgroundColor: color,
@@ -123,15 +126,15 @@ function BigLink({
     >
       <View
         style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
+          width: iconBox,
+          height: iconBox,
+          borderRadius: iconBox / 2,
           backgroundColor: 'rgba(255,255,255,0.18)',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Ionicons name={icon} size={20} color={FLAG.white} />
+        <Ionicons name={icon} size={narrow ? 16 : 20} color={FLAG.white} />
       </View>
       <View style={{ flex: 1 }}>
         <T v="h3" color={FLAG.white} numberOfLines={1}>

@@ -139,7 +139,7 @@ Lišta, přepínač, panely i prolnutí běží přes Web Animations API, takže
 - **Přechod na podstránku a zpět**: na webu se obrazovka vymění hned. Vlastní posun by se v Safari zdvojil s animací
   gesta zpět od levého okraje, a jestli člověk přišel gestem, to stránka nepozná. ⏸️
 - **Přejíždění Výzvy mezi Videa, Pořadí a Síň vítězů**: bilo by se s přejížděním videí. Přepíná se klepnutím. ⏸️
-- **Červená dlaždice „Tým“ vedle „Začít trénink“**: trenér má na Trénincích dvě červené plochy. Majitel
+- **Červená dlaždice „Svěřenci“ (dřív „Tým“) vedle „Začít trénink“**: trenér má na Trénincích dvě červené plochy. Majitel
   24. 12. 2026 rozhodl nechat ji červenou. ⏸️
 - **Oslava rekordu a dokončeného tréninku, úvodní animace**: beze změny podle zadání. ⏸️
 - **Pulzování kostry**: jediná smyčka v aplikaci, běží jen při načítání a při omezení pohybu stojí. ⏸️

@@ -59,7 +59,7 @@ export interface Profile {
   isMinor?: boolean;
   /** jen vlastní profil: odsouhlasená verze podmínek */
   termsVersion?: string | null;
-  /** Trenér: má záložku Tým */
+  /** Trenér: má záložku Svěřenci */
   isCoach?: boolean;
   /** Správce: vidí přehled nahlášení */
   isAdmin?: boolean;

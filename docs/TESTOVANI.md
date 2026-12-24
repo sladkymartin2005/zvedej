@@ -39,7 +39,7 @@ Android: otevři odkaz v Chrome → menu ⋮ → **Přidat na plochu / Instalova
 
 | # | Kroky | Očekávaný výsledek |
 |---|---|---|
-| 3.1 | Trenér: Tým → Pozvat; svěřenec odkaz přijme | Svěřenec je v týmu trenéra |
+| 3.1 | Trenér: Svěřenci → Pozvat; svěřenec odkaz přijme | Svěřenec je v týmu trenéra |
 | 3.2 | Trenér přiřadí plán | Svěřenec plán vidí (a dostane upozornění) |
 | 3.3 | Svěřenec zapíše trénink, přidá video nástupu | Trenér trénink i video vidí, může komentovat |
 | 3.4 | Svěřenec vypne sdílení tělesné hmotnosti | Trenér hmotnost nevidí |
