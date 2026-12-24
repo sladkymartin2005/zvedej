@@ -14,7 +14,7 @@ import {
   sortMeets,
   type MeetMetric,
 } from '../lib/meets';
-import { FONTS } from '../lib/theme';
+import { BRAND, darkPalette, FONTS, lightPalette } from '../lib/theme';
 import type { Gender, Meet } from '../lib/types';
 import { formatNumber, toDisplay } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
@@ -26,10 +26,10 @@ const MIN_H = 240;
 const PAD = 12;
 const AXIS = 32;
 
-/** Barvy křivek jsou vybrané tak, aby šly rozeznat i při barvosleposti (světlý a tmavý režim zvlášť). */
+/** Barvy křivek, světlý a tmavý režim zvlášť: nadhoz červeně, Sinclair stejně jako v seznamu závodů. */
 const LINE: Record<'light' | 'dark', Record<MeetMetric, string>> = {
-  light: { snatch: '#1FA39A', cleanJerk: '#C98200', total: '#1A56A0', sinclair: '#B5121B' },
-  dark: { snatch: '#23B0A0', cleanJerk: '#C99010', total: '#3F86E0', sinclair: '#E5484D' },
+  light: { snatch: '#1FA39A', cleanJerk: BRAND, total: '#1A56A0', sinclair: lightPalette.sinclair },
+  dark: { snatch: '#23B0A0', cleanJerk: '#E5484D', total: '#3F86E0', sinclair: darkPalette.sinclair },
 };
 
 /** Kulaté kroky osy, nejvýš pět dílků, mezi kterými leží všechny hodnoty. */
