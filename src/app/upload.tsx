@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
-import { Banner, Button, Card, Field, Header, IconButton, Row, Screen, T } from '../components/ui';
+import { Banner, Button, Card, Field, Header, IconButton, ProgressBar, Row, Screen, T } from '../components/ui';
 import { api } from '../lib/api';
 import { ABORTED } from '../lib/api/r2';
 import { toast } from '../lib/dialog';
@@ -228,7 +228,7 @@ function UploadScreenInner() {
                 <T v="small" muted>
                   {compressing ? t('ch.compressing') : t('ch.uploading')} {Math.round(progress * 100)} %
                 </T>
-                <ProgressBar value={progress} />
+                <ProgressBar value={progress} height={8} />
               </View>
             )}
             {uploading ? (
@@ -256,19 +256,6 @@ function Preview({ uri, playing }: { uri: string; playing: boolean }) {
   return (
     <View style={{ height: 380, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: NIGHT.bg }}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />
-    </View>
-  );
-}
-
-function ProgressBar({ value }: { value: number }) {
-  const { colors } = useSettings();
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
-      style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.primarySoft, overflow: 'hidden' }}
-    >
-      <View style={{ width: `${Math.round(value * 100)}%`, height: 8, backgroundColor: colors.primary }} />
     </View>
   );
 }

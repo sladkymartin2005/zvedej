@@ -17,7 +17,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { WeekHero } from './WeekHero';
 import { WellnessCard } from '../wellness/WellnessCard';
 import { ChipScroller } from '../ChipScroller';
-import { Banner, Button, Card, Chip, Columns, Row, T } from '../ui';
+import { Banner, Button, Card, Chip, Columns, ProgressBar, Row, T } from '../ui';
 import { DayExercises } from './DayExercises';
 import { schemeLabel } from './format';
 import { MissingMaxes } from './MissingMaxes';
@@ -421,15 +421,7 @@ export function TodayView() {
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Row>
                 {plan.weeks ? (
-                  <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
-                    <View
-                      style={{
-                        width: `${Math.min(100, (week / plan.weeks) * 100)}%`,
-                        height: 6,
-                        backgroundColor: colors.success,
-                      }}
-                    />
-                  </View>
+                  <ProgressBar value={week / plan.weeks} color={colors.success} />
                 ) : null}
                 {upcoming && (
                   <T v="caption" muted>

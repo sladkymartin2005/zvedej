@@ -12,6 +12,8 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar, Button, Card, LoadFailed, Row, T, WEB_ONE_ROW, webNoOutline } from '../ui';
 import { errorText } from '../../lib/errors';
+import { AnimatedRows } from '../AnimatedRows';
+import { HitArea } from '../HitArea';
 import { useAttempt } from '../../hooks/useRemote';
 
 const MAX_MB = 80;
@@ -168,62 +170,67 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
             {isAthlete ? t('coach.commentsEmptyAthlete') : t('coach.commentsEmptyCoach')}
           </T>
         ) : (
-          comments.map((c) => {
-            const mine = c.authorId === me;
-            return (
-              <View key={c.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <Avatar uri={c.authorAvatar} name={c.authorName} size={32} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Row gap={8}>
-                    <T v="small" style={{ fontFamily: FONTS.bold }}>
-                      {c.authorName}
+          <AnimatedRows style={{ gap: 12 }}>
+            {comments.map((c) => {
+              const mine = c.authorId === me;
+              return (
+                <View key={c.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                  <Avatar uri={c.authorAvatar} name={c.authorName} size={32} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Row gap={8}>
+                      <T v="small" style={{ fontFamily: FONTS.bold }}>
+                        {c.authorName}
+                      </T>
+                      {c.authorId !== athleteId && (
+                        <View
+                          style={{
+                            backgroundColor: colors.primarySoft,
+                            ...rounded(radius.xs),
+                            paddingHorizontal: 8,
+                            paddingVertical: 1,
+                          }}
+                        >
+                          <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold, fontSize: 12 }}>
+                            {t('coach.coachBadge')}
+                          </T>
+                        </View>
+                      )}
+                      <T v="caption" muted>
+                        {time(c.createdAt)}
+                      </T>
+                    </Row>
+                    <T style={{ lineHeight: 21 }} selectable>
+                      {c.body}
                     </T>
-                    {c.authorId !== athleteId && (
-                      <View
-                        style={{
-                          backgroundColor: colors.primarySoft,
-                          ...rounded(radius.xs),
-                          paddingHorizontal: 8,
-                          paddingVertical: 1,
+                    {mine && (
+                      <Pressable
+                        accessibilityRole="button"
+                        hitSlop={14}
+                        style={{ alignSelf: 'flex-start' }}
+                        onPress={async () => {
+                          if (
+                            !(await confirm(t('common.confirmDelete'), {
+                              ok: t('common.delete'),
+                              cancel: t('common.cancel'),
+                              destructive: true,
+                            }))
+                          )
+                            return;
+                          if (!(await attempt(api.deleteComment(c.id)))) return;
+                          setComments((l) => (l ?? []).filter((x) => x.id !== c.id));
                         }}
                       >
-                        <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold, fontSize: 12 }}>
-                          {t('coach.coachBadge')}
+                        <HitArea slop={14} />
+                        <T v="caption" muted>
+                          {t('common.delete')}
                         </T>
-                      </View>
+                      </Pressable>
                     )}
-                    <T v="caption" muted>
-                      {time(c.createdAt)}
-                    </T>
-                  </Row>
-                  <T style={{ lineHeight: 21 }} selectable>
-                    {c.body}
-                  </T>
-                  {mine && (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={async () => {
-                        if (
-                          !(await confirm(t('common.confirmDelete'), {
-                            ok: t('common.delete'),
-                            cancel: t('common.cancel'),
-                            destructive: true,
-                          }))
-                        )
-                          return;
-                        if (!(await attempt(api.deleteComment(c.id)))) return;
-                        setComments((l) => (l ?? []).filter((x) => x.id !== c.id));
-                      }}
-                    >
-                      <T v="caption" muted>
-                        {t('common.delete')}
-                      </T>
-                    </Pressable>
-                  )}
+                  </View>
                 </View>
-              </View>
-            );
-          })
+              );
+            })}
+          </AnimatedRows>
         )}
         <Row gap={8} style={{ alignItems: 'flex-end' }}>
           <TextInput

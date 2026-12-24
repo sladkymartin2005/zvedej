@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, Share, View } from 'react-native';
 import { QrCode } from '../../components/coach/QrCode';
-import { Avatar, Banner, Button, Card, Header, IconButton, Row, Screen, SearchBar, T } from '../../components/ui';
+import { Avatar, Banner, Button, Card, Empty, Header, IconButton, Row, Screen, SearchBar, T } from '../../components/ui';
 import { api } from '../../lib/api';
 import { joinLink } from '../../lib/coach';
 import { notify, toast } from '../../lib/dialog';
@@ -20,7 +20,8 @@ export default function InviteScreen() {
   const me = session?.userId ?? '';
   const link = joinLink(me);
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<Profile[]>([]);
+  /** null = ještě se nehledalo */
+  const [results, setResults] = useState<Profile[] | null>(null);
   const [linked, setLinked] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -89,8 +90,9 @@ export default function InviteScreen() {
         <View style={{ gap: 12 }}>
           <T v="h3">{t('coach.findAthlete')}</T>
           <SearchBar value={q} onChangeText={setQ} placeholder={t('coach.searchPh')} />
+          {q.trim().length >= 2 && results?.length === 0 ? <Empty icon="search-outline" text={t('csv.noResults')} /> : null}
           {q.trim().length >= 2 &&
-            results.map((p) => {
+            results?.map((p) => {
               const name = `${p.firstName} ${p.lastName}`.trim();
               const done = linked.has(p.id);
               return (

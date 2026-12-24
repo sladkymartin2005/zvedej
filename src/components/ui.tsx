@@ -1338,6 +1338,43 @@ export function SkeletonGroup({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Pruh postupu (0–1). Výplň se posouvá, nemění šířku, takže neběží přepočet rozložení. */
+export function ProgressBar({
+  value,
+  color,
+  track,
+  height = 6,
+}: {
+  value: number;
+  color?: string;
+  track?: string;
+  height?: number;
+}) {
+  const { colors } = useSettings();
+  const reduce = useReducedMotion();
+  const done = Math.max(0, Math.min(1, value)) * 100;
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(done) }}
+      style={{ height, borderRadius: radius.pill, backgroundColor: track ?? colors.primarySoft, overflow: 'hidden' }}
+    >
+      <View
+        style={[
+          { height, backgroundColor: color ?? colors.primary, transform: [{ translateX: `${done - 100}%` }] },
+          !reduce && webSlide,
+        ]}
+      />
+    </View>
+  );
+}
+
+const webSlide = (
+  Platform.OS === 'web'
+    ? { transitionProperty: 'transform', transitionDuration: '250ms', transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    : {}
+) as ViewStyle;
+
 /** Tvar řádku kostry: `media` je obrázek vlevo (šířka, výška, zaoblení), `lines` výšky řádků textu. */
 type SkeletonShape = {
   height: number;

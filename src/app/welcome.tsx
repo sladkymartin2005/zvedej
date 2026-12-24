@@ -6,7 +6,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { welcomeKey } from '../components/WelcomeGate';
 import { createPlanFromTemplate } from '../components/training/planActions';
-import { Button, Field, Row, T } from '../components/ui';
+import { Button, Field, ProgressBar, Row, T } from '../components/ui';
 import { TEMPLATES } from '../data/templates';
 import type { TKey } from '../lib/i18n';
 import { useBottomInset, useTopInset } from '../lib/insets';
@@ -110,8 +110,8 @@ export default function Welcome() {
             ) : (
               <View style={{ width: 26 }} />
             )}
-            <View style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: c.line, overflow: 'hidden' }}>
-              <View style={{ width: `${(idx / (ORDER.length - 1)) * 100}%`, height: 6, backgroundColor: BRAND }} />
+            <View style={{ flex: 1 }}>
+              <ProgressBar value={idx / (ORDER.length - 1)} color={BRAND} track={c.line} />
             </View>
             {step !== 'done' ? (
               <Pressable accessibilityRole="button" onPress={skip} hitSlop={10}>
