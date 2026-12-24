@@ -63,6 +63,7 @@ Lišta, přepínač, panely i prolnutí běží přes Web Animations API, takže
 | 54 | V | Všechny obrazovky | První otevření ukázalo asi 280 ms prázdnou plochu. Obrazovky se na webu načítaly zvlášť a React drží prázdnou náhradu nejméně 300 ms. | Obrazovky jsou součástí hlavního balíku (`asyncRoutes` v `app.json`), otevřou se hned. Start se prodlouží jen nepatrně (naměřeno 960 → 970 ms při 4× zpomalení). | ✅ |
 | 55 | V | Hlavní záložky | První otevření Nastavení a Tréninků dělalo dlouhou úlohu až 76 ms. | Obsah se skládá po kouscích a prolne se, až je hotový. | ✅ |
 | 56 | S | Hlavní záložky | Při prolnutí prosvítala jiná záložka než ta, ze které člověk odešel; prolnutí běželo i při návratu z podstránky. | Pod novou je vždy předchozí záložka, návrat z podstránky je bez prolnutí. | ✅ |
+| 57 | S | Prohlídka aplikace | Žlutý rámeček měl bílé hranaté rohy, zakrýval odznak s počtem zpráv a „Přeskočit“ mělo plochu pod 44 px. | Ztmavení má výřez se stejným zaoblením jako rámeček, ikony v liště dostaly kruh, odznak je celý, plocha 44 px. | ✅ |
 
 ## Celá aplikace
 

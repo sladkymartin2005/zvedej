@@ -13,6 +13,8 @@ interface Step {
   target?: string;
   /** obrazovka, na kterou se má aplikace přepnout */
   route?: string;
+  /** zaoblení zvýrazněného prvku, rámeček je s ním soustředný (jinak radius.md) */
+  corner?: number;
   icon: IconName;
   title: TKey;
   text: TKey;
@@ -22,15 +24,18 @@ export const TOUR_STEPS: Step[] = [
   { icon: 'hand-left', title: 'tour.0.t', text: 'tour.0.x' },
   { target: 'tab-index', route: '/', icon: 'newspaper', title: 'tour.1.t', text: 'tour.1.x' },
   { target: 'tab-training', route: '/training', icon: 'barbell', title: 'tour.2.t', text: 'tour.2.x' },
-  { target: 'tr-plans', route: '/training', icon: 'calendar', title: 'tour.3.t', text: 'tour.3.x' },
+  { target: 'tr-plans', route: '/training', corner: radius.lg, icon: 'calendar', title: 'tour.3.t', text: 'tour.3.x' },
   { target: 'tr-seg', route: '/training', icon: 'albums', title: 'tour.4.t', text: 'tour.4.x' },
   { target: 'tab-challenge', route: '/challenge', icon: 'play-circle', title: 'tour.6.t', text: 'tour.6.x' },
   { target: 'tab-settings', route: '/settings', icon: 'settings', title: 'tour.7.t', text: 'tour.7.x' },
   { target: 'tab-profile', route: '/profile', icon: 'person-circle', title: 'tour.8.t', text: 'tour.8.x' },
-  { target: 'st-help', route: '/settings', icon: 'help-circle', title: 'tour.9.t', text: 'tour.9.x' },
+  { target: 'st-help', route: '/settings', corner: radius.lg, icon: 'help-circle', title: 'tour.9.t', text: 'tour.9.x' },
 ];
 
+/** odsazení rámečku od prvku; ikona ve spodní liště má víc, ať se vejde i odznak s počtem */
 const PAD = 6;
+const ICON_PAD = 12;
+const ICON_MAX = 32;
 
 /** Prohlídka ovládání: ztmaví obrazovku, zvýrazní prvek a ukáže k němu vysvětlení. */
 export function TourOverlay() {
@@ -65,7 +70,13 @@ export function TourOverlay() {
   const s = TOUR_STEPS[step];
   const last = step === TOUR_STEPS.length - 1;
   const dim = 'rgba(0, 0, 40, 0.72)';
-  const hole = rect ? { x: rect.x - PAD, y: rect.y - PAD, w: rect.width + PAD * 2, h: rect.height + PAD * 2 } : null;
+  const icon = !!rect && rect.width <= ICON_MAX;
+  const pad = icon ? ICON_PAD : PAD;
+  const hole = rect ? { x: rect.x - pad, y: rect.y - pad, w: rect.width + pad * 2, h: rect.height + pad * 2 } : null;
+  // ikona dostane kruh, ostatní prvky rámeček soustředný s jejich rohem
+  const corner = hole && icon ? hole.h / 2 : (s.corner ?? radius.md) + pad;
+  // ztmavení je jeden prvek s obřím okrajem: výřez uvnitř má stejně zaoblené rohy jako rámeček
+  const spread = Math.ceil(Math.hypot(W, H));
   const cardW = Math.min(W - 32, 380);
   // kartu dáme pod zvýrazněný prvek, když se tam vejde, jinak nad něj
   const below = hole ? H - (hole.y + hole.h) > 250 : false;
@@ -78,25 +89,20 @@ export function TourOverlay() {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, overflow: 'hidden' }}>
         {hole ? (
           <>
             <View
-              style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(0, hole.y), backgroundColor: dim }}
-            />
-            <View style={{ position: 'absolute', left: 0, right: 0, top: hole.y + hole.h, bottom: 0, backgroundColor: dim }} />
-            <View
               style={{
                 position: 'absolute',
-                left: 0,
-                width: Math.max(0, hole.x),
-                top: hole.y,
-                height: hole.h,
-                backgroundColor: dim,
+                left: hole.x - spread,
+                top: hole.y - spread,
+                width: hole.w + spread * 2,
+                height: hole.h + spread * 2,
+                borderWidth: spread,
+                borderRadius: spread + corner,
+                borderColor: dim,
               }}
-            />
-            <View
-              style={{ position: 'absolute', left: hole.x + hole.w, right: 0, top: hole.y, height: hole.h, backgroundColor: dim }}
             />
             <View
               pointerEvents="none"
@@ -106,7 +112,7 @@ export function TourOverlay() {
                 top: hole.y,
                 width: hole.w,
                 height: hole.h,
-                ...rounded(radius.md),
+                borderRadius: corner,
                 borderWidth: 3,
                 borderColor: GOLD,
               }}
@@ -124,15 +130,15 @@ export function TourOverlay() {
             ...cardPos,
             backgroundColor: colors.bg,
             ...rounded(radius.lg),
-            padding: 18,
-            gap: 10,
+            padding: 16,
+            gap: 12,
             shadowColor: '#0B1B33',
             shadowOpacity: 0.25,
             shadowRadius: 20,
             elevation: 8,
           }}
         >
-          <Row gap={10}>
+          <Row gap={12}>
             <View
               style={{
                 width: 38,
@@ -156,7 +162,7 @@ export function TourOverlay() {
           </Row>
           <T style={{ lineHeight: 22 }}>{t(s.text)}</T>
           {step > 0 && (
-            <Row gap={5} style={{ justifyContent: 'center' }}>
+            <Row gap={4} style={{ justifyContent: 'center' }}>
               {TOUR_STEPS.slice(1).map((_, i) => (
                 <View
                   key={i}
@@ -172,7 +178,11 @@ export function TourOverlay() {
           )}
           <Row gap={8} style={{ marginTop: 4 }}>
             {!last && (
-              <Pressable accessibilityRole="button" onPress={close} style={{ paddingVertical: 10, paddingRight: 6 }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={close}
+                style={{ minHeight: 44, justifyContent: 'center', paddingRight: 8 }}
+              >
                 <T muted style={{ fontFamily: FONTS.bold }}>
                   {step === 0 ? t('tour.later') : t('tour.skip')}
                 </T>
