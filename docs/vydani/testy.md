@@ -19,6 +19,10 @@ provoz se netestoval ani neměnil.
 
 Kontroly databáze spouští i GitHub Actions u každého pull requestu, na PostgreSQL 17.
 
+**Stav 24. 12. 2026:** 44 sad a 342 testů aplikace, 238 kontrol databáze, zkouška hlídání (`supabase/tests/hlidani.test.sh`) a 14 zkoušek
+hotového webu v prohlížeči (`e2e/`): přihlášení, registrace a věk, zápis tréninku, obnova hesla, prošlý odkaz, pád obrazovky, přehled
+provozu, 404, zásady, vyhledávače a otevření bez signálu. V kontejneru běží v Chromu (telefon a počítač), na GitHubu i v Safari (iPhone).
+
 ## Databáze
 
 | Zkouška | Výsledek |

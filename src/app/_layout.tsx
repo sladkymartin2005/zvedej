@@ -115,7 +115,7 @@ function App() {
         // na počítači je vlevo stálá navigace, obrazovky se střídají vedle ní
         <View style={{ flex: 1, flexDirection: desktop ? 'row' : 'column', backgroundColor: colors.bg }}>
           {desktop && signedIn ? <DesktopSidebar /> : null}
-          <View style={{ flex: 1 }}>
+          <View role="main" style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
               <Stack.Protected guard={signedIn}>
                 <Stack.Screen name="(tabs)" />
