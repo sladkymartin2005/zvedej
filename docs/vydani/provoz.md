@@ -5,7 +5,7 @@
 **Před spuštěním**
 - [ ] Doplnit provozovatele a kontaktní e-mail (`OPERATOR` v `src/data/legal/index.ts`) a schránku opravdu číst.
 - [ ] Zapnout dvoufázové ověření: Nastavení → Správa (oba správci) a účty Supabase, Cloudflare, GitHub, Expo, Apple a Google.
-- [ ] Noční zálohy běží (GitHub → Actions → Záloha databáze je zelená), nebo Supabase Pro.
+- [ ] Zálohy běží (GitHub → Actions → Záloha databáze je zelená), nebo Supabase Pro.
 - [ ] Projít [vydani.md](vydani.md) od začátku.
 
 **První den**
@@ -22,7 +22,7 @@
 | Jak často | Co |
 | --- | --- |
 | Denně | Správa: nahlášení a odvolání |
-| Týdně | Supabase Usage a Logs; poslední noční záloha je zelená (GitHub → Actions → Záloha databáze) |
+| Týdně | Supabase Usage a Logs; poslední záloha je zelená (GitHub → Actions → Záloha databáze) |
 | 20. v měsíci | Zadat téma výzvy na další měsíc |
 | Měsíčně | Supabase Advisors, `npm audit`, `npx expo install --check`, kdo má přístup správce |
 | Čtvrtletně | Zkouška obnovy ze zálohy do prázdné databáze |
@@ -43,10 +43,10 @@ vlastní testovací účty. Doporučení: druhý bezplatný projekt Supabase pro
 
 | | Cíl | Dnes |
 | --- | --- | --- |
-| O kolik dat nejvýš přijdeme (RPO) | 24 hodin | Zhruba den, když noční záloha proběhla |
+| O kolik dat nejvýš přijdeme (RPO) | 24 hodin | Zhruba 8 hodin, nejvýš den, když GitHub některý běh vynechá |
 | Za jak dlouho zase běžíme (RTO) | 4 hodiny | Nevyzkoušeno na ostrém projektu |
 
-**Noční záloha** (`.github/workflows/zaloha.yml`, `supabase/zaloha/zaloha.sh`): každou noc po třetí hodině se stáhnou schémata
+**Automatická záloha** (`.github/workflows/zaloha.yml`, `supabase/zaloha/zaloha.sh`): třikrát denně (3:23, 11:23 a 19:23) se stáhnou schémata
 `public`, `auth` a `storage` a naplánované úlohy, zašifrují se a uloží do soukromého bucketu `zvedej-zalohy` na Cloudflare R2 (jurisdikce EU).
 Stejný běh pak soubor stáhne zpátky, dešifruje a obnoví do prázdné databáze, která po skončení zmizí. Zálohy starší než 29 dní
 maže (zásady slibují 30 dní), ale až po ověřené nové. Ručně: GitHub → Actions → Záloha databáze → Run workflow.
@@ -60,6 +60,7 @@ Tajné hodnoty (GitHub → Settings → Secrets and variables → Actions):
 | `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | Token R2 s právem Object Read & Write jen pro `zvedej-zalohy` |
 
 Na co myslet:
+- GitHub plánované úlohy občas o hodiny zpozdí nebo vynechá, proto jsou tři denně. O vynechané úloze e-mail nepošle.
 - Zálohy **neobsahují soubory** (fotky, videa), jen záznamy o nich, ani hodnoty z Vaultu a Edge Function Secrets.
 - Po změně šifrovacího hesla jdou starší zálohy otevřít jen tím původním.
 - GitHub plánované úlohy ve veřejném repozitáři po 60 dnech bez aktivity vypne. Zapnou se zpátky v Actions.
@@ -163,7 +164,7 @@ video o 10 MB a videa se rok nemažou. Skutečnost ukáže až provoz.
 
 K tomu Apple Developer Program 99 $ ročně (asi 2 260 Kč) a Google Play jednou 25 $ (asi 570 Kč).
 
-- **Bezplatný Supabase** by 100 lidem kapacitou stačil, ale nemá vlastní zálohy (nahrazuje je noční záloha) a po týdnu bez provozu se uspí.
+- **Bezplatný Supabase** by 100 lidem kapacitou stačil, ale nemá vlastní zálohy (nahrazuje je vlastní záloha) a po týdnu bez provozu se uspí.
 - **Kdyby videa byla větší** (50 MB, nahrává každý třetí): 10 000 lidí nahraje asi 150 GB za měsíc, po roce úložiště asi 33 $ měsíčně.
 - **Strop výdajů:** v Supabase nechat zapnutý Spend Cap, v Cloudflare nastavit upozornění na útratu.
 - **GitHub Pages** má orientační limit 100 GB přenosu měsíčně. Nová verze webu má i s uložením pro práci bez signálu asi

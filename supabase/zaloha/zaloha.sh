@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Noční záloha databáze (spouští ji .github/workflows/zaloha.yml):
+# Pravidelná záloha databáze (spouští ji .github/workflows/zaloha.yml):
 #   stáhnout → zašifrovat → nahrát do soukromého bucketu R2 → stáhnout zpátky a zkusit obnovit → smazat staré.
 # Repozitář i záznamy z GitHub Actions jsou veřejné. Skript proto nikdy nevypisuje data, počty řádků ani celé
 # chybové hlášky databáze (můžou obsahovat hodnoty z tabulek).
