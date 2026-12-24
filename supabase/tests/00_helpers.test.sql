@@ -15,11 +15,15 @@ create function t.user(p_key text, p_birth date, p_anon boolean default false, p
 language plpgsql security definer as $$
 declare v uuid;
 begin
-  insert into auth.users (email, is_anonymous, raw_user_meta_data)
-  values (case when not p_anon then p_key || '@example.test' end, p_anon,
+  insert into auth.users (email, raw_user_meta_data)
+  values (case when not p_anon then p_key || '@example.test' end,
           jsonb_strip_nulls(jsonb_build_object('first_name', p_key, 'last_name', 'Testovací', 'birth_date', p_birth, 'country', 'CZ',
                              'terms_accepted_at', now())) || p_meta)
   returning id into v;
+  -- hosté z doby, kdy šlo začít bez registrace: nový už nevznikne, staré účty tu ale zůstaly
+  if p_anon then
+    update auth.users set is_anonymous = true where id = v;
+  end if;
   insert into t.ids values (p_key, v);
   return v;
 end $$;

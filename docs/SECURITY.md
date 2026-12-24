@@ -12,7 +12,7 @@ Co aplikace řeší sama a co je potřeba zapnout v Supabase a Cloudflare po zal
 | Přístup k datům | RLS na všech tabulkách, k tomu práva jen na to, co aplikace používá; přehled ve [vydani/opravneni.md](vydani/opravneni.md). Kontroly: `supabase/tests/run.sh`. |
 | Nahrávání | Velikost a typ souborů hlídá úložiště (fotky 5 MB, videa 50 MB (limit bezplatného tarifu Supabase), jen obrázky / videa), soubory jen do vlastní složky, nejvýš 20 videí za 24 hodin (`20261211000000_security.sql`). |
 | Formulář DSA | Nejvýš 30 oznámení za hodinu celkem a 5 z jednoho e-mailu; se zapnutou CAPTCHA se token ověřuje na serveru (edge funkce `submit-report`). |
-| CAPTCHA | Cloudflare Turnstile u registrace, přihlášení, hosta, obnovy hesla a formuláře DSA – zapne se nastavením klíče (viz níže). |
+| CAPTCHA | Cloudflare Turnstile u registrace, přihlášení, obnovy hesla a formuláře DSA – zapne se nastavením klíče (viz níže). |
 | Závislosti | `npm audit`: kritická zranitelnost opravena; zbylé střední jsou ve vývojových nástrojích (eslint) a v parseru CSS uvnitř `react-native-svg`, který nezpracovává cizí vstup. |
 
 ## Zapnout po založení projektu

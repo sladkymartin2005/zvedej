@@ -27,6 +27,13 @@ Navazující vydání (hesla u mazání účtu, kontrola videí, soukromí upozo
 
 Mezi kroky a do obnovení stránky nejde ve staré verzi aplikace nahrát video ani smazat účet, ostatní funguje.
 
+Konec vstupu bez registrace, **až budou potvrzovací e-maily chodit všem z vlastní domény** (jinak se nikdo nový nedostane dovnitř):
+
+1. Do `LEGAL_UPDATED` (`src/data/legal/index.ts`) dát den vydání.
+2. **Aplikace:** sloučit pull request a počkat na zelené „Deploy web“.
+3. **Databáze:** `20261227100000_no_guests.sql`.
+4. Supabase → Authentication → Sign In / Providers → vypnout „Allow anonymous sign-ins“.
+
 Věková hranice 15 a 16 let: nejdřív **aplikace**, potom **databáze** `20261226100000_min_age.sql`, nakonec smazat Edge Function
 `parent-consent-mail` (Supabase → Edge Functions). Migrace se sama zastaví, kdyby našla údaje o souhlasu rodičů nebo mladší účet.
 
@@ -53,7 +60,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Trénink zapsaný bez signálu se po připojení objeví na druhém zařízení
 - [ ] Nahrát video do výzvy, přehrát ho druhým účtem, nahlásit a zamítnout ve Správě
 - [ ] Zpráva dorazí a přijde upozornění
-- [ ] Host nevidí video nezletilého testovacího účtu
+- [ ] Na úvodní obrazovce nejde začít bez registrace
 - [ ] Popisek se zakázaným slovem aplikace odmítne srozumitelně
 - [ ] Soubor přejmenovaný na video se nenahraje a aplikace řekne proč
 - [ ] „píše…“ se ukáže druhému účtu v otevřené konverzaci

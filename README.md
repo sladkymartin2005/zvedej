@@ -239,16 +239,14 @@ update public.profiles set is_admin = true
 - **Skupiny a žebříček:** tonáž a počet tréninků za měsíc, Sinclair z osobních rekordů.
 - Databáze: migrace `supabase/migrations/20261126000000_coach.sql`.
 
-## Bez registrace (verze 1.5)
+## Jen s účtem
 
-- Na úvodní obrazovce „Začít hned bez registrace“ – anonymní přihlášení Supabase. Host si zapisuje tréninky, plány i maxima
-  (synchronizují se na server pod anonymním účtem).
-- Po prvním tréninku (oslava), na obrazovce Dnes a v Nastavení se nabízí „Vytvořit účet“: jméno, datum narození (15+),
-  e-mail a souhlas. Po potvrzení e-mailu si uživatel nastaví heslo. Id uživatele i všechna data zůstanou.
-- Zprávy, videa, lajky, přátelé, trenér a nahlášení jsou jen pro účty (hlídá i databáze – ochrana výzvy před falešnými hlasy).
-- Hosté neaktivní 90 dní se automaticky mažou.
-- Nastavení Supabase: Authentication → Sign In / Providers → zapnout **Allow anonymous sign-ins** a **Allow manual linking**;
-  doporučeno zapnout CAPTCHA (Cloudflare Turnstile). Migrace `20261127000000_guest.sql`.
+- Začít bez registrace už nejde: kdo nemá účet, vidí jen přihlášení, registraci, právní texty a formulář pro nezákonný obsah.
+  Nového anonymního uživatele odmítne i databáze (`20261227100000_no_guests.sql`, chyba `ACCOUNT_REQUIRED`).
+- Kdo začal dřív jako host, dostane jen obrazovku „Vytvořit účet“ (`src/app/account.tsx`). Po potvrzení e-mailu má stejné id,
+  takže i tréninky, plány a maxima. Může je tam také smazat. Hosté neaktivní 90 dní se mažou sami.
+- Nastavení Supabase po nasazení: Authentication → Sign In / Providers → vypnout **Allow anonymous sign-ins**.
+  **Allow manual linking** nechat zapnuté, dokud nějací hosté zbývají.
 
 ## Bez signálu (verze 1.5)
 

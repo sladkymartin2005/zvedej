@@ -7,7 +7,6 @@ import { errorText } from '../../lib/errors';
 import type { ChallengeVideo } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
-import { useRequireAccount } from '../../hooks/useRequireAccount';
 import { ReportSheet, type ReportTarget } from '../safety/ReportSheet';
 import { Button, Chip, Field, ListItem, Row, Sheet, T } from '../ui';
 
@@ -26,7 +25,6 @@ export function VideoMenu({
 }) {
   const { t } = useSettings();
   const { session, profile } = useAuth();
-  const needAccount = useRequireAccount();
   const [report, setReport] = useState<ReportTarget | null>(null);
   const [removing, setRemoving] = useState<ChallengeVideo | null>(null);
   const [reason, setReason] = useState('');
@@ -71,7 +69,7 @@ export function VideoMenu({
               onPress={async () => {
                 const v = video!;
                 onClose();
-                if (await needAccount()) setReport({ kind: 'video', videoId: v.id, userId: v.userId });
+                setReport({ kind: 'video', videoId: v.id, userId: v.userId });
               }}
             />
           )}

@@ -604,13 +604,6 @@ export function createDemoBackend(): Backend {
       await set(K.session, s);
       emit(s);
     },
-    async signInGuest() {
-      const s = { userId: 'local-guest', email: null, isAnonymous: true };
-      const us = await users();
-      if (!us.find((u) => u.id === s.userId)) await set(K.users, [...us, demoProfile({ id: s.userId, isPublic: false })]);
-      await set(K.session, s);
-      emit(s);
-    },
     async upgradeGuest({ email, firstName, lastName, birthDate, country, termsVersion }) {
       if (isTooYoung(birthDate, country)) throw new Error('UNDER_AGE');
       const age = ageOn(birthDate, new Date());
@@ -638,6 +631,9 @@ export function createDemoBackend(): Backend {
       await set(K.session, next);
       emit(next);
       return { needsConfirmation: false };
+    },
+    async guestConfirmed() {
+      return !(await session())?.isAnonymous;
     },
     async setPassword() {
       const s = await session();

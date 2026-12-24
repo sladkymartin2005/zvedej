@@ -37,7 +37,8 @@ export function CountBadge({ n, top = -2, right = -4 }: { n: number; top?: numbe
 
 /** Přátelé a Zprávy s počty – v záhlaví hlavních obrazovek, ať jsou vždy po ruce. */
 export function SocialButtons() {
-  const { t, session } = useSocialGate();
+  const { t } = useSettings();
+  const { session } = useAuth();
   const { unread, requests } = useInbox();
   if (!session) return null;
   return (
@@ -52,11 +53,4 @@ export function SocialButtons() {
       </View>
     </Row>
   );
-}
-
-// host (bez účtu) zprávy ani přátele nemá
-function useSocialGate() {
-  const { t } = useSettings();
-  const { session } = useAuth();
-  return { t, session: session && !session.isAnonymous ? session : null };
 }

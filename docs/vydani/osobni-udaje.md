@@ -18,7 +18,7 @@ Správce: **[doplnit jméno, adresu, IČO, e-mail]**. Pověřenec: nejmenován (
 | Upozornění | Identifikátor zařízení, jméno odesílatele, začátek zprávy | Smlouva, zapnutí uživatelem | Supabase, Expo, Apple, Google, Mozilla, Microsoft | Do odhlášení, nejdéle 180 dní bez použití |
 | Nahlášení a moderace | Oznamovatel, obsah, rozhodnutí, odvolání | Právní povinnost (DSA) a oprávněný zájem, čl. 6/1 c), f) | Supabase | 1 rok od vyřízení |
 | Bezpečnost | IP adresa, typ prohlížeče, počty pokusů | Oprávněný zájem, čl. 6/1 f) | Supabase, Cloudflare, GitHub | Podle dodavatele; vlastní počítadla 2 dny |
-| Host | Tréninky bez jména a e-mailu | Smlouva, čl. 6/1 b) | Zařízení, Supabase | 90 dní bez zápisu |
+| Dřívější hosté (noví nevznikají) | Tréninky bez jména a e-mailu | Smlouva, čl. 6/1 b) | Zařízení, Supabase | 90 dní bez zápisu |
 
 Pro **oprávněný zájem** (bezpečnost, moderace): zájmem je bezpečný provoz a ochrana ostatních, zásah je malý
 (technické údaje, krátká doba, žádné profilování), uživatel ho může čekat a může podat námitku.
@@ -69,7 +69,7 @@ dost na to, aby se posouzení udělalo ještě před spuštěním. Že je uživa
 
 | Riziko | Pravděpodobnost × dopad před opatřením | Opatření v aplikaci | Zbývá |
 | --- | --- | --- | --- |
-| Cizí člověk kontaktuje dítě | střední × vysoký | Skrytý profil do 18, zprávy jen od přátel a trenéra, trenér jen z klubu, host dítě neuvidí | Střední: klub si uživatel vyplní sám, přátelství může dítě přijmout |
+| Cizí člověk kontaktuje dítě | střední × vysoký | Skrytý profil do 18, zprávy jen od přátel a trenéra, trenér jen z klubu, bez účtu není vidět nikdo | Střední: klub si uživatel vyplní sám, přátelství může dítě přijmout |
 | Dítě se vydá za starší nebo zadá jinou zemi | střední × střední | Pod věkovou hranicí registrace nejde, datum narození pak nejde změnit, účet mladšího správce omezí nebo smaže | Střední: věk zadává uživatel sám a nikdo ho neověřuje |
 | Zdravotní údaj uvidí nepovolaný | nízká × vysoký | Oddělený souhlas, trenér jen se svolením, pravidla databáze a testy | Nízké: poznámka k tréninku může zdravotní údaj obsahovat |
 | Dítě ve videu | střední × vysoký | Videa nezletilých jen pro přihlášené, dočasné odkazy, nahlášení, smazání kdykoli | Střední: video si může kdokoli natočit z obrazovky |

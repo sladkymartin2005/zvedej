@@ -21,8 +21,8 @@ export const HELP: HelpSection[] = [
     title: 'Začínáme',
     items: [
       {
-        q: 'Účet, nebo bez registrace?',
-        a: 'Na úvodní obrazovce se můžeš zaregistrovat e-mailem, nebo klepnout na „Začít hned bez registrace“. Bez účtu si zapisuješ tréninky jen pro sebe; po prvním tréninku ti aplikace nabídne vytvořit účet a nic se neztratí. Účet potřebuješ pro přátele, zprávy, trenéra a výzvu měsíce.',
+        q: 'Potřebuju účet?',
+        a: 'Ano. Stačí jméno, datum narození a e-mail. V aplikaci jsou zprávy, videa a profily ostatních, proto dovnitř pouštíme jen lidi, kteří na to mají věk. S účtem taky nepřijdeš o tréninky, když změníš telefon.',
       },
       {
         q: 'Úvodní průvodce',

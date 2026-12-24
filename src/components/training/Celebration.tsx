@@ -90,14 +90,9 @@ export interface CelebrationData {
 export function Celebration({
   data,
   onClose,
-  guest,
-  onSaveAccount,
 }: {
   data: CelebrationData | null;
   onClose: () => void;
-  /** host bez účtu – nabídne uložení tréninků do účtu */
-  guest?: boolean;
-  onSaveAccount?: () => void;
 }) {
   const bottomInset = useBottomInset();
   const { t, settings } = useSettings();
@@ -172,24 +167,6 @@ export function Celebration({
             </View>
           ) : null}
         </ScrollView>
-        {guest && onSaveAccount ? (
-          <View style={styles.guest}>
-            <Ionicons name="cloud-upload-outline" size={26} color="#FFF" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.guestTitle}>{t('guest.saveTitle')}</Text>
-              <Text style={styles.guestText}>{t('guest.saveText')}</Text>
-            </View>
-          </View>
-        ) : null}
-        {guest && onSaveAccount ? (
-          <Button
-            title={t('guest.createAccount')}
-            icon="person-add-outline"
-            kind="secondary"
-            onPress={onSaveAccount}
-            style={{ alignSelf: 'stretch', minHeight: 56, ...rounded(radius.md), backgroundColor: '#FFFFFF' }}
-          />
-        ) : null}
         {data.log ? (
           <Button
             title={t('share.title')}
@@ -289,15 +266,6 @@ const styles = StyleSheet.create({
   statLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '500' },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   streakText: { color: '#FFF', fontSize: 18, fontFamily: FONTS.bold },
-  guest: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    alignSelf: 'stretch',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    ...rounded(radius.lg),
-    padding: 14,
-  },
   record: {
     gap: 4,
     alignSelf: 'stretch',
@@ -313,6 +281,4 @@ const styles = StyleSheet.create({
   maxButton: { backgroundColor: '#FFF', ...rounded(radius.md), paddingHorizontal: 12, paddingVertical: 8 },
   maxButtonText: { color: BRAND, fontSize: 14, fontFamily: FONTS.bold },
   maxDone: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  guestTitle: { color: '#FFF', fontSize: 16, fontFamily: FONTS.bold },
-  guestText: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
 });

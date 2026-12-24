@@ -29,7 +29,7 @@ import type {
 export interface Session {
   userId: string;
   email: string | null;
-  /** host bez registrace (anonymní přihlášení) */
+  /** dřívější host bez registrace (anonymní přihlášení), nový už nevznikne */
   isAnonymous?: boolean;
   /** host potvrdil e-mail, ale ještě si nenastavil heslo */
   needsPassword?: boolean;
@@ -97,15 +97,18 @@ export interface Backend {
   signIn(email: string, password: string, captchaToken?: string | null): Promise<void>;
   signUp(input: SignUpInput): Promise<{ needsConfirmation: boolean }>;
   signInDemo?(): Promise<void>;
-  /** vyzkoušet bez registrace */
-  signInGuest(captchaToken?: string | null): Promise<void>;
-  /** převod hosta na účet: uloží údaje a pošle potvrzovací e-mail; data zůstanou */
+  /**
+   * Dosavadní host (dřív šlo začít bez registrace) si založí účet: uloží údaje a pošle potvrzovací e-mail,
+   * tréninky zůstanou pod stejným id.
+   */
   upgradeGuest(input: UpgradeInput): Promise<{ needsConfirmation: boolean }>;
+  /** už host potvrdil e-mail? Když ano, přihlášení se rovnou změní na účet. */
+  guestConfirmed(): Promise<boolean>;
   /** nastaví heslo (po potvrzení e-mailu u převedeného hosta) */
   setPassword(password: string): Promise<void>;
   resetPassword(email: string, captchaToken?: string | null): Promise<void>;
   signOut(): Promise<void>;
-  /** heslo je potřeba u účtu, který ho má (host ne); bez něj server účet nesmaže */
+  /** heslo je potřeba u účtu, který ho má (dosavadní host ne); bez něj server účet nesmaže */
   deleteAccount(password?: string, captchaToken?: string | null): Promise<void>;
 
   // profily

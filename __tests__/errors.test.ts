@@ -32,7 +32,8 @@ describe('Hlášky pro uživatele', () => {
   test.each([
     ['RATE_LIMIT', 'err.tooMany'],
     ['BANNED', 'err.banned'],
-    ['restricted', 'guest.needAccount'],
+    ['restricted', 'err.needAccount'],
+    ['ACCOUNT_REQUIRED', 'err.needAccount'],
     ['INVALID_AVATAR', 'err.avatar'],
     ['TEXT_NOT_ALLOWED', 'err.text'],
     ['ALREADY_REGISTERED', 'err.alreadyRegistered'],

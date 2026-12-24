@@ -49,7 +49,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '5. Kdo tvoje údaje uvidí',
       p: [
-        'Ostatní přihlášení: jméno, fotku, klub, kategorii a osobáky, když máš veřejný profil, a videa, která dáš do výzvy. Hosté bez účtu nevidí profil nikoho mladšího 18 let.',
+        'Ostatní přihlášení: jméno, fotku, klub, kategorii a osobáky, když máš veřejný profil, a videa, která dáš do výzvy. Bez účtu nejsou v aplikaci vidět žádní lidé ani videa.',
         'Skrytý profil uvidí jen přátelé, lidé, kterým pošleš žádost o přátelství, tvůj trenér nebo svěřenci, lidé, se kterými si píšeš, a správce.',
         'Přátelé uvidí i historii závodů. Tělesnou hmotnost a Sinclair uvidí jen tehdy, když to povolíš.',
         'Trenér, ke kterému se připojíš: deník tréninků, maxima, plány, výsledky závodů a tréninková videa. Hmotnost a regeneraci jen se zvláštním souhlasem. Spojení zrušíš v Nastavení → Moji trenéři.',
@@ -68,7 +68,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       h: '7. Jak dlouho údaje máme',
       p: [
         'Účet a jeho obsah: dokud účet nesmažeš. Po smazání zmizí z databáze hned, soubory s fotkami a videi obvykle do hodiny a nejpozději do 30 dnů. V šifrovaných zálohách databáze zůstane nejdéle 30 dnů, pak se záloha smaže.',
-        'Host bez registrace: po 90 dnech bez zápisu se data smažou sama.',
+        'Tréninky z doby, kdy šlo Zvedej používat bez registrace: když si k nim nezaložíš účet, po 90 dnech bez zápisu se smažou samy.',
         'Vyřízená nahlášení, oznámení o zásahu a odvolání: 1 rok. Déle jen kvůli probíhajícímu sporu nebo úřadu.',
         'Identifikátor zařízení pro upozornění: do odhlášení, nejdéle 180 dní bez použití.',
       ],

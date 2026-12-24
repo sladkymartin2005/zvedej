@@ -355,15 +355,6 @@ export function TodayView() {
                 onPress={() => router.push('/set-password')}
               />
             )}
-            {session?.isAnonymous && data.logs.length > 0 && (
-              <Notice
-                icon="cloud-upload-outline"
-                color={colors.primaryText}
-                title={t('guest.saveTitle')}
-                sub={t('guest.saveShort')}
-                onPress={() => router.push('/account')}
-              />
-            )}
             {invites.map((c) => (
               <Notice
                 key={c.profile.id}

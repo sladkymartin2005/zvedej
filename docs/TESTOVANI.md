@@ -2,7 +2,7 @@
 
 Návod pro testery. Každý scénář má kroky a co se má stát. Když se stane něco jiného, napiš to (viz konec dokumentu).
 
-> **Než pozveš testery:** dokud není nastavený Resend (plán, kroky 8–11), Supabase posílá potvrzovací e-maily **jen členům týmu projektu**. Kamarádi by se tedy nezaregistrovali. Do té doby můžou zkoušet jen režim „Vyzkoušet bez účtu“.
+> **Než pozveš testery:** dokud není nastavený Resend (plán, kroky 8–11), Supabase posílá potvrzovací e-maily **jen členům týmu projektu**. Kamarádi by se tedy nezaregistrovali a bez účtu se do aplikace nedostanou.
 
 ## 0. Instalace na iPhone
 
@@ -23,7 +23,7 @@ Android: otevři odkaz v Chrome → menu ⋮ → **Přidat na plochu / Instalova
 | 1.4 | „Zapomenuté heslo“ → odkaz z e-mailu → nové heslo | Přihlásíš se novým heslem |
 | 1.5 | Registrace **nezletilého** nad hranicí (15 let v Česku, 16 na Slovensku) | Registrace projde, profil je skrytý |
 | 1.6 | Registrace mladšího 15 let v Česku a mladšího 16 let se zemí Slovensko nebo Jiná | Registrace odmítnuta s vysvětlením |
-| 1.7 | „Vyzkoušet bez účtu“ (host) | Aplikace jde používat; nahrávání videa a chat chtějí účet |
+| 1.7 | Telefon, kde někdo dřív začal bez registrace | Jen obrazovka „Vytvořit účet“; po potvrzení e-mailu jsou v účtu všechny tréninky |
 
 ## 2. Trénink a deník
 

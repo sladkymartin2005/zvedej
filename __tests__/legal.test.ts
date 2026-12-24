@@ -30,10 +30,7 @@ describe('Právní texty', () => {
         expect(text(doc, lang)).toMatch(/\b16\b/);
         expect(text(doc, lang)).not.toMatch(/\b13\b|souhlas\S* rodič|súhlas\S* rodič|parental consent/i);
       }
-      for (const key of ['auth.underAge', 'guest.startHint'] as const) {
-        expect(DICTS[lang][key]).toMatch(/15.*16/);
-        expect(DICTS[lang][key]).not.toMatch(/\b13\b/);
-      }
+      expect(DICTS[lang]['auth.underAge']).toMatch(/15.*16/);
     }
   });
   test('délka videa v pravidlech odpovídá aplikaci', () => {

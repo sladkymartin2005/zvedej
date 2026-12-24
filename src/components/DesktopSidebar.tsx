@@ -52,7 +52,7 @@ const NO_SIDEBAR = ['welcome', 'auth'];
 /** Navigace vlevo na počítači. Zůstává na místě i na podstránkách, takže se dá kdykoli přejít jinam. */
 export function DesktopSidebar() {
   const { colors, t, tap } = useSettings();
-  const { profile, session } = useAuth();
+  const { profile } = useAuth();
   const { unread, requests } = useInbox();
   const inTabs = (useSegments() as string[])[0] === '(tabs)';
   const root = usePathname().split('/')[1] ?? '';
@@ -110,8 +110,6 @@ export function DesktopSidebar() {
     );
   };
 
-  // host (bez účtu) zprávy, přátele ani tým nemá
-  const member = !!session && !session.isAnonymous;
   return (
     <View role="navigation" style={[styles.side, { backgroundColor: colors.tabBar, borderRightColor: colors.border }]}>
       <Pressable
@@ -139,21 +137,17 @@ export function DesktopSidebar() {
       {item('training', t('tab.training'), icon('training', 'barbell', 'barbell-outline'), () =>
         openTab('training', '/training'),
       )}
-      {member && profile?.isCoach
+      {profile?.isCoach
         ? item('team', t('coach.team'), icon('team', 'clipboard', 'clipboard-outline'), () => openScreen('/team'))
         : null}
-      {member
-        ? item(
-            'messages',
-            t('soc.messages'),
-            icon('messages', 'chatbubbles', 'chatbubbles-outline'),
-            () => openScreen('/messages'),
-            unread,
-          )
-        : null}
-      {member
-        ? item('friends', t('soc.friends'), icon('friends', 'people', 'people-outline'), () => openScreen('/friends'), requests)
-        : null}
+      {item(
+        'messages',
+        t('soc.messages'),
+        icon('messages', 'chatbubbles', 'chatbubbles-outline'),
+        () => openScreen('/messages'),
+        unread,
+      )}
+      {item('friends', t('soc.friends'), icon('friends', 'people', 'people-outline'), () => openScreen('/friends'), requests)}
       <View style={{ flex: 1 }} />
       {item('settings', t('tab.settings'), icon('settings', 'settings', 'settings-outline'), () =>
         openTab('settings', '/settings'),

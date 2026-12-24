@@ -15,7 +15,6 @@ import { currentMonthKey, formatMonth } from '../lib/date';
 import type { ChallengeTheme } from '../lib/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
-import { GuestGate } from '../components/GuestGate';
 import { radius, rounded } from '../lib/theme';
 
 /** Největší video, které se na webu smí nahrát bez zmenšení (větší má moc vysoký datový tok). */
@@ -44,8 +43,6 @@ const aborted = (signal: AbortSignal) =>
   new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error(ABORTED)), { once: true }));
 
 export default function UploadScreen() {
-  const { session: guestSession } = useAuth();
-  if (guestSession?.isAnonymous) return <GuestGate />;
   return <UploadScreenInner />;
 }
 

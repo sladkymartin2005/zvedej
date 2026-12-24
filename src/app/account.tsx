@@ -1,20 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
-import { Banner, Button, Field, Header, IconButton, Row, Screen, Segmented, T } from '../components/ui';
+import { Banner, Button, Field, Header, Row, Screen, Segmented, T } from '../components/ui';
 import { AgeNote } from '../components/AgeNote';
 import { LEGAL_UPDATED } from '../data/legal';
 import type { Country } from '../lib/types';
 import { api } from '../lib/api';
 import { PASSWORD_MIN } from '../lib/config';
 import { isTooYoung, parseBirthDate } from '../lib/age';
-import { notify } from '../lib/dialog';
+import { confirm, notify } from '../lib/dialog';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { errorText } from '../lib/errors';
+import { forgetDevice } from '../lib/push';
 
-/** Host si vytvoří účet – tréninky, plány i maxima zůstanou. */
+/**
+ * Jediná obrazovka pro toho, kdo kdysi začal bez registrace: založí si účet a tréninky, plány i maxima mu zůstanou.
+ * Nového hosta už aplikace nepustí, bez účtu by nešlo hlídat věk.
+ */
 export default function AccountScreen() {
   const { t, colors, settings } = useSettings();
   const { refreshProfile } = useAuth();
@@ -29,6 +33,32 @@ export default function AccountScreen() {
   const [sent, setSent] = useState(false);
   const [country, setCountry] = useState<Country>(settings.lang === 'sk' ? 'SK' : 'CZ');
 
+  // odkaz z e-mailu mohl otevřít v jiném prohlížeči nebo telefonu, tady se to pozná až po dotazu na server
+  useEffect(() => {
+    api.guestConfirmed().catch(() => {});
+  }, []);
+
+  const checkConfirmed = async () => {
+    setBusy(true);
+    try {
+      if (!(await api.guestConfirmed())) notify(t('guest.notYet'));
+    } catch (e) {
+      notify(errorText(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!(await confirm(t('guest.deleteQ'), { ok: t('common.delete'), cancel: t('common.cancel'), destructive: true }))) return;
+    try {
+      await api.deleteAccount();
+      await forgetDevice();
+    } catch (e) {
+      notify(errorText(e, t));
+    }
+  };
+
   const submit = async () => {
     const birthDate = parseBirthDate(bDay, bMonth, bYear);
     if (!firstName.trim() || !lastName.trim()) return notify(t('auth.nameRequired'));
@@ -41,7 +71,6 @@ export default function AccountScreen() {
       const r = await api.upgradeGuest({ email, firstName, lastName, birthDate, country, termsVersion: LEGAL_UPDATED });
       await refreshProfile();
       if (r.needsConfirmation) setSent(true);
-      else router.replace('/set-password');
     } catch (e) {
       notify(errorText(e, t));
     } finally {
@@ -63,10 +92,7 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <Header
-        left={<IconButton name="close" onPress={() => router.back()} label={t('common.back')} />}
-        title={t('guest.createAccount')}
-      />
+      <Header title={t('guest.createAccount')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {sent ? (
           <View style={{ padding: 28, gap: 14, alignItems: 'center' }}>
@@ -77,7 +103,8 @@ export default function AccountScreen() {
             <T muted style={{ textAlign: 'center' }}>
               {t('guest.checkEmail', { email })}
             </T>
-            <Button title={t('common.done')} onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />
+            <Button title={t('guest.confirmed')} onPress={checkConfirmed} loading={busy} style={{ alignSelf: 'stretch' }} />
+            <Button kind="ghost" title={t('guest.otherEmail')} onPress={() => setSent(false)} />
           </View>
         ) : (
           <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -158,6 +185,7 @@ export default function AccountScreen() {
             <T v="caption" muted style={{ textAlign: 'center' }}>
               {t('guest.passwordLater')}
             </T>
+            <Button kind="ghost" small title={t('guest.delete')} onPress={remove} />
           </ScrollView>
         )}
       </KeyboardAvoidingView>
