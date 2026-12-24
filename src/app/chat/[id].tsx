@@ -36,7 +36,7 @@ import {
 import { useKeyboardArea } from '../../hooks/useKeyboardArea';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
-import { confirmMessage, isPending, mergeMessages, PENDING, type ChatMessage } from '../../lib/chatMessages';
+import { confirmMessage, isPending, mergeMessages, PENDING, showsTime, type ChatMessage } from '../../lib/chatMessages';
 import { notify } from '../../lib/dialog';
 import { uuid } from '../../lib/id';
 import { useBottomInset } from '../../lib/insets';
@@ -394,7 +394,7 @@ function ChatScreenInner() {
                 )}
               </View>
             }
-            renderItem={({ item }) => {
+            renderItem={({ item, index }) => {
               const mine = item.senderId === me;
               const key = rowKey(item);
               const original = item.replyTo ? byId.get(item.replyTo) : undefined;
@@ -407,6 +407,8 @@ function ChatScreenInner() {
                   mine={mine}
                   quote={item.replyTo ? quoteOf(original) : null}
                   caption={
+                    // seznam je otočený: novější zpráva je o řádek dřív
+                    showsTime(item, rows[index - 1]) &&
                     time + (lastIsMine && item.id === lastMine?.id ? `  ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')
                   }
                   onMenu={isPending(item) || (blocked && mine) ? undefined : () => setMenu(item)}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { confirmMessage, mergeMessages, PENDING, type ChatMessage } from '../src/lib/chatMessages';
+import { confirmMessage, mergeMessages, PENDING, showsTime, type ChatMessage } from '../src/lib/chatMessages';
 
 const msg = (id: string, sec: number, senderId = 'a', body = id): ChatMessage => ({
   id,
@@ -41,5 +41,11 @@ describe('zprávy v chatu', () => {
   it('beze změny vrátí stejné pole', () => {
     const prev = [msg('1', 1)];
     expect(mergeMessages(prev, [msg('1', 1)])).toBe(prev);
+  });
+  it('čas je jen pod poslední zprávou z téže minuty', () => {
+    const list = [msg('1', 5), msg('2', 40, 'b'), msg('3', 59), msg('4', 60)];
+    expect(list.filter((m, i) => showsTime(m, list[i + 1])).map((m) => m.id)).toEqual(['3', '4']);
+    // stejný čas, ale jiný den
+    expect(showsTime(msg('1', 5), msg('2', 86_405))).toBe(true);
   });
 });
