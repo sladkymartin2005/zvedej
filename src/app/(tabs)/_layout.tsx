@@ -12,31 +12,63 @@ const FADE_MS = 150;
 /**
  * Obrazovka záložky: při přepnutí se krátce prolne přes předchozí. Animuje ji přímo prohlížeč,
  * takže neškubne, ani když se obrazovka teprve vykresluje. Poloha posunu zůstává.
+ *
+ * Při prvním otevření se obsah skládá po kouscích (transition) a prolne se, až je hotový;
+ * do té doby je vidět předchozí obrazovka. Klepnutí tak nikdy nečeká na sestavení celé obrazovky.
  */
 function TabScene({ children }: { children: React.ReactNode }) {
   const focused = useIsFocused();
   const { colors } = useSettings();
-  const ref = React.useRef<React.ComponentRef<typeof View>>(null);
-  const first = React.useRef(true);
+  const sceneRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  const fadeRef = React.useRef<React.ComponentRef<typeof View>>(null);
+  // úvodní obrazovka po spuštění je hned celá a neprolíná se
+  const [launch] = React.useState(() => focused && !launched);
+  const [ready, setReady] = React.useState(launch || Platform.OS !== 'web');
+  /** obrazovka se vystřídala s jinou záložkou a čeká na prolnutí */
+  const fadeInRef = React.useRef(false);
+  React.useEffect(() => {
+    launched = true;
+    if (!ready) React.startTransition(() => setReady(true));
+  }, [ready]);
   React.useLayoutEffect(() => {
-    // úvodní obrazovka po spuštění se neprolíná
-    if (first.current && focused && !switched) {
-      first.current = false;
-      switched = true;
-      return;
-    }
-    first.current = false;
-    if (!focused || Platform.OS !== 'web') return;
-    const el = ref.current as unknown as HTMLElement | null;
+    if (Platform.OS !== 'web') return;
+    const opening = !current;
+    if (show(sceneRef.current as unknown as HTMLElement | null, focused)) fadeInRef.current = !opening;
+    if (!focused || !ready || !fadeInRef.current) return;
+    fadeInRef.current = false;
+    const el = fadeRef.current as unknown as HTMLElement | null;
     el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
-  }, [focused]);
+  }, [focused, ready]);
   return (
-    <View ref={ref} style={{ flex: 1, backgroundColor: colors.bg }}>
-      {children}
+    <View ref={sceneRef} style={{ flex: 1 }}>
+      <View ref={fadeRef} style={{ flex: 1, backgroundColor: colors.bg, opacity: ready ? 1 : 0 }}>
+        {ready ? children : null}
+      </View>
     </View>
   );
 }
-let switched = false;
+let launched = false;
+
+let current: HTMLElement | null = null;
+let previous: HTMLElement | null = null;
+/**
+ * Během prolnutí nechává navigace viditelné všechny otevřené záložky najednou.
+ * Pod novou má být vidět jen ta, ze které člověk odešel, ostatní se schovají. Přes `opacity`, protože
+ * `visibility` mají některé prvky uvnitř vlastní a zůstaly by vidět.
+ * Vrací true, když se záložka vyměnila; návrat z podstránky na stejnou záložku se neprolíná.
+ */
+function show(el: HTMLElement | null, focused: boolean) {
+  if (!el || el === current) return false;
+  if (!focused) {
+    if (el !== previous) el.style.opacity = '0';
+    return false;
+  }
+  if (previous && previous !== el) previous.style.opacity = '0';
+  previous = current;
+  current = el;
+  el.style.opacity = '';
+  return true;
+}
 
 /** Web: předchozí obrazovka zůstane pod novou, dokud se nová neprolne. Samotné prolnutí dělá `TabScene`. */
 const KEEP_PREVIOUS = {
@@ -44,18 +76,35 @@ const KEEP_PREVIOUS = {
   sceneStyleInterpolator: () => ({ sceneStyle: {} }),
 };
 
-export default function TabsLayout() {
-  // na počítači (široké okno v prohlížeči) je navigace vlevo (DesktopSidebar), na telefonu dole
-  const desktop = useIsDesktop();
-  // nejčastěji otevíranou záložku Tréninky připravíme dopředu, aby se po klepnutí ukázala hned
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
+/**
+ * Nejčastěji otevíraná záložka Tréninky se vykreslí v klidu chvíli po spuštění, aby se po klepnutí ukázala hned.
+ * Když se člověk zrovna něčeho dotýká, příprava počká, ať se nepotká s animací.
+ */
+function prepareTraining() {
+  let timer: ReturnType<typeof setTimeout>;
+  const plan = (ms: number) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      stop();
       try {
         router.prefetch('/training');
       } catch {}
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
+    }, ms);
+  };
+  const wait = () => plan(900);
+  const stop = () => {
+    clearTimeout(timer);
+    if (Platform.OS === 'web') window.removeEventListener('pointerdown', wait, { capture: true });
+  };
+  if (Platform.OS === 'web') window.addEventListener('pointerdown', wait, { capture: true, passive: true });
+  plan(1200);
+  return stop;
+}
+
+export default function TabsLayout() {
+  // na počítači (široké okno v prohlížeči) je navigace vlevo (DesktopSidebar), na telefonu dole
+  const desktop = useIsDesktop();
+  React.useEffect(prepareTraining, []);
   return (
     <Tabs
       screenLayout={({ children }) => <TabScene>{children}</TabScene>}
