@@ -11,8 +11,15 @@
 // edge funkce r2-video nepodepíše nikomu kromě správce. Tady se jim jen nastaví quarantined_at,
 // po 365 dnech se smažou a jednou za hodinu se z R2 uklidí soubory, na které už nic neodkazuje.
 // SUPABASE_URL a SUPABASE_SERVICE_ROLE_KEY dodává Supabase automaticky, R2_* jsou v Secrets.
+//
+// Přesun videí do jiného bucketu R2 (třeba do bucketu s jurisdikcí EU), bez výpadku:
+//   1. R2_COPY_TO=novy:eu      → při každém volání se do nového bucketu dokopírují používané soubory
+//   2. R2_BUCKET=novy, R2_JURISDICTION=eu, R2_COPY_FROM=stary (R2_COPY_TO smazat)
+//                              → aplikace už jede z nového, dokopíruje se, co mezitím přibylo ve starém
+//   3. odpověď ukazuje copyMissing = 0 → R2_COPY_FROM smazat, starý bucket smazat ručně v Cloudflare
+// Kopíruje se jen to, na co odkazuje databáze, a jen co v cíli chybí, takže opakované volání nic nepokazí.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { r2Config, r2Delete, r2List, R2_PREFIX } from '../_shared/r2.ts';
+import { otherBucket, r2Config, r2Copy, r2Delete, r2List, R2_PREFIX, type R2Config } from '../_shared/r2.ts';
 
 const PUB = 'challenge-videos';
 const MOD = 'moderated-videos';
@@ -64,8 +71,18 @@ async function moveAll(r: Row, from: string, to: string) {
 }
 
 Deno.serve(async () => {
-  const out = { quarantined: 0, restored: 0, purged: 0, orphans: 0, failed: 0 };
+  const out: Record<string, number> = { quarantined: 0, restored: 0, purged: 0, orphans: 0, failed: 0 };
   const now = new Date();
+
+  // 0) přesun mezi buckety R2 (jen když je nastavený R2_COPY_FROM nebo R2_COPY_TO)
+  if (r2 && (Deno.env.get('R2_COPY_FROM') || Deno.env.get('R2_COPY_TO'))) {
+    try {
+      Object.assign(out, await copyBetweenBuckets());
+    } catch (e) {
+      console.error('r2 copy', String(e));
+      out.failed++;
+    }
+  }
 
   // 1) skrytá → neveřejný bucket
   const { data: toHide, error: e1 } = await sb
@@ -156,6 +173,14 @@ async function sweepR2(now: Date) {
     (o) => o.lastModified.getTime() < old,
   );
   if (!objects.length) return 0;
+  const used = await usedR2Keys();
+  let n = 0;
+  for (const o of objects) if (!used.has(o.key) && n < 500 && (await r2Delete(r2, o.key))) n++;
+  return n;
+}
+
+/** Klíče v R2, na které odkazuje databáze (videa ve výzvě, náhledy, videa pro trenéra). */
+async function usedR2Keys() {
   const used = new Set<string>();
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb
@@ -166,7 +191,7 @@ async function sweepR2(now: Date) {
       .order('id')
       .range(from, from + 999);
     if (error) throw error;
-    for (const r of data ?? []) for (const u of [r.video_url, r.thumbnail_url]) if (u) used.add(u.slice(R2_PREFIX.length));
+    for (const r of data ?? []) for (const u of [r.video_url, r.thumbnail_url]) if (u?.startsWith(R2_PREFIX)) used.add(u.slice(R2_PREFIX.length));
     if ((data ?? []).length < 1000) break;
   }
   for (let from = 0; ; from += 1000) {
@@ -180,7 +205,34 @@ async function sweepR2(now: Date) {
     for (const r of data ?? []) used.add(`training/${r.storage_path}`);
     if ((data ?? []).length < 1000) break;
   }
-  let n = 0;
-  for (const o of objects) if (!used.has(o.key) && n < 500 && (await r2Delete(r2, o.key))) n++;
-  return n;
+  return used;
+}
+
+/** Dokopíruje používané soubory z R2_COPY_FROM (výchozí = aktuální bucket) do R2_COPY_TO (výchozí = aktuální). */
+async function copyBetweenBuckets() {
+  if (!r2) return {};
+  const from = otherBucket(r2, Deno.env.get('R2_COPY_FROM')) ?? r2;
+  const to = otherBucket(r2, Deno.env.get('R2_COPY_TO')) ?? r2;
+  if (from.bucket === to.bucket && from.jurisdiction === to.jurisdiction) return {};
+  const list = async (c: R2Config) => [...(await r2List(c, 'challenge/')), ...(await r2List(c, 'training/'))];
+  const [src, dst, used] = await Promise.all([list(from), list(to), usedR2Keys()]);
+  const have = new Map(dst.map((o) => [o.key, o.size]));
+  const srcSize = new Map(src.map((o) => [o.key, o.size]));
+  const deadline = Date.now() + 90_000; // zbytek dokopíruje další volání
+  let copied = 0;
+  let failed = 0;
+  for (const key of used) {
+    const size = srcSize.get(key);
+    if (size === undefined || have.get(key) === size) continue;
+    if (Date.now() > deadline) break;
+    if (await r2Copy(from, to, key)) {
+      have.set(key, size);
+      copied++;
+    } else failed++;
+  }
+  // používané soubory, které v cíli pořád nejsou (lost = nejsou ani ve zdroji)
+  const missing = [...used].filter((k) => !have.has(k));
+  const lost = missing.filter((k) => !srcSize.has(k));
+  if (lost.length) console.error('r2 copy: chybí i ve zdroji', lost.slice(0, 20).join(', '));
+  return { copied, copyFailed: failed, copyMissing: missing.length - lost.length, copyLost: lost.length, copyUsed: used.size };
 }

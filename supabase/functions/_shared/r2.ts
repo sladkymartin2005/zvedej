@@ -129,12 +129,31 @@ export async function presign(
   return `https://${host}${path}?${s.canonicalQuery}&X-Amz-Signature=${s.signature}`;
 }
 
-/** Požadavek se serveru (mazání, výpis) podepsaný hlavičkou Authorization. */
-async function r2Fetch(c: R2Config, method: string, key: string, query: Record<string, string> = {}) {
+/**
+ * Stejné přihlašovací údaje, jiný bucket: 'nazev' nebo 'nazev:eu' (bucket s jurisdikcí).
+ * Používá se při přesunu videí mezi buckety (R2_COPY_FROM / R2_COPY_TO).
+ */
+export function otherBucket(c: R2Config, spec: string | undefined): R2Config | null {
+  const [bucket, jurisdiction] = (spec ?? '').trim().split(':');
+  if (!bucket) return null;
+  return { ...c, bucket, jurisdiction: jurisdiction?.trim().toLowerCase() || undefined };
+}
+
+/** Požadavek se serveru (mazání, výpis, kopírování) podepsaný hlavičkou Authorization. */
+async function r2Fetch(
+  c: R2Config,
+  method: string,
+  key: string,
+  query: Record<string, string> = {},
+  upload?: { body: ArrayBuffer; contentType: string },
+) {
   const host = hostOf(c);
   const path = `/${awsEncode(c.bucket)}${key ? '/' + encodePath(key) : ''}`;
-  const payloadHash = await sha256Hex('');
+  const payloadHash = upload ? 'UNSIGNED-PAYLOAD' : await sha256Hex('');
   const extra: Record<string, string> = { 'x-amz-content-sha256': payloadHash };
+  if (upload) {
+    extra['content-type'] = upload.contentType; // délku doplní fetch sám
+  }
   const s = await sign({
     method,
     host,
@@ -152,7 +171,21 @@ async function r2Fetch(c: R2Config, method: string, key: string, query: Record<s
   delete headers.host;
   headers.authorization = `AWS4-HMAC-SHA256 Credential=${c.accessKeyId}/${s.scope}, SignedHeaders=${s.signedHeaders}, Signature=${s.signature}`;
   const url = `https://${host}${path}${s.canonicalQuery ? '?' + s.canonicalQuery : ''}`;
-  return fetch(url, { method, headers });
+  return fetch(url, { method, headers, body: upload?.body });
+}
+
+/** Zkopíruje soubor do jiného bucketu (i mezi jurisdikcemi, kde serverové kopírování nejde). Videa mají max. 50 MB. */
+export async function r2Copy(from: R2Config, to: R2Config, key: string) {
+  const res = await r2Fetch(from, 'GET', key);
+  if (!res.ok) {
+    await res.body?.cancel();
+    return false;
+  }
+  const contentType = res.headers.get('content-type') || 'application/octet-stream';
+  const body = await res.arrayBuffer();
+  const put = await r2Fetch(to, 'PUT', key, {}, { body, contentType });
+  await put.body?.cancel();
+  return put.ok;
 }
 
 export async function r2Delete(c: R2Config, key: string) {
