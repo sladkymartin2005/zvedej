@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
-import { presign, r2Config } from '../supabase/functions/_shared/r2';
+import { otherBucket, presign, r2Config, r2Copy } from '../supabase/functions/_shared/r2';
 import { looksLikeUpload } from '../supabase/functions/_shared/sniff';
 import { createR2, isR2, normalizeMime, trainingRef } from '../src/lib/api/r2';
 
@@ -191,6 +191,51 @@ describe('Umístění úložiště videí', () => {
       new URL(await presign(r2Config(env(extra))!, 'GET', 'challenge/a/b.mp4', 60)).host;
     expect(await host({})).toBe('ucet.r2.cloudflarestorage.com');
     expect(await host({ R2_JURISDICTION: 'eu' })).toBe('ucet.eu.r2.cloudflarestorage.com');
+  });
+
+  it('při přesunu pozná cílový bucket i s jurisdikcí', () => {
+    const c = r2Config(env({}))!;
+    expect(otherBucket(c, 'videa-eu:EU')).toEqual({ ...c, bucket: 'videa-eu', jurisdiction: 'eu' });
+    expect(otherBucket(c, 'stara')).toEqual({ ...c, bucket: 'stara', jurisdiction: undefined });
+    expect(otherBucket(c, '')).toBeNull();
+    expect(otherBucket(c, undefined)).toBeNull();
+  });
+
+  describe('kopírování mezi buckety', () => {
+    const realFetch = globalThis.fetch;
+    afterEach(() => {
+      globalThis.fetch = realFetch;
+    });
+    const from = r2Config(env({}))!;
+    const to = otherBucket(from, 'videa-eu:eu')!;
+
+    it('stáhne soubor ze starého a nahraje ho do nového se stejným typem', async () => {
+      const calls: { url: string; method?: string; type?: string; size?: number }[] = [];
+      globalThis.fetch = (async (url: string, init: RequestInit) => {
+        const h = init.headers as Record<string, string>;
+        calls.push({ url, method: init.method, type: h['content-type'], size: (init.body as ArrayBuffer | undefined)?.byteLength });
+        if (init.method === 'GET') return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'video/mp4' } });
+        return new Response(null, { status: 200 });
+      }) as typeof fetch;
+      expect(await r2Copy(from, to, 'challenge/u/a.mp4')).toBe(true);
+      expect(calls[0]).toMatchObject({ url: 'https://ucet.r2.cloudflarestorage.com/videa/challenge/u/a.mp4', method: 'GET' });
+      expect(calls[1]).toMatchObject({
+        url: 'https://ucet.eu.r2.cloudflarestorage.com/videa-eu/challenge/u/a.mp4',
+        method: 'PUT',
+        type: 'video/mp4',
+        size: 3,
+      });
+    });
+
+    it('když soubor ve starém není, nic nenahraje', async () => {
+      const methods: (string | undefined)[] = [];
+      globalThis.fetch = (async (_url: string, init: RequestInit) => {
+        methods.push(init.method);
+        return new Response('missing', { status: 404 });
+      }) as typeof fetch;
+      expect(await r2Copy(from, to, 'challenge/u/a.mp4')).toBe(false);
+      expect(methods).toEqual(['GET']);
+    });
   });
 });
 
