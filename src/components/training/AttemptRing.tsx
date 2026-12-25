@@ -43,7 +43,7 @@ export function AttemptRing({ attempts, rate, label, size }: { attempts: boolean
         </Svg>
       </View>
       <Text style={[styles.value, { fontSize: size * 0.235, lineHeight: size * 0.29 }]}>{`${rate}\u00A0%`}</Text>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { fontSize: Math.min(15, size * 0.075) }]}>{label}</Text>
     </View>
   );
 }
@@ -51,5 +51,5 @@ export function AttemptRing({ attempts, rate, label, size }: { attempts: boolean
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center' },
   value: { color: FLAG.white, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  label: { color: 'rgba(255,255,255,0.8)', fontSize: 15, fontFamily: FONTS.medium },
+  label: { color: 'rgba(255,255,255,0.8)', fontFamily: FONTS.medium },
 });

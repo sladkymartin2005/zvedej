@@ -155,7 +155,12 @@ export function Celebration({
             />
             <Text style={[styles.title, compact && styles.titleCompact]}>{t('cel.title')}</Text>
             {rate !== null ? (
-              <AttemptRing attempts={data.attempts} rate={rate} label={t('cel.success')} size={compact ? 196 : 244} />
+              <AttemptRing
+                attempts={data.attempts}
+                rate={rate}
+                label={t('cel.success')}
+                size={compact ? (data.records?.length ? 164 : 196) : 244}
+              />
             ) : null}
           </Animated.View>
 
