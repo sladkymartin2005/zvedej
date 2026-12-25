@@ -29,14 +29,14 @@ import { acceptedTeam, useRemote } from '../../../hooks/useRemote';
 
 /** Trenér: poslání plánu vybraným svěřencům nebo celé skupině. */
 export default function AssignScreen() {
-  const { planId } = useLocalSearchParams<{ planId: string }>();
+  const { planId, for: athlete } = useLocalSearchParams<{ planId: string; for?: string }>();
   const { t, colors, settings } = useSettings();
   const training = useTraining();
   const plan = training.data.plans.find((p) => p.id === planId);
   const { data: team, failed, reload } = useRemote(acceptedTeam);
   const [groups, setGroups] = useState<CoachGroup[]>([]);
   const [already, setAlready] = useState<Set<string>>(new Set());
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(athlete ? [athlete] : []));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {

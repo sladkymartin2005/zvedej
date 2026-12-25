@@ -68,6 +68,11 @@ export type Backend = {
   notices: Row[];
   /** odeslaná žádost o přezkum */
   appeal?: unknown;
+  /** přihlášená je trenérka, svěřenkyně je FRIEND_ID; tady jsou její skupiny */
+  coach?: boolean;
+  groups: { id: string; name: string; members: string[] }[];
+  /** na tenhle požadavek (např. „POST /rest/v1/coach_group_members“) server odpoví chybou */
+  failing?: string;
   /** odeslané hlášení chyby */
   errorReport?: unknown;
 };
@@ -88,7 +93,7 @@ const overview = {
 };
 
 export async function fakeBackend(context: BrowserContext, termsVersion: string): Promise<Backend> {
-  const state: Backend = { training: null, requests: [], messages: [], videos: [], notices: [] };
+  const state: Backend = { training: null, requests: [], messages: [], videos: [], notices: [], groups: [] };
   await context.route('https://challenges.cloudflare.com/**', (r) =>
     r.fulfill({
       contentType: 'text/javascript',
@@ -111,6 +116,7 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
       route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) });
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
     state.requests.push(`${method} ${pathname}`);
+    if (state.failing === `${method} ${pathname}`) return json(500, { message: 'vymyšlený výpadek' });
 
     if (pathname === '/auth/v1/token') {
       if (state.unconfirmed) return json(400, { code: 'email_not_confirmed', message: 'Email not confirmed' });
@@ -130,7 +136,20 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
 
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const rows = (list: unknown[]) => json(200, single ? (list[0] ?? null) : list);
-    if (pathname === '/rest/v1/profiles') return rows([searchParams.get('id') === `eq.${FRIEND_ID}` ? friend : profile]);
+    if (pathname === '/rest/v1/profiles') return rows([searchParams.get('id') === `eq.${FRIEND_ID}` ? friend : { ...profile, is_coach: !!state.coach }]);
+    if (pathname === '/rest/v1/rpc/coach_team')
+      return rows(state.coach ? [{ profile: friend, status: 'accepted', share_bodyweight: false, created_at: friend.created_at }] : []);
+    if (pathname === '/rest/v1/coach_groups')
+      return rows(state.groups.map((g) => ({ ...g, members: g.members.map((athlete_id) => ({ athlete_id })) })));
+    if (pathname === '/rest/v1/coach_group_members') {
+      const group = state.groups[0];
+      if (method === 'POST') group.members.push(...req.postDataJSON().map((m: Row) => m.athlete_id));
+      if (method === 'DELETE') {
+        const gone = searchParams.get('athlete_id');
+        group.members = group.members.filter((id) => gone && !gone.includes(id));
+      }
+      return rows(group.members.map((athlete_id) => ({ athlete_id })));
+    }
     if (pathname === '/rest/v1/messages') {
       const id = searchParams.get('id')?.slice(3);
       if (method === 'DELETE') {

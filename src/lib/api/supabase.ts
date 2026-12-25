@@ -482,10 +482,7 @@ export function createSupabaseBackend(): Backend {
     async changeEmail(password, email, captchaToken) {
       await confirmPassword(password, captchaToken);
       const redirect = webRedirect();
-      const { error } = await sb.auth.updateUser(
-        { email: email.trim() },
-        redirect ? { emailRedirectTo: redirect } : undefined,
-      );
+      const { error } = await sb.auth.updateUser({ email: email.trim() }, redirect ? { emailRedirectTo: redirect } : undefined);
       if (error) throw error;
     },
     async resendConfirmation(email, captchaToken) {
@@ -1197,7 +1194,10 @@ export function createSupabaseBackend(): Backend {
       const me = await myId();
       if (!me) throw new Error('not signed in');
       let id = group.id;
-      if (id.startsWith('new')) {
+      const isNew = id.startsWith('new');
+      const members = () => sb.from('coach_group_members');
+      let had: string[] = [];
+      if (isNew) {
         const { data, error } = await sb
           .from('coach_groups')
           .insert({ coach_id: me, name: group.name.trim() })
@@ -1208,12 +1208,23 @@ export function createSupabaseBackend(): Backend {
       } else {
         const { error } = await sb.from('coach_groups').update({ name: group.name.trim() }).eq('id', id);
         if (error) throw error;
-        await sb.from('coach_group_members').delete().eq('group_id', id);
+        const now = await members().select('athlete_id').eq('group_id', id);
+        if (now.error) throw now.error;
+        had = now.data.map((r: Row) => r.athlete_id);
       }
-      if (group.memberIds.length) {
-        const { error } = await sb
-          .from('coach_group_members')
-          .insert(group.memberIds.map((a) => ({ group_id: id, athlete_id: a })));
+      // nejdřív přidat, pak odebrat: výpadek uprostřed nesmí skupinu vyprázdnit
+      const added = group.memberIds.filter((a) => !had.includes(a));
+      const removed = had.filter((a) => !group.memberIds.includes(a));
+      if (added.length) {
+        const { error } = await members().insert(added.map((a) => ({ group_id: id, athlete_id: a })));
+        if (error) {
+          // nová skupina bez členů by po dalším pokusu zůstala navíc
+          if (isNew) await sb.from('coach_groups').delete().eq('id', id);
+          throw error;
+        }
+      }
+      if (removed.length) {
+        const { error } = await members().delete().eq('group_id', id).in('athlete_id', removed);
         if (error) throw error;
       }
       return { ...group, id };
@@ -1251,7 +1262,8 @@ export function createSupabaseBackend(): Backend {
     async updateAssignedPlan(plan) {
       const me = await myId();
       if (!me) return;
-      await sb.from('assigned_plans').update({ plan }).eq('coach_id', me).eq('source_plan_id', plan.id);
+      const { error } = await sb.from('assigned_plans').update({ plan }).eq('coach_id', me).eq('source_plan_id', plan.id);
+      if (error) throw error;
     },
     async myCoaches() {
       const { data, error } = await sb.rpc('my_coaches');

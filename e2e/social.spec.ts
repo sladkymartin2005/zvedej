@@ -37,7 +37,8 @@ test('dlouhý chat dotáhne i nejstarší zprávy', async ({ page, backend }) =>
   await expect(async () => {
     // seznam je otočený: nahoru ke starším zprávám se jde zvětšováním posunu
     await page.evaluate(() => {
-      for (const el of document.querySelectorAll('div')) if (el.scrollHeight > el.clientHeight + 200) el.scrollTop = el.scrollHeight;
+      for (const el of document.querySelectorAll('div'))
+        if (el.scrollHeight > el.clientHeight + 200) el.scrollTop = el.scrollHeight;
     });
     await expect(oldest).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 15_000 });
@@ -45,8 +46,22 @@ test('dlouhý chat dotáhne i nejstarší zprávy', async ({ page, backend }) =>
 
 test('rozhodnutí správce jde dohledat a požádat o přezkum', async ({ page, backend }) => {
   backend.notices = [
-    { id: 'n1', user_id: USER_ID, kind: 'content_removed', reason: 'Reklama', created_at: '2026-12-01T10:00:00Z', seen_at: '2026-12-01T11:00:00Z' },
-    { id: 'n2', user_id: USER_ID, kind: 'report_dismissed', reason: null, created_at: '2026-11-01T10:00:00Z', seen_at: '2026-11-01T11:00:00Z' },
+    {
+      id: 'n1',
+      user_id: USER_ID,
+      kind: 'content_removed',
+      reason: 'Reklama',
+      created_at: '2026-12-01T10:00:00Z',
+      seen_at: '2026-12-01T11:00:00Z',
+    },
+    {
+      id: 'n2',
+      user_id: USER_ID,
+      kind: 'report_dismissed',
+      reason: null,
+      created_at: '2026-11-01T10:00:00Z',
+      seen_at: '2026-11-01T11:00:00Z',
+    },
   ];
   await login(page);
   await page.goto('./settings');
