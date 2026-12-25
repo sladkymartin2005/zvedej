@@ -9,13 +9,12 @@ import { formatTonnage } from '../training/format';
 
 const WORDMARK = require('../../../assets/images/wordmark.png');
 const LOGO_RATIO = 1433 / 381;
-/** rozměr návrhu; poměr 9 : 16 je stejný jako u obrázku ke sdílení */
-export const POSTER = { width: 360, height: 640 };
-const PAD = 16;
-/** modrý pruh s výzvou dole na obrázku ke sdílení */
-const STRIP = 78;
+/** rozměry návrhu; na obrázku ke sdílení (9 : 16) je dole navíc výzva */
+export const POSTER = { width: 360, height: 492, shareHeight: 640 };
+/** logo na výšku: levý kraj, délka a šířka po otočení */
+const LOGO = { x: 20, length: 440, thick: 440 / LOGO_RATIO };
 /** levý kraj čísel */
-const LEFT = 158;
+const LEFT = 134;
 
 export interface PosterLabels {
   workoutDone: string;
@@ -47,8 +46,9 @@ export function WorkoutPoster({
   const u = width / POSTER.width;
   const rate = successRate(logAttempts(log));
   const { invite } = labels;
-  const bottom = POSTER.height - (invite ? STRIP : 0);
-  const logo = { length: bottom - 2 * PAD, thick: (bottom - 2 * PAD) / LOGO_RATIO };
+  const height = invite ? POSTER.shareHeight : POSTER.height;
+  const top = invite ? 44 : 28;
+  const bottom = top + LOGO.length;
   // „100“ je o číslici delší
   const size = rate === 100 ? 112 : 128;
   const line = size * 1.1;
@@ -62,14 +62,14 @@ export function WorkoutPoster({
     </View>
   );
   return (
-    <View style={{ width, height: POSTER.height * u, backgroundColor: FLAG.white }}>
+    <View style={{ width, height: height * u, backgroundColor: FLAG.white }}>
       <View
         style={{
           position: 'absolute',
-          left: (8 + (logo.thick - logo.length) / 2) * u,
-          top: (bottom - PAD - (logo.length + logo.thick) / 2) * u,
-          width: logo.length * u,
-          height: logo.thick * u,
+          left: (LOGO.x + (LOGO.thick - LOGO.length) / 2) * u,
+          top: (bottom - (LOGO.length + LOGO.thick) / 2) * u,
+          width: LOGO.length * u,
+          height: LOGO.thick * u,
           transform: [{ rotate: '-90deg' }],
         }}
       >
@@ -87,23 +87,24 @@ export function WorkoutPoster({
       <Text
         style={{
           position: 'absolute',
-          left: 212 * u,
-          top: 30 * u,
-          width: 100 * u,
-          fontFamily: FONTS.black,
-          fontSize: 18 * u,
-          lineHeight: 22 * u,
+          left: 158 * u,
+          right: 0,
+          top: (top - 6) * u,
+          fontFamily: FONTS.logo,
+          fontSize: 48 * u,
+          lineHeight: 50 * u,
+          letterSpacing: -1 * u,
           color: FLAG.blue,
         }}
       >
-        {labels.workoutDone}
+        {labels.workoutDone.replace(' ', '\n')}
       </Text>
       {rate !== null ? (
         <Animated.View
           accessible
           accessibilityLabel={`${rate} % ${labels.success}`}
           style={[
-            { position: 'absolute', left: LEFT * u, right: 0, bottom: (POSTER.height - bottom + 150) * u },
+            { position: 'absolute', left: LEFT * u, right: 0, bottom: (height - bottom + 96) * u },
             rise && {
               opacity: rise,
               transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60 * u, 0] }) }],
@@ -111,8 +112,10 @@ export function WorkoutPoster({
           ]}
         >
           <Text
-            numberOfLines={1}
+            // skloněná číslice přesahuje doleva, bez okraje by se uřízla
             style={{
+              paddingLeft: 8 * u,
+              marginLeft: -8 * u,
               fontFamily: FONTS.logo,
               fontSize: size * u,
               lineHeight: line * u,
@@ -127,25 +130,16 @@ export function WorkoutPoster({
           >{`% ${labels.success}`}</Text>
         </Animated.View>
       ) : null}
-      <View style={{ position: 'absolute', left: LEFT * u, top: (bottom - 96) * u, flexDirection: 'row', gap: 22 * u }}>
+      <View style={{ position: 'absolute', left: LEFT * u, top: (bottom - 57) * u, flexDirection: 'row', gap: 22 * u }}>
         {stat(formatTonnage(logTonnage(log), unit), labels.tonnage)}
         {log.durationMin ? stat(String(log.durationMin), labels.minutes) : null}
       </View>
       {invite ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: STRIP * u,
-            paddingHorizontal: 22 * u,
-            justifyContent: 'center',
-            backgroundColor: FLAG.blue,
-          }}
-        >
-          <Text style={{ fontFamily: FONTS.logo, fontSize: 28 * u, lineHeight: 34 * u, color: FLAG.white }}>{invite.title}</Text>
-          <Text style={{ fontFamily: FONTS.semi, fontSize: 15 * u, lineHeight: 20 * u, color: FLAG.white }}>{invite.text}</Text>
+        <View style={{ position: 'absolute', left: 22 * u, top: (bottom + 40) * u }}>
+          <Text style={{ fontFamily: FONTS.logo, fontSize: 40 * u, lineHeight: 48 * u, letterSpacing: -0.8 * u, color: BRAND }}>
+            {invite.title}
+          </Text>
+          <Text style={{ fontFamily: FONTS.bold, fontSize: 16 * u, lineHeight: 22 * u, color: FLAG.blue }}>{invite.text}</Text>
         </View>
       ) : null}
     </View>
