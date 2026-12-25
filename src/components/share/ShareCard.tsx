@@ -2,13 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import React, { forwardRef } from 'react';
 import { Image, Platform, Text, View, type TextStyle } from 'react-native';
-import { exerciseName, maxName } from '../../data/exercises';
+import { maxName } from '../../data/exercises';
 import type { Lang } from '../../lib/i18n';
 import { formatDate } from '../../lib/date';
-import { BLUE, BRAND, FONTS } from '../../lib/theme';
-import { logSetCount, logTonnage } from '../../lib/training';
+import { BLUE, BRAND, FONTS, lightPalette } from '../../lib/theme';
+import { logAttempts, logTonnage, successRate } from '../../lib/training';
 import type { WorkoutLog } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
+import { AttemptRing } from '../training/AttemptRing';
 import { formatTonnage } from '../training/format';
 
 /** na webu by se `collapsable` propsal do HTML jako neplatný atribut (varování Reactu) */
@@ -19,8 +20,10 @@ export type CardRef = React.ComponentRef<typeof View>;
 /** Poměr karty 9 : 16 – přesně na Instagram story (1080 × 1920). */
 export const CARD_RATIO = 16 / 9;
 const GOLD = '#F1B100';
+const MUTED = lightPalette.textMuted;
 /** bílý nápis Zvedej (Kanit skloněný), generuje scripts/make-wordmark.mjs */
 const LOGO = require('../../../assets/images/wordmark-white.png');
+const LOGO_BLUE = require('../../../assets/images/wordmark.png');
 const LOGO_RATIO = 1433 / 381;
 
 export interface ShareRecord {
@@ -36,19 +39,15 @@ export type ShareCardProps = {
   locale: string;
   labels: {
     workoutDone: string;
+    success: string;
     record: string;
-    sets: string;
     tonnage: string;
     minutes: string;
-    weeksInRow: string;
-    previous: string;
-    more: string;
     tagline: string;
   };
   name?: string | null;
   customExercises?: { id: string; name: string }[];
   log: WorkoutLog;
-  streak?: number;
   /** zobrazit kartu rekordu místo souhrnu tréninku */
   record?: ShareRecord | null;
 };
@@ -57,7 +56,7 @@ const kgText = (kg: number) => `${formatNumber(kg, Number.isInteger(kg) ? 0 : 1)
 
 /** Sdílecí karta tréninku nebo osobního rekordu v barvách aplikace. Rozměry se počítají z `width`. */
 export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(props, ref) {
-  const { width, lang, locale, labels, name, customExercises, log, streak, record } = props;
+  const { width, locale, labels, name, log, record } = props;
   const u = width / 360;
   const height = width * CARD_RATIO;
   const txt = (size: number, font: string, color = '#FFFFFF', extra?: TextStyle): TextStyle => ({
@@ -68,6 +67,13 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
     ...extra,
   });
   const date = formatDate(log.date, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  if (!record)
+    return (
+      <View ref={ref} collapsable={NOT_COLLAPSABLE} style={{ width, height, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+        <WorkoutBody u={u} txt={txt} date={date} log={log} labels={labels} name={name} />
+      </View>
+    );
 
   return (
     <View ref={ref} collapsable={NOT_COLLAPSABLE} style={{ width, height, overflow: 'hidden' }}>
@@ -99,28 +105,8 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
       />
 
       <View style={{ flex: 1, padding: 26 * u, paddingTop: 30 * u }}>
-        {/* u tréninku logo nahoře, u rekordu je logo hlavním prvkem uprostřed */}
-        {!record && (
-          <View style={{ alignItems: 'center' }}>
-            <Logo height={44 * u} />
-          </View>
-        )}
-
         <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 20 * u }}>
-          {record ? (
-            <RecordBody {...props} u={u} txt={txt} date={date} record={record} />
-          ) : (
-            <WorkoutBody
-              u={u}
-              txt={txt}
-              date={date}
-              log={log}
-              lang={lang}
-              labels={labels}
-              customExercises={customExercises}
-              streak={streak ?? 0}
-            />
-          )}
+          <RecordBody {...props} u={u} txt={txt} date={date} record={record} />
         </View>
         {/* podpis */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 * u }}>
@@ -173,114 +159,57 @@ function Pill({
   );
 }
 
+/** Trénink: bílá karta, velké modré logo a kotouč s úspěšností. Nic navíc, ať zaujme i při rychlém prohlížení. */
 function WorkoutBody({
   u,
   txt,
   date,
   log,
-  lang,
   labels,
-  customExercises,
-  streak,
+  name,
 }: {
   u: number;
   txt: Txt;
   date: string;
   log: WorkoutLog;
-  lang: Lang;
   labels: ShareCardProps['labels'];
-  customExercises?: { id: string; name: string }[];
-  streak: number;
+  name?: string | null;
 }) {
-  const rows = log.exercises
-    .map((e) => {
-      const done = e.sets.filter((s) => s.done);
-      if (!done.length) return null;
-      const top = Math.max(...done.map((s) => s.kg));
-      const topReps = done.filter((s) => s.kg === top).map((s) => s.reps);
-      return {
-        id: e.id,
-        name: exerciseName(e.exerciseId, lang, customExercises, e.customName),
-        sets: done.length,
-        detail: top > 0 ? `${Math.max(...topReps)} × ${kgText(top)}` : `${Math.max(...done.map((s) => s.reps))} ×`,
-      };
-    })
-    .filter((x): x is NonNullable<typeof x> => !!x);
-  const shown = rows.slice(0, 6);
-  const tonnage = logTonnage(log);
-
-  return (
-    <View style={{ gap: 14 * u }}>
-      <Pill u={u} txt={txt} icon="checkmark-circle" text={labels.workoutDone} bg={BRAND} color="#FFFFFF" />
-      <View style={{ gap: 2 * u }}>
-        <Text style={txt(30, FONTS.black)} numberOfLines={2}>
-          {log.title}
-        </Text>
-        <Text style={txt(14, FONTS.medium, 'rgba(255,255,255,0.75)')}>{date}</Text>
-      </View>
-
-      <View
-        style={{
-          backgroundColor: 'rgba(255,255,255,0.09)',
-          borderRadius: 16 * u,
-          paddingVertical: 6 * u,
-          paddingHorizontal: 14 * u,
-        }}
-      >
-        {shown.map((r, i) => (
-          <View
-            key={r.id}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingVertical: 9 * u,
-              borderTopWidth: i ? 1 : 0,
-              borderTopColor: 'rgba(255,255,255,0.1)',
-              gap: 8 * u,
-            }}
-          >
-            <Text style={[txt(15, FONTS.bold), { flex: 1 }]} numberOfLines={1}>
-              {r.name}
-            </Text>
-            <Text style={txt(13, FONTS.medium, 'rgba(255,255,255,0.65)')}>{r.sets}×</Text>
-            <Text style={txt(15, FONTS.black)}>{r.detail}</Text>
-          </View>
-        ))}
-        {rows.length > shown.length ? (
-          <Text style={[txt(12, FONTS.medium, 'rgba(255,255,255,0.6)'), { paddingBottom: 8 * u }]}>
-            {labels.more.replace('{n}', String(rows.length - shown.length))}
-          </Text>
-        ) : null}
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: 10 * u }}>
-        <Big u={u} txt={txt} value={String(logSetCount(log))} label={labels.sets} />
-        <Big u={u} txt={txt} value={formatTonnage(tonnage, 'kg')} label={labels.tonnage} />
-        {log.durationMin ? <Big u={u} txt={txt} value={String(log.durationMin)} label={labels.minutes} /> : null}
-      </View>
-
-      {streak > 0 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}>
-          <Text style={txt(16, FONTS.bold)}>{labels.weeksInRow}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-function Big({ u, txt, value, label }: { u: number; txt: Txt; value: string; label: string }) {
+  const attempts = logAttempts(log);
+  const rate = successRate(attempts);
   return (
     <View
       style={{
         flex: 1,
-        backgroundColor: 'rgba(255,255,255,0.09)',
-        borderRadius: 14 * u,
-        paddingVertical: 12 * u,
         alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 52 * u,
+        paddingHorizontal: 26 * u,
       }}
     >
-      <Text style={txt(22, FONTS.black)}>{value}</Text>
-      <Text style={txt(11, FONTS.medium, 'rgba(255,255,255,0.7)')}>{label}</Text>
+      <Logo height={62 * u} blue />
+      {rate !== null ? <AttemptRing attempts={attempts} rate={rate} label={labels.success} size={264 * u} /> : null}
+      <View style={{ alignItems: 'center', gap: 4 * u }}>
+        <Text style={[txt(28, FONTS.black, BLUE[600]), { textAlign: 'center' }]}>{labels.workoutDone}</Text>
+        <Text style={txt(14, FONTS.medium, MUTED)}>{date}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 40 * u }}>
+        <Stat u={u} txt={txt} value={formatTonnage(logTonnage(log), 'kg')} label={labels.tonnage} />
+        {log.durationMin ? <Stat u={u} txt={txt} value={String(log.durationMin)} label={labels.minutes} /> : null}
+      </View>
+      <View style={{ alignItems: 'center' }}>
+        {name ? <Text style={txt(15, FONTS.bold, BLUE[600])}>{name}</Text> : null}
+        <Text style={txt(12, FONTS.medium, MUTED)}>{labels.tagline}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Stat({ u, txt, value, label }: { u: number; txt: Txt; value: string; label: string }) {
+  return (
+    <View style={{ alignItems: 'center', minWidth: 90 * u }}>
+      <Text style={txt(30, FONTS.black, BLUE[600])}>{value}</Text>
+      <Text style={txt(13, FONTS.medium, MUTED)}>{label}</Text>
     </View>
   );
 }
@@ -314,16 +243,17 @@ function RecordBody({
   );
 }
 
-/** Bílý nápis Zvedej bez pozadí. */
-function Logo({ height }: { height: number }) {
+/** Nápis Zvedej bez pozadí, bílý nebo modrý. */
+function Logo({ height, blue }: { height: number; blue?: boolean }) {
+  const source = blue ? LOGO_BLUE : LOGO;
   const width = height * LOGO_RATIO;
   if (Platform.OS === 'web') {
     // na webu obyčejný <img> – html2canvas ho vykreslí ostře
     return React.createElement('img', {
-      src: Asset.fromModule(LOGO).uri,
+      src: Asset.fromModule(source).uri,
       alt: 'Zvedej',
       style: { width, height, display: 'block' },
     });
   }
-  return <Image source={LOGO} style={{ width, height }} accessibilityLabel="Zvedej" />;
+  return <Image source={source} style={{ width, height }} accessibilityLabel="Zvedej" />;
 }

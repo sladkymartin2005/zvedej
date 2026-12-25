@@ -2,8 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { maxName } from '../../data/exercises';
 import { toast } from '../../lib/dialog';
-import { plural, pluralWord } from '../../lib/i18n';
-import { logSetCount } from '../../lib/training';
+import { pluralWord } from '../../lib/i18n';
 import { shareViewAsImage } from '../../lib/shareImage';
 import type { WorkoutLog } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
@@ -18,17 +17,15 @@ export function ShareSheet({
   onClose,
   log,
   records,
-  streak,
   customExercises,
 }: {
   visible: boolean;
   onClose: () => void;
   log: WorkoutLog | null;
   records: ShareRecord[];
-  streak: number;
   customExercises?: { id: string; name: string }[];
 }) {
-  const { t, settings, locale } = useSettings();
+  const { t, settings, locale, colors } = useSettings();
   const { profile, session } = useAuth();
   const { width: winW, height: winH } = useWindowDimensions();
   const [pick, setPick] = useState<number>(records.length ? 0 : -1);
@@ -74,7 +71,7 @@ export function ShareSheet({
             ))}
           </Row>
         )}
-        <View style={{ ...rounded(radius.lg), overflow: 'hidden' }}>
+        <View style={{ ...rounded(radius.lg), overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
           <ShareCard
             ref={card}
             width={width}
@@ -82,18 +79,14 @@ export function ShareSheet({
             locale={locale}
             name={name}
             log={log}
-            streak={streak}
             record={record}
             customExercises={customExercises}
             labels={{
               workoutDone: t('share.workoutDone'),
               record: t('share.record'),
-              sets: pluralWord(settings.lang, 'set', logSetCount(log)),
-              tonnage: t('tr.tonnage'),
+              success: t('cel.success'),
+              tonnage: t('tr.tonnage').toLowerCase(),
               minutes: pluralWord(settings.lang, 'minute', log.durationMin ?? 0),
-              weeksInRow: `${plural(settings.lang, 'week', streak)} ${t('cel.inRow')}`,
-              previous: t('share.previous'),
-              more: t('share.more'),
               tagline: t('share.tagline'),
             }}
           />

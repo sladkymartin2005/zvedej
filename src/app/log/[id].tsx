@@ -11,12 +11,12 @@ import { Gone } from '../../components/Gone';
 import { LogDetails } from '../../components/training/LogDetails';
 import { Button, Card, Field, Header, IconButton, Row, Screen, Stat } from '../../components/ui';
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
-import { dayTitle, parseISODate, todayISO } from '../../lib/date';
+import { dayTitle, todayISO } from '../../lib/date';
 import { confirm, undoToast } from '../../lib/dialog';
 import { pluralWord } from '../../lib/i18n';
 import { formatNumber } from '../../lib/units';
 import { uid } from '../../lib/id';
-import { logRecords, logSetCount, logTonnage, weekStreak, withResult } from '../../lib/training';
+import { logRecords, logSetCount, logTonnage, withResult } from '../../lib/training';
 import { ShareSheet } from '../../components/share/ShareSheet';
 import type { WorkoutLog } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -141,7 +141,6 @@ function LogDetail({ orig }: { orig: WorkoutLog }) {
         onClose={() => setSharing(false)}
         log={log}
         records={logRecords(training.data, log)}
-        streak={weekStreak(training.data, parseISODate(log.date))}
         customExercises={training.data.customExercises}
       />
     </Screen>

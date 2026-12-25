@@ -1,10 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { FLAG, FONTS } from '../../lib/theme';
+import { BRAND, FLAG, FONTS, lightPalette } from '../../lib/theme';
 
-/** neúspěšný pokus na modré ploše: světlejší červená, tmavá z loga by na ní zanikla */
-const MISS = '#FF6B6F';
 /** mezera mezi pokusy ve stupních; u hodně pokusů se zmenší, aby z nich něco zbylo */
 const gapFor = (n: number) => (n < 2 ? 0 : Math.min(5, 120 / n));
 
@@ -17,11 +15,11 @@ function arc(c: number, r: number, from: number, to: number) {
 }
 
 /**
- * Kotouč z pokusů: každý dílek je jeden pokus v pořadí, jak šly za sebou.
- * Barvy jsou jako světla rozhodčích: bílá platný, červená neplatný. Uprostřed je úspěšnost.
+ * Kotouč z pokusů na bílém pozadí: každý dílek je jeden pokus v pořadí, jak šly za sebou,
+ * modrý úspěšný, červený neúspěšný. Uprostřed je úspěšnost.
  */
 export function AttemptRing({ attempts, rate, label, size }: { attempts: boolean[]; rate: number; label: string; size: number }) {
-  const stroke = size * 0.085;
+  const stroke = size * 0.1;
   const c = size / 2;
   const r = c - stroke / 2;
   const step = 360 / attempts.length;
@@ -35,21 +33,23 @@ export function AttemptRing({ attempts, rate, label, size }: { attempts: boolean
               key={i}
               // celý kruh jedním obloukem nakreslit nejde, chybějící setinka není vidět
               d={arc(c, r, i * step + gap / 2, Math.min((i + 1) * step - gap / 2, i * step + 359.99))}
-              stroke={ok ? FLAG.white : MISS}
+              stroke={ok ? FLAG.blue : BRAND}
               strokeWidth={stroke}
               fill="none"
             />
           ))}
         </Svg>
       </View>
-      <Text style={[styles.value, { fontSize: size * 0.235, lineHeight: size * 0.29 }]}>{`${rate}\u00A0%`}</Text>
-      <Text style={[styles.label, { fontSize: Math.min(15, size * 0.075) }]}>{label}</Text>
+      <Text
+        style={[styles.value, { fontSize: size * (rate === 100 ? 0.215 : 0.235), lineHeight: size * 0.29 }]}
+      >{`${rate}\u00A0%`}</Text>
+      <Text style={[styles.label, { fontSize: size * 0.066 }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center' },
-  value: { color: FLAG.white, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  label: { color: 'rgba(255,255,255,0.8)', fontFamily: FONTS.medium },
+  value: { color: FLAG.blue, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  label: { color: lightPalette.textMuted, fontFamily: FONTS.medium },
 });

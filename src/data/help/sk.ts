@@ -109,11 +109,11 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Dokončenie tréningu',
-        a: 'Hotovo → vyplň náročnosť (RPE), pocit, telesnú hmotnosť a poznámku (nepovinné) → Dokončiť tréning. Uložia sa len odškrtnuté nástupy a neúspešné pokusy. Nasleduje zhrnutie s úspešnosťou pokusov v percentách a prípadnými novými rekordmi.',
+        a: 'Hotovo → vyplň náročnosť (RPE), pocit, telesnú hmotnosť a poznámku (nepovinné) → Dokončiť tréning. Uložia sa len odškrtnuté nástupy a neúspešné pokusy. Nasleduje zhrnutie s úspešnosťou pokusov v percentách.',
       },
       {
         q: 'Zdieľanie',
-        a: 'Po tréningu alebo v detaile tréningu klepni na „Zdieľať“. Vznikne obrázok vo formáte Instagram story: súhrn tréningu, alebo karta nového osobného rekordu.',
+        a: 'Po tréningu alebo v detaile tréningu klepni na „Zdieľať“. Vznikne obrázok vo formáte Instagram story: úspešnosť pokusov, tonáž a dĺžka. Keď v tréningu padol osobný rekord, v jeho detaile sa dá zdieľať aj karta rekordu.',
       },
       {
         q: 'Rýchly zápis (aj spätne)',

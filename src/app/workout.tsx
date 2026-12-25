@@ -6,24 +6,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useBottomInset } from '../lib/insets';
 import { WeightSheet } from '../components/training/ToolsView';
 import { WorkoutEditor } from '../components/training/WorkoutEditor';
-import { Celebration, type CelebrationData } from '../components/training/Celebration';
+import { Celebration } from '../components/training/Celebration';
 import { FeelingChips, RPE_VALUES } from '../components/training/LogDetails';
 import { MissingMaxes } from '../components/training/MissingMaxes';
 import { RestOverScreen } from '../components/training/RestOverScreen';
 import { WarmupCard } from '../components/training/WarmupCard';
 import { FormBanner } from '../components/training/FormBanner';
-import { formatTonnage } from '../components/training/format';
-import {
-  fillMissingWeights,
-  isLogged,
-  logRecords,
-  logAttempts,
-  logTonnage,
-  missingMaxes,
-  weekStreak,
-  withResult,
-  workoutFromDay,
-} from '../lib/training';
+import { fillMissingWeights, isLogged, missingMaxes, withResult, workoutFromDay } from '../lib/training';
 import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR } from '../components/ui';
 import { ITEM_H, Wheel } from '../components/WheelPicker';
 import { exerciseName } from '../data/exercises';
@@ -164,7 +153,7 @@ export default function WorkoutScreen() {
   const now = useNow(250, !!rest && !rest.over);
   const clock = useNow(1000, true);
   const [finishing, setFinishing] = useState(false);
-  const [celebrate, setCelebrate] = useState<CelebrationData | null>(null);
+  const [celebrate, setCelebrate] = useState<WorkoutLog | null>(null);
   const { session: guestSession } = useAuth();
   const [notes, setNotes] = useState('');
   const [feeling, setFeeling] = useState<WorkoutLog['feeling']>(null);
@@ -349,7 +338,7 @@ export default function WorkoutScreen() {
     return (
       <Screen>
         <Celebration
-          data={celebrate}
+          log={celebrate}
           guest={!!guestSession?.isAnonymous}
           onClose={() => {
             setCelebrate(null);
@@ -596,18 +585,8 @@ export default function WorkoutScreen() {
                 router.back();
                 return;
               }
-              // stav po uložení (data v kontextu se aktualizují až po překreslení)
-              const after = { ...training.data, logs: [log, ...training.data.logs.filter((l) => l.id !== log.id)] };
               tap();
-              setCelebrate({
-                attempts: logAttempts(log),
-                tonnage: formatTonnage(logTonnage(log), settings.unit),
-                minutes: log.durationMin ?? null,
-                streak: weekStreak(after),
-                log,
-                records: logRecords(training.data, log),
-                customExercises: training.data.customExercises,
-              });
+              setCelebrate(log);
             }}
           />
         </View>
