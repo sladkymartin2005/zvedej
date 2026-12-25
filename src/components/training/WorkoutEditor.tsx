@@ -336,7 +336,9 @@ const MARK: Track = { input: [0, 0.4, 1], opacity: [0, 1, 1], scale: [0.5, 0.7, 
 function SetCheck({ kind, on, label, onToggle }: { kind: 'done' | 'failed'; on: boolean; label: string; onToggle: () => void }) {
   const { colors } = useSettings();
   const failed = kind === 'failed';
-  const color = failed ? colors.textMuted : colors.primary;
+  // povedený pokus zeleně, nepovedený červeně
+  const fill = failed ? colors.primary : colors.success;
+  const line = failed ? colors.primaryText : colors.success;
   const [press] = useState(() => new Glide(0, 0.01));
   const [mark] = useState(() => new Glide(on ? 1 : 0, 0.005));
   useEffect(() => mark.to(on ? 1 : 0, { response: on ? 0.28 : 0.2, fade: true }), [on, mark]);
@@ -351,11 +353,11 @@ function SetCheck({ kind, on, label, onToggle }: { kind: 'done' | 'failed'; on: 
       onPress={onToggle}
     >
       <HitArea slop={CHECK_SLOP} />
-      <GlideView glide={press} track={PRESS} style={[styles.check, { borderColor: failed ? colors.border : color }]}>
+      <GlideView glide={press} track={PRESS} style={[styles.check, { borderColor: line }]}>
         {/* prázdný křížek je vidět i před klepnutím, aby se kroužky nepletly */}
-        {failed && <Ionicons name="close" size={20} color={color} />}
-        <GlideView glide={mark} track={MARK} style={[styles.checkFill, { backgroundColor: color }]}>
-          <Ionicons name={failed ? 'close' : 'checkmark'} size={20} color={failed ? colors.bg : colors.onPrimary} />
+        {failed && <Ionicons name="close" size={20} color={line} />}
+        <GlideView glide={mark} track={MARK} style={[styles.checkFill, { backgroundColor: fill }]}>
+          <Ionicons name={failed ? 'close' : 'checkmark'} size={20} color={failed ? colors.onPrimary : colors.bg} />
         </GlideView>
       </GlideView>
     </Pressable>
