@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
+import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
 import { defaultPctOf, planWeek } from '../../lib/training';
 import type { PlanDay, PlanExercise, SetScheme, TrainingPlan } from '../../lib/types';
@@ -33,6 +34,8 @@ export function DayExercises({
   const week = planWeek(plan);
   const [picker, setPicker] = useState(false);
   const [edit, setEdit] = useState<{ exId: string; scheme: SetScheme | null } | null>(null);
+
+  const remove = useUndoRemove(day.exercises, (exercises) => onChange((d) => ({ ...d, exercises })));
 
   const patchEx = (exId: string, fn: (e: PlanExercise) => PlanExercise) =>
     onChange((d) => ({ ...d, exercises: d.exercises.map((e) => (e.id === exId ? fn(e) : e)) }));
@@ -96,7 +99,9 @@ export function DayExercises({
                 size={18}
                 color={colors.textMuted}
                 label={t('common.delete')}
-                onPress={() => onChange((d) => ({ ...d, exercises: d.exercises.filter((y) => y.id !== e.id) }))}
+                onPress={() =>
+                  remove(e.id, exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName))
+                }
               />
             </Row>
             <Row style={{ flexWrap: 'wrap' }} gap={8}>

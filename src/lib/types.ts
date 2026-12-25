@@ -325,13 +325,21 @@ export interface CustomDrill {
   group: 'warm' | 'mobility' | 'stretch' | 'activation';
 }
 
+export interface CustomExercise {
+  id: string;
+  name: string;
+  /** odebraný z nabídky; zůstává kvůli názvům ve starých trénincích a plánech */
+  hidden?: boolean;
+  updatedAt?: string;
+}
+
 export interface TrainingData {
   version: 1;
   plans: TrainingPlan[];
   logs: WorkoutLog[];
   /** tréninková maxima v kg dle exerciseId */
   maxes: Record<string, number>;
-  customExercises: { id: string; name: string }[];
+  customExercises: CustomExercise[];
   /** cviky přidané uživatelem do sekce „Moje maxima“ (i bez zadané hodnoty) */
   maxLifts?: string[];
   /** deník regenerace (zdravotní údaje – jen s výslovným souhlasem) */
@@ -352,7 +360,7 @@ export interface TrainingData {
   meets?: Meet[];
   /** osobáky v profilu převzaté ze závodů: co tam bylo předtím (own) a co jsme zapsali (shown) */
   prOrigin?: PrOrigin;
-  /** kdy se naposled změnila jedna položka (max:<cvik>, consent, share) – pro spojení dvou zařízení */
+  /** kdy se naposled změnila jedna položka (max:<cvik>, consent, share) nebo smazal den deníku (well:<datum>) – pro spojení dvou zařízení */
   stamps?: Record<string, string>;
   updatedAt: string;
 }

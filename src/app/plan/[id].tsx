@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Gone } from '../../components/Gone';
 import { CalendarPicker } from '../../components/CalendarPicker';
 import { DayExercises } from '../../components/training/DayExercises';
 import { DayRoutines } from '../../components/training/DayRoutines';
@@ -27,8 +28,18 @@ const WEEKS: number[] = [0, ...range(1, 24)];
 const INCREMENTS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
 const WD = [0, 1, 2, 3, 4, 5, 6];
 
-export default function PlanEditor() {
+export default function PlanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useSettings();
+  const { data } = useTraining();
+  const found = data.plans.some((p) => p.id === id);
+  // otevřený plán zůstane na obrazovce i při odjezdu po smazání
+  const [opened, setOpened] = useState(found);
+  if (found && !opened) setOpened(true);
+  return opened || id === 'new' ? <PlanEditor key={id} id={id} /> : <Gone icon="calendar-outline" text={t('tr.planGone')} />;
+}
+
+function PlanEditor({ id }: { id: string }) {
   const { t, colors } = useSettings();
   const training = useTraining();
   const existing = training.data.plans.find((p) => p.id === id) ?? null;

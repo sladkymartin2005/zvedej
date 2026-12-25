@@ -8,7 +8,7 @@ import { Banner, Button, Card, Header, IconButton, ListGroup, ListItem, Row, Scr
 import { CheckIn } from '../components/wellness/CheckIn';
 import { ReadinessRing, readinessText } from '../components/wellness/ReadinessBadge';
 import { addDays, formatDate, toISODate, todayISO } from '../lib/date';
-import { confirm, toast } from '../lib/dialog';
+import { confirm, toast, undoToast } from '../lib/dialog';
 import type { TKey } from '../lib/i18n';
 import { readiness, weekReadiness, wellnessSeries } from '../lib/wellness';
 import { FONTS } from '../lib/theme';
@@ -124,6 +124,15 @@ export default function WellnessScreen() {
               toast(t('well.saved'));
             }}
           />
+          {entry && (
+            <Button
+              kind="ghost"
+              small
+              icon="trash-outline"
+              title={t('well.deleteDay')}
+              onPress={() => undoToast(t('well.dayDeleted'), t('common.undo'), training.deleteWellness(date))}
+            />
+          )}
         </Card>
 
         {series.length > 1 && (

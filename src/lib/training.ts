@@ -1,7 +1,18 @@
 import { getExercise, MAX_LIFTS } from '../data/exercises';
 import { addDays, parseISODate, startOfWeek, toISODate, todayISO, weekNumberSince, weekdayMon0 } from './date';
 import { uid } from './id';
-import type { AssignedPlan, LoadSpec, LoggedExercise, PlanDay, Routine, SetScheme, TrainingData, TrainingPlan, WorkoutLog } from './types';
+import type {
+  AssignedPlan,
+  CustomExercise,
+  LoadSpec,
+  LoggedExercise,
+  PlanDay,
+  Routine,
+  SetScheme,
+  TrainingData,
+  TrainingPlan,
+  WorkoutLog,
+} from './types';
 import { roundTo } from './units';
 
 export const EMPTY_TRAINING: TrainingData = {
@@ -274,6 +285,37 @@ export function withPlanFrom(d: TrainingData, edited: TrainingPlan, startISO: st
   return { data: { ...d, plans: [...plans, copy] }, id: copy.id };
 }
 
+/* ---------- vlastní cviky ---------- */
+
+const patchExercise = (d: TrainingData, id: string, patch: Partial<CustomExercise>): TrainingData => ({
+  ...d,
+  customExercises: d.customExercises.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: new Date().toISOString() } : c)),
+});
+
+/** vlastní cviky, které se nabízejí k výběru (bez odebraných) */
+export const pickableExercises = (d: TrainingData) => d.customExercises.filter((c) => !c.hidden);
+
+/** Přidá vlastní cvik; stejný název jako u existujícího (i odebraného) vrátí ten původní i s jeho historií. */
+export function withCustomExercise(d: TrainingData, name: string, id = uid('cx')) {
+  const clean = name.trim();
+  const old = d.customExercises.find((c) => c.name.toLowerCase() === clean.toLowerCase());
+  if (old) return { data: old.hidden ? patchExercise(d, old.id, { hidden: false }) : d, id: old.id };
+  return { data: { ...d, customExercises: [...d.customExercises, { id, name: clean }] }, id };
+}
+
+export const withRenamedExercise = (d: TrainingData, id: string, name: string) =>
+  name.trim() ? patchExercise(d, id, { name: name.trim() }) : d;
+
+/** Odebere cvik jen z nabídky, názvy v uložených trénincích a plánech zůstanou. */
+export const withoutCustomExercise = (d: TrainingData, id: string) => patchExercise(d, id, { hidden: true });
+
+/** Smaže jeden den deníku regenerace; čas smazání zabrání návratu z jiného zařízení. */
+export const withoutWellness = (d: TrainingData, date: string): TrainingData => ({
+  ...d,
+  wellness: (d.wellness ?? []).filter((w) => w.date !== date),
+  stamps: { ...d.stamps, [`well:${date}`]: new Date().toISOString() },
+});
+
 export function mergeTraining(local: TrainingData, remote: TrainingData | null): TrainingData {
   if (!remote) return local;
   // Sloučení po záznamech (tréninky a plány se z offline zařízení neztratí):
@@ -295,8 +337,12 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
   const logs = byId(older.logs ?? [], newer.logs ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const planAt = (p: TrainingPlan) => ((p.statusAt ?? '') > (p.updatedAt ?? '') ? p.statusAt! : (p.updatedAt ?? ''));
   const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => (planAt(o) > planAt(n) ? o : n));
-  const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (_o, n) => n);
-  const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
+  const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (o, n) =>
+    (o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n,
+  );
+  const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) =>
+    (o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n,
+  );
   const customDrills = byId(older.customDrills ?? [], newer.customDrills ?? [], (_o, n) => n);
   const meets = byId(older.meets ?? [], newer.meets ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const hist = new Map<string, { exerciseId: string; kg: number; date: string }>();
@@ -320,7 +366,9 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
   const consentAt = (d: TrainingData) => d.stamps?.consent ?? d.wellnessConsentAt ?? '';
   const stamped = older.stamps?.consent || newer.stamps?.consent;
   const consent = stamped && consentAt(older) > consentAt(newer) ? older : newer;
-  const wellness = consent.wellnessConsentAt === null ? [] : [...well.values()];
+  // den smazaný na jednom zařízení se z druhého nevrátí, pokud ho člověk nevyplnil znovu
+  const wellness =
+    consent.wellnessConsentAt === null ? [] : [...well.values()].filter((w) => (stamps[`well:${w.date}`] ?? '') < w.updatedAt);
   return {
     ...newer,
     maxes,
@@ -449,9 +497,7 @@ export function raisesMax(data: TrainingData, record: { exerciseId: string; kg: 
  * Při úpravě staršího tréninku (`before`) jen cviky, kde se výkon zvedl.
  */
 export function maxOffers(data: TrainingData, log: WorkoutLog, before?: WorkoutLog) {
-  return logRecords(data, log).filter(
-    (r) => raisesMax(data, r) && (!before || r.kg > bestKg(before, r.exerciseId)),
-  );
+  return logRecords(data, log).filter((r) => raisesMax(data, r) && (!before || r.kg > bestKg(before, r.exerciseId)));
 }
 
 /** Doplňkové cviky ze šablony jako cviky tréninku (vlastní položky jako vlastní cvik s názvem). */

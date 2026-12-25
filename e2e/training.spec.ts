@@ -1,0 +1,144 @@
+import { expect } from '@playwright/test';
+import type { TrainingData } from '../src/lib/types';
+import type { Backend } from './backend';
+import { login, test } from './app';
+
+const day = (back: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - back);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const log = {
+  id: 'wl_test',
+  date: day(3),
+  planId: null,
+  dayId: null,
+  title: 'Těžké trhy',
+  exercises: [{ id: 'le_1', exerciseId: 'cx_test', sets: [{ reps: 2, kg: 70, done: true }] }],
+  rpe: 7,
+  createdAt: `${day(3)}T10:00:00Z`,
+};
+const seed = (backend: Backend, more: Partial<TrainingData> = {}) => {
+  const updatedAt = new Date().toISOString();
+  backend.training = {
+    updated_at: updatedAt,
+    data: {
+      version: 1,
+      plans: [],
+      logs: [log],
+      maxes: { snatch: 80 },
+      customExercises: [{ id: 'cx_test', name: 'Trh s výdrží' }],
+      updatedAt,
+      ...more,
+    } satisfies TrainingData,
+  };
+};
+const saved = (backend: Backend) => backend.training?.data as TrainingData;
+
+test('uložený trénink jde opravit včetně data, náročnosti a pocitu', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: /Datum/ }).click();
+  await page.getByRole('button', { name: 'Předchozí měsíc' }).click();
+  await page.getByText('15', { exact: true }).last().click();
+  await page.getByRole('button', { name: /Délka/ }).click();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await page.getByText('Pohoda').click();
+  await page.getByRole('button', { name: 'Uložit', exact: true }).click();
+  await expect.poll(() => saved(backend).logs[0].feeling, { timeout: 15_000 }).toBe('easy');
+  expect(saved(backend).logs[0].date).toMatch(/-15$/);
+  expect(saved(backend).logs[0].durationMin).toBeGreaterThan(0);
+  expect(saved(backend).logs).toHaveLength(1);
+});
+
+test('rozdělaná úprava tréninku se neztratí bez ptaní', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByPlaceholder('Název tréninku').fill('Lehké trhy');
+  await page.getByRole('button', { name: 'Zpět' }).click();
+  await expect(page.getByText('Zahodit změny?')).toBeVisible();
+  await page.getByRole('button', { name: 'Upravovat' }).click();
+  await expect(page.getByPlaceholder('Název tréninku')).toHaveValue('Lehké trhy');
+});
+
+test('zopakování tréninku se nejdřív zeptá, když už jeden běží', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: 'Zopakovat' }).click();
+  await expect(page.getByRole('button', { name: 'Hotovo' })).toBeVisible();
+  await page.getByRole('checkbox').first().click();
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: 'Zopakovat' }).click();
+  await expect(page.getByText('Máš rozdělaný jiný trénink')).toBeVisible();
+  await page.getByRole('button', { name: 'Pokračovat v rozdělaném' }).click();
+  await expect(page.getByRole('button', { name: 'Hotovo' })).toBeVisible();
+  await expect(page.getByText('1/1 nástup').last()).toBeVisible();
+});
+
+test('trénink bez odškrtnutého nástupu se neuloží prázdný', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: 'Zopakovat' }).click();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await expect(page.getByText('Zatím nemáš odškrtnutý žádný nástup')).toBeVisible();
+  await page.getByRole('button', { name: 'Odškrtnout všechno' }).click();
+  await page.getByRole('button', { name: 'Dokončit trénink' }).click();
+  await expect.poll(() => saved(backend).logs.length, { timeout: 15_000 }).toBe(2);
+  expect(saved(backend).logs[1].exercises[0].sets).toEqual([{ reps: 2, kg: 70, done: true }]);
+});
+
+test('smazaný cvik jde vrátit na původní místo', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: 'Smazat' }).first().click();
+  await expect(page.getByText('Trh s výdrží', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Vrátit' }).click();
+  await expect(page.getByText('Trh s výdrží', { exact: true })).toBeVisible();
+});
+
+test('vlastní cvik jde přejmenovat a odebrat z nabídky', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: 'Přidat cvik' }).click();
+  await page.getByRole('button', { name: 'Upravit cvik Trh s výdrží' }).click();
+  await page.getByLabel('Název cviku').fill('Trh s pauzou');
+  await page.getByRole('button', { name: 'Uložit', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Upravit cvik Trh s pauzou' }).click();
+  await page.getByRole('button', { name: 'Odebrat z nabídky' }).click();
+  await expect(page.getByRole('button', { name: 'Upravit cvik Trh s pauzou' })).toBeHidden();
+  await expect.poll(() => saved(backend).customExercises[0].hidden, { timeout: 15_000 }).toBe(true);
+  // v uloženém tréninku název zůstal
+  expect(saved(backend).customExercises[0].name).toBe('Trh s pauzou');
+});
+
+test('smazaný den deníku regenerace jde vrátit a pak opravdu zmizí', async ({ page, backend }) => {
+  const at = new Date().toISOString();
+  seed(backend, {
+    wellnessConsentAt: at,
+    wellness: [{ date: day(0), sleepHours: 8, sleep: 4, energy: 4, soreness: 4, mood: 4, updatedAt: at }],
+  });
+  await login(page);
+  await page.goto('./wellness');
+  await page.getByRole('button', { name: 'Smazat tento den' }).click();
+  await expect(page.getByRole('button', { name: 'Smazat tento den' })).toBeHidden();
+  await page.getByRole('button', { name: 'Vrátit' }).click();
+  await page.getByRole('button', { name: 'Smazat tento den' }).click();
+  await expect.poll(() => saved(backend).wellness, { timeout: 15_000 }).toEqual([]);
+});
+
+test('odkaz na smazaný plán nebo trénink řekne, že už tu není', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./plan/neexistuje');
+  await expect(page.getByText('Tenhle plán už tu není')).toBeVisible();
+  await page.goto('./log/neexistuje');
+  await expect(page.getByText('Tenhle trénink už tu není')).toBeVisible();
+  await page.goto('./team/assign/neexistuje');
+  await expect(page.getByText('Tenhle plán už tu není')).toBeVisible();
+});

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { exerciseName } from '../../data/exercises';
+import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
 import { lastWeightFor } from '../../lib/training';
 import type { LoggedExercise } from '../../lib/types';
@@ -42,6 +43,7 @@ export function WorkoutEditor({
   // návrhy, které uživatel použil nebo zavřel
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
   const [rowKeys] = useState(() => new RowKeys());
+  const remove = useUndoRemove(exercises, onChange);
 
   const patchEx = (exId: string, fn: (e: LoggedExercise) => LoggedExercise) =>
     onChange(exercises.map((e) => (e.id === exId ? fn(e) : e)));
@@ -103,7 +105,7 @@ export function WorkoutEditor({
                     size={20}
                     color={colors.textMuted}
                     label={t('common.delete')}
-                    onPress={() => onChange(exercises.filter((x) => x.id !== e.id))}
+                    onPress={() => remove(e.id, name)}
                   />
                 </Row>
                 {suggestDate && !dismissed.has(e.id)

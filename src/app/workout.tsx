@@ -7,6 +7,7 @@ import { useBottomInset } from '../lib/insets';
 import { WeightSheet } from '../components/training/ToolsView';
 import { WorkoutEditor } from '../components/training/WorkoutEditor';
 import { Celebration, type CelebrationData } from '../components/training/Celebration';
+import { FeelingChips, RPE_VALUES } from '../components/training/LogDetails';
 import { MissingMaxes } from '../components/training/MissingMaxes';
 import { RestOverScreen } from '../components/training/RestOverScreen';
 import { WarmupCard } from '../components/training/WarmupCard';
@@ -21,12 +22,11 @@ import {
   weekStreak,
   workoutFromDay,
 } from '../lib/training';
-import { Button, Chip, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR } from '../components/ui';
-import { ITEM_H, range, Wheel } from '../components/WheelPicker';
+import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR } from '../components/ui';
+import { ITEM_H, Wheel } from '../components/WheelPicker';
 import { exerciseName } from '../data/exercises';
-import { toast, undoToast } from '../lib/dialog';
+import { confirm, notify, toast, undoToast } from '../lib/dialog';
 import { parseISODate } from '../lib/date';
-import type { TKey } from '../lib/i18n';
 import { endRestActivity, markRestOver, onLiveActivityDone, startRestActivity } from '../lib/liveActivity';
 import {
   cancelRestNotification,
@@ -46,8 +46,6 @@ import { useTraining } from '../providers/TrainingProvider';
 import { OfflineBadge } from '../components/OfflineBadge';
 import { onRestEvent } from '../lib/restEvents';
 import { easedGradient } from '../lib/gradient';
-
-const RPE = range(1, 10, 0.5);
 
 /** Modrý pruh, který plynule ubíhá zprava doleva; jeho pravý okraj je měkký jako mlha. */
 function RestFill({ until, total, color }: { until: number; total: number; color: string }) {
@@ -89,18 +87,12 @@ function RestFill({ until, total, color }: { until: number; total: number; color
             Platform.OS !== 'web' && { transform: [{ translateX: x }] },
           ]}
         >
-          <LinearGradient
-            {...fog}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
+          <LinearGradient {...fog} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       )}
     </View>
   );
 }
-const FEELINGS = ['easy', 'ok', 'hard', 'bad'] as const;
 
 function useNow(ms: number, enabled: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -318,6 +310,21 @@ export default function WorkoutScreen() {
     [],
   );
 
+  /** Bez jediné odškrtnuté série by se uložil prázdný trénink (samotná rozcvička stačí). */
+  const finish = async () => {
+    if (!active) return;
+    const sets = active.exercises.flatMap((e) => e.sets);
+    if (!sets.some((s) => s.done) && !active.warmup?.done.length) {
+      if (!sets.length) return notify(t('tr.finishNoExercise'));
+      if (!(await confirm(t('tr.finishNoneQ'), { ok: t('tr.tickAll'), cancel: t('tr.backToWorkout') }))) return;
+      training.updateActive((w) => ({
+        ...w,
+        exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: true })) })),
+      }));
+    }
+    setFinishing(true);
+  };
+
   // po dokončení tréninku: oslava (aktivní trénink už neexistuje)
   if (celebrate) {
     return (
@@ -341,8 +348,11 @@ export default function WorkoutScreen() {
   if (!active) {
     return (
       <Screen>
-        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />} title={t('tab.training')} />
-        <Empty icon="barbell-outline" text={t('tr.noLogs')} />
+        <Header
+          left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+          title={t('tab.training')}
+        />
+        <Empty icon="barbell-outline" text={t('tr.noActive')} />
       </Screen>
     );
   }
@@ -370,7 +380,7 @@ export default function WorkoutScreen() {
             </T>
           </View>
         }
-        right={active.notStarted ? undefined : <Button small title={t('common.done')} onPress={() => setFinishing(true)} />}
+        right={active.notStarted ? undefined : <Button small title={t('common.done')} onPress={finish} />}
       />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 170, gap: 12 }}>
         <OfflineBadge compact />
@@ -499,22 +509,13 @@ export default function WorkoutScreen() {
           <T v="label" muted>
             {t('tr.feelingTitle')}
           </T>
-          <Row style={{ flexWrap: 'wrap' }} gap={8}>
-            {FEELINGS.map((f) => (
-              <Chip
-                key={f}
-                label={t(`tr.feeling.${f}` as TKey)}
-                on={feeling === f}
-                onPress={() => setFeeling(feeling === f ? null : f)}
-              />
-            ))}
-          </Row>
+          <FeelingChips value={feeling} onChange={setFeeling} />
           {/* náročnost a tělesná hmotnost vedle sebe, aby se vše vešlo bez posouvání */}
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Wheel
                 label={t('tr.rpe')}
-                values={RPE}
+                values={RPE_VALUES}
                 value={rpe}
                 onChange={setRpe}
                 width={130}
@@ -543,7 +544,9 @@ export default function WorkoutScreen() {
                 }}
               >
                 <Ionicons name="scale-outline" size={18} color={colors.primaryText} />
-                <T tabular style={{ fontSize: 17, fontFamily: FONTS.black }}>{bw ? formatBodyweight(bw, settings.unit) : '—'}</T>
+                <T tabular style={{ fontSize: 17, fontFamily: FONTS.black }}>
+                  {bw ? formatBodyweight(bw, settings.unit) : '—'}
+                </T>
               </View>
             </Pressable>
           </Row>
