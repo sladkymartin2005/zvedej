@@ -173,6 +173,34 @@ test('po posledním nástupu tréninku se pauza nespustí', async ({ page, backe
   await expect(rest).toBeHidden();
 });
 
+test('týdny v řadě jsou jen v přehledu týdne, na Svazu ne', async ({ page, backend }) => {
+  const createdAt = `${day(10)}T10:00:00Z`;
+  seed(backend, {
+    logs: [
+      { ...log, date: day(0) },
+      { ...log, id: 'wl_old', date: day(7) },
+    ],
+    plans: [
+      {
+        id: 'p1',
+        name: 'Blok',
+        startDate: day(10),
+        endDate: null,
+        status: 'active',
+        weeks: 6,
+        days: [],
+        createdAt,
+        updatedAt: createdAt,
+      },
+    ],
+  });
+  await login(page);
+  await expect(page.getByText(/^Týden \d z 6/)).toBeVisible();
+  await expect(page.getByText(/v řadě/)).toHaveCount(0);
+  await page.goto('./training');
+  await expect(page.getByText('týdny v řadě')).toBeVisible();
+});
+
 test('smazaný cvik jde vrátit na původní místo', async ({ page, backend }) => {
   seed(backend);
   await login(page);
@@ -322,7 +350,11 @@ const planFor = (weekdays: number[]) => ({
           name: 'Trhy',
           weekdays,
           exercises: [
-            { id: 'e1', exerciseId: 'snatch', schemes: [{ id: 's1', sets: 1, reps: 2, load: { type: 'kg' as const, value: 60 } }] },
+            {
+              id: 'e1',
+              exerciseId: 'snatch',
+              schemes: [{ id: 's1', sets: 1, reps: 2, load: { type: 'kg' as const, value: 60 } }],
+            },
           ],
         },
       ],

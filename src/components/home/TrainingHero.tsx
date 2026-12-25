@@ -5,10 +5,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
 import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
-import { plural, type TKey } from '../../lib/i18n';
+import type { TKey } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { activePlan, copyRoutine, dayForDate, dayLabel, logForDate, planWeek, weekStreak, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, logForDate, planWeek, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatWeight, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -41,7 +41,6 @@ export function TrainingHero() {
   const day = plan ? dayForDate(plan, now) : null;
   const done = logForDate(data, today);
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
-  const streak = weekStreak(data);
   const date = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const start = (p: TrainingPlan, d: PlanDay) => {
@@ -150,15 +149,7 @@ export function TrainingHero() {
     );
   }
 
-  const footer =
-    plan && !active
-      ? [
-          plan.weeks ? t('tr.weekOfTotal', { n: planWeek(plan, now), total: plan.weeks }) : null,
-          streak > 0 ? `${plural(settings.lang, 'week', streak)} ${t('cel.inRow')}` : null,
-        ]
-          .filter(Boolean)
-          .join(', ')
-      : null;
+  const footer = plan?.weeks && !active ? t('tr.weekOfTotal', { n: planWeek(plan, now), total: plan.weeks }) : null;
 
   return (
     <View style={styles.card}>
