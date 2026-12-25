@@ -24,7 +24,7 @@ import {
   yearBests,
   type MeetLift,
 } from '../lib/meets';
-import { FONTS } from '../lib/theme';
+import { FLAG, FONTS, GOLD, radius, rounded } from '../lib/theme';
 import type { Gender, Meet } from '../lib/types';
 import { formatNumber, formatWeight, toDisplay } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
@@ -32,6 +32,9 @@ import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
 import { useAttempt } from '../hooks/useRemote';
 import { HitArea } from '../components/HitArea';
+
+/** vedlejší text na barevné kartě se souhrnem roku */
+const SOFT = 'rgba(255,255,255,0.85)';
 
 const TABS = ['list', 'chart'] as const;
 type Tab = (typeof TABS)[number];
@@ -216,7 +219,7 @@ function Best({
   onYear: (y: string) => void;
   gender: Gender | null;
 }) {
-  const { t, colors, tap, locale } = useSettings();
+  const { t, colors, isDark, tap, locale } = useSettings();
   const one = bestMeet(meets);
   return (
     <View style={{ gap: 12 }}>
@@ -245,21 +248,27 @@ function Best({
           })}
         </ScrollView>
       ) : null}
-      <Lifts
-        title={t('meet.best', { year })}
-        hint={t('meet.bestHint')}
-        values={bestLifts(meets)}
-        points={bestPoints(meets, gender)}
-      />
-      {one ? (
+      {/* souhrn roku je jedna barevná karta, seznam závodů pod ní zůstává na pozadí; v tmavém režimu by na světlejší modré nebyl vidět Sinclair */}
+      <View style={[styles.best, { backgroundColor: isDark ? colors.primarySoft : colors.supportFill }]}>
         <Lifts
-          title={t('meet.bestOne')}
-          hint={t('meet.bestOneHint', { meet: `${one.name || one.place} ${formatDate(one.date, locale)}` })}
-          values={{ snatch: one.snatch, cleanJerk: one.cleanJerk, total: meetTotal(one) }}
-          points={meetPoints(one, gender)}
-          weight={one.bodyweight}
+          title={t('meet.best', { year })}
+          hint={t('meet.bestHint')}
+          values={bestLifts(meets)}
+          points={bestPoints(meets, gender)}
         />
-      ) : null}
+        {one ? (
+          <>
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.25)' }} />
+            <Lifts
+              title={t('meet.bestOne')}
+              hint={t('meet.bestOneHint', { meet: `${one.name || one.place} ${formatDate(one.date, locale)}` })}
+              values={{ snatch: one.snatch, cleanJerk: one.cleanJerk, total: meetTotal(one) }}
+              points={meetPoints(one, gender)}
+              weight={one.bodyweight}
+            />
+          </>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -277,23 +286,27 @@ function Lifts({
   points: Record<MeetLift, number | null>;
   weight?: number | null;
 }) {
-  const { t, settings, colors } = useSettings();
+  const { t, settings } = useSettings();
   return (
-    <View style={{ marginBottom: 16 }}>
-      <T v="h3">{title}</T>
-      <T v="small" muted>
+    <View>
+      <T v="h3" color={FLAG.white}>
+        {title}
+      </T>
+      <T v="small" color={SOFT}>
         {hint}
       </T>
-      {weight ? <WeighIn kg={weight} /> : null}
+      {weight ? <WeighIn kg={weight} color={SOFT} /> : null}
       <Row gap={8} style={{ marginTop: 8 }}>
         {MEET_LIFTS.map((l) => (
           <View key={l} style={{ flex: 1 }}>
-            <T v="h1">{formatWeight(values[l], settings.unit, { suffix: false })}</T>
-            <T v="small" muted>
+            <T v="h1" color={FLAG.white}>
+              {formatWeight(values[l], settings.unit, { suffix: false })}
+            </T>
+            <T v="small" color={SOFT}>
               {t(LIFT_LABEL[l])}
             </T>
             {points.snatch || points.cleanJerk ? (
-              <T v="small" tabular color={colors.sinclair} style={{ fontFamily: FONTS.bold }}>
+              <T v="small" tabular color={GOLD} style={{ fontFamily: FONTS.bold }}>
                 {formatMetric(points[l], 'sinclair', settings.unit)}
               </T>
             ) : null}
@@ -305,10 +318,10 @@ function Lifts({
 }
 
 /** „Hmotnost 80,55 kg“ – kolik závodník navážil. */
-function WeighIn({ kg }: { kg: number }) {
+function WeighIn({ kg, color }: { kg: number; color?: string }) {
   const { t, settings } = useSettings();
   return (
-    <T v="small" muted tabular>
+    <T v="small" muted tabular color={color}>
       {`${t('meet.weight')} ${formatNumber(toDisplay(kg, settings.unit), 2)} ${settings.unit}`}
     </T>
   );
@@ -402,6 +415,7 @@ function MeetRow({
 }
 
 const styles = StyleSheet.create({
+  best: { ...rounded(radius.xl), padding: 20, gap: 16 },
   head: { flexDirection: 'row', alignItems: 'baseline', borderBottomWidth: 2, marginTop: 32, paddingBottom: 8 },
   year: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2 },
   row: { paddingVertical: 16, gap: 2 },
