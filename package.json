@@ -1,7 +1,7 @@
 {
   "name": "zvedej",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "entry.js",
   "dependencies": {
     "@expo-google-fonts/jost": "^0.4.2",
     "@expo-google-fonts/kanit": "^0.4.1",
