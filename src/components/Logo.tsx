@@ -1,34 +1,28 @@
 import { Image } from 'expo-image';
 import React from 'react';
 import Svg, { G, Rect } from 'react-native-svg';
+import { BAR, BARBELL_RATIO, PLATE_25, barbellRects, type BarbellPart } from '../lib/barbellSpec';
 
 export const PLATE_RED = '#A50F15';
 export const PLATE_BLUE = '#1E5AA8';
 
-/** osa činky na bílém pozadí úvodní obrazovky */
-export const SPLASH_BAR = '#AEB9C8';
-const SPLASH_COLLAR = '#7F8DA3';
-/** kotouče úvodní činky: hlavní červená aplikace (BRAND v theme.ts) */
-const SPLASH_PLATE = PLATE_RED;
+/** barvy úvodní činky na bílém pozadí; kotouče mají hlavní červenou aplikace (BRAND v theme.ts) */
+const SPLASH_FILL: Record<BarbellPart, string> = {
+  shaft: '#AEB9C8',
+  sleeve: '#AEB9C8',
+  flange: '#7F8DA3',
+  plate: PLATE_RED,
+  collar: '#7F8DA3',
+};
 
-/**
- * Konec činky pro bílou úvodní obrazovku: tři červené kotouče (mezery mezi nimi prosvítají),
- * šedomodrá osa, bez kotoučku za uzávěrem. Stejné souřadnice 0–120 × 0–120 jako BarbellEnd.
- */
-function SplashBarbellEnd() {
+/** Celá činka v měřítku podle rozměrů v lib/barbellSpec: tři červené 25kg kotouče na každé straně. */
+export function SplashBarbell({ width }: { width: number }) {
   return (
-    <G>
-      {/* konec osy a uzávěr */}
-      <Rect x="4" y="55" width="17" height="10" rx="2" fill={SPLASH_BAR} />
-      <Rect x="19" y="47" width="11" height="26" rx="3" fill={SPLASH_COLLAR} />
-      {/* tři červené kotouče, stejně velké */}
-      <Rect x="32" y="5" width="16" height="110" rx="4.5" fill={SPLASH_PLATE} />
-      <Rect x="50.5" y="5" width="16" height="110" rx="4.5" fill={SPLASH_PLATE} />
-      <Rect x="69" y="5" width="16" height="110" rx="4.5" fill={SPLASH_PLATE} />
-      <Rect x="85.5" y="50" width="5.5" height="20" rx="2" fill={SPLASH_COLLAR} />
-      {/* osa ke středu bez zaoblení vpravo, aby navázala na střední část bez švu */}
-      <Rect x="91" y="56" width="29" height="8" fill={SPLASH_BAR} />
-    </G>
+    <Svg width={width} height={width / BARBELL_RATIO} viewBox={`0 0 ${BAR.length} ${PLATE_25.diameter}`}>
+      {barbellRects(3).map((r, i) => (
+        <Rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} rx={r.rx} fill={SPLASH_FILL[r.part]} />
+      ))}
+    </Svg>
   );
 }
 
@@ -56,17 +50,6 @@ function BarbellEnd({ bar = '#FFFFFF' }: { bar?: string }) {
       <Rect x="78" y="50" width="6" height="20" rx="2" fill="#DDE3EA" />
       <Rect x="84" y="56" width="36" height="8" rx="3" fill={bar} />
     </G>
-  );
-}
-
-/** Polovina činky (levá, nebo zrcadlená pravá) – na úvodní obrazovce s nápisem uprostřed. */
-export function BarbellHalf({ height = 110, flip = false }: { height?: number; flip?: boolean }) {
-  return (
-    <Svg width={height} height={height} viewBox="0 0 120 120">
-      <G transform={flip ? 'translate(120 0) scale(-1 1)' : undefined}>
-        <SplashBarbellEnd />
-      </G>
-    </Svg>
   );
 }
 

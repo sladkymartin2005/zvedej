@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import { BARBELL_RATIO } from '../lib/barbellSpec';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { FALL_PHASES, FALL_TOTAL_MS, HOLD_MS, fallKeyframes } from '../lib/splashFall';
 import { BRAND, FONTS } from '../lib/theme';
-import { BarbellHalf, SPLASH_BAR } from './Logo';
+import { SplashBarbell } from './Logo';
 
 const LOGO = require('../../assets/images/wordmark.png');
 /** poměr stran loga (scripts/make-wordmark.mjs, modrá verze s modrým vykřičníkem) */
@@ -12,7 +12,7 @@ const LOGO_RATIO = 1433 / 381;
 /**
  * Úvodní obrazovka při načítání: bílé pozadí. Nahoře přes celou šířku modré logo Zvedej!
  * (obrázek z scripts/make-wordmark.mjs), pod ním červený slogan; obojí plynule vyjede a pak stojí.
- * Dole činka se třemi červenými kotouči: spadne z výšky a jako gumová činka se několikrát
+ * Dole činka se třemi červenými kotouči ve skutečných poměrech (lib/barbellSpec): spadne z výšky a jako gumová činka se několikrát
  * odrazí, pokaždé méně. Stín na zemi se při dopadu zvětší a ztmavne.
  * Když činka leží a aplikace je načtená, logo se sloganem odjede nahoru a obrazovka zmizí.
  */
@@ -57,17 +57,14 @@ export function AnimatedSplash({
   const logoW = Math.min(width, 520) - side * 2;
   const logoH = logoW / LOGO_RATIO;
   const logoTop = topInset + Math.round(height * 0.15);
-  // činka jako vždy: dvě poloviny a mezi nimi střed osy (dřív s nápisem uprostřed)
-  const mid = Math.max(130, Math.min(196, width - 40 - 140));
-  const half = Math.min(130, Math.max(70, (width - 40 - mid) / 2));
-  const barH = (half * 8) / 120;
+  // činka je široká jako logo, výšku určuje skutečný poměr délky osy a průměru kotouče
+  const barW = logoW;
+  const barH = barW / BARBELL_RATIO;
   // činka dopadá do spodní části obrazovky a nahoře nesmí zakrýt slogan
   const floor = Math.round(height * 0.22);
-  const room = height - logoTop - logoH - SLOGAN_GAP - SLOGAN_LINE - floor - half - 10;
+  const room = height - logoTop - logoH - SLOGAN_GAP - SLOGAN_LINE - floor - barH - 10;
   // výchozí výška pádu (px); nemění se, aby změna velikosti okna při startu nespustila pád znovu
-  const [drop] = useState(() => Math.round(Math.max(30, Math.min(height * 0.22, half * 1.4, room))));
-  // kotouče leží přímo na zemi (v kresbě jsou o ~7,8 % výšky odsazené od spodku)
-  const [restY] = useState(() => half * 0.078);
+  const [drop] = useState(() => Math.round(Math.max(30, Math.min(height * 0.22, barH * 1.5, room))));
   const barRef = useRef<React.ComponentRef<typeof View>>(null);
   const shadowRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -110,7 +107,7 @@ export function AnimatedSplash({
     if (Platform.OS === 'web' && bar && shadow && typeof bar.animate === 'function') {
       const timing: KeyframeAnimationOptions = { duration: FALL_TOTAL_MS, fill: 'both' };
       const mix = ([ground, top]: number[], h: number) => ground + (top - ground) * h;
-      const fall = bar.animate(fallKeyframes((h) => ({ transform: `translateY(${restY - drop * h}px)` })), timing);
+      const fall = bar.animate(fallKeyframes((h) => ({ transform: `translateY(${-drop * h}px)` })), timing);
       const shade = shadow.animate(
         fallKeyframes((h) => ({ transform: `scaleX(${mix(SHADOW_SCALE, h)})`, opacity: mix(SHADOW_OPACITY, h) })),
         timing,
@@ -145,7 +142,7 @@ export function AnimatedSplash({
       if (timer) clearTimeout(timer);
       fall.stop();
     };
-  }, [lift, leave, drop, restY]);
+  }, [lift, leave, drop]);
 
   // logo a po něm slogan plynule vyjedou zespodu (bez pružiny a bez skákání po písmenech)
   useEffect(() => {
@@ -157,7 +154,7 @@ export function AnimatedSplash({
     Animated.timing(sub, { toValue: 1, duration: 500, delay: 120, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [logoReady, fontsReady, sub]);
 
-  const barbellY = lift.interpolate({ inputRange: [0, drop], outputRange: [restY, restY - drop] });
+  const barbellY = lift.interpolate({ inputRange: [0, drop], outputRange: [0, -drop] });
   const shadowScale = lift.interpolate({ inputRange: [0, drop], outputRange: SHADOW_SCALE, extrapolate: 'clamp' });
   const shadowOpacity = lift.interpolate({ inputRange: [0, drop], outputRange: SHADOW_OPACITY, extrapolate: 'clamp' });
   const opacity = leave.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
@@ -201,19 +198,14 @@ export function AnimatedSplash({
       <View style={[styles.stage, { paddingBottom: floor }]}>
         <View style={{ alignItems: 'center' }}>
           <Animated.View ref={barRef} style={[styles.barbell, { transform: [{ translateY: barbellY }] }]}>
-            <BarbellHalf height={half} />
-            {/* střed osy také jako SVG: View by se zaokrouhlil na celé body a osa by měla u kotoučů schůdek */}
-            <Svg width={mid} height={half} style={{ marginHorizontal: -1 }}>
-              <Rect x={0} y={(half * 56) / 120} width={mid} height={barH} fill={SPLASH_BAR} />
-            </Svg>
-            <BarbellHalf height={half} flip />
+            <SplashBarbell width={barW} />
           </Animated.View>
           {/* stín pod činkou */}
           <Animated.View
             ref={shadowRef}
             style={[
               styles.shadow,
-              { width: (half * 2 + mid) * 0.86, opacity: shadowOpacity, transform: [{ scaleX: shadowScale }] },
+              { width: barW * 0.86, opacity: shadowOpacity, transform: [{ scaleX: shadowScale }] },
             ]}
           />
         </View>
@@ -232,7 +224,7 @@ const styles = StyleSheet.create({
   head: { width: '100%', maxWidth: 520, alignSelf: 'center', alignItems: 'center' },
   slogan: { color: SLOGAN_COLOR, fontFamily: FONTS.bold, fontSize: 18, lineHeight: SLOGAN_LINE, marginTop: SLOGAN_GAP, textAlign: 'center' },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  barbell: { flexDirection: 'row', alignItems: 'center', zIndex: 2 },
+  barbell: { zIndex: 2 },
   shadow: { height: 8, borderRadius: 999, backgroundColor: SHADOW_COLOR, marginTop: -2 },
   byWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 4 },
   byWord: { color: BY_COLOR, fontFamily: FONTS.thin, fontSize: 13, letterSpacing: 1 },
