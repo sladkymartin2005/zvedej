@@ -93,7 +93,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Ticking off sets',
-        a: 'Tap the circle on the right of a set. The set is ticked and the rest timer starts. Tap “reps × kg” to change the weight or the number of reps. The double tick icon ticks all sets of the exercise at once.',
+        a: 'Tap the circle on the right of a set. The set is ticked and the rest timer starts. If you miss the lift, tap the cross next to it: the set is struck through and doesn’t count towards tonnage or records. Tap again to clear it. Tap “reps × kg” to change the weight or the number of reps. The double tick icon ticks all sets of the exercise at once. “Add set” adds another one, “Remove set” removes the last one. To remove a different set, tap its weight and then “Delete”.',
       },
       {
         q: 'Rest timer',
@@ -109,7 +109,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Finishing a workout',
-        a: 'Done → fill in effort (RPE), feeling, bodyweight and a note (all optional) → Finish workout. Only ticked sets are saved. Then comes a celebration with a summary and any new records.',
+        a: 'Done → fill in effort (RPE), feeling, bodyweight and a note (all optional) → Finish workout. Only ticked sets and failed attempts are saved. Then comes a celebration with a summary and any new records.',
       },
       {
         q: 'Sharing',
@@ -277,7 +277,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'My workout isn’t saving',
-        a: 'Only ticked sets are saved. Without a signal the workout is stored on your phone and sent later. Don’t uninstall the app until it has been sent.',
+        a: 'Only ticked sets and failed attempts are saved. Without a signal the workout is stored on your phone and sent later. Don’t uninstall the app until it has been sent.',
       },
       {
         q: 'I’m not getting notifications',

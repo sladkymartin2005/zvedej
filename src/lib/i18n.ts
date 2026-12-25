@@ -177,6 +177,9 @@ const cs = {
   'tr.noActive': 'Teď žádný trénink neběží.',
   'tr.set': 'Nástupy',
   'tr.addSet': 'Přidat nástup',
+  'tr.removeSet': 'Odebrat nástup',
+  'tr.failed': 'Neúspěšný pokus',
+  'tr.succeeded': 'Úspěšný pokus',
   'tr.workoutNotes': 'Poznámka',
   'tr.rpe': 'Přesněji (RPE)',
   'tr.bodyweight': 'Tělesná hmotnost',
@@ -709,7 +712,7 @@ const cs = {
   'prog.empty': 'Zatím tu nic není. Zapiš si maximum v Nástrojích nebo odtrénuj první trénink a ukáže se ti graf.',
   'prog.legendMax': 'zapsané maximum',
   'prog.legendBest': 'nejtěžší váha v tréninku',
-  'prog.maxHint': 'Maximum se do grafu zapíše pokaždé, když ho změníš v Nástrojích → Moje maxima.',
+  'prog.maxHint': 'V grafu jsou cviky z Nástroje → Moje maxima, další si přidáš tam. Maximum se sem zapíše pokaždé, když ho změníš.',
   'prog.tonnageTitle': 'Tonáž',
   'prog.weeks': 'Týdny',
   'prog.months': 'Měsíce',
@@ -1455,6 +1458,9 @@ const en: Dict = {
   'tr.noActive': 'No workout is running right now.',
   'tr.set': 'Set',
   'tr.addSet': 'Add set',
+  'tr.removeSet': 'Remove set',
+  'tr.failed': 'Failed attempt',
+  'tr.succeeded': 'Successful attempt',
   'tr.workoutNotes': 'Note',
   'tr.rpe': 'More precisely (RPE)',
   'tr.bodyweight': 'Bodyweight',
@@ -1982,7 +1988,7 @@ const en: Dict = {
   'prog.empty': 'Nothing here yet. Enter a max in Tools or finish your first workout and the chart will appear.',
   'prog.legendMax': 'recorded max',
   'prog.legendBest': 'heaviest weight in a workout',
-  'prog.maxHint': 'The max is added to the chart every time you change it in Tools → My maxes.',
+  'prog.maxHint': 'The chart shows exercises from Tools → My maxes, add more there. The max is recorded here every time you change it.',
   'prog.tonnageTitle': 'Tonnage',
   'prog.weeks': 'Weeks',
   'prog.months': 'Months',
@@ -2725,6 +2731,9 @@ const sk: Dict = {
   'tr.noActive': 'Teraz žiadny tréning nebeží.',
   'tr.set': 'Nástupy',
   'tr.addSet': 'Pridať nástup',
+  'tr.removeSet': 'Odobrať nástup',
+  'tr.failed': 'Neúspešný pokus',
+  'tr.succeeded': 'Úspešný pokus',
   'tr.workoutNotes': 'Poznámka',
   'tr.rpe': 'Presnejšie (RPE)',
   'tr.bodyweight': 'Telesná hmotnosť',
@@ -3252,7 +3261,7 @@ const sk: Dict = {
   'prog.empty': 'Zatiaľ tu nič nie je. Zapíš si maximum v Nástrojoch alebo odtrénuj prvý tréning a ukáže sa ti graf.',
   'prog.legendMax': 'zapísané maximum',
   'prog.legendBest': 'najťažšia váha v tréningu',
-  'prog.maxHint': 'Maximum sa do grafu zapíše zakaždým, keď ho zmeníš v Nástrojoch → Moje maximá.',
+  'prog.maxHint': 'V grafe sú cviky z Nástroje → Moje maximá, ďalšie si pridáš tam. Maximum sa sem zapíše zakaždým, keď ho zmeníš.',
   'prog.tonnageTitle': 'Tonáž',
   'prog.weeks': 'Týždne',
   'prog.months': 'Mesiace',
@@ -3845,9 +3854,14 @@ export function translate(lang: Lang, key: TKey, vars?: Record<string, string | 
 
 type Forms = { one: string; few: string; many: string };
 const PLURALS: Record<
-  'workout' | 'set' | 'like' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet',
+  'workout' | 'set' | 'like' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet' | 'failed',
   Record<Lang, Forms>
 > = {
+  failed: {
+    cs: { one: 'neúspěšný', few: 'neúspěšné', many: 'neúspěšných' },
+    sk: { one: 'neúspešný', few: 'neúspešné', many: 'neúspešných' },
+    en: { one: 'failed', few: 'failed', many: 'failed' },
+  },
   week: {
     cs: { one: 'týden', few: 'týdny', many: 'týdnů' },
     sk: { one: 'týždeň', few: 'týždne', many: 'týždňov' },

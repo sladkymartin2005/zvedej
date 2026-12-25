@@ -83,12 +83,21 @@ export function missingMaxes(day: PlanDay, maxes: Record<string, number>) {
   return [...new Set(of)].filter((id) => !maxes[id]);
 }
 
+/** Nástup už má za sebou pokus, úspěšný nebo neúspěšný. */
+export const isLogged = (s: LoggedSet) => s.done || !!s.failed;
+
+/** Nástup s jiným výsledkem; null = zatím bez pokusu. */
+export function withResult(s: LoggedSet, result: 'done' | 'failed' | null): LoggedSet {
+  const { failed: _, ...rest } = s;
+  return { ...rest, done: result === 'done', ...(result === 'failed' && { failed: true }) };
+}
+
 /** Doplní váhy z plánu tam, kde v tréninku zatím žádná není (po zadání maxima). */
 export function fillMissingWeights(exercises: LoggedExercise[], planned: LoggedExercise[]): LoggedExercise[] {
   return exercises.map((e) => {
     const p = planned.find((x) => x.exerciseId === e.exerciseId);
     if (!p) return e;
-    return { ...e, sets: e.sets.map((s, i) => (s.kg || s.done ? s : { ...s, kg: p.sets[i]?.kg ?? 0 })) };
+    return { ...e, sets: e.sets.map((s, i) => (s.kg || isLogged(s) ? s : { ...s, kg: p.sets[i]?.kg ?? 0 })) };
   });
 }
 

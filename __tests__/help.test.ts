@@ -52,6 +52,8 @@ describe('Návod', () => {
     'tr.go',
     'rt.addWarmupLong',
     'tr.addExercise',
+    'tr.addSet',
+    'tr.removeSet',
     'tr.removeExercise',
     'tr.finish',
     'share.title',

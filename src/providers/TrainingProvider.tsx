@@ -7,6 +7,7 @@ import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import {
   clonePlan,
+  isLogged,
   mergeAssignedPlans,
   withActivePlan,
   withArchivedPlan,
@@ -382,7 +383,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           planId: active.planId,
           dayId: active.dayId,
           title: active.title,
-          exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length > 0),
+          exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter(isLogged) })).filter((e) => e.sets.length > 0),
           warmup: active.warmup && active.warmup.done.length > 0 ? active.warmup.name : undefined,
           durationMin: workoutMinutes(active),
           createdAt: new Date().toISOString(),

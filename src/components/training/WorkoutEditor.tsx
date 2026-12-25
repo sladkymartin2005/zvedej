@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
-import { lastWeightFor } from '../../lib/training';
+import { undoToast } from '../../lib/dialog';
+import { isLogged, lastWeightFor, withResult } from '../../lib/training';
 import type { LoggedExercise } from '../../lib/types';
 import { formatNumber, formatWeight } from '../../lib/units';
 import { adjustUndone, exerciseSuggestion, heavier, lowReadiness } from '../../lib/suggest';
@@ -38,6 +39,8 @@ export function WorkoutEditor({
 }) {
   const { t, colors, settings, tap } = useSettings();
   const { data } = useTraining();
+  // na nejmenších telefonech by se váha vedle dvou koleček zalomila, tužka ustoupí
+  const narrow = useWindowDimensions().width < 360;
   const [edit, setEdit] = useState<{ exId: string; i: number } | null>(null);
   const [picker, setPicker] = useState(false);
   // návrhy, které uživatel použil nebo zavřel
@@ -48,6 +51,35 @@ export function WorkoutEditor({
   const patchEx = (exId: string, fn: (e: LoggedExercise) => LoggedExercise) =>
     onChange(exercises.map((e) => (e.id === exId ? fn(e) : e)));
 
+  const latest = useRef({ exercises, onChange });
+  useEffect(() => {
+    latest.current = { exercises, onChange };
+  });
+  /** odebere nástup hned, ukliknutí jde vrátit na původní místo */
+  const removeSet = (exId: string, i: number) => {
+    const removed = exercises.find((e) => e.id === exId)?.sets[i];
+    if (!removed) return;
+    rowKeys.remove(exId, i);
+    patchEx(exId, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== i) }));
+    undoToast(t('undo.item', { name: `${t('tr.setN')} ${i + 1}` }), t('common.undo'), () => {
+      const now = latest.current;
+      now.onChange(
+        now.exercises.map((e) => (e.id === exId ? { ...e, sets: [...e.sets.slice(0, i), removed, ...e.sets.slice(i)] } : e)),
+      );
+    });
+  };
+
+  /** druhé klepnutí na stejný výsledek ho zruší */
+  const mark = (exId: string, i: number, result: 'done' | 'failed') => {
+    const set = exercises.find((e) => e.id === exId)?.sets[i];
+    if (!set) return;
+    const off = result === 'done' ? set.done : !!set.failed;
+    tap(off || result === 'failed' ? 'light' : 'success');
+    patchEx(exId, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? withResult(y, off ? null : result) : y)) }));
+    // oprava výsledku už zapsaného pokusu pauzu znovu nespouští
+    if (!isLogged(set)) onSetDone?.(exId, i);
+  };
+
   const editing = edit ? exercises.find((e) => e.id === edit.exId) : null;
   const editingSet = editing && edit ? editing.sets[edit.i] : null;
 
@@ -55,7 +87,7 @@ export function WorkoutEditor({
   let current: { exId: string; i: number } | null = null;
   if (focus)
     for (const e of exercises) {
-      const i = e.sets.findIndex((s) => !s.done);
+      const i = e.sets.findIndex((s) => !isLogged(s));
       if (i >= 0) {
         current = { exId: e.id, i };
         break;
@@ -67,7 +99,8 @@ export function WorkoutEditor({
       <AnimatedRows style={{ gap: 12 }}>
         {exercises.map((e) => {
           const name = exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName);
-          const doneCount = e.sets.filter((s) => s.done).length;
+          const doneCount = e.sets.filter(isLogged).length;
+          const failedCount = e.sets.filter((s) => s.failed).length;
           const keys = rowKeys.of(e.id, e.sets.length);
           return (
             <Card key={e.id}>
@@ -85,6 +118,7 @@ export function WorkoutEditor({
                       color={doneCount === e.sets.length && e.sets.length ? colors.successText : undefined}
                     >
                       {doneCount}/{plural(settings.lang, 'set', e.sets.length)}
+                      {failedCount ? `, ${plural(settings.lang, 'failed', failedCount)}` : ''}
                     </T>
                   </View>
                   {/* rychlé odškrtnutí všech nástupů cviku (např. když se zapisuje až po tréninku) */}
@@ -96,7 +130,7 @@ export function WorkoutEditor({
                       label={t('ql.tickAll')}
                       onPress={() => {
                         tap('success');
-                        patchEx(e.id, (x) => ({ ...x, sets: x.sets.map((st) => ({ ...st, done: true })) }));
+                        patchEx(e.id, (x) => ({ ...x, sets: x.sets.map((st) => (isLogged(st) ? st : withResult(st, 'done'))) }));
                       }}
                     />
                   )}
@@ -155,7 +189,7 @@ export function WorkoutEditor({
                 {e.sets.map((s, i) => (
                   <SetRow
                     key={keys[i]}
-                    dim={!!focus && s.done}
+                    dim={!!focus && isLogged(s)}
                     current={current?.exId === e.id && current.i === i}
                     ring={colors.primary}
                     style={[
@@ -163,41 +197,58 @@ export function WorkoutEditor({
                       { backgroundColor: s.done ? colors.primarySoft : colors.bg, borderColor: colors.border },
                     ]}
                   >
-                    <T v="small" muted style={{ width: 26 }}>
+                    <T v="small" muted style={{ width: narrow ? 18 : 26 }}>
                       {i + 1}.
                     </T>
                     <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => setEdit({ exId: e.id, i })}>
                       <Row gap={8}>
-                        <T v="h3">{s.reps} ×</T>
-                        <T v="h3" color={colors.primaryText}>
+                        <T v="h3" muted={s.failed} style={s.failed && styles.struck}>
+                          {s.reps} ×
+                        </T>
+                        <T v="h3" color={s.failed ? colors.textMuted : colors.primaryText} style={s.failed && styles.struck}>
                           {formatWeight(s.kg, settings.unit)}
                         </T>
-                        <Ionicons name="create-outline" size={14} color={colors.textMuted} />
+                        {!narrow && <Ionicons name="create-outline" size={14} color={colors.textMuted} />}
                       </Row>
                     </Pressable>
                     <SetCheck
-                      done={s.done}
-                      color={colors.primary}
-                      onToggle={() => {
-                        tap(s.done ? 'light' : 'success');
-                        patchEx(e.id, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, done: !y.done } : y)) }));
-                        if (!s.done) onSetDone?.(e.id, i);
-                      }}
+                      kind="failed"
+                      on={!!s.failed}
+                      label={`${t('tr.failed')} ${i + 1}`}
+                      onToggle={() => mark(e.id, i, 'failed')}
+                    />
+                    <SetCheck
+                      kind="done"
+                      on={s.done}
+                      label={`${t('tr.succeeded')} ${i + 1}`}
+                      onToggle={() => mark(e.id, i, 'done')}
                     />
                   </SetRow>
                 ))}
-                <Button
-                  small
-                  kind="ghost"
-                  icon="add"
-                  title={t('tr.addSet')}
-                  onPress={() =>
-                    patchEx(e.id, (x) => {
-                      const last = x.sets.at(-1) ?? { reps: 3, kg: lastWeightFor(data, x.exerciseId) ?? 20, done: false };
-                      return { ...x, sets: [...x.sets, { ...last, done: false }] };
-                    })
-                  }
-                />
+                <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <Button
+                    small
+                    kind="ghost"
+                    icon="add"
+                    title={t('tr.addSet')}
+                    onPress={() =>
+                      patchEx(e.id, (x) => {
+                        const last = x.sets.at(-1) ?? { reps: 3, kg: lastWeightFor(data, x.exerciseId) ?? 20, done: false };
+                        return { ...x, sets: [...x.sets, withResult(last, null)] };
+                      })
+                    }
+                  />
+                  {/* ukliknutý nástup je vždy ten poslední */}
+                  {e.sets.length > 1 && (
+                    <Button
+                      small
+                      kind="ghost"
+                      icon="remove"
+                      title={t('tr.removeSet')}
+                      onPress={() => removeSet(e.id, e.sets.length - 1)}
+                    />
+                  )}
+                </Row>
               </AnimatedRows>
             </Card>
           );
@@ -235,14 +286,12 @@ export function WorkoutEditor({
             ...x,
             // změna váhy se propíše i do dalších nezapsaných sérií
             sets: x.sets.map((y, j) =>
-              j === edit.i ? { ...y, reps, kg } : j > edit.i && !y.done && y.kg === x.sets[edit.i].kg ? { ...y, kg } : y,
+              j === edit.i ? { ...y, reps, kg } : j > edit.i && !isLogged(y) && y.kg === x.sets[edit.i].kg ? { ...y, kg } : y,
             ),
           }))
         }
         onDelete={() => {
-          if (!edit) return;
-          rowKeys.remove(edit.exId, edit.i);
-          patchEx(edit.exId, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== edit.i) }));
+          if (edit) removeSet(edit.exId, edit.i);
         }}
       />
     </>
@@ -258,6 +307,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   check: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  struck: { textDecorationLine: 'line-through' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   focusRing: { position: 'absolute', top: -1, left: -1, right: -1, bottom: -1, borderWidth: 2, ...rounded(radius.md + 1) },
   checkFill: {
@@ -272,32 +322,40 @@ const styles = StyleSheet.create({
   },
 });
 
+/** kroužky jsou 8 px od sebe, jejich dotykové plochy se nesmí překrývat */
+const CHECK_SLOP = { top: 8, bottom: 8, left: 4, right: 4 };
+
 /** kroužek se pod prstem zmáčkne; hodnota = stisk 0–1 */
 const PRESS: Track = { input: [0, 1], scale: [1, 0.88] };
 const MARK: Track = { input: [0, 0.4, 1], opacity: [0, 1, 1], scale: [0.5, 0.7, 1] };
 
 /**
- * Odškrtnutí série: kroužek se při dotyku hned zmáčkne a fajfka v něm vyroste.
+ * Výsledek pokusu, úspěšný (fajfka) nebo neúspěšný (křížek): kroužek se při dotyku hned zmáčkne a značka v něm vyroste.
  * Animace jde přerušit (rychlé dvojí klepnutí plynule otočí směr).
  */
-function SetCheck({ done, color, onToggle }: { done: boolean; color: string; onToggle: () => void }) {
+function SetCheck({ kind, on, label, onToggle }: { kind: 'done' | 'failed'; on: boolean; label: string; onToggle: () => void }) {
   const { colors } = useSettings();
+  const failed = kind === 'failed';
+  const color = failed ? colors.textMuted : colors.primary;
   const [press] = useState(() => new Glide(0, 0.01));
-  const [mark] = useState(() => new Glide(done ? 1 : 0, 0.005));
-  useEffect(() => mark.to(done ? 1 : 0, { response: done ? 0.28 : 0.2, fade: true }), [done, mark]);
+  const [mark] = useState(() => new Glide(on ? 1 : 0, 0.005));
+  useEffect(() => mark.to(on ? 1 : 0, { response: on ? 0.28 : 0.2, fade: true }), [on, mark]);
   return (
     <Pressable
       accessibilityRole="checkbox"
-      aria-checked={done}
-      hitSlop={10}
+      aria-checked={on}
+      accessibilityLabel={label}
+      hitSlop={CHECK_SLOP}
       onPressIn={() => press.to(1, { response: 0.15 })}
       onPressOut={() => press.to(0, { response: 0.28 })}
       onPress={onToggle}
     >
-      <HitArea slop={10} />
-      <GlideView glide={press} track={PRESS} style={[styles.check, { borderColor: color }]}>
+      <HitArea slop={CHECK_SLOP} />
+      <GlideView glide={press} track={PRESS} style={[styles.check, { borderColor: failed ? colors.border : color }]}>
+        {/* prázdný křížek je vidět i před klepnutím, aby se kroužky nepletly */}
+        {failed && <Ionicons name="close" size={20} color={color} />}
         <GlideView glide={mark} track={MARK} style={[styles.checkFill, { backgroundColor: color }]}>
-          <Ionicons name="checkmark" size={20} color={colors.onPrimary} />
+          <Ionicons name={failed ? 'close' : 'checkmark'} size={20} color={failed ? colors.bg : colors.onPrimary} />
         </GlideView>
       </GlideView>
     </Pressable>
