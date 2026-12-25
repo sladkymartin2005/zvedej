@@ -87,7 +87,8 @@ export function ShareSheet({
               success: t('cel.success'),
               tonnage: t('tr.tonnage').toLowerCase(),
               minutes: pluralWord(settings.lang, 'minute', log.durationMin ?? 0),
-              tagline: t('share.tagline'),
+              tagline: t('share.about'),
+              signature: t('share.tagline'),
             }}
           />
         </View>

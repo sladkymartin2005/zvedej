@@ -5,12 +5,10 @@ import { Image, Platform, Text, View, type TextStyle } from 'react-native';
 import { maxName } from '../../data/exercises';
 import type { Lang } from '../../lib/i18n';
 import { formatDate } from '../../lib/date';
-import { BLUE, BRAND, FONTS, lightPalette } from '../../lib/theme';
-import { logAttempts, logTonnage, successRate } from '../../lib/training';
+import { BLUE, BRAND, FONTS } from '../../lib/theme';
 import type { WorkoutLog } from '../../lib/types';
 import { formatNumber } from '../../lib/units';
-import { AttemptRing } from '../training/AttemptRing';
-import { formatTonnage } from '../training/format';
+import { WorkoutPoster, type PosterLabels } from './WorkoutPoster';
 
 /** na webu by se `collapsable` propsal do HTML jako neplatný atribut (varování Reactu) */
 const NOT_COLLAPSABLE = Platform.OS === 'web' ? undefined : false;
@@ -20,10 +18,8 @@ export type CardRef = React.ComponentRef<typeof View>;
 /** Poměr karty 9 : 16 – přesně na Instagram story (1080 × 1920). */
 export const CARD_RATIO = 16 / 9;
 const GOLD = '#F1B100';
-const MUTED = lightPalette.textMuted;
 /** bílý nápis Zvedej (Kanit skloněný), generuje scripts/make-wordmark.mjs */
 const LOGO = require('../../../assets/images/wordmark-white.png');
-const LOGO_BLUE = require('../../../assets/images/wordmark.png');
 const LOGO_RATIO = 1433 / 381;
 
 export interface ShareRecord {
@@ -37,14 +33,7 @@ export type ShareCardProps = {
   width: number;
   lang: Lang;
   locale: string;
-  labels: {
-    workoutDone: string;
-    success: string;
-    record: string;
-    tonnage: string;
-    minutes: string;
-    tagline: string;
-  };
+  labels: PosterLabels & { record: string; signature: string };
   name?: string | null;
   customExercises?: { id: string; name: string }[];
   log: WorkoutLog;
@@ -70,8 +59,8 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
 
   if (!record)
     return (
-      <View ref={ref} collapsable={NOT_COLLAPSABLE} style={{ width, height, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
-        <WorkoutBody u={u} txt={txt} date={date} log={log} labels={labels} name={name} />
+      <View ref={ref} collapsable={NOT_COLLAPSABLE} style={{ width, height, overflow: 'hidden' }}>
+        <WorkoutPoster width={width} log={log} unit="kg" labels={labels} />
       </View>
     );
 
@@ -112,7 +101,7 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 * u }}>
           <View style={{ flex: 1 }}>
             {name ? <Text style={txt(15, FONTS.bold)}>{name}</Text> : null}
-            <Text style={txt(11, FONTS.medium, 'rgba(255,255,255,0.65)')}>{labels.tagline}</Text>
+            <Text style={txt(11, FONTS.medium, 'rgba(255,255,255,0.65)')}>{labels.signature}</Text>
           </View>
           <View style={{ width: 36 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: BRAND }} />
         </View>
@@ -159,61 +148,6 @@ function Pill({
   );
 }
 
-/** Trénink: bílá karta, velké modré logo a kotouč s úspěšností. Nic navíc, ať zaujme i při rychlém prohlížení. */
-function WorkoutBody({
-  u,
-  txt,
-  date,
-  log,
-  labels,
-  name,
-}: {
-  u: number;
-  txt: Txt;
-  date: string;
-  log: WorkoutLog;
-  labels: ShareCardProps['labels'];
-  name?: string | null;
-}) {
-  const attempts = logAttempts(log);
-  const rate = successRate(attempts);
-  return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingVertical: 52 * u,
-        paddingHorizontal: 26 * u,
-      }}
-    >
-      <Logo height={62 * u} blue />
-      {rate !== null ? <AttemptRing attempts={attempts} rate={rate} label={labels.success} size={264 * u} /> : null}
-      <View style={{ alignItems: 'center', gap: 4 * u }}>
-        <Text style={[txt(28, FONTS.black, BLUE[600]), { textAlign: 'center' }]}>{labels.workoutDone}</Text>
-        <Text style={txt(14, FONTS.medium, MUTED)}>{date}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 40 * u }}>
-        <Stat u={u} txt={txt} value={formatTonnage(logTonnage(log), 'kg')} label={labels.tonnage} />
-        {log.durationMin ? <Stat u={u} txt={txt} value={String(log.durationMin)} label={labels.minutes} /> : null}
-      </View>
-      <View style={{ alignItems: 'center' }}>
-        {name ? <Text style={txt(15, FONTS.bold, BLUE[600])}>{name}</Text> : null}
-        <Text style={txt(12, FONTS.medium, MUTED)}>{labels.tagline}</Text>
-      </View>
-    </View>
-  );
-}
-
-function Stat({ u, txt, value, label }: { u: number; txt: Txt; value: string; label: string }) {
-  return (
-    <View style={{ alignItems: 'center', minWidth: 90 * u }}>
-      <Text style={txt(30, FONTS.black, BLUE[600])}>{value}</Text>
-      <Text style={txt(13, FONTS.medium, MUTED)}>{label}</Text>
-    </View>
-  );
-}
-
 function RecordBody({
   u,
   txt,
@@ -243,17 +177,16 @@ function RecordBody({
   );
 }
 
-/** Nápis Zvedej bez pozadí, bílý nebo modrý. */
-function Logo({ height, blue }: { height: number; blue?: boolean }) {
-  const source = blue ? LOGO_BLUE : LOGO;
+/** Bílý nápis Zvedej bez pozadí. */
+function Logo({ height }: { height: number }) {
   const width = height * LOGO_RATIO;
   if (Platform.OS === 'web') {
     // na webu obyčejný <img> – html2canvas ho vykreslí ostře
     return React.createElement('img', {
-      src: Asset.fromModule(source).uri,
+      src: Asset.fromModule(LOGO).uri,
       alt: 'Zvedej',
       style: { width, height, display: 'block' },
     });
   }
-  return <Image source={source} style={{ width, height }} accessibilityLabel="Zvedej" />;
+  return <Image source={LOGO} style={{ width, height }} accessibilityLabel="Zvedej" />;
 }
