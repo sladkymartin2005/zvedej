@@ -694,7 +694,7 @@ const LogCard = React.memo(function LogCard({
               {setGroups(e.sets).map((g, k) => {
                 const label = groupLabel(g, settings.unit);
                 return (
-                  <View key={k} accessibilityLabel={g.failed ? `${label}, ${t('log.failed')}` : undefined}>
+                  <View key={k} accessibilityLabel={g.failed ? `${label}, ${t('tr.failed')}` : undefined}>
                     <T v="small" tabular muted style={g.failed && { textDecorationLine: 'line-through' }}>
                       {label}
                     </T>

@@ -194,8 +194,8 @@ export interface SetGroup {
 export function setGroups(sets: LoggedSet[]): SetGroup[] {
   const groups: SetGroup[] = [];
   for (const s of sets) {
+    if (!isLogged(s)) continue;
     const failed = !!s.failed;
-    if (!s.done && !failed) continue;
     const last = groups.at(-1);
     if (last && last.reps === s.reps && last.kg === s.kg && last.failed === failed) last.count++;
     else groups.push({ count: 1, reps: s.reps, kg: s.kg, failed });
