@@ -1,35 +1,44 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
-import { SectionList, View } from 'react-native';
+import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { addDays, formatDate, parseISODate, startOfWeek, toISODate } from '../../lib/date';
-import { plural, type TKey } from '../../lib/i18n';
+import { addDays, dayTitle, formatDate, parseISODate, startOfWeek, toISODate } from '../../lib/date';
+import { Glide } from '../../lib/glide';
+import { plural, pluralWord, type TKey } from '../../lib/i18n';
 import { useColumns } from '../../lib/layout';
-import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { logSetCount, logTonnage } from '../../lib/training';
+import { concentric, FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { logSetCount, logTonnage, setGroups, type SetGroup } from '../../lib/training';
 import { api } from '../../lib/api';
 import type { TrainingData, WorkoutLog } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button, Empty, PressScale, T } from '../ui';
-import { formatNumber } from '../../lib/units';
+import { FADE, GlideView } from '../GlideView';
+import { Button, Chip, Empty, PressScale, T } from '../ui';
+import { formatNumber, formatWeight, type Unit } from '../../lib/units';
 import { formatTonnage } from './format';
 
-interface WeekSection {
-  week: string;
+interface Week {
+  /** pondělí týdne */
+  monday: string;
   tonnage: number;
   sets: number;
-  /** odtrénované dny týdne (0 = pondělí) */
-  days: boolean[];
-  data: WorkoutLog[];
+  /** od nejnovějšího */
+  logs: WorkoutLog[];
+}
+
+/** Co je v týdnu vybrané. Bez výběru se ukáže dnešek nebo poslední odtrénovaný den. */
+interface WeekPick {
+  open?: boolean;
+  day?: string;
+  whole?: boolean;
 }
 
 /**
- * Deník tréninků po týdnech. Každý týden má souhrn se 7 dny (odtrénované dny jsou
- * vybarvené), pod ním karty tréninků s výrazným datem, cviky ve štítcích a ukazateli s popisky.
+ * Deník tréninků po týdnech. Nejnovější týden je otevřený: pás 7 dní, pod ním jen vybraný den,
+ * nebo stručný přehled celého týdne. Starší týdny jsou na jednom řádku a otevřou se klepnutím.
  */
 const openLog = (l: WorkoutLog) => router.push(`/log/${l.id}`);
 
@@ -126,26 +135,22 @@ export function LogList({
   const columns = useColumns();
 
   const today = useToday();
-  const sections = useMemo<WeekSection[]>(() => {
+  const [picks, setPicks] = useState<Record<string, WeekPick>>({});
+  const weeks = useMemo<Week[]>(() => {
     const byWeek = new Map<string, WorkoutLog[]>();
     for (const l of [...logs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))) {
       const w = toISODate(startOfWeek(parseISODate(l.date)));
       byWeek.set(w, [...(byWeek.get(w) ?? []), l]);
     }
-    return [...byWeek.entries()].map(([week, logs]) => {
-      const monday = parseISODate(week);
-      const dates = new Set(logs.map((l) => l.date));
-      return {
-        week,
-        tonnage: logs.reduce((a, l) => a + logTonnage(l), 0),
-        sets: logs.reduce((a, l) => a + logSetCount(l), 0),
-        days: Array.from({ length: 7 }, (_, i) => dates.has(toISODate(addDays(monday, i)))),
-        data: logs,
-      };
-    });
+    return [...byWeek.entries()].map(([monday, logs]) => ({
+      monday,
+      tonnage: logs.reduce((a, l) => a + logTonnage(l), 0),
+      sets: logs.reduce((a, l) => a + logSetCount(l), 0),
+      logs,
+    }));
   }, [logs]);
 
-  if (!sections.length)
+  if (!weeks.length)
     return (
       <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{header}</View>
@@ -158,24 +163,37 @@ export function LogList({
   const lastWeek = toISODate(addDays(monday, -7));
 
   const list = (
-    <SectionList
-      sections={sections}
-      keyExtractor={(l) => l.id}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: header ? 4 : 16, paddingBottom: 48 }}
-      stickySectionHeadersEnabled={false}
-      renderSectionHeader={({ section }) => (
-        <WeekHeader
-          section={section}
-          first={!header && section.week === sections[0]?.week}
-          label={section.week === thisWeek ? t('log.thisWeek') : section.week === lastWeek ? t('log.lastWeek') : null}
-        />
-      )}
-      ListHeaderComponent={columns ? undefined : header}
-      renderItem={({ item }) => (
-        <LogCard log={item} customExercises={customExercises} onOpen={onOpen} unread={unread?.(item) ?? 0} />
-      )}
+    <FlatList
+      data={weeks}
+      keyExtractor={(w) => w.monday}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: header && !columns ? 4 : 16, paddingBottom: 48 }}
+      ListHeaderComponent={columns || !header ? undefined : <View style={{ marginBottom: 24 }}>{header}</View>}
       ItemSeparatorComponent={Gap}
-      SectionSeparatorComponent={Gap}
+      renderItem={({ item, index }) => {
+        const pick = picks[item.monday] ?? {};
+        const change = (p: WeekPick) => setPicks((all) => ({ ...all, [item.monday]: { ...all[item.monday], ...p } }));
+        const label = item.monday === thisWeek ? t('log.thisWeek') : item.monday === lastWeek ? t('log.lastWeek') : null;
+        const newest = index === 0;
+        return newest || pick.open ? (
+          <OpenWeek
+            week={item}
+            label={label}
+            pick={pick}
+            onPick={change}
+            onClose={newest ? undefined : () => change({ open: false })}
+            customExercises={customExercises}
+            onOpen={onOpen}
+            unread={unread}
+          />
+        ) : (
+          <ClosedWeek
+            week={item}
+            label={label}
+            unread={item.logs.reduce((a, l) => a + (unread?.(l) ?? 0), 0)}
+            onPress={() => change({ open: true })}
+          />
+        );
+      }}
       ListFooterComponent={
         <T v="caption" muted style={{ textAlign: 'center', marginTop: 28 }}>
           {t('log.allTime')}: {plural(settings.lang, 'workout', logs.length)}
@@ -195,95 +213,373 @@ export function LogList({
   );
 }
 
-const Gap = () => <View style={{ height: 16 }} />;
+const Gap = () => <View style={{ height: 12 }} />;
 
-/** Souhrn týdne: název, pás 7 dní a tři čísla s popisky */
-const WeekHeader = React.memo(function WeekHeader({
-  section,
+function useWeekRange(monday: string) {
+  const { locale } = useSettings();
+  const short = { day: 'numeric', month: 'numeric' } as const;
+  return `${formatDate(monday, locale, short)} – ${formatDate(toISODate(addDays(parseISODate(monday), 6)), locale, short)}`;
+}
+
+/** Starší týden na jednom řádku */
+function ClosedWeek({
+  week,
   label,
-  first,
+  unread,
+  onPress,
 }: {
-  section: WeekSection;
+  week: Week;
   label: string | null;
-  /** nad prvním týdnem nic není, mezera od předchozího odpadá */
-  first: boolean;
+  unread: number;
+  onPress: () => void;
 }) {
-  const { t, locale, settings, colors } = useSettings();
-  const monday = parseISODate(section.week);
-  const range = `${formatDate(section.week, locale, { day: 'numeric', month: 'numeric' })} – ${formatDate(
-    toISODate(addDays(monday, 6)),
-    locale,
-    { day: 'numeric', month: 'numeric' },
-  )}`;
-  const today = useToday();
-
+  const { settings, colors } = useSettings();
+  const range = useWeekRange(week.monday);
   return (
-    <View style={{ marginTop: first ? 0 : 24, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-        <T v="h2">{label ?? range}</T>
+    <PressScale
+      onPress={onPress}
+      scaleTo={0.98}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        ...rounded(radius.lg),
+        backgroundColor: colors.primarySoft,
+      }}
+    >
+      <View style={{ flex: 1 }}>
+        <T v="h3">{label ?? range}</T>
         {label ? (
-          <T v="small" muted>
+          <T v="caption" muted>
             {range}
           </T>
         ) : null}
       </View>
+      {unread > 0 ? <Unread count={unread} /> : null}
+      <Totals top={plural(settings.lang, 'workout', week.logs.length)} bottom={formatTonnage(week.tonnage, settings.unit)} />
+      <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
+    </PressScale>
+  );
+}
 
-      <View
-        style={{
-          backgroundColor: colors.primarySoft,
-          ...rounded(radius.lg),
-          paddingVertical: 12,
-          paddingHorizontal: 16,
-          gap: 12,
-        }}
-      >
-        {/* pás dní: odtrénované dny červeně s fajfkou */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {section.days.map((on, i) => {
-            const iso = toISODate(addDays(monday, i));
-            const isToday = iso === today;
-            return (
-              <View key={i} style={{ alignItems: 'center', gap: 4, flex: 1 }}>
-                <T v="caption" color={on ? colors.text : colors.textMuted} style={{ fontFamily: FONTS.semi }}>
-                  {t(`tr.weekday.${i}` as TKey)}
-                </T>
-                <View
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 15,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: on ? colors.primary : 'transparent',
-                    borderWidth: on ? 0 : isToday ? 2 : 1.5,
-                    borderColor: isToday ? colors.primary : colors.border,
-                  }}
-                >
-                  {on ? (
-                    <Ionicons name="checkmark" size={17} color={FLAG.white} />
-                  ) : (
-                    <T v="caption" muted>
-                      {addDays(monday, i).getDate()}
-                    </T>
-                  )}
-                </View>
+/** Otevřený týden: pás dní se souhrnem a pod ním vybraný den nebo přehled týdne */
+function OpenWeek({
+  week,
+  label,
+  pick,
+  onPick,
+  onClose,
+  customExercises,
+  onOpen,
+  unread,
+}: {
+  week: Week;
+  label: string | null;
+  pick: WeekPick;
+  onPick: (p: WeekPick) => void;
+  /** nejnovější týden zavřít nejde */
+  onClose?: () => void;
+  customExercises: TrainingData['customExercises'];
+  onOpen: (log: WorkoutLog) => void;
+  unread?: (log: WorkoutLog) => number;
+}) {
+  const { t, colors } = useSettings();
+  const today = useToday();
+  const range = useWeekRange(week.monday);
+  // logy jsou od nejnovějšího: dnešek má přednost, jinak poslední odtrénovaný den
+  const day = pick.day ?? (week.logs.some((l) => l.date === today) ? today : week.logs[0].date);
+  const whole = !!pick.whole;
+  const dayLogs = week.logs.filter((l) => l.date === day);
+  const title = (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <T v="h2">{label ?? range}</T>
+        {onClose ? <Ionicons name="chevron-up" size={18} color={colors.textMuted} /> : null}
+      </View>
+      {label ? (
+        <T v="small" muted>
+          {range}
+        </T>
+      ) : null}
+    </>
+  );
+
+  return (
+    <View style={{ gap: 12, marginBottom: 12, marginTop: onClose ? 12 : 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {onClose ? (
+          <PressScale onPress={onClose} scaleTo={0.98} style={{ flex: 1 }}>
+            {title}
+          </PressScale>
+        ) : (
+          <View style={{ flex: 1 }}>{title}</View>
+        )}
+        <Chip icon="list" label={t('log.wholeWeek')} on={whole} onPress={() => onPick({ whole: !whole })} />
+      </View>
+
+      <WeekStrip
+        week={week}
+        selected={whole ? null : day}
+        onSelect={(d) => onPick({ day: d, whole: false })}
+        unread={unread}
+      />
+
+      <FadeOnChange id={whole ? 'whole' : day}>
+        {whole ? (
+          <WeekOverview week={week} customExercises={customExercises} onOpen={onOpen} unread={unread} />
+        ) : dayLogs.length ? (
+          <View style={{ gap: 12 }}>
+            {dayLogs.map((l) => (
+              <LogCard key={l.id} log={l} customExercises={customExercises} onOpen={onOpen} unread={unread?.(l) ?? 0} />
+            ))}
+          </View>
+        ) : (
+          <T muted style={{ textAlign: 'center', paddingVertical: 24 }}>
+            {t('log.dayEmpty')}
+          </T>
+        )}
+      </FadeOnChange>
+    </View>
+  );
+}
+
+/** Po výběru jiného dne se nový obsah prolne na místě; při otevření obrazovky je vidět rovnou. */
+function FadeOnChange({ id, children }: { id: string; children: React.ReactNode }) {
+  const [glide] = useState(() => new Glide(1, 0.01));
+  const [was, setWas] = useState({ id, changed: false });
+  if (was.id !== id) setWas({ id, changed: true });
+  useLayoutEffect(() => {
+    if (!was.changed) return;
+    glide.set(0);
+    glide.to(1, { response: 0.26, fade: true });
+  }, [glide, was]);
+  return (
+    <GlideView glide={glide} track={FADE}>
+      {children}
+    </GlideView>
+  );
+}
+
+/** Pás 7 dní (odtrénované mají fajfku), klepnutím se vybere den; pod ním součty týdne */
+function WeekStrip({
+  week,
+  selected,
+  onSelect,
+  unread,
+}: {
+  week: Week;
+  /** null = ukazuje se celý týden */
+  selected: string | null;
+  onSelect: (day: string) => void;
+  unread?: (log: WorkoutLog) => number;
+}) {
+  const { t, locale, settings, colors, tap } = useSettings();
+  const today = useToday();
+  const monday = parseISODate(week.monday);
+  return (
+    <View style={{ backgroundColor: colors.primarySoft, ...rounded(radius.lg), padding: 8, paddingBottom: 12, gap: 8 }}>
+      <View style={{ flexDirection: 'row' }}>
+        {Array.from({ length: 7 }, (_, i) => {
+          const iso = toISODate(addDays(monday, i));
+          const logs = week.logs.filter((l) => l.date === iso);
+          const on = logs.length > 0;
+          const isToday = iso === today;
+          const picked = iso === selected;
+          return (
+            <Pressable
+              key={iso}
+              accessibilityRole="button"
+              aria-pressed={picked}
+              accessibilityLabel={[
+                dayTitle(iso, locale),
+                on ? plural(settings.lang, 'workout', logs.length) : null,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              onPress={() => {
+                tap();
+                onSelect(iso);
+              }}
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                gap: 4,
+                paddingVertical: 8,
+                ...rounded(concentric(radius.lg, 8)),
+                backgroundColor: picked ? colors.segmentThumb : 'transparent',
+              }}
+            >
+              <T
+                v="caption"
+                color={picked ? colors.segmentOn : on ? colors.text : colors.textMuted}
+                style={{ fontFamily: picked ? FONTS.black : FONTS.semi }}
+              >
+                {t(`tr.weekday.${i}` as TKey)}
+              </T>
+              <View
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: on ? colors.primary : 'transparent',
+                  borderWidth: on ? 0 : isToday ? 2 : 1.5,
+                  borderColor: isToday ? colors.primary : colors.border,
+                }}
+              >
+                {on ? (
+                  <Ionicons name="checkmark" size={17} color={FLAG.white} />
+                ) : (
+                  <T v="caption" muted={!picked}>
+                    {addDays(monday, i).getDate()}
+                  </T>
+                )}
+                {/* nepřečtený komentář je vidět, i když je vybraný jiný den */}
+                {logs.some((l) => (unread?.(l) ?? 0) > 0) ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: -3,
+                      right: -3,
+                      width: 13,
+                      height: 13,
+                      borderRadius: 7,
+                      borderWidth: 2,
+                      borderColor: picked ? colors.segmentThumb : colors.primarySoft,
+                      backgroundColor: colors.supportFill,
+                    }}
+                  />
+                ) : null}
               </View>
-            );
-          })}
-        </View>
+            </Pressable>
+          );
+        })}
+      </View>
 
-        <View style={{ flexDirection: 'row' }}>
-          <WeekNum
-            value={String(section.data.length)}
-            label={plural(settings.lang, 'workout', section.data.length).replace(/^\d+ /, '')}
-          />
-          <WeekNum value={String(section.sets)} label={plural(settings.lang, 'set', section.sets).replace(/^\d+ /, '')} />
-          <WeekNum value={formatTonnage(section.tonnage, settings.unit)} label={t('log.weekTonnage')} />
-        </View>
+      <View style={{ flexDirection: 'row' }}>
+        <WeekNum value={String(week.logs.length)} label={pluralWord(settings.lang, 'workout', week.logs.length)} />
+        <WeekNum value={String(week.sets)} label={pluralWord(settings.lang, 'set', week.sets)} />
+        <WeekNum value={formatTonnage(week.tonnage, settings.unit)} label={t('log.weekTonnage')} />
       </View>
     </View>
   );
-});
+}
+
+/** Celý týden v jedné tabulce: řádek = trénink, od pondělí */
+function WeekOverview({
+  week,
+  customExercises,
+  onOpen,
+  unread,
+}: {
+  week: Week;
+  customExercises: TrainingData['customExercises'];
+  onOpen: (log: WorkoutLog) => void;
+  unread?: (log: WorkoutLog) => number;
+}) {
+  const { locale, settings, colors } = useSettings();
+  return (
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        ...rounded(radius.lg),
+        borderWidth: 1.5,
+        borderColor: colors.outline,
+        paddingHorizontal: 16,
+      }}
+    >
+      {[...week.logs].reverse().map((l, i) => {
+        const names = l.exercises
+          .map((e) => exerciseName(e.exerciseId, settings.lang, customExercises, e.customName))
+          .join(', ');
+        // trénink pojmenovaný jen podle dne („Pátek“) by opakoval datum vedle
+        const named = l.title.toLowerCase() !== formatDate(l.date, locale, { weekday: 'long' }).toLowerCase();
+        const count = unread?.(l) ?? 0;
+        return (
+          <PressScale
+            key={l.id}
+            onPress={() => onOpen(l)}
+            scaleTo={0.98}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              paddingVertical: 12,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: colors.border,
+            }}
+          >
+            <View style={{ width: 32, alignItems: 'center' }}>
+              <T v="caption" muted style={{ fontFamily: FONTS.semi }}>
+                {capital(formatDate(l.date, locale, { weekday: 'short' }).replace('.', ''))}
+              </T>
+              <T color={colors.support} style={{ fontFamily: FONTS.black, fontSize: 20, lineHeight: 24 }}>
+                {parseISODate(l.date).getDate()}
+              </T>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              {named || !names ? (
+                <T style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
+                  {l.title}
+                </T>
+              ) : null}
+              {names ? (
+                <T v="small" muted={named} numberOfLines={3}>
+                  {names}
+                </T>
+              ) : null}
+            </View>
+            {count > 0 ? <Unread count={count} /> : null}
+            <Totals top={plural(settings.lang, 'set', logSetCount(l))} bottom={formatTonnage(logTonnage(l), settings.unit)} />
+          </PressScale>
+        );
+      })}
+    </View>
+  );
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Dvě čísla pod sebou u pravého okraje řádku */
+function Totals({ top, bottom }: { top: string; bottom: string }) {
+  const { colors } = useSettings();
+  return (
+    <View style={{ alignItems: 'flex-end' }}>
+      <T v="caption" muted tabular>
+        {top}
+      </T>
+      <T v="small" color={colors.support} tabular style={{ fontFamily: FONTS.bold }}>
+        {bottom}
+      </T>
+    </View>
+  );
+}
+
+/** Počet nepřečtených komentářů od trenéra */
+function Unread({ count }: { count: number }) {
+  const { colors } = useSettings();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: colors.accent,
+        borderRadius: radius.pill,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+      }}
+    >
+      <Ionicons name="chatbubble" size={12} color={FLAG.white} />
+      <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
+        {count}
+      </T>
+    </View>
+  );
+}
 
 function WeekNum({ value, label }: { value: string; label: string }) {
   const { colors } = useSettings();
@@ -298,6 +594,10 @@ function WeekNum({ value, label }: { value: string; label: string }) {
     </View>
   );
 }
+
+/** „3 × 2 @ 70 kg“, bez zátěže jen „3 × 10“ */
+const groupLabel = (g: SetGroup, unit: Unit) =>
+  `${g.count} × ${g.reps}${g.kg ? ` @ ${formatWeight(g.kg, unit)}` : ''}`;
 
 /** Karta jednoho tréninku */
 const LogCard = React.memo(function LogCard({
@@ -368,44 +668,40 @@ const LogCard = React.memo(function LogCard({
           </View>
         </View>
         {unread > 0 ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              backgroundColor: colors.accent,
-              borderRadius: radius.pill,
-              paddingHorizontal: 8,
-              paddingVertical: 4,
-            }}
-          >
-            <Ionicons name="chatbubble" size={12} color={FLAG.white} />
-            <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
-              {unread}
-            </T>
-          </View>
+          <Unread count={unread} />
         ) : (
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         )}
       </View>
 
-      {/* všechny cviky celé, zalomené do štítků */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {/* cviky a co se v nich udělalo; neúspěšné pokusy přeškrtnuté */}
+      <View>
         {log.exercises.map((e, i) => (
           <View
             key={i}
             style={{
-              backgroundColor: colors.bg,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: radius.pill,
-              paddingHorizontal: 12,
-              paddingVertical: 4,
+              flexDirection: 'row',
+              gap: 12,
+              paddingVertical: 8,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: colors.border,
             }}
           >
-            <T v="caption" style={{ fontFamily: FONTS.semi }}>
+            <T v="small" style={{ flex: 1, fontFamily: FONTS.semi }}>
               {exerciseName(e.exerciseId, settings.lang, customExercises, e.customName)}
             </T>
+            <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
+              {setGroups(e.sets).map((g, k) => {
+                const label = groupLabel(g, settings.unit);
+                return (
+                  <View key={k} accessibilityLabel={g.failed ? `${label}, ${t('log.failed')}` : undefined}>
+                    <T v="small" tabular muted style={g.failed && { textDecorationLine: 'line-through' }}>
+                      {label}
+                    </T>
+                  </View>
+                );
+              })}
+            </View>
           </View>
         ))}
       </View>

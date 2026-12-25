@@ -6,6 +6,7 @@ import type {
   CustomExercise,
   LoadSpec,
   LoggedExercise,
+  LoggedSet,
   PlanDay,
   Routine,
   SetScheme,
@@ -171,6 +172,26 @@ export function logTonnage(log: WorkoutLog) {
 
 export function logSetCount(log: WorkoutLog) {
   return log.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0);
+}
+
+export interface SetGroup {
+  count: number;
+  reps: number;
+  kg: number;
+  failed: boolean;
+}
+
+/** Stejné nástupy za sebou jako jedna položka (3 × 2 se 70 kg). Nástupy bez pokusu se vynechají. */
+export function setGroups(sets: LoggedSet[]): SetGroup[] {
+  const groups: SetGroup[] = [];
+  for (const s of sets) {
+    const failed = !!s.failed;
+    if (!s.done && !failed) continue;
+    const last = groups.at(-1);
+    if (last && last.reps === s.reps && last.kg === s.kg && last.failed === failed) last.count++;
+    else groups.push({ count: 1, reps: s.reps, kg: s.kg, failed });
+  }
+  return groups;
 }
 
 export function weekStats(data: TrainingData, ref = new Date()) {

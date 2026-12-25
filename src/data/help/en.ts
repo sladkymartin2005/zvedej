@@ -128,7 +128,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Log',
-        a: 'Training → Log: workouts by week, with a strip of days at the top showing when you trained. Each card shows all exercises, the total number of sets and the tonnage. Tap it to open the details, where you can edit, share, repeat or delete the workout. You can change the sets as well as the name, date, duration, effort, feeling and bodyweight.',
+        a: 'Training → Log: a strip of days at the top shows when you trained. Tap a day to see just that day’s workout with all its exercises and sets. “Whole week” gives a short overview of every workout that week. Older weeks are below, tap one to open it. Tap a workout to open the details, where you can edit, share, repeat or delete the workout. You can change the sets as well as the name, date, duration, effort, feeling and bodyweight.',
       },
       {
         q: 'My progress',

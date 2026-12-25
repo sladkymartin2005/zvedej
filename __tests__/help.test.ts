@@ -56,6 +56,7 @@ describe('Návod', () => {
     'tr.finish',
     'share.title',
     'tr.log',
+    'log.wholeWeek',
     'ql.addPast',
     'prog.title',
     'well.title',
