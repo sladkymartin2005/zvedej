@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { View } from 'react-native';
 import { adjustUndone, DOWN_PCT, lighter, lowReadiness } from '../../lib/suggest';
+import { isLogged } from '../../lib/training';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
@@ -15,7 +16,7 @@ export function FormBanner() {
   if (!a || a.formAdjusted !== undefined) return null;
   const score = lowReadiness(training.data, a.date);
   if (score === null) return null;
-  const hasWeights = a.exercises.some((e) => e.sets.some((s) => !s.done && s.kg > 0));
+  const hasWeights = a.exercises.some((e) => e.sets.some((s) => !isLogged(s) && s.kg > 0));
   if (!hasWeights) return null;
 
   return (

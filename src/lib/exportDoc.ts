@@ -25,8 +25,14 @@ export function trainingDoc(data: TrainingData, lang: Lang, unit: Unit, owner: s
     .map((l) => {
       const exs = l.exercises
         .map((e) => {
-          const sets = e.sets.map((s) => `${s.reps}×${formatNumber(unit === 'kg' ? s.kg : s.kg / 0.45359237, 0)}`).join(', ');
-          return `<tr><td>${esc(exerciseName(e.exerciseId, lang, data.customExercises, e.customName))}</td><td>${esc(sets)} ${unit}</td></tr>`;
+          const sets = e.sets
+            .map((s) => {
+              const text = esc(`${s.reps}×${formatNumber(unit === 'kg' ? s.kg : s.kg / 0.45359237, 0)}`);
+              // neúspěšný pokus je přeškrtnutý jako v zápisu ze závodů
+              return s.failed ? `<s>${text}</s>` : text;
+            })
+            .join(', ');
+          return `<tr><td>${esc(exerciseName(e.exerciseId, lang, data.customExercises, e.customName))}</td><td>${sets} ${unit}</td></tr>`;
         })
         .join('');
       return `<section><h3>${esc(l.title)} <span>${esc(formatDate(l.date, locale))}</span></h3>

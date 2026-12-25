@@ -75,6 +75,9 @@ export default function CoachLogScreen() {
                 {e.sets.map((s, i) => (
                   <View
                     key={i}
+                    accessibilityLabel={
+                      s.failed ? `${s.reps} × ${formatWeight(s.kg, settings.unit)}, ${t('tr.failed')}` : undefined
+                    }
                     style={{
                       backgroundColor: colors.bg,
                       ...rounded(radius.sm),
@@ -84,7 +87,11 @@ export default function CoachLogScreen() {
                       borderColor: colors.outline,
                     }}
                   >
-                    <T v="small" style={{ fontWeight: '700' }}>
+                    <T
+                      v="small"
+                      muted={s.failed}
+                      style={{ fontWeight: '700', textDecorationLine: s.failed ? 'line-through' : 'none' }}
+                    >
                       {s.reps} × {formatWeight(s.kg, settings.unit)}
                     </T>
                   </View>
