@@ -12,6 +12,7 @@ import { confirm, notify, toast } from '../lib/dialog';
 import type { TKey } from '../lib/i18n';
 import { uid } from '../lib/id';
 import { logToText, parseQuickLog } from '../lib/quickLog';
+import { pickableExercises } from '../lib/training';
 import { FONTS, radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
 import { formatWeight } from '../lib/units';
@@ -31,7 +32,7 @@ export default function QuickLogScreen() {
   const [calendar, setCalendar] = useState(false);
   const [title, setTitle] = useState('');
   const allowLeave = useUnsavedGuard(!!(text.trim() || title.trim()));
-  const parsed = parseQuickLog(text, data.customExercises, data.maxes, settings.unit);
+  const parsed = parseQuickLog(text, pickableExercises(data), data.maxes, settings.unit);
   const valid = parsed.filter((p) => !p.error && p.sets.length);
   const last = [...data.logs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   const nameOf = (e: LoggedExercise) => exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName);

@@ -1,43 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { expect, test as base, type Page } from '@playwright/test';
-import { LEGAL_UPDATED } from '../src/data/legal';
-import { EMAIL, PASSWORD, fakeBackend, session, type Backend } from './backend';
-
-/** Každá zkouška zároveň hlídá, že aplikace nehlásí žádnou chybu. */
-const test = base.extend<{ backend: Backend }>({
-  backend: [
-    async ({ context, page }, use) => {
-      const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => {
-        // odpovědi 4xx patří ke zkouškám (špatné heslo, stránka se stavem 404), hlídají se chyby aplikace a zákazy CSP
-        if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
-      });
-      const backend = await fakeBackend(context, LEGAL_UPDATED);
-      await use(backend);
-      if (!backend.broken) expect(errors, 'chyby v konzoli prohlížeče').toEqual([]);
-    },
-    { auto: true },
-  ],
-});
-
-const openLogin = async (page: Page) => {
-  await page.goto('./');
-  const mail = page.getByRole('button', { name: 'Přihlásit se e-mailem' });
-  const field = page.getByLabel('E-mail');
-  await expect(mail.or(field).first()).toBeVisible();
-  if (await mail.isVisible()) await mail.click();
-  await expect(field).toBeVisible();
-};
-
-const login = async (page: Page) => {
-  await openLogin(page);
-  await page.getByLabel('E-mail').fill(EMAIL);
-  await page.getByLabel('Heslo', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Přihlásit se', exact: true }).last().click();
-  await expect(page.getByText('Vzpěrač měsíce').or(page.getByText('Výzva')).first()).toBeVisible();
-};
+import { expect } from '@playwright/test';
+import { emailLink, login, openLogin, test } from './app';
+import { EMAIL, PASSWORD } from './backend';
 
 test('špatné heslo aplikace srozumitelně odmítne', async ({ page }) => {
   await openLogin(page);
@@ -80,12 +45,6 @@ test('zapomenuté heslo pošle e-mail s odkazem', async ({ page, backend }) => {
   await expect.poll(() => backend.requests).toContain('POST /auth/v1/recover');
 });
 
-/** adresa, na kterou Supabase přesměruje po klepnutí na odkaz v e-mailu */
-const emailLink = (type: 'recovery' | 'signup') => {
-  const s = session();
-  return `./#access_token=${s.access_token}&refresh_token=r&expires_in=3600&expires_at=${s.expires_at}&token_type=bearer&type=${type}`;
-};
-
 test('odkaz na obnovu hesla se zeptá na nové heslo a uloží ho', async ({ page, backend }) => {
   await page.goto(emailLink('recovery'));
   await expect(page.getByText('Nové heslo').first()).toBeVisible();
@@ -124,6 +83,21 @@ test('když obrazovka spadne, jde chybu nahlásit a vrátit se', async ({ page, 
   await page.getByRole('button', { name: 'Nahlásit chybu' }).click();
   await expect(page.getByText('Díky, chyba je nahlášená')).toBeVisible();
   expect(backend.errorReport).toMatchObject({ p_screen: '/team/22222222-2222-4222-8222-222222222222', p_app: 'web 1.0.0' });
+});
+
+test('chybová obrazovka mluví jazykem aplikace', async ({ page, backend }) => {
+  await login(page);
+  await page.evaluate(() => {
+    const key = 'zvedej:settings:v1';
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), lang: 'en' }));
+  });
+  backend.broken = true;
+  await page.goto('./team/22222222-2222-4222-8222-222222222222');
+  await expect(page.getByText('Something went wrong')).toBeVisible();
+  await expect(page.getByText('Něco se pokazilo')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Report the problem' }).click();
+  await expect(page.getByText('Thanks, the problem has been reported')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
 test('správce vidí přehled provozu', async ({ page, backend }) => {

@@ -94,7 +94,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '10. E-mails and changes',
       p: [
-        'We send only necessary e-mails: registration confirmation, password reset and outcomes of reports. We send no marketing.',
+        'We send only necessary e-mails: registration confirmation, password reset, e-mail change and outcomes of reports. We send no marketing.',
         'If we change this text substantially, we will tell you in the app before the change takes effect.',
       ],
     },

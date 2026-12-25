@@ -21,6 +21,7 @@ import { RestNotificationBridge } from '../components/RestNotificationBridge';
 import { PushBridge } from '../components/PushBridge';
 import { TourOverlay } from '../components/tour/TourOverlay';
 import { MeetPrBridge } from '../components/MeetPrBridge';
+import { InviteGate } from '../components/InviteGate';
 import { WelcomeGate } from '../components/WelcomeGate';
 import { EmailLinkGate } from '../components/EmailLinkGate';
 import { HomeWidgetBridge } from '../components/HomeWidgetBridge';
@@ -136,6 +137,7 @@ function App() {
                 <Stack.Screen name="club/[id]" />
                 <Stack.Screen name="videos" options={{ animation: 'fade' }} />
                 <Stack.Screen name="blocked" />
+                <Stack.Screen name="decisions" />
                 <Stack.Screen name="moderation" />
                 <Stack.Screen name="coaches" />
                 <Stack.Screen name="progress" />
@@ -177,6 +179,7 @@ function App() {
       <PushBridge />
       <MeetPrBridge />
       {allReady && splashDone && <TourOverlay />}
+      {allReady && <InviteGate splashDone={splashDone} />}
       {allReady && splashDone && <WelcomeGate />}
       {allReady && splashDone && <EmailLinkGate />}
       {allReady && splashDone && signedIn && <InboxToast />}

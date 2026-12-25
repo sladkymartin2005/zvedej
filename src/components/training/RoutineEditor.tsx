@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
-import { undoToast } from '../../lib/dialog';
+import { confirm, undoToast } from '../../lib/dialog';
+import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import type { Routine, RoutineItem } from '../../lib/types';
@@ -68,6 +69,14 @@ function Editor({
     setRename(null);
   };
   const exists = (training.data.routines ?? []).some((x) => x.id === r.id);
+  const remove = useUndoRemove(r.items, (items) => setR({ ...r, items }));
+  // rozdělaná rozcvička se zavřením panelu nesmí tiše ztratit
+  const close = async () => {
+    const dirty = JSON.stringify(r) !== JSON.stringify(initial) || !!text.trim();
+    if (dirty && !(await confirm(t('unsaved.title'), { ok: t('unsaved.discard'), cancel: t('unsaved.keep'), destructive: true })))
+      return;
+    onClose();
+  };
   const patch = (id: string, p: Partial<RoutineItem>) =>
     setR({ ...r, items: r.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const addText = () => {
@@ -77,7 +86,7 @@ function Editor({
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={r.kind === 'warmup' ? t('rt.warmup') : t('rt.accessory')} full>
+    <Sheet visible={visible} onClose={close} title={r.kind === 'warmup' ? t('rt.warmup') : t('rt.accessory')} full>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
         <AnimatedRows style={{ gap: 12 }}>
           <Field
@@ -132,7 +141,12 @@ function Editor({
                   size={18}
                   color={colors.textMuted}
                   label={t('common.delete')}
-                  onPress={() => setR({ ...r, items: r.items.filter((x) => x.id !== it.id) })}
+                  onPress={() =>
+                    remove(
+                      it.id,
+                      it.exerciseId ? exerciseName(it.exerciseId, settings.lang, training.data.customExercises) : (it.text ?? ''),
+                    )
+                  }
                 />
               </Row>
               <Row gap={12}>

@@ -7,11 +7,18 @@ describe('odkaz z e-mailu', () => {
       accessToken: 'a.b.c',
       refreshToken: 'r1',
       recovery: true,
+      emailChanged: false,
     });
     expect(parseEmailLink('#access_token=a.b.c&refresh_token=r1&type=signup')).toMatchObject({ recovery: false });
+    expect(parseEmailLink('#access_token=a.b.c&refresh_token=r1&type=email_change')).toMatchObject({ emailChanged: true });
   });
   it('pozná prošlý odkaz', () => {
     expect(parseEmailLink('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid')).toBe('expired');
+  });
+  it('pozná, že změnu e-mailu je potřeba potvrdit i z druhé schránky', () => {
+    expect(
+      parseEmailLink('#message=Confirmation+link+accepted.+Please+proceed+to+confirm+link+sent+to+the+other+email&sb='),
+    ).toBe('other-mailbox');
   });
   it('běžné adresy nechá být', () => {
     for (const h of ['', '#', '#kotva', '#access_token=a', '#type=recovery']) expect(parseEmailLink(h)).toBeNull();

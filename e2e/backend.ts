@@ -40,6 +40,12 @@ const profile = {
   created_at: '2026-01-01T00:00:00Z',
 };
 
+/** druhý vymyšlený účet: kamarádka, se kterou jde psát */
+export const FRIEND_ID = '22222222-2222-4222-8222-222222222222';
+const friend = { ...profile, id: FRIEND_ID, first_name: 'Eva', last_name: 'Zkušební' };
+
+type Row = Record<string, unknown>;
+
 export type Backend = {
   /** tréninky uložené „na serveru“ */
   training: { data: unknown; updated_at: string } | null;
@@ -49,8 +55,28 @@ export type Backend = {
   broken?: boolean;
   /** přihlášený je správce */
   admin?: boolean;
-  /** heslo uložené přes odkaz z e-mailu */
+  /** účet ještě nemá potvrzený e-mail */
+  unconfirmed?: boolean;
+  /** heslo uložené přes odkaz z e-mailu nebo v Nastavení */
   newPassword?: string;
+  /** e-mail, na který se účet mění */
+  newEmail?: string;
+  /** zprávy s kamarádkou (FRIEND_ID), jak leží v databázi */
+  messages: Row[];
+  /** videa ve výzvě a rozhodnutí správce */
+  videos: Row[];
+  notices: Row[];
+  /** odeslaná žádost o přezkum */
+  appeal?: unknown;
+  /** přihlášená je trenérka, svěřenkyně je FRIEND_ID; tady jsou její skupiny */
+  coach?: boolean;
+  groups: { id: string; name: string; members: string[] }[];
+  /** plány, které přihlášené poslala trenérka (FRIEND_ID) */
+  assigned: Row[];
+  /** přihlášená přijala pozvánku od téhle trenérky */
+  joined?: string;
+  /** na tenhle požadavek (např. „POST /rest/v1/coach_group_members“) server odpoví chybou */
+  failing?: string;
   /** odeslané hlášení chyby */
   errorReport?: unknown;
 };
@@ -71,16 +97,18 @@ const overview = {
 };
 
 export async function fakeBackend(context: BrowserContext, termsVersion: string): Promise<Backend> {
-  const state: Backend = { training: null, requests: [] };
+  const state: Backend = { training: null, requests: [], messages: [], videos: [], notices: [], groups: [], assigned: [] };
   await context.route('https://challenges.cloudflare.com/**', (r) =>
     r.fulfill({
       contentType: 'text/javascript',
       body: "window.turnstile={render:function(e,o){setTimeout(function(){o.callback('tok')},20);return 'x'},reset:function(){},remove:function(){}}",
     }),
   );
+  // živý kanál (píše…, nové zprávy) se připojí a mlčí
+  await context.routeWebSocket(`${API.replace('https', 'wss')}/**`, () => {});
   await context.route(`${API}/**`, async (route) => {
     const req = route.request();
-    const { pathname } = new URL(req.url());
+    const { pathname, searchParams } = new URL(req.url());
     const method = req.method();
     const headers = {
       'access-control-allow-origin': '*',
@@ -92,13 +120,19 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
       route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) });
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
     state.requests.push(`${method} ${pathname}`);
+    if (state.failing === `${method} ${pathname}`) return json(500, { message: 'vymyšlený výpadek' });
 
     if (pathname === '/auth/v1/token') {
+      if (state.unconfirmed) return json(400, { code: 'email_not_confirmed', message: 'Email not confirmed' });
       const ok = req.postDataJSON()?.password === PASSWORD || req.url().includes('refresh_token');
       return ok ? json(200, session()) : json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
     }
     if (pathname === '/auth/v1/user') {
-      if (method === 'PUT') state.newPassword = req.postDataJSON().password;
+      if (method === 'PUT') {
+        const { password, email } = req.postDataJSON();
+        state.newPassword = password ?? state.newPassword;
+        state.newEmail = email ?? state.newEmail;
+      }
       return json(200, user);
     }
     if (pathname === '/auth/v1/signup') return json(200, { ...user, email_confirmed_at: null });
@@ -106,7 +140,56 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
 
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const rows = (list: unknown[]) => json(200, single ? (list[0] ?? null) : list);
-    if (pathname === '/rest/v1/profiles') return rows([profile]);
+    if (pathname === '/rest/v1/profiles')
+      return rows([
+        searchParams.get('id') === `eq.${FRIEND_ID}`
+          ? { ...friend, is_coach: !state.coach }
+          : { ...profile, is_coach: !!state.coach },
+      ]);
+    if (pathname === '/rest/v1/assigned_plans' && method === 'GET')
+      return rows(state.assigned.map((a) => ({ ...a, coach: { first_name: friend.first_name, last_name: friend.last_name } })));
+    if (pathname === '/rest/v1/rpc/accept_coach') {
+      state.joined = req.postDataJSON().p_coach;
+      return route.fulfill({ status: 204, headers });
+    }
+    if (pathname === '/rest/v1/rpc/coach_team')
+      return rows(state.coach ? [{ profile: friend, status: 'accepted', share_bodyweight: false, created_at: friend.created_at }] : []);
+    if (pathname === '/rest/v1/coach_groups')
+      return rows(state.groups.map((g) => ({ ...g, members: g.members.map((athlete_id) => ({ athlete_id })) })));
+    if (pathname === '/rest/v1/coach_group_members') {
+      const group = state.groups[0];
+      if (method === 'POST') group.members.push(...req.postDataJSON().map((m: Row) => m.athlete_id));
+      if (method === 'DELETE') {
+        const gone = searchParams.get('athlete_id');
+        group.members = group.members.filter((id) => gone && !gone.includes(id));
+      }
+      return rows(group.members.map((athlete_id) => ({ athlete_id })));
+    }
+    if (pathname === '/rest/v1/messages') {
+      const id = searchParams.get('id')?.slice(3);
+      if (method === 'DELETE') {
+        state.messages = state.messages.filter((m) => m.id !== id);
+        return rows([]);
+      }
+      if (method !== 'GET') return rows([]);
+      const before = searchParams.get('created_at')?.replace('lte.', '');
+      return rows(
+        [...state.messages]
+          .filter((m) => !before || String(m.created_at) <= before)
+          .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+          .slice(0, Number(searchParams.get('limit') ?? 1000)),
+      );
+    }
+    if (pathname === '/rest/v1/challenge_videos') {
+      if (method === 'PATCH') state.videos = state.videos.map((v) => ({ ...v, ...req.postDataJSON() }));
+      return rows(state.videos.map((v) => ({ ...v, author: profile })));
+    }
+    if (pathname === '/rest/v1/moderation_notices')
+      return rows(searchParams.has('seen_at') ? state.notices.filter((n) => !n.seen_at) : state.notices);
+    if (pathname === '/rest/v1/rpc/file_appeal') {
+      state.appeal = req.postDataJSON();
+      return route.fulfill({ status: 204, headers });
+    }
     if (pathname === '/rest/v1/profile_private')
       return rows([{ user_id: USER_ID, bodyweight: 68.5, birth_date: '1999-05-05', country: 'CZ', terms_version: termsVersion }]);
     if (pathname === '/rest/v1/rpc/report_error') {

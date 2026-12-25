@@ -265,7 +265,7 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
         </AnimatedRows>
       )}
       <Banner icon="information-circle-outline" text={t('coach.sendPlanHint')} />
-      <Button icon="add" title={t('coach.newPlanFor')} onPress={() => router.push('/plan/new')} />
+      <Button icon="add" title={t('coach.newPlanFor')} onPress={() => router.push(`/plan/new?for=${athleteId}`)} />
     </ScrollView>
   );
 }

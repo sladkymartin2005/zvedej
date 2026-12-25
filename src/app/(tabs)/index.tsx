@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { FlatList, Keyboard, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { TrainingHero } from '../../components/home/TrainingHero';
 import { CompetitionsSection, FoldersSection } from '../../components/home/HomeSections';
 import { ClubBadge, CsvBadge } from '../../components/ClubBadge';
@@ -21,6 +21,19 @@ export default function CsvScreen() {
   const { t, colors } = useSettings();
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
+  // z Přátel se přichází rovnou hledat
+  const { search } = useLocalSearchParams<{ search?: string }>();
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [asked, setAsked] = useState<string>();
+  if (search !== asked) {
+    setAsked(search);
+    if (search) setSearching(true);
+  }
+  useEffect(() => {
+    if (!search) return;
+    router.setParams({ search: undefined });
+    input.current?.focus();
+  }, [search]);
   const desktop = useIsDesktop();
   const scroller = useRef<ScrollViewInstance>(null);
   const closeSearch = () => {
@@ -64,6 +77,7 @@ export default function CsvScreen() {
         )}
         <View style={desktop ? { width: 352 } : { flex: 1 }}>
           <SearchBar
+            inputRef={input}
             value={q}
             onChangeText={setQ}
             placeholder={t('csv.searchPlaceholder')}

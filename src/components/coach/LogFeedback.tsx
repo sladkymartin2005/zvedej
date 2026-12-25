@@ -4,6 +4,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { api } from '../../lib/api';
+import { VIDEO_MAX_MB as MAX_MB, VIDEO_MAX_SECONDS } from '../../lib/config';
 import { canCompressVideo, compressVideo, lastCompressFailure } from '../../lib/compressVideo';
 import { confirm, notify } from '../../lib/dialog';
 import { FLAG, FONTS, NIGHT, radius, rounded } from '../../lib/theme';
@@ -15,8 +16,6 @@ import { errorText } from '../../lib/errors';
 import { AnimatedRows } from '../AnimatedRows';
 import { HitArea } from '../HitArea';
 import { useAttempt } from '../../hooks/useRemote';
-
-const MAX_MB = 80;
 
 /**
  * Zpětná vazba k tréninku: komentáře svěřence a trenéra a videa nástupů.
@@ -68,7 +67,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
   };
 
   const addVideo = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: 60 });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: VIDEO_MAX_SECONDS });
     if (r.canceled || !r.assets?.[0]) return;
     const a = r.assets[0];
     const pickLimit = canCompressVideo() ? 4 * MAX_MB : MAX_MB; // na webu se větší video nejdřív zmenší

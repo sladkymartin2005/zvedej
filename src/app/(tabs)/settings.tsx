@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { DeleteAccountSheet } from '../../components/DeleteAccountSheet';
+import { AccountSheets, type AccountSheet } from '../../components/AccountSheets';
 import { AppIcon } from '../../components/Logo';
 import { NotificationSettings } from '../../components/NotificationSettings';
 import { Banner, Button, Columns, Header, ListGroup, ListItem, Row, Screen, Segmented, Sheet, T } from '../../components/ui';
@@ -39,7 +39,9 @@ export default function SettingsScreen() {
   const { data, saveEverything } = useTraining();
   const needAccount = useRequireAccount();
   const [restSheet, setRestSheet] = useState(false);
-  const [deleteSheet, setDeleteSheet] = useState(false);
+  const [accountSheet, setAccountSheet] = useState<AccountSheet | null>(null);
+  // bez hesla není čím změnu účtu potvrdit; nastavuje se tlačítkem nahoře
+  const hasPassword = !!session?.email && !session.isAnonymous && !session.needsPassword;
   const [rest, setRest] = useState(settings.restSec);
 
   const exportData = async () => {
@@ -232,6 +234,11 @@ export default function SettingsScreen() {
                     onToggle={(showActivity) => attempt(saveProfile({ showActivity }))}
                   />
                   <ListItem icon="ban-outline" title={t('safety.blockedUsers')} onPress={() => router.push('/blocked')} />
+                  <ListItem
+                    icon="shield-checkmark-outline"
+                    title={t('notice.listTitle')}
+                    onPress={() => router.push('/decisions')}
+                  />
                 </ListGroup>
 
                 <ListGroup title={t('coach.section')}>
@@ -271,6 +278,16 @@ export default function SettingsScreen() {
 
                 <ListGroup title={t('st.account')}>
                   {session?.email ? <ListItem icon="mail-outline" title={t('st.signedInAs')} value={session.email} /> : null}
+                  {hasPassword && (
+                    <ListItem icon="at-outline" title={t('st.changeEmail')} onPress={() => setAccountSheet('email')} />
+                  )}
+                  {hasPassword && (
+                    <ListItem
+                      icon="lock-closed-outline"
+                      title={t('st.changePassword')}
+                      onPress={() => setAccountSheet('password')}
+                    />
+                  )}
                   <ListItem
                     icon="log-out-outline"
                     title={t('st.logout')}
@@ -296,7 +313,7 @@ export default function SettingsScreen() {
                     danger
                     title={t('st.deleteAccount')}
                     onPress={async () => {
-                      if (!session?.isAnonymous) return setDeleteSheet(true);
+                      if (!session?.isAnonymous) return setAccountSheet('delete');
                       if (
                         !(await confirm(t('st.deleteAccountQ'), {
                           ok: t('common.delete'),
@@ -360,7 +377,7 @@ export default function SettingsScreen() {
         </Screen>
       </View>
 
-      <DeleteAccountSheet visible={deleteSheet} onClose={() => setDeleteSheet(false)} />
+      <AccountSheets open={accountSheet} onClose={() => setAccountSheet(null)} />
 
       <Sheet visible={restSheet} onClose={() => setRestSheet(false)} title={t('st.restTimer')}>
         <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>

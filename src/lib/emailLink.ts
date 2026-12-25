@@ -1,14 +1,23 @@
 import { Platform } from 'react-native';
 
-export type EmailLink = { accessToken: string; refreshToken: string; recovery: boolean } | 'expired' | null;
+export type EmailLink =
+  | { accessToken: string; refreshToken: string; recovery: boolean; emailChanged: boolean }
+  | 'expired'
+  /** změna e-mailu: jedna schránka potvrzená, čeká se ještě na druhou */
+  | 'other-mailbox'
+  | null;
 
 /** Co Supabase připsalo za # v adrese po klepnutí na odkaz v e-mailu (potvrzení účtu, obnova hesla). */
 export function parseEmailLink(hash: string): EmailLink {
   const p = new URLSearchParams(hash.replace(/^#/, ''));
   if (p.get('error_code') || p.get('error_description')) return 'expired';
+  if (/other email/i.test(p.get('message') ?? '')) return 'other-mailbox';
   const accessToken = p.get('access_token');
   const refreshToken = p.get('refresh_token');
-  return accessToken && refreshToken ? { accessToken, refreshToken, recovery: p.get('type') === 'recovery' } : null;
+  const type = p.get('type');
+  return accessToken && refreshToken
+    ? { accessToken, refreshToken, recovery: type === 'recovery', emailChanged: type === 'email_change' }
+    : null;
 }
 
 /**

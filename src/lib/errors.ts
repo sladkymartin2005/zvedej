@@ -26,6 +26,7 @@ const RULES: [RegExp, TKey][] = [
   [/already (been )?registered/i, 'err.emailTaken'],
   [/should be different/i, 'err.samePassword'],
   [/password should|weak.?password|pwned/i, 'err.weakPassword'],
+  [/aal2/i, 'err.mfaFirst'],
   [/invalid totp|mfa.*(verif|invalid|code)|totp code/i, 'err.mfaCode'],
   [/captcha/i, 'err.captcha'],
   [/RATE_LIMIT|rate limit|only request this after|too many requests/i, 'err.tooMany'],

@@ -5,17 +5,20 @@ import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../lib/api';
 import { HAS_BACKEND } from '../lib/config';
+import { currentLang } from '../lib/currentLang';
 import { errorReport } from '../lib/errorReport';
+import { translate, type TKey } from '../lib/i18n';
 import { radius, rounded } from '../lib/theme';
 
 /**
  * Obrazovka při neočekávané chybě (místo prázdné stránky). Nesmí záviset na providerech
- * (mohly spadnout i ony), proto má vlastní styly a text česky i anglicky.
+ * (mohly spadnout i ony), proto má vlastní styly a jazyk si bere mimo ně.
  */
 export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   const [sent, setSent] = useState<'no' | 'busy' | 'yes' | 'failed'>('no');
   // adresu si pamatujeme hned: po pádu ji router přepíše na úvodní
   const [path] = useState(() => (Platform.OS === 'web' && typeof location !== 'undefined' ? location.pathname : ''));
+  const t = (key: TKey) => translate(currentLang(), key);
   // posílá se jen po klepnutí a bez údaje, kdo to byl
   const report = () => {
     setSent('busy');
@@ -27,20 +30,19 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   return (
     <View style={styles.wrap}>
       <Ionicons name="barbell-outline" size={44} color="#A50F15" style={styles.icon} />
-      <Text style={styles.title}>Něco se pokazilo</Text>
-      <Text style={styles.text}>Tvoje tréninky jsou v bezpečí – ukládají se průběžně. Zkus to prosím znovu.</Text>
-      <Text style={styles.sub}>Something went wrong. Your workouts are safe – please try again.</Text>
+      <Text style={styles.title}>{t('common.error')}</Text>
+      <Text style={styles.text}>{t('crash.text')}</Text>
       <Pressable accessibilityRole="button" onPress={retry} style={styles.btn}>
-        <Text style={styles.btnText}>Zkusit znovu</Text>
+        <Text style={styles.btnText}>{t('common.retry')}</Text>
       </Pressable>
       {!HAS_BACKEND ? null : sent === 'yes' ? (
-        <Text style={styles.sub}>Díky, chyba je nahlášená. Thanks, the error was reported.</Text>
+        <Text style={styles.sub}>{t('crash.reported')}</Text>
       ) : (
         <Pressable accessibilityRole="button" onPress={report} disabled={sent === 'busy'} style={styles.link}>
-          <Text style={styles.linkText}>Nahlásit chybu</Text>
+          <Text style={styles.linkText}>{t('crash.report')}</Text>
         </Pressable>
       )}
-      {sent === 'failed' ? <Text style={styles.sub}>Nepovedlo se odeslat. Zkontroluj připojení.</Text> : null}
+      {sent === 'failed' ? <Text style={styles.sub}>{t('crash.reportFailed')}</Text> : null}
       <Text style={styles.detail} numberOfLines={3}>
         {error?.message}
       </Text>

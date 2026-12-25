@@ -108,6 +108,12 @@ export interface Backend {
   /** nastaví heslo (po potvrzení e-mailu u převedeného hosta) */
   setPassword(password: string): Promise<void>;
   resetPassword(email: string, captchaToken?: string | null): Promise<void>;
+  /** nové heslo přihlášeného; nejdřív se ověří to současné */
+  changePassword(current: string, next: string, captchaToken?: string | null): Promise<void>;
+  /** pošle potvrzovací odkaz, e-mail se změní až po jeho otevření */
+  changeEmail(password: string, email: string, captchaToken?: string | null): Promise<void>;
+  /** potvrzovací e-mail po registraci nedorazil nebo vypršel */
+  resendConfirmation(email: string, captchaToken?: string | null): Promise<void>;
   signOut(): Promise<void>;
   /** heslo je potřeba u účtu, který ho má (host ne); bez něj server účet nesmaže */
   deleteAccount(password?: string, captchaToken?: string | null): Promise<void>;
@@ -128,6 +134,8 @@ export interface Backend {
   resolveVideoRefs?(refs: string[], fresh?: boolean): Promise<Record<string, string>>;
   uploadVideo(userId: string, input: UploadVideoInput): Promise<ChallengeVideo>;
   deleteVideo(video: ChallengeVideo): Promise<void>;
+  /** opraví popisek vlastního videa */
+  setVideoCaption(videoId: string, caption: string): Promise<void>;
   setLike(videoId: string, liked: boolean): Promise<void>;
   reportVideo(videoId: string, reason: string): Promise<void>;
   /** správce: skrýt video bez nahlášení, autor dostane odůvodnění */
@@ -153,7 +161,10 @@ export interface Backend {
 
   // zprávy
   listConversations(): Promise<Conversation[]>;
-  listMessages(userId: string): Promise<Message[]>;
+  /** posledních MESSAGES_PAGE zpráv od nejstarší; `before` = čas zprávy, před kterou se dotahují starší */
+  listMessages(userId: string, before?: string): Promise<Message[]>;
+  /** smaže moji zprávu, zmizí i druhému člověku */
+  deleteMessage(messageId: string): Promise<void>;
   /** `id` = označení zprávy z telefonu; stejné id se neuloží dvakrát, i když se odesílá znovu */
   sendMessage(userId: string, body: string, replyTo: string | null, id: string): Promise<Message>;
   markRead(userId: string): Promise<void>;
@@ -189,6 +200,8 @@ export interface Backend {
   unbanUser(userId: string): Promise<void>;
   listNotices(): Promise<ModerationNotice[]>;
   markNoticesSeen(): Promise<void>;
+  /** všechna rozhodnutí správce o mém obsahu a nahlášeních, od nejnovějšího */
+  allNotices(): Promise<ModerationNotice[]>;
   /** Všechna moje data jako JSON (GDPR) */
   exportMyData(): Promise<unknown>;
 

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { Gone } from '../../../components/Gone';
 import { Avatar, Button, Empty, Field, Header, IconButton, LoadFailed, Loading, Screen, T } from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { confirm, notify } from '../../../lib/dialog';
@@ -9,29 +10,45 @@ import type { CoachGroup } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { radius, rounded } from '../../../lib/theme';
 import { errorText } from '../../../lib/errors';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import { acceptedTeam, useAttempt, useRemote } from '../../../hooks/useRemote';
+
+const EMPTY: CoachGroup = { id: 'new', name: '', memberIds: [] };
 
 /** Trenér: vytvoření nebo úprava skupiny svěřenců. */
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useSettings();
+  const load = useCallback(
+    async () => ({ group: id === 'new' ? EMPTY : ((await api.listGroups()).find((g) => g.id === id) ?? null) }),
+    [id],
+  );
+  const { data, failed, reload } = useRemote(load);
+  useEffect(reload, [reload]);
+
+  if (data?.group) return <GroupEditor initial={data.group} />;
+  if (data) return <Gone icon="people-outline" text={t('coach.groupGone')} />;
+  // bez načtené skupiny není co upravovat (prázdný formulář by se uložil jako nová)
+  return (
+    <Screen>
+      <Header
+        left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+        title={t('coach.editGroup')}
+      />
+      {failed ? <LoadFailed text={failed} onRetry={reload} /> : <Loading like="check" />}
+    </Screen>
+  );
+}
+
+function GroupEditor({ initial }: { initial: CoachGroup }) {
   const { t, colors } = useSettings();
-  const isNew = id === 'new';
-  const [group, setGroup] = useState<CoachGroup>({ id: 'new', name: '', memberIds: [] });
+  const isNew = initial.id === 'new';
+  const [group, setGroup] = useState(initial);
+  const allowLeave = useUnsavedGuard(JSON.stringify(group) !== JSON.stringify(initial));
   const { data: team, failed, reload } = useRemote(acceptedTeam);
   const attempt = useAttempt();
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    reload();
-    if (!isNew)
-      api
-        .listGroups()
-        .then((gs) => {
-          const g = gs.find((x) => x.id === id);
-          if (g) setGroup(g);
-        })
-        .catch(() => {});
-  }, [id, isNew, reload]);
+  useEffect(reload, [reload]);
 
   const toggle = (aid: string) =>
     setGroup((g) => ({
@@ -44,6 +61,7 @@ export default function GroupScreen() {
     setBusy(true);
     try {
       await api.saveGroup(group);
+      allowLeave();
       router.back();
     } catch (e) {
       notify(errorText(e, t));
@@ -121,7 +139,9 @@ export default function GroupScreen() {
                   }))
                 )
                   return;
-                if (await attempt(api.deleteGroup(group.id))) router.back();
+                if (!(await attempt(api.deleteGroup(group.id)))) return;
+                allowLeave();
+                router.back();
               }}
             />
           </View>

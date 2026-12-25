@@ -1,0 +1,292 @@
+import type { HelpSection } from './types';
+
+export const HELP_SK: HelpSection[] = [
+  {
+    id: 'start',
+    icon: 'rocket',
+    title: 'Začíname',
+    items: [
+      {
+        q: 'Účet, alebo bez registrácie?',
+        a: 'Na úvodnej obrazovke sa môžeš zaregistrovať e-mailom, alebo klepnúť na „Začať hneď bez registrácie“. Bez účtu si zapisuješ tréningy len pre seba. Po prvom tréningu ti aplikácia ponúkne vytvoriť účet a nič sa nestratí. Účet potrebuješ na priateľov, správy, trénera a výzvu mesiaca.',
+      },
+      {
+        q: 'Úvodný sprievodca',
+        a: 'Pri prvom spustení sa ťa aplikácia opýta na pár vecí (ako dlho trénuješ, koľkokrát týždenne, či máš trénera a aké máš maximá) a podľa toho odporučí plán z knižnice. Môžeš ho preskočiť.',
+      },
+      {
+        q: 'Prehliadka ovládania',
+        a: 'Krátka prehliadka postupne zvýrazní hlavné časti aplikácie a vysvetlí ich. Spustíš ju kedykoľvek tu hore tlačidlom „Spustiť prehliadku“.',
+      },
+      {
+        q: 'Spodná lišta',
+        a: 'ČSV = Zväz (preteky a novinky), činka = Tréningy, tlačidlo prehrať = Výzva mesiaca, ozubené koleso = Nastavenia, tvoja fotka = Profil. Klepnutie na ikonu časti, v ktorej už si, ťa vráti na jej začiatok. Na počítači je namiesto lišty panel vľavo, kde nájdeš aj Správy a Priateľov.',
+      },
+      {
+        q: 'Jazyk, jednotky, vzhľad',
+        a: 'Nastavenia → Vzhľad a Tréningy: čeština, slovenčina alebo angličtina, svetlý či tmavý vzhľad, kilogramy alebo libry, váha osi a dĺžka pauzy.',
+      },
+    ],
+  },
+  {
+    id: 'csv',
+    icon: 'newspaper',
+    title: 'Zväz – preteky a novinky',
+    items: [
+      {
+        q: 'Kalendár pretekov',
+        a: 'Zväz → Preteky → Kalendár. Ukazuje nadchádzajúce a uplynulé preteky a výsledky Českého zväzu vzpierania. Farba pri pretekoch: červená = majstrovstvá Česka, modrá = liga, sivá = ostatné súťaže. Klepnutím na preteky otvoríš detail s prílohami (propozície, štartovky, výsledky).',
+      },
+      {
+        q: 'Novinky',
+        a: 'Zväz → Novinky. Preberá články z webu vzpirani.cz. Klepnutím otvoríš celý článok.',
+      },
+      {
+        q: 'Hľadanie vzpieračov a klubov',
+        a: 'Do poľa hore napíš meno alebo klub. Vo výsledkoch prepínaš medzi Vzpierači a Kluby. Profil klubu ukazuje adresu, kontakty a členov, ktorí majú aplikáciu.',
+      },
+      {
+        q: 'Bez signálu',
+        a: 'Keď sa dáta nenačítajú, ukáže sa posledná uložená verzia s upozornením. Stiahnutím zoznamu nadol obsah obnovíš.',
+      },
+    ],
+  },
+  {
+    id: 'plans',
+    icon: 'calendar',
+    title: 'Tréningové plány',
+    items: [
+      {
+        q: 'Vytvorenie plánu',
+        a: 'Tréningy → Plány → Vytvoriť plán. Sprievodca má 3 kroky: názov a dĺžka plánu, dni v týždni, cviky na každý deň.',
+      },
+      {
+        q: 'Nástupy, opakovania a záťaž',
+        a: 'Pri cviku nastavíš počet nástupov × opakovania a záťaž: percentá z maxima (20–150 %, aplikácia dopočíta kilá podľa tvojich maxím), presné kilá, RPE (náročnosť 1–10) alebo bez záťaže. Jeden cvik môže mať viac riadkov, napr. 3 × 2 @ 75 % a 2 × 1 @ 85 %.',
+      },
+      {
+        q: 'Týždenná progresia',
+        a: 'Pri pláne môžeš nastaviť, o koľko percent sa má každý týždeň pridávať (napr. +2,5 %). Váhy v percentách sa potom samy zvyšujú. Na karte plánu vidíš „Týždeň 2 z 6“. Po poslednom týždni sa už nepridáva a aplikácia ti ponúkne vybrať ďalší plán.',
+      },
+      {
+        q: 'Aktivácia a zmeny',
+        a: 'Aktívny je vždy len jeden plán. Ten sa ukazuje v Tréningy → Dnes. Plán môžeš upraviť, skopírovať, archivovať alebo zvoliť „Zmeniť od budúceho týždňa“ (stará verzia zostane v histórii).',
+      },
+      {
+        q: 'Knižnica plánov',
+        a: 'Plány → Knižnica plánov: hotové plány pre začiatočníkov a mierne pokročilých. Začiatočnícke sú na 2, 3 alebo 4 tréningy týždenne a nepotrebuješ k nim poznať svoje maximá. Filtruj podľa úrovne, otvor náhľad všetkých dní a klepni na „Začať podľa plánu“ alebo „Najprv upraviť“.',
+      },
+      {
+        q: 'Plán od trénera',
+        a: 'Keď ti tréner pošle plán, objaví sa v Tréningy → Dnes s označením „Od trénera“ a dostaneš upozornenie. Úpravy od trénera sa ti premietnu automaticky.',
+      },
+    ],
+  },
+  {
+    id: 'workout',
+    icon: 'barbell',
+    title: 'Tréning',
+    items: [
+      {
+        q: 'Začať tréning',
+        a: 'Tréningy → Dnes → Začať tréning. Cviky a váhy sa predvyplnia podľa plánu. Bez plánu zvoľ „Voľný tréning“ a cviky pridávaj sám. Vlastný cvik, ktorý v zozname nie je, si založíš priamo pri výbere a neskôr ho tam premenuješ alebo zvolíš „Odobrať z ponuky“. Starší tréning zopakuješ v Denníku: otvor ho a klepni na „Zopakovať“.',
+      },
+      {
+        q: 'Odškrtávanie nástupov',
+        a: 'Klepni na krúžok vpravo pri nástupe. Odškrtne sa a spustí sa časovač pauzy. Klepnutím na „opakovania × kg“ zmeníš váhu alebo počet opakovaní. Ikonou s dvoma fajkami odškrtneš všetky nástupy cviku naraz.',
+      },
+      {
+        q: 'Časovač pauzy',
+        a: 'Po odškrtnutí beží dole odpočet (dĺžku nastavíš v Nastaveniach). Tlačidlami −30 s / +30 s ho upravíš. Na konci celá obrazovka sčervená s nápisom „Do toho!“. Klepnutím ju zavrieš a dole nájdeš ďalší nástup, ktorý sa dá odškrtnúť priamo z lišty.',
+      },
+      {
+        q: 'Rozcvička',
+        a: 'Hore v tréningu: „Pridať rozcvičku“ vloží zoznam na odškrtanie (nepočíta sa do nástupov ani tonáže). Vlastné rozcvičky si uložíš v Nástroje → Rozcvičky a ku dňu plánu ich priradíš v editore plánu. Doplnkové cviky pridáš normálne cez „Pridať cvik“.',
+      },
+      {
+        q: 'Návrh váh podľa formy',
+        a: 'Keď máš v denníku regenerácie nízku pripravenosť, aplikácia ponúkne ubrať váhy o 5 %. Keď ti cvik minule išiel ľahko (RPE 7 a menej), ponúkne pridať 2,5 kg. Keď bol ťažký, odporučí váhu držať. Je to len návrh, použiješ ho klepnutím.',
+      },
+      {
+        q: 'Dokončenie tréningu',
+        a: 'Hotovo → vyplň náročnosť (RPE), pocit, telesnú hmotnosť a poznámku (nepovinné) → Dokončiť tréning. Uložia sa len odškrtnuté nástupy. Nasleduje oslava so zhrnutím a prípadnými novými rekordmi.',
+      },
+      {
+        q: 'Zdieľanie',
+        a: 'Po tréningu alebo v detaile tréningu klepni na „Zdieľať“. Vznikne obrázok vo formáte Instagram story: súhrn tréningu, alebo karta nového osobného rekordu.',
+      },
+      {
+        q: 'Rýchly zápis (aj spätne)',
+        a: 'Denník → Rýchlo zapísať tréning (aj spätne): jeden riadok = jeden cvik. Príklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Drep 5x5 100“, „Nadhod 3x1@85%“ (z maxima), „Zhyby 3x10“. Funguje aj diktovanie z klávesnice. Dátum môžeš zmeniť na skorší deň.',
+      },
+    ],
+  },
+  {
+    id: 'log',
+    icon: 'book',
+    title: 'Denník a pokrok',
+    items: [
+      {
+        q: 'Denník',
+        a: 'Tréningy → Denník: tréningy po týždňoch, hore pás dní s odtrénovanými dňami. Karta ukazuje všetky cviky, celkový počet nástupov a tonáž. Klepnutím otvoríš detail, kde sa dá tréning upraviť, zdieľať, zopakovať alebo zmazať. Upravíš v ňom nástupy aj názov, dátum, dĺžku, náročnosť, pocit a telesnú hmotnosť.',
+      },
+      {
+        q: 'Môj pokrok',
+        a: 'Denník → Môj pokrok: graf vývoja maxím (zapísané maximá aj najťažšie váhy z tréningov), tonáž po týždňoch a mesiacoch a pripravenosť z denníka regenerácie.',
+      },
+      {
+        q: 'Denník regenerácie',
+        a: 'Na karte „Denník regenerácie“ zapíšeš spánok, energiu, bolesť svalov, náladu a prípadnú bolesť alebo zranenie. Aplikácia z toho vypočíta pripravenosť 0–100. Údaje o zdraví ukladáme len s tvojím súhlasom a s trénerom ich zdieľaš len vtedy, keď to sám zapneš. Otvorený deň zmažeš tlačidlom „Zmazať tento deň“.',
+      },
+    ],
+  },
+  {
+    id: 'tools',
+    icon: 'construct',
+    title: 'Nástroje',
+    items: [
+      {
+        q: 'Moje maximá',
+        a: 'Tréningy → Nástroje → Moje maximá. Z maxím sa počítajú váhy v percentách. Ďalšie cviky pridáš tlačidlom „Pridať cvik“, vývoj uvidíš v „Graf vývoja maxím“.',
+      },
+      {
+        q: 'Kalkulačka kotúčov',
+        a: 'Zadaj cieľovú váhu a os. Aplikácia ukáže, aké kotúče dať na každú stranu, aj s farbami podľa IWF.',
+      },
+      {
+        q: 'Sinclair a prevod jednotiek',
+        a: 'Sinclairove body podľa aktuálnych koeficientov (2025–2028) pre mužov aj ženy a prevod kg ↔ lb.',
+      },
+      {
+        q: 'Export tréningov',
+        a: 'Nastavenia → Dáta → Exportovať tréningy (PDF): prehľad tréningov do súboru, ktorý sa dá poslať trénerovi alebo vytlačiť.',
+      },
+    ],
+  },
+  {
+    id: 'coach',
+    icon: 'people',
+    title: 'Tréner a zverenci',
+    items: [
+      {
+        q: 'Zapnutie trénerského režimu',
+        a: 'Nastavenia → Tréner → Som tréner. V Tréningoch sa objaví tlačidlo Zverenci. Pod tlačidlom Plány zostávajú tvoje vlastné plány. Trénerský režim je zadarmo.',
+      },
+      {
+        q: 'Pozvanie zverencov',
+        a: 'Zverenci → ikona pridania: pošli odkaz alebo ukáž QR kód. Zverenec pozvánku potvrdí a sám rozhodne, či tréner uvidí aj jeho telesnú hmotnosť a denník regenerácie. Neplnoletý zverenec sa môže pripojiť len k trénerovi z rovnakého klubu.',
+      },
+      {
+        q: 'Prehľad zverencov – záložka Dnes',
+        a: 'Kto dnes trénoval, kto ešte tréning má, kto vynechal plánovaný tréning, kto hlási bolesť alebo má nízku pripravenosť a kto dlho netrénoval. Klepnutím otvoríš denník zverenca.',
+      },
+      {
+        q: 'Plány pre zverencov',
+        a: 'Vytvor plán (v percentách, kilách, RPE alebo bez záťaže) a klepni na „Poslať zverencom“. Vyber jednotlivca alebo skupinu. Plán v kilách je dobré poslať každému zvlášť. Úpravy plánu sa zverencom premietnu. Plán len pre jedného založíš aj z jeho stránky tlačidlom „Vytvoriť nový plán“.',
+      },
+      {
+        q: 'Skupiny, rebríček, komentáre',
+        a: 'Zverenci → Skupiny (napr. Juniori) uľahčia posielanie plánov. Rebríček zoraďuje zverencov podľa Sinclairu a maxím. K tréningom zverencov môžeš písať komentáre a prezerať videá, ktoré ti pošlú.',
+      },
+    ],
+  },
+  {
+    id: 'social',
+    icon: 'chatbubbles',
+    title: 'Výzva, priatelia a správy',
+    items: [
+      {
+        q: 'Výzva mesiaca',
+        a: 'Každý mesiac nová téma. Nahraj video (tlačidlo nahrania), prezeraj videá ostatných a lajkuj. Video s najviac lajkmi na konci mesiaca vyhráva titul Vzpierač mesiaca. Nahrávaj len videá, na ktoré máš práva (aj hudba). Pri svojom videu cez ⋯ zvolíš „Upraviť popis“ alebo video zmažeš.',
+      },
+      {
+        q: 'Priatelia a správy',
+        a: 'Profil → ikony vľavo hore. Vzpieračov nájdeš podľa mena vo vyhľadávaní alebo v Priateľoch tlačidlom „Nájsť vzpieračov“ a žiadosť pošleš z ich profilu. Správy od ľudí, ktorí nie sú tvoji priatelia, prídu ako žiadosť. Svoju správu zmažeš tak, že na nej podržíš prst a zvolíš „Zmazať správu“. Zmizne aj druhému človeku.',
+      },
+      {
+        q: 'História pretekov',
+        a: 'Profil → História pretekov → Pridať preteky. Zapíšeš trh, nadhod, hmotnosť na vážení, dátum, miesto a klub, dvojboj a Sinclair sa vypočítajú samy. Pri lige sa kategória nevypĺňa. Najlepšie výsledky roka skladajú maximá zo všetkých pretekov, zlepené výsledky sú najlepší dvojboj z jedných pretekov. V záložke Vývoj je graf, krivky trhu, nadhodu, dvojboja a Sinclairu si zaškrtneš pod ním a klepnutím do grafu vyberieš preteky. Hmotnosť uvidí tréner len s tvojím súhlasom. Pod výkonmi sú tmavožlto Sinclairy a pod nimi hmotnosť, ktorú si navážil(a). Na profile ich ostatným ukážeš alebo skryješ prepínačom dole pod zoznamom. Pri umiestnení 1.–3. vyberieš medailu, v lige len tam, kde sa rozdávajú (posledné kolo extraligy a finále ligy juniorov, žiakov a pod.). Preteky vyberieš z uplynulých pretekov zväzu (najnovšie hore) a dátum a miesto sa vyplnia samy, iné preteky napíšeš ručne. Osobný rekord z pretekov sa sám ukáže na profile, a keď preteky opravíš alebo zmažeš, vráti sa predchádzajúca hodnota. Históriu si na tvojom profile môžu otvoriť tvoji priatelia, ostatní nie. Tvoje poznámky nevidí nikto z nich a hmotnosť so Sinclairom len vtedy, keď ich ukážeš.',
+      },
+      {
+        q: 'Nahlásenie a blokovanie',
+        a: 'Pri profile, správe alebo videu cez ⋯ → Nahlásiť. Používateľa môžeš zablokovať, zoznam blokovaných je v Nastavenia → Súkromie. Pri odstránení obsahu dostaneš oznámenie s dôvodom a môžeš do 6 mesiacov požiadať o preskúmanie. Všetky oznámenia nájdeš v Nastavenia → Súkromie → Rozhodnutia správcu.',
+      },
+    ],
+  },
+  {
+    id: 'notify',
+    icon: 'notifications',
+    title: 'Upozornenia',
+    items: [
+      {
+        q: 'Čo ti príde a ako to zapnúť',
+        a: 'Nastavenia → Upozornenia: nový plán a komentáre od trénera, nové správy a žiadosti o priateľstvo. Potrebuješ na ne účet. Na iPhone (iOS 16.4 a novší) si aplikáciu najprv pridaj na plochu: v Safari Zdieľať → Pridať na plochu.',
+      },
+      {
+        q: 'Pripomienka tréningu a preteky',
+        nativeOnly: true,
+        a: 'Nastavenia → Upozornenia: pripomienka v deň tréningu podľa plánu (čas si zvolíš) a preteky tvojho klubu.',
+      },
+      {
+        q: 'Widget na ploche',
+        nativeOnly: true,
+        a: 'Podrž prst na ploche telefónu → pridať widget → Zvedej. Ukazuje dnešný tréning z plánu, týždne v rade a odtrénované dni týždňa.',
+      },
+      {
+        q: 'Hodinky',
+        nativeOnly: true,
+        a: 'Oznámenie o konci pauzy sa samo zobrazí na Apple Watch aj Wear OS. Priamo z hodiniek odškrtneš nástup alebo pridáš 30 s.',
+      },
+      {
+        q: 'Bez signálu',
+        a: 'Tréningy si zapisuješ aj bez internetu. Zmeny čakajú v telefóne (ukáže sa „Bez signálu – tréningy sa ukladajú do telefónu“) a odošlú sa samy, hneď ako sa pripojíš.',
+      },
+    ],
+  },
+  {
+    id: 'privacy',
+    icon: 'shield-checkmark',
+    title: 'Účet a súkromie',
+    items: [
+      {
+        q: 'Kto vidí môj profil',
+        a: 'Nastavenia → Súkromie: viditeľnosť profilu vo vyhľadávaní. Hmotnosť a Sinclair vidíš len ty. Ostatným ich ukážeš v Profil → Upraviť profil → Ukázať Sinclair a hmotnosť ostatným. Profily neplnoletých sú skryté automaticky.',
+      },
+      {
+        q: 'Zmena hesla a e-mailu',
+        a: 'Nastavenia → Účet → Zmeniť heslo alebo Zmeniť e-mail. Pri e-maile ti pošleme potvrdzovací odkaz a do potvrdenia platí pôvodná adresa. Zabudnuté heslo obnovíš na prihlasovacej obrazovke.',
+      },
+      {
+        q: 'Moje dáta',
+        a: 'Nastavenia → Dáta → Stiahnuť všetky moje dáta. Účet a všetky dáta zmažeš v Nastavenia → Účet → Zmazať účet, pre istotu sa opýta na heslo.',
+      },
+      {
+        q: 'Od koľkých rokov je Zvedej',
+        a: 'V Česku od 15 rokov, na Slovensku a inde od 16 rokov. Mladší si účet nezaloží, ani keď rodičia súhlasia.',
+      },
+    ],
+  },
+  {
+    id: 'faq',
+    icon: 'help-buoy',
+    title: 'Časté otázky',
+    items: [
+      {
+        q: 'Plán mi počíta čudné váhy',
+        a: 'Váhy v percentách sa počítajú z maxím v Nástroje → Moje maximá. Skontroluj, že máš maximum zadané pri správnom cviku (napr. premiestnenie sa počíta z nadhodu). Bez maxím zvoľ plán pre začiatočníkov alebo plán podľa RPE.',
+      },
+      {
+        q: 'Neukladá sa mi tréning',
+        a: 'Uložia sa len odškrtnuté nástupy. Bez signálu sa tréning uloží v telefóne a odošle sa neskôr. Neodinštaluj aplikáciu, kým sa neodošle.',
+      },
+      {
+        q: 'Nechodia mi upozornenia',
+        a: 'Skontroluj Nastavenia → Upozornenia a povolenie upozornení v nastaveniach telefónu. Na iPhone fungujú len v aplikácii pridanej na plochu.',
+      },
+      {
+        q: 'Našiel som chybu / mám nápad',
+        a: 'Napíš nám cez Nastavenia → Prevádzkovateľ a kontakt. Keď sa aplikácia pokazí, na chybovej obrazovke je tlačidlo na odoslanie hlásenia.',
+      },
+    ],
+  },
+];

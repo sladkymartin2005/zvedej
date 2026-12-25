@@ -49,20 +49,18 @@ export default function TeamScreen() {
   const [tab, setTab] = useState<Tab>('today');
   const pager = usePager(0);
   const { data: team, failed, reload: loadTeam } = useRemote(api.coachTeam);
-  const [groups, setGroups] = useState<CoachGroup[]>([]);
+  const groups = useRemote(api.listGroups);
+  const loadGroups = groups.reload;
   const [unread, setUnread] = useState<Record<string, number>>({});
 
   const load = useCallback(() => {
     loadTeam();
-    api
-      .listGroups()
-      .then(setGroups)
-      .catch(() => {});
+    loadGroups();
     api
       .unreadComments()
       .then(setUnread)
       .catch(() => {});
-  }, [loadTeam]);
+  }, [loadTeam, loadGroups]);
   useFocusEffect(load);
 
   return (
@@ -107,9 +105,18 @@ export default function TeamScreen() {
             ) : k === 'athletes' ? (
               <Athletes team={team} unread={unread} onChange={load} />
             ) : k === 'groups' ? (
-              <Groups team={team} groups={groups} />
+              // výpadek nesmí vypadat, jako by trenér žádné skupiny neměl
+              groups.data === null ? (
+                groups.failed ? (
+                  <LoadFailed text={groups.failed} onRetry={loadGroups} />
+                ) : (
+                  <Loading />
+                )
+              ) : (
+                <Groups team={team} groups={groups.data} />
+              )
             ) : (
-              <Ranking team={team} groups={groups} />
+              <Ranking team={team} groups={groups.data ?? []} />
             )
           }
         </Sections>

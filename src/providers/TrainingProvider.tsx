@@ -10,7 +10,11 @@ import {
   mergeAssignedPlans,
   withActivePlan,
   withArchivedPlan,
+  withCustomExercise,
+  withoutCustomExercise,
+  withoutWellness,
   withPlanFrom,
+  withRenamedExercise,
   lastActivity,
   workoutMinutes,
 } from '../lib/training';
@@ -74,6 +78,9 @@ interface Ctx {
   /** odebere přidaný cvik z maxim (včetně zadané hodnoty) */
   removeMaxLift: (exerciseId: string) => void;
   addCustomExercise: (name: string) => string;
+  renameCustomExercise: (id: string, name: string) => void;
+  /** odebere cvik z nabídky; vrací funkci, která ho vrátí zpátky */
+  removeCustomExercise: (id: string) => () => void;
   startWorkout: (w: Omit<ActiveWorkout, 'id' | 'startedAt' | 'lastAt'>) => void;
   updateActive: (fn: (w: ActiveWorkout) => ActiveWorkout) => void;
   /** spustí čas připraveného tréninku (notStarted) */
@@ -86,6 +93,8 @@ interface Ctx {
   syncCoachPlans: () => Promise<void>;
   /** deník regenerace */
   saveWellness: (e: WellnessEntry) => void;
+  /** smaže jeden den; vrací funkci, která ho vrátí zpátky */
+  deleteWellness: (date: string) => () => void;
   /** souhlas se zpracováním údajů o zdraví; odvolání smaže všechny záznamy */
   setWellnessConsent: (on: boolean) => void;
   setWellnessShareCoach: (on: boolean) => void;
@@ -269,6 +278,11 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         n.delete(id);
         return n;
       });
+    const saveWellness = (e: WellnessEntry) =>
+      mutate((d) => ({
+        ...d,
+        wellness: [...(d.wellness ?? []).filter((w) => w.date !== e.date), { ...e, updatedAt: new Date().toISOString() }],
+      }));
     return {
       data: visible,
       syncState,
@@ -333,9 +347,17 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           };
         }),
       addCustomExercise: (name) => {
-        const id = uid('cx');
-        mutate((d) => ({ ...d, customExercises: [...d.customExercises, { id, name: name.trim() }] }));
+        const { id } = withCustomExercise(store.getSnapshot().data, name);
+        mutate((d) => withCustomExercise(d, name, id).data);
         return id;
+      },
+      renameCustomExercise: (id, name) => mutate((d) => withRenamedExercise(d, id, name)),
+      removeCustomExercise: (id) => {
+        const before = data.customExercises.find((c) => c.id === id);
+        mutate((d) => withoutCustomExercise(d, id));
+        return () => {
+          if (before) mutate((d) => withCustomExercise(d, before.name).data);
+        };
       },
       startWorkout: (w) => {
         const now = new Date().toISOString();
@@ -405,11 +427,14 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           logs: [...d.logs.filter((l) => l.id !== log.id), { ...log, updatedAt: new Date().toISOString() }],
         })),
       deleteLog: (id) => mutate((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id), deleted: [...(d.deleted ?? []), id] })),
-      saveWellness: (e) =>
-        mutate((d) => ({
-          ...d,
-          wellness: [...(d.wellness ?? []).filter((w) => w.date !== e.date), { ...e, updatedAt: new Date().toISOString() }],
-        })),
+      saveWellness,
+      deleteWellness: (date) => {
+        const before = data.wellness?.find((w) => w.date === date);
+        mutate((d) => withoutWellness(d, date));
+        return () => {
+          if (before) saveWellness(before);
+        };
+      },
       setWellnessConsent: (on) =>
         mutate((d) =>
           on
@@ -441,7 +466,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       },
       syncCoachPlans,
     };
-  }, [visible, syncState, ready, active, mutate, setActivePersist, store, syncCoachPlans, commitRemovals]);
+  }, [data, visible, syncState, ready, active, mutate, setActivePersist, store, syncCoachPlans, commitRemovals]);
 
   return <TrainingContext.Provider value={value}>{children}</TrainingContext.Provider>;
 }

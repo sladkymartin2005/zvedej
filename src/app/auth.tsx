@@ -22,11 +22,12 @@ import { Glide } from '../lib/glide';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useIsDesktop } from '../lib/layout';
 import { isTooYoung, parseBirthDate } from '../lib/age';
+import { pendingInvite } from '../lib/invite';
 import { LEGAL_UPDATED } from '../data/legal';
 import type { Country } from '../lib/types';
 import { AgeNote } from '../components/AgeNote';
 import { useSettings } from '../providers/SettingsProvider';
-import { errorText } from '../lib/errors';
+import { errorKey, errorText } from '../lib/errors';
 import { HitArea } from '../components/HitArea';
 
 export default function AuthScreen() {
@@ -56,6 +57,12 @@ export default function AuthScreen() {
   const [country, setCountry] = useState<Country>(settings.lang === 'sk' ? 'SK' : 'CZ');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
+  // účet čeká na potvrzení e-mailu: odkaz jde poslat znovu
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [invited, setInvited] = useState(false);
+  useEffect(() => {
+    pendingInvite().then((id) => setInvited(!!id));
+  }, []);
 
   const notify = (text: string) => setMsg({ text, error: true });
   const inform = (text: string) => setMsg({ text, error: false });
@@ -103,12 +110,30 @@ export default function AuthScreen() {
           termsVersion: LEGAL_UPDATED,
           captchaToken: captcha,
         });
-        if (r.needsConfirmation) inform(t('auth.checkEmail'));
+        if (r.needsConfirmation) {
+          inform(t('auth.checkEmail'));
+          setUnconfirmed(true);
+        }
       }
     } catch (e) {
       notify(errorText(e, t));
+      if (errorKey(e) === 'err.emailNotConfirmed') setUnconfirmed(true);
     } finally {
       setBusy(false);
+      if (useCaptcha) renewCaptcha();
+    }
+  };
+
+  /** odešle e-mail (obnova hesla, potvrzení účtu) na adresu z formuláře */
+  const sendLink = async (send: (email: string, captcha: string | null) => Promise<void>, done: string) => {
+    if (!email.includes('@')) return notify(t('auth.emailFirst'));
+    if (needCaptcha()) return;
+    try {
+      await send(email, captcha);
+      inform(done);
+    } catch (e) {
+      notify(errorText(e, t));
+    } finally {
       if (useCaptcha) renewCaptcha();
     }
   };
@@ -128,6 +153,7 @@ export default function AuthScreen() {
 
   const openForm = (m: 'login' | 'register') => {
     setMsg(null);
+    setUnconfirmed(false);
     setMode(m);
     setShowForm(true);
   };
@@ -207,6 +233,7 @@ export default function AuthScreen() {
 
         <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(bottomInset, 8) + 28, gap: 12 }}>
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
+          {invited && <Banner icon="people-outline" text={t('auth.invited')} />}
           {msg && <Banner {...msg} />}
           <Button
             title={t('guest.start')}
@@ -275,6 +302,7 @@ export default function AuthScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
+          {invited && <Banner icon="people-outline" text={t('auth.invited')} />}
           {desktop && mode === 'login' && (
             <View style={{ gap: 8, marginBottom: 8 }}>
               <Button
@@ -390,29 +418,26 @@ export default function AuthScreen() {
             </Pressable>
           )}
           {msg && <Banner {...msg} />}
+          {unconfirmed && (
+            <Button
+              kind="secondary"
+              icon="mail-outline"
+              title={t('auth.resend')}
+              onPress={() => sendLink(api.resendConfirmation, t('auth.resent'))}
+            />
+          )}
           <Button title={mode === 'login' ? t('auth.login') : t('auth.register')} onPress={submit} loading={busy} />
           <Button
             kind="ghost"
             title={mode === 'login' ? t('auth.toRegister') : t('auth.toLogin')}
-            onPress={() => setMode(mode === 'login' ? 'register' : 'login')}
+            onPress={() => openForm(mode === 'login' ? 'register' : 'login')}
           />
           {mode === 'login' && api.mode === 'supabase' && (
             <Button
               kind="ghost"
               small
               title={t('auth.forgot')}
-              onPress={async () => {
-                if (!email.includes('@')) return notify(t('auth.invalid', { n: PASSWORD_MIN }));
-                if (needCaptcha()) return;
-                try {
-                  await api.resetPassword(email, captcha);
-                  inform(t('auth.resetSent'));
-                } catch (e) {
-                  notify(errorText(e, t));
-                } finally {
-                  if (useCaptcha) renewCaptcha();
-                }
-              }}
+              onPress={() => sendLink(api.resetPassword, t('auth.resetSent'))}
             />
           )}
           {api.mode === 'demo' && (

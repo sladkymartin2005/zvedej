@@ -2,7 +2,21 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Avatar, Banner, Button, Chip, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, T } from '../../../components/ui';
+import { Gone } from '../../../components/Gone';
+import {
+  Avatar,
+  Banner,
+  Button,
+  Chip,
+  Empty,
+  Header,
+  IconButton,
+  LoadFailed,
+  Loading,
+  Row,
+  Screen,
+  T,
+} from '../../../components/ui';
 import { api } from '../../../lib/api';
 import { notify, toast } from '../../../lib/dialog';
 import { plural } from '../../../lib/i18n';
@@ -15,14 +29,14 @@ import { acceptedTeam, useRemote } from '../../../hooks/useRemote';
 
 /** Trenér: poslání plánu vybraným svěřencům nebo celé skupině. */
 export default function AssignScreen() {
-  const { planId } = useLocalSearchParams<{ planId: string }>();
+  const { planId, for: athlete } = useLocalSearchParams<{ planId: string; for?: string }>();
   const { t, colors, settings } = useSettings();
   const training = useTraining();
   const plan = training.data.plans.find((p) => p.id === planId);
   const { data: team, failed, reload } = useRemote(acceptedTeam);
   const [groups, setGroups] = useState<CoachGroup[]>([]);
   const [already, setAlready] = useState<Set<string>>(new Set());
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(athlete ? [athlete] : []));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -37,7 +51,7 @@ export default function AssignScreen() {
       .catch(() => {});
   }, [planId, reload]);
 
-  if (!plan) return null;
+  if (!plan) return <Gone icon="calendar-outline" text={t('tr.planGone')} />;
   const usesKg = plan.days.some((d) => d.exercises.some((e) => e.schemes.some((s) => s.load.type === 'kg')));
   const toggle = (id: string) =>
     setPicked((s) => {
@@ -144,7 +158,11 @@ export default function AssignScreen() {
                     </T>
                   )}
                 </View>
-                <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.primaryText : colors.textMuted} />
+                <Ionicons
+                  name={on ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color={on ? colors.primaryText : colors.textMuted}
+                />
               </Pressable>
             );
           })

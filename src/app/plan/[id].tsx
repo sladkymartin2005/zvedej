@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Gone } from '../../components/Gone';
 import { CalendarPicker } from '../../components/CalendarPicker';
 import { DayExercises } from '../../components/training/DayExercises';
 import { DayRoutines } from '../../components/training/DayRoutines';
@@ -9,7 +10,7 @@ import { Banner, Button, Card, Chip, Field, Header, IconButton, ListItem, Row, S
 import { range, Wheel } from '../../components/WheelPicker';
 import { newPlan } from '../../data/templates';
 import { formatDate, nextMonday, toISODate, todayISO } from '../../lib/date';
-import { confirm, undoToast } from '../../lib/dialog';
+import { confirm, notify, undoToast } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/id';
 import { dayLabel, planWeek } from '../../lib/training';
@@ -27,8 +28,23 @@ const WEEKS: number[] = [0, ...range(1, 24)];
 const INCREMENTS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
 const WD = [0, 1, 2, 3, 4, 5, 6];
 
-export default function PlanEditor() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+export default function PlanScreen() {
+  const { id, for: athlete } = useLocalSearchParams<{ id: string; for?: string }>();
+  const { t } = useSettings();
+  const { data } = useTraining();
+  const found = data.plans.some((p) => p.id === id);
+  // otevřený plán zůstane na obrazovce i při odjezdu po smazání
+  const [opened, setOpened] = useState(found);
+  if (found && !opened) setOpened(true);
+  return opened || id === 'new' ? (
+    <PlanEditor key={id} id={id} athlete={athlete} />
+  ) : (
+    <Gone icon="calendar-outline" text={t('tr.planGone')} />
+  );
+}
+
+/** `athlete` = plán se tvoří pro konkrétního svěřence, při posílání už bude vybraný */
+function PlanEditor({ id, athlete }: { id: string; athlete?: string }) {
   const { t, colors } = useSettings();
   const training = useTraining();
   const existing = training.data.plans.find((p) => p.id === id) ?? null;
@@ -58,7 +74,7 @@ export default function PlanEditor() {
     setSavedSnap(JSON.stringify(final));
     if (leave) allowLeave();
     // už poslaný plán se svěřencům aktualizuje
-    if (isCoach && !final.fromCoach) api.updateAssignedPlan(final).catch(() => {});
+    if (isCoach && !final.fromCoach) api.updateAssignedPlan(final).catch(() => notify(t('coach.planNotUpdated')));
     return final;
   };
 
@@ -183,7 +199,7 @@ export default function PlanEditor() {
                   title={t('coach.saveAndSend')}
                   onPress={() => {
                     const p = save();
-                    router.replace(`/team/assign/${p.id}`);
+                    router.replace(`/team/assign/${p.id}${athlete ? `?for=${athlete}` : ''}`);
                   }}
                 />
               )}
