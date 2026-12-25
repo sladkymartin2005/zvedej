@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
-import { maxName, MAX_LIFTS } from '../../data/exercises';
-import { bestLiftSeries, maxSeries, monthlyTonnage, topExercises, weeklyTonnage } from '../../lib/coach';
+import { maxName } from '../../data/exercises';
+import { bestLiftSeries, chartLifts, maxSeries, monthlyTonnage, weeklyTonnage } from '../../lib/coach';
 import { formatDate, parseISODate, todayISO } from '../../lib/date';
 import { FONTS } from '../../lib/theme';
 import type { TKey } from '../../lib/i18n';
@@ -35,14 +35,7 @@ export function ProgressCharts({
 }) {
   const { t, settings, locale } = useSettings();
   const unit = settings.unit;
-  // cviky: hlavní maxima, vlastní maxima a nejčastější cviky z deníku
-  const lifts = Array.from(
-    new Set([
-      ...MAX_LIFTS.filter((l) => data.maxes[l] || data.logs.some((g) => g.exercises.some((e) => e.exerciseId === l))),
-      ...(data.maxLifts ?? []).filter((l) => data.maxes[l]),
-      ...topExercises(data.logs, 6),
-    ]),
-  );
+  const lifts = chartLifts(data);
   const [lift, setLift] = useState<string>(lifts.includes('snatch') ? 'snatch' : (lifts[0] ?? 'snatch'));
   const [period, setPeriod] = useState<'weeks' | 'months'>('weeks');
 
