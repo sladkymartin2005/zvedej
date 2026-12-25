@@ -6,7 +6,7 @@ import { useToday } from '../../hooks/useToday';
 import { addDays, parseISODate, startOfWeek, toISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
 import { Glide } from '../../lib/glide';
-import { BRAND, FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import { weekStats, weekStreak } from '../../lib/training';
 import type { TrainingData, TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -20,6 +20,8 @@ const STROKE = 9;
 const RIGHT: Track = { input: [0, 0.5], rotate: [-180, 0] };
 const LEFT: Track = { input: [0.5, 1], rotate: [-180, 0] };
 const TIP: Track = { input: [0, 0.01, 1], rotate: [0, 3.6, 360], opacity: [0, 1, 1] };
+// dole se půlkruhy stýkají, tečka překryje vlasovou mezeru mezi nimi
+const SEAM: Track = { input: [0.5, 0.51], opacity: [0, 1] };
 const START: Track = { input: [0, 0.01], opacity: [0, 1] };
 
 /** Kroužek postupu (0–1). Při otevření ukáže stav rovnou, po změně se dotočí jen o rozdíl, a to až když je obrazovka vidět. */
@@ -45,6 +47,9 @@ function Ring({ progress }: { progress: number }) {
       <GlideView glide={turn} track={START} style={styles.ringBox}>
         <View style={[styles.cap, { backgroundColor: color }]} />
       </GlideView>
+      <GlideView glide={turn} track={SEAM} style={styles.ringBox}>
+        <View style={[styles.cap, { top: SIZE - STROKE, backgroundColor: color }]} />
+      </GlideView>
       <GlideView glide={turn} track={TIP} style={styles.ringBox}>
         <View style={[styles.cap, { backgroundColor: color }]} />
       </GlideView>
@@ -57,7 +62,7 @@ function Ring({ progress }: { progress: number }) {
  * kroužek týdenního cíle a pás sedmi dní (odtrénované dny, dnešek, naplánované dny).
  */
 export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPlan | null }) {
-  const { t, settings } = useSettings();
+  const { t, colors, settings } = useSettings();
   const now = parseISODate(useToday());
   const today = weekdayMon0(now);
   // memoizaci řeší React Compiler
@@ -74,10 +79,10 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
   const reached = done >= goal;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: colors.supportFill }]}>
       <View style={styles.top}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.big, streak === 0 && { color: 'rgba(255,255,255,0.45)' }]}>{streak}</Text>
+          <Text style={[styles.big, streak === 0 && { color: 'rgba(255,255,255,0.7)' }]}>{streak}</Text>
           <Text style={styles.sub}>
             {streak > 0 ? `${plural(settings.lang, 'week', streak).replace(/^\d+ /, '')} ${t('cel.inRow')}` : t('tr.streakStart')}
           </Text>
@@ -112,11 +117,11 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
                 style={[
                   styles.dot,
                   on && { backgroundColor: FLAG.white, borderColor: FLAG.white },
-                  !on && plannedDay && { borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.6)' },
+                  !on && plannedDay && { borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.7)' },
                   isToday && !on && { borderColor: FLAG.white, borderWidth: 2 },
                 ]}
               >
-                {on && <Ionicons name="checkmark" size={16} color={BRAND} />}
+                {on && <Ionicons name="checkmark" size={16} color={colors.supportFill} />}
               </View>
             </View>
           );
@@ -127,11 +132,11 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 20, gap: 20, overflow: 'hidden' },
+  card: { ...rounded(radius.xl), padding: 20, gap: 20, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   big: { color: FLAG.white, fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  sub: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '500' },
-  ton: { color: 'rgba(255,255,255,0.78)', fontSize: 13, marginTop: 4 },
+  sub: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontWeight: '500' },
+  ton: { color: 'rgba(255,255,255,0.95)', fontSize: 13, marginTop: 4 },
   ring: { width: SIZE, height: SIZE },
   ringBox: { position: 'absolute', top: 0, width: SIZE, height: SIZE },
   ringArc: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: STROKE },
@@ -143,10 +148,10 @@ const styles = StyleSheet.create({
   ringWrap: { alignItems: 'center', gap: 4 },
   ringCenter: { position: 'absolute', top: 0, height: SIZE, width: SIZE, alignItems: 'center', justifyContent: 'center' },
   ringText: { color: FLAG.white, fontSize: 28, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  ringOf: { color: 'rgba(255,255,255,0.78)', fontSize: 15, fontFamily: FONTS.semi },
-  ringLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontFamily: FONTS.semi, letterSpacing: 0.4 },
+  ringOf: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontFamily: FONTS.semi },
+  ringLabel: { color: 'rgba(255,255,255,0.95)', fontSize: 12, fontFamily: FONTS.semi, letterSpacing: 0.4 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
-  dayName: { color: 'rgba(255,255,255,0.78)', fontSize: 12, fontFamily: FONTS.semi },
+  dayName: { color: 'rgba(255,255,255,0.95)', fontSize: 12, fontFamily: FONTS.semi },
   dot: {
     width: 30,
     height: 30,
