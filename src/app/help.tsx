@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, Header, IconButton, Row, Screen, SearchBar, SwapIcon, T } from '../components/ui';
-import { HELP } from '../data/help';
+import { helpFor } from '../data/help';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../lib/theme';
 import { startTour } from '../lib/tour';
 import { useSettings } from '../providers/SettingsProvider';
@@ -12,16 +12,18 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 /** Nastavení → Návod: kompletní návod k ovládání aplikace + spuštění prohlídky. */
 export default function HelpScreen() {
-  const { t, colors } = useSettings();
+  const { t, colors, settings } = useSettings();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>('start');
   const nq = norm(q.trim());
-  const sections = HELP.map((s) => ({
-    ...s,
-    items: s.items.filter(
-      (i) => !(i.nativeOnly && Platform.OS === 'web') && (!nq || norm(`${s.title} ${i.q} ${i.a}`).includes(nq)),
-    ),
-  })).filter((s) => s.items.length > 0);
+  const sections = helpFor(settings.lang)
+    .map((s) => ({
+      ...s,
+      items: s.items.filter(
+        (i) => !(i.nativeOnly && Platform.OS === 'web') && (!nq || norm(`${s.title} ${i.q} ${i.a}`).includes(nq)),
+      ),
+    }))
+    .filter((s) => s.items.length > 0);
 
   return (
     <Screen>
@@ -52,12 +54,7 @@ export default function HelpScreen() {
             textColor={BRAND}
           />
         </View>
-        <Button
-          kind="secondary"
-          icon="refresh"
-          title={t('help.welcomeAgain')}
-          onPress={() => router.push('/welcome')}
-        />
+        <Button kind="secondary" icon="refresh" title={t('help.welcomeAgain')} onPress={() => router.push('/welcome')} />
         <SearchBar value={q} onChangeText={setQ} placeholder={t('help.search')} />
         {sections.map((s) => {
           const isOpen = !!nq || open === s.id;

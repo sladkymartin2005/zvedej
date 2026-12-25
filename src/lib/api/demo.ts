@@ -1042,7 +1042,8 @@ export function createDemoBackend(): Backend {
       return me ? get<ModerationNotice[]>(K.notices(me), []) : [];
     },
     async allNotices() {
-      return this.listNotices();
+      const me = (await session())?.userId;
+      return me ? get<ModerationNotice[]>(K.notices(me), []) : [];
     },
     async markNoticesSeen() {
       const me = (await session())?.userId;

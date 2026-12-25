@@ -94,7 +94,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '10. E-maily a změny',
       p: [
-        'Posíláme jen nutné e-maily: potvrzení registrace, obnovu hesla a vyřízení nahlášení. Reklamu neposíláme.',
+        'Posíláme jen nutné e-maily: potvrzení registrace, obnovu hesla, změnu e-mailu a vyřízení nahlášení. Reklamu neposíláme.',
         'Když tenhle text podstatně změníme, dáme ti vědět v aplikaci dřív, než změna začne platit.',
       ],
     },

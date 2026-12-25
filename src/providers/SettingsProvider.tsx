@@ -3,6 +3,7 @@ import { getLocales } from 'expo-localization';
 import * as Haptics from 'expo-haptics';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance, Platform } from 'react-native';
+import { setCurrentLang } from '../lib/currentLang';
 import { LOCALES, translate, type Lang, type TKey } from '../lib/i18n';
 import { darkPalette, lightPalette, type Palette } from '../lib/theme';
 import { restoreSettings } from '../lib/savedSettings';
@@ -102,6 +103,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   setDecimalSeparator(settings.lang === 'en' ? '.' : ',');
+  setCurrentLang(settings.lang);
   const isDark = settings.theme === 'dark';
 
   const value = useMemo<Ctx>(

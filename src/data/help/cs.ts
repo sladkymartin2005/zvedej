@@ -1,20 +1,6 @@
-/**
- * Návod k aplikaci (Nastavení → Návod). Text je v češtině; názvy tlačítek odpovídají aplikaci.
- */
-export interface HelpItem {
-  q: string;
-  a: string;
-  /** jen v aplikaci z obchodu (ne ve webové verzi) */
-  nativeOnly?: boolean;
-}
-export interface HelpSection {
-  id: string;
-  icon: string;
-  title: string;
-  items: HelpItem[];
-}
+import type { HelpSection } from './types';
 
-export const HELP: HelpSection[] = [
+export const HELP_CS: HelpSection[] = [
   {
     id: 'start',
     icon: 'rocket',
@@ -84,7 +70,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Aktivace a změny',
-        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo „změnit od příštího týdne“ (stará verze zůstane v historii).',
+        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo zvolit „Změnit od příštího týdne“ (stará verze zůstane v historii).',
       },
       {
         q: 'Knihovna plánů',
@@ -92,7 +78,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Plán od trenéra',
-        a: 'Když ti trenér pošle plán, objeví se v Tréninky → Dnes s označením „Plán od trenéra“ a dostaneš upozornění. Úpravy od trenéra se ti promítnou automaticky.',
+        a: 'Když ti trenér pošle plán, objeví se v Tréninky → Dnes s označením „Od trenéra“ a dostaneš upozornění. Úpravy od trenéra se ti promítnou automaticky.',
       },
     ],
   },
@@ -103,7 +89,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Začít trénink',
-        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Bez plánu zvol „Volný trénink“ a cviky přidávej sám. Starší trénink zopakuješ v Deníku: otevři ho a klepni na „Zopakovat“.',
+        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Bez plánu zvol „Volný trénink“ a cviky přidávej sám. Vlastní cvik, který v seznamu není, si založíš přímo při výběru a později ho tam přejmenuješ nebo zvolíš „Odebrat z nabídky“. Starší trénink zopakuješ v Deníku: otevři ho a klepni na „Zopakovat“.',
       },
       {
         q: 'Odškrtávání nástupů',
@@ -131,7 +117,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Rychlý zápis (i zpětně)',
-        a: 'Deník → Rychle zapsat trénink: jeden řádek = jeden cvik. Příklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Dřep 5x5 100“, „Nadhoz 3x1@85%“ (z maxima), „Shyby 3x10“. Funguje i diktování z klávesnice. Datum můžeš změnit na dřívější den.',
+        a: 'Deník → Rychle zapsat trénink (i zpětně): jeden řádek = jeden cvik. Příklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Dřep 5x5 100“, „Nadhoz 3x1@85%“ (z maxima), „Shyby 3x10“. Funguje i diktování z klávesnice. Datum můžeš změnit na dřívější den.',
       },
     ],
   },
@@ -142,7 +128,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Deník',
-        a: 'Tréninky → Deník: tréninky po týdnech, nahoře pás dnů s odtrénovanými dny. Karta ukazuje všechny cviky, celkový počet nástupů a tonáž. Klepnutím otevřeš detail, kde jde trénink upravit, sdílet, zopakovat nebo smazat.',
+        a: 'Tréninky → Deník: tréninky po týdnech, nahoře pás dnů s odtrénovanými dny. Karta ukazuje všechny cviky, celkový počet nástupů a tonáž. Klepnutím otevřeš detail, kde jde trénink upravit, sdílet, zopakovat nebo smazat. Upravíš v něm nástupy i název, datum, délku, náročnost, pocit a tělesnou hmotnost.',
       },
       {
         q: 'Můj pokrok',
@@ -150,7 +136,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Deník regenerace',
-        a: 'Na kartě „Deník regenerace“ zapíšeš spánek, energii, bolest svalů, náladu a případnou bolest nebo zranění. Aplikace z toho spočítá připravenost 0–100. Údaje o zdraví ukládáme jen s tvým souhlasem; s trenérem je sdílíš jen když to sám zapneš.',
+        a: 'Na kartě „Deník regenerace“ zapíšeš spánek, energii, bolest svalů, náladu a případnou bolest nebo zranění. Aplikace z toho spočítá připravenost 0–100. Údaje o zdraví ukládáme jen s tvým souhlasem; s trenérem je sdílíš jen když to sám zapneš. Otevřený den smažeš tlačítkem „Smazat tento den“.',
       },
     ],
   },
@@ -196,11 +182,11 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Plány pro svěřence',
-        a: 'Vytvoř plán (v procentech, kilech, RPE nebo bez zátěže) a klepni na „Poslat svěřencům“ – vyber jednotlivce nebo skupinu. Plán v kilech je dobré poslat každému zvlášť. Úpravy plánu se svěřencům promítnou.',
+        a: 'Vytvoř plán (v procentech, kilech, RPE nebo bez zátěže) a klepni na „Poslat svěřencům“ – vyber jednotlivce nebo skupinu. Plán v kilech je dobré poslat každému zvlášť. Úpravy plánu se svěřencům promítnou. Plán jen pro jednoho založíš i z jeho stránky tlačítkem „Vytvořit nový plán“.',
       },
       {
         q: 'Skupiny, žebříček, komentáře',
-        a: 'Skupiny (např. Junioři) usnadní posílání plánů. Žebříček řadí svěřence podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
+        a: 'Svěřenci → Skupiny (např. Junioři) usnadní posílání plánů. Žebříček řadí svěřence podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
       },
     ],
   },
@@ -211,11 +197,11 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Výzva měsíce',
-        a: 'Každý měsíc nové téma. Nahraj video (tlačítko nahrání), prohlížej videa ostatních a lajkuj. Video s nejvíc lajky na konci měsíce vyhrává titul Vzpěrač měsíce. Nahrávej jen videa, ke kterým máš práva (i hudba).',
+        a: 'Každý měsíc nové téma. Nahraj video (tlačítko nahrání), prohlížej videa ostatních a lajkuj. Video s nejvíc lajky na konci měsíce vyhrává titul Vzpěrač měsíce. Nahrávej jen videa, ke kterým máš práva (i hudba). U svého videa přes ⋯ zvolíš „Upravit popisek“ nebo video smažeš.',
       },
       {
         q: 'Přátelé a zprávy',
-        a: 'Profil → ikony vlevo nahoře. Přátele přidáš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost.',
+        a: 'Profil → ikony vlevo nahoře. Vzpěrače najdeš podle jména v hledání nebo v Přátelích tlačítkem „Najít vzpěrače“ a žádost pošleš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost. Svou zprávu smažeš tak, že na ní podržíš prst a zvolíš „Smazat zprávu“. Zmizí i druhému člověku.',
       },
       {
         q: 'Historie závodů',
@@ -223,7 +209,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Nahlášení a blokování',
-        a: 'U profilu, zprávy nebo videa přes ⋯ → Nahlásit. Uživatele můžeš zablokovat; seznam blokovaných je v Nastavení → Soukromí. Při odstranění obsahu dostaneš oznámení s důvodem a můžeš do 6 měsíců požádat o přezkum.',
+        a: 'U profilu, zprávy nebo videa přes ⋯ → Nahlásit. Uživatele můžeš zablokovat; seznam blokovaných je v Nastavení → Soukromí. Při odstranění obsahu dostaneš oznámení s důvodem a můžeš do 6 měsíců požádat o přezkum. Všechna oznámení najdeš v Nastavení → Soukromí → Rozhodnutí správce.',
       },
     ],
   },
@@ -267,8 +253,12 @@ export const HELP: HelpSection[] = [
         a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání. Hmotnost a Sinclair vidíš jen ty; ostatním je ukážeš v Profil → Upravit profil → Ukázat Sinclair a hmotnost ostatním. Profily nezletilých jsou skryté automaticky.',
       },
       {
+        q: 'Změna hesla a e-mailu',
+        a: 'Nastavení → Účet → Změnit heslo nebo Změnit e-mail. U e-mailu ti pošleme potvrzovací odkaz a do potvrzení platí původní adresa. Zapomenuté heslo obnovíš na přihlašovací obrazovce.',
+      },
+      {
         q: 'Moje data',
-        a: 'Nastavení → Data → Stáhnout všechna moje data (JSON). Účet a všechna data smažeš v Nastavení → Smazat účet, pro jistotu se zeptá na heslo.',
+        a: 'Nastavení → Data → Stáhnout všechna moje data. Účet a všechna data smažeš v Nastavení → Účet → Smazat účet, pro jistotu se zeptá na heslo.',
       },
       {
         q: 'Od kolika let je Zvedej',

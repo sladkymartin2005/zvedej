@@ -91,6 +91,21 @@ test('když obrazovka spadne, jde chybu nahlásit a vrátit se', async ({ page, 
   expect(backend.errorReport).toMatchObject({ p_screen: '/team/22222222-2222-4222-8222-222222222222', p_app: 'web 1.0.0' });
 });
 
+test('chybová obrazovka mluví jazykem aplikace', async ({ page, backend }) => {
+  await login(page);
+  await page.evaluate(() => {
+    const key = 'zvedej:settings:v1';
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), lang: 'en' }));
+  });
+  backend.broken = true;
+  await page.goto('./team/22222222-2222-4222-8222-222222222222');
+  await expect(page.getByText('Something went wrong')).toBeVisible();
+  await expect(page.getByText('Něco se pokazilo')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Report the problem' }).click();
+  await expect(page.getByText('Thanks, the problem has been reported')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
 test('správce vidí přehled provozu', async ({ page, backend }) => {
   backend.admin = true;
   await login(page);
