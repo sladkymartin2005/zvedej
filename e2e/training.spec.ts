@@ -163,9 +163,7 @@ test('výpadek serveru neodklidí plán od trenéra', async ({ page, backend }) 
             id: 'd1',
             name: 'Trhy',
             weekdays: [today],
-            exercises: [
-              { id: 'e1', exerciseId: 'snatch', schemes: [{ id: 's1', sets: 3, reps: 2, load: { type: 'none' } }] },
-            ],
+            exercises: [{ id: 'e1', exerciseId: 'snatch', schemes: [{ id: 's1', sets: 3, reps: 2, load: { type: 'none' } }] }],
           },
         ],
         createdAt,
