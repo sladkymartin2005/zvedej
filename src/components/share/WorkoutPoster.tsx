@@ -1,6 +1,6 @@
 import { Asset } from 'expo-asset';
 import React from 'react';
-import { Animated, Image, Platform, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Image, Platform, Text, View, type TextStyle } from 'react-native';
 import { BRAND, FLAG, FONTS, lightPalette } from '../../lib/theme';
 import { logAttempts, logTonnage, successRate } from '../../lib/training';
 import type { WorkoutLog } from '../../lib/types';
@@ -11,29 +11,23 @@ const WORDMARK = require('../../../assets/images/wordmark.png');
 const LOGO_RATIO = 1433 / 381;
 /** rozměr návrhu; poměr 9 : 16 je stejný jako u obrázku ke sdílení */
 export const POSTER = { width: 360, height: 640 };
-const BOTTOM = 624;
-
-/** Pruh otočený na výšku (čte se zdola nahoru): x = levý kraj, spodek = BOTTOM, thick = šířka po otočení. */
-const upright = (u: number, x: number, length: number, thick: number): ViewStyle => ({
-  position: 'absolute',
-  left: (x + (thick - length) / 2) * u,
-  top: (BOTTOM - (length + thick) / 2) * u,
-  width: length * u,
-  height: thick * u,
-  transform: [{ rotate: '-90deg' }],
-});
+const PAD = 16;
+/** modrý pruh s výzvou dole na obrázku ke sdílení */
+const STRIP = 78;
+/** levý kraj čísel */
+const LEFT = 158;
 
 export interface PosterLabels {
   workoutDone: string;
   success: string;
   tonnage: string;
   minutes: string;
-  /** jen na obrázku ke sdílení: co je Zvedej, pro lidi, kteří aplikaci neznají */
-  tagline?: string;
+  /** jen na obrázku ke sdílení: výzva a co je Zvedej, pro lidi, kteří aplikaci neznají */
+  invite?: { title: string; text: string };
 }
 
 /**
- * Plakát tréninku: logo a úspěšnost na výšku přes celou plochu.
+ * Plakát tréninku: logo na výšku přes celou plochu, vedle něj velká úspěšnost.
  * Stejný je na obrazovce po tréninku i na obrázku ke sdílení. Rozměry se počítají z `width`.
  */
 export function WorkoutPoster({
@@ -52,14 +46,16 @@ export function WorkoutPoster({
 }) {
   const u = width / POSTER.width;
   const rate = successRate(logAttempts(log));
-  const logo = { width: 608, height: 608 / LOGO_RATIO };
-  // „100%“ je o číslici delší, musí se vejít pod čísla vpravo nahoře
-  const size = rate === 100 ? 152 : 170;
-  const line = size * 1.5;
+  const { invite } = labels;
+  const bottom = POSTER.height - (invite ? STRIP : 0);
+  const logo = { length: bottom - 2 * PAD, thick: (bottom - 2 * PAD) / LOGO_RATIO };
+  // „100“ je o číslici delší
+  const size = rate === 100 ? 112 : 128;
+  const line = size * 1.1;
   const small: TextStyle = { fontFamily: FONTS.medium, fontSize: 13 * u, lineHeight: 17 * u, color: lightPalette.textMuted };
   const stat = (value: string, label: string) => (
     <View>
-      <Text style={{ fontFamily: FONTS.logo, fontSize: 36 * u, lineHeight: 42 * u, letterSpacing: -0.7 * u, color: FLAG.blue }}>
+      <Text style={{ fontFamily: FONTS.logo, fontSize: 32 * u, lineHeight: 38 * u, letterSpacing: -0.6 * u, color: FLAG.blue }}>
         {value}
       </Text>
       <Text style={small}>{label}</Text>
@@ -67,7 +63,16 @@ export function WorkoutPoster({
   );
   return (
     <View style={{ width, height: POSTER.height * u, backgroundColor: FLAG.white }}>
-      <View style={upright(u, 8, logo.width, logo.height)}>
+      <View
+        style={{
+          position: 'absolute',
+          left: (8 + (logo.thick - logo.length) / 2) * u,
+          top: (bottom - PAD - (logo.length + logo.thick) / 2) * u,
+          width: logo.length * u,
+          height: logo.thick * u,
+          transform: [{ rotate: '-90deg' }],
+        }}
+      >
         {Platform.OS === 'web' ? (
           // na webu obyčejný <img>, html2canvas ho vykreslí ostře
           React.createElement('img', {
@@ -79,46 +84,69 @@ export function WorkoutPoster({
           <Image source={WORDMARK} style={{ width: '100%', height: '100%' }} accessibilityLabel="Zvedej!" />
         )}
       </View>
-      {labels.tagline ? (
-        <View style={upright(u, 142, 420, 26)}>
-          <Text style={{ fontFamily: FONTS.bold, fontSize: 19 * u, lineHeight: 26 * u, color: FLAG.blue }}>{labels.tagline}</Text>
-        </View>
-      ) : null}
-      <View style={{ position: 'absolute', left: 212 * u, top: 28 * u, gap: 12 * u }}>
-        <Text style={{ fontFamily: FONTS.black, fontSize: 18 * u, lineHeight: 22 * u, width: 90 * u, color: FLAG.blue }}>
-          {labels.workoutDone}
-        </Text>
-        {stat(formatTonnage(logTonnage(log), unit), labels.tonnage)}
-        {log.durationMin ? stat(String(log.durationMin), labels.minutes) : null}
-      </View>
+      <Text
+        style={{
+          position: 'absolute',
+          left: 212 * u,
+          top: 30 * u,
+          width: 100 * u,
+          fontFamily: FONTS.black,
+          fontSize: 18 * u,
+          lineHeight: 22 * u,
+          color: FLAG.blue,
+        }}
+      >
+        {labels.workoutDone}
+      </Text>
       {rate !== null ? (
         <Animated.View
           accessible
           accessibilityLabel={`${rate} % ${labels.success}`}
           style={[
-            { position: 'absolute', left: 0, top: 0, width, height: POSTER.height * u },
+            { position: 'absolute', left: LEFT * u, right: 0, bottom: (POSTER.height - bottom + 150) * u },
             rise && {
               opacity: rise,
-              transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [90 * u, 0] }) }],
+              transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60 * u, 0] }) }],
             },
           ]}
         >
-          <View style={upright(u, 212 - size * 0.45, 460, line)}>
-            <Text
-              numberOfLines={1}
-              style={{
-                fontFamily: FONTS.logo,
-                fontSize: size * u,
-                lineHeight: line * u,
-                letterSpacing: -0.03 * size * u,
-                color: BRAND,
-              }}
-            >{`${rate}%`}</Text>
-          </View>
-          <View style={upright(u, 330, 300, 22)}>
-            <Text style={{ fontFamily: FONTS.bold, fontSize: 16 * u, lineHeight: 22 * u, color: BRAND }}>{labels.success}</Text>
-          </View>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: FONTS.logo,
+              fontSize: size * u,
+              lineHeight: line * u,
+              letterSpacing: -0.04 * size * u,
+              color: BRAND,
+            }}
+          >
+            {rate}
+          </Text>
+          <Text
+            style={{ fontFamily: FONTS.black, fontSize: 16 * u, lineHeight: 22 * u, color: BRAND }}
+          >{`% ${labels.success}`}</Text>
         </Animated.View>
+      ) : null}
+      <View style={{ position: 'absolute', left: LEFT * u, top: (bottom - 96) * u, flexDirection: 'row', gap: 22 * u }}>
+        {stat(formatTonnage(logTonnage(log), unit), labels.tonnage)}
+        {log.durationMin ? stat(String(log.durationMin), labels.minutes) : null}
+      </View>
+      {invite ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: STRIP * u,
+            paddingHorizontal: 22 * u,
+            justifyContent: 'center',
+            backgroundColor: FLAG.blue,
+          }}
+        >
+          <Text style={{ fontFamily: FONTS.logo, fontSize: 28 * u, lineHeight: 34 * u, color: FLAG.white }}>{invite.title}</Text>
+          <Text style={{ fontFamily: FONTS.semi, fontSize: 15 * u, lineHeight: 20 * u, color: FLAG.white }}>{invite.text}</Text>
+        </View>
       ) : null}
     </View>
   );
