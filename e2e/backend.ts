@@ -71,6 +71,10 @@ export type Backend = {
   /** přihlášená je trenérka, svěřenkyně je FRIEND_ID; tady jsou její skupiny */
   coach?: boolean;
   groups: { id: string; name: string; members: string[] }[];
+  /** plány, které přihlášené poslala trenérka (FRIEND_ID) */
+  assigned: Row[];
+  /** přihlášená přijala pozvánku od téhle trenérky */
+  joined?: string;
   /** na tenhle požadavek (např. „POST /rest/v1/coach_group_members“) server odpoví chybou */
   failing?: string;
   /** odeslané hlášení chyby */
@@ -93,7 +97,7 @@ const overview = {
 };
 
 export async function fakeBackend(context: BrowserContext, termsVersion: string): Promise<Backend> {
-  const state: Backend = { training: null, requests: [], messages: [], videos: [], notices: [], groups: [] };
+  const state: Backend = { training: null, requests: [], messages: [], videos: [], notices: [], groups: [], assigned: [] };
   await context.route('https://challenges.cloudflare.com/**', (r) =>
     r.fulfill({
       contentType: 'text/javascript',
@@ -136,7 +140,18 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
 
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const rows = (list: unknown[]) => json(200, single ? (list[0] ?? null) : list);
-    if (pathname === '/rest/v1/profiles') return rows([searchParams.get('id') === `eq.${FRIEND_ID}` ? friend : { ...profile, is_coach: !!state.coach }]);
+    if (pathname === '/rest/v1/profiles')
+      return rows([
+        searchParams.get('id') === `eq.${FRIEND_ID}`
+          ? { ...friend, is_coach: !state.coach }
+          : { ...profile, is_coach: !!state.coach },
+      ]);
+    if (pathname === '/rest/v1/assigned_plans' && method === 'GET')
+      return rows(state.assigned.map((a) => ({ ...a, coach: { first_name: friend.first_name, last_name: friend.last_name } })));
+    if (pathname === '/rest/v1/rpc/accept_coach') {
+      state.joined = req.postDataJSON().p_coach;
+      return route.fulfill({ status: 204, headers });
+    }
     if (pathname === '/rest/v1/rpc/coach_team')
       return rows(state.coach ? [{ profile: friend, status: 'accepted', share_bodyweight: false, created_at: friend.created_at }] : []);
     if (pathname === '/rest/v1/coach_groups')

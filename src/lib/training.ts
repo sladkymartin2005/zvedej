@@ -436,13 +436,15 @@ export function mergeAssignedPlans(data: TrainingData, assigned: AssignedPlan[])
     const id = `coach-${a.id}`;
     const i = plans.findIndex((p) => p.id === id);
     const existing = i >= 0 ? plans[i] : null;
-    if (existing && existing.updatedAt === a.updatedAt) continue;
+    // do archivu ho dal výpadek serveru, ne svěřenec (ten by zanechal statusAt): vrátí se, pokud mezitím nejede jiný plán
+    const lost = existing?.status === 'archived' && !existing.statusAt && !plans.some((p) => p.status === 'active');
+    if (existing && existing.updatedAt === a.updatedAt && !lost) continue;
     changed = true;
     const next: TrainingPlan = {
       ...a.plan,
       id,
-      status: existing ? existing.status : 'active',
-      endDate: existing ? existing.endDate : a.plan.endDate && a.plan.endDate >= today ? a.plan.endDate : null,
+      status: existing && !lost ? existing.status : 'active',
+      endDate: existing && !lost ? existing.endDate : a.plan.endDate && a.plan.endDate >= today ? a.plan.endDate : null,
       fromCoach: { coachId: a.coachId, coachName: a.coachName, assignmentId: a.id },
       updatedAt: a.updatedAt,
       createdAt: existing?.createdAt ?? a.updatedAt,

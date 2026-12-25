@@ -22,6 +22,7 @@ import { Glide } from '../lib/glide';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useIsDesktop } from '../lib/layout';
 import { isTooYoung, parseBirthDate } from '../lib/age';
+import { pendingInvite } from '../lib/invite';
 import { LEGAL_UPDATED } from '../data/legal';
 import type { Country } from '../lib/types';
 import { AgeNote } from '../components/AgeNote';
@@ -58,6 +59,10 @@ export default function AuthScreen() {
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
   // účet čeká na potvrzení e-mailu: odkaz jde poslat znovu
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [invited, setInvited] = useState(false);
+  useEffect(() => {
+    pendingInvite().then((id) => setInvited(!!id));
+  }, []);
 
   const notify = (text: string) => setMsg({ text, error: true });
   const inform = (text: string) => setMsg({ text, error: false });
@@ -228,6 +233,7 @@ export default function AuthScreen() {
 
         <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(bottomInset, 8) + 28, gap: 12 }}>
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
+          {invited && <Banner icon="people-outline" text={t('auth.invited')} />}
           {msg && <Banner {...msg} />}
           <Button
             title={t('guest.start')}
@@ -296,6 +302,7 @@ export default function AuthScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {useCaptcha && <Captcha key={captchaKey} onToken={setCaptcha} />}
+          {invited && <Banner icon="people-outline" text={t('auth.invited')} />}
           {desktop && mode === 'login' && (
             <View style={{ gap: 8, marginBottom: 8 }}>
               <Button

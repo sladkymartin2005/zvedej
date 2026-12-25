@@ -1,17 +1,17 @@
-import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
+import { WEB_URL } from './config';
 import { addDays, parseISODate, startOfWeek, toISODate, todayISO, weekdayMon0 } from './date';
 import { readiness, readinessLevel } from './wellness';
 import { logSetCount, logTonnage } from './training';
 import type { TeamMember, TrainingData, WellnessEntry, WorkoutLog } from './types';
 
-/** Odkaz, kterým se svěřenec připojí k trenérovi (otevře obrazovku s potvrzením). */
+/** Odkaz, kterým se svěřenec připojí k trenérovi. Vždy na web: ten otevře i telefon, ve kterém aplikace ještě není. */
 export function joinLink(coachId: string) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const base = window.location.pathname.startsWith('/zvedej') ? '/zvedej' : '';
     return `${window.location.origin}${base}/join/${coachId}`;
   }
-  return Linking.createURL(`/join/${coachId}`);
+  return `${WEB_URL.replace(/\/$/, '')}/join/${coachId}`;
 }
 
 /** Dny od posledního tréninku (null = žádný trénink za posledních 60 dní). */
@@ -159,7 +159,9 @@ export function teamToday(team: TeamMember[], now = new Date()) {
         pain,
         days: (() => {
           const last = [...m.recentLogs].sort((a, b) => b.date.localeCompare(a.date))[0];
-          return last ? Math.max(0, Math.round((parseISODate(today).getTime() - parseISODate(last.date).getTime()) / 86400000)) : null;
+          return last
+            ? Math.max(0, Math.round((parseISODate(today).getTime() - parseISODate(last.date).getTime()) / 86400000))
+            : null;
         })(),
       };
     });

@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import type { TrainingData } from '../src/lib/types';
-import type { Backend } from './backend';
+import { FRIEND_ID, USER_ID, type Backend } from './backend';
 import { login, test } from './app';
 
 const day = (back: number) => {
@@ -141,4 +141,50 @@ test('odkaz na smazaný plán nebo trénink řekne, že už tu není', async ({ 
   await expect(page.getByText('Tenhle trénink už tu není')).toBeVisible();
   await page.goto('./team/assign/neexistuje');
   await expect(page.getByText('Tenhle plán už tu není')).toBeVisible();
+});
+
+test('výpadek serveru neodklidí plán od trenéra', async ({ page, backend }) => {
+  const createdAt = '2026-12-01T10:00:00Z';
+  const today = (new Date().getDay() + 6) % 7;
+  backend.assigned = [
+    {
+      id: 'a1',
+      coach_id: FRIEND_ID,
+      athlete_id: USER_ID,
+      source_plan_id: 'p1',
+      plan: {
+        id: 'p1',
+        name: 'Blok od trenérky',
+        startDate: '2026-12-01',
+        endDate: null,
+        status: 'draft',
+        days: [
+          {
+            id: 'd1',
+            name: 'Trhy',
+            weekdays: [today],
+            exercises: [
+              { id: 'e1', exerciseId: 'snatch', schemes: [{ id: 's1', sets: 3, reps: 2, load: { type: 'none' } }] },
+            ],
+          },
+        ],
+        createdAt,
+        updatedAt: createdAt,
+      },
+      updated_at: createdAt,
+      seen_at: createdAt,
+    },
+  ];
+  seed(backend);
+  await login(page);
+  await page.goto('./training');
+  await expect(page.getByText('Od trenéra Eva Zkušební')).toBeVisible();
+  const asked = () => backend.requests.filter((r) => r === 'GET /rest/v1/assigned_plans').length;
+  backend.failing = 'GET /rest/v1/assigned_plans';
+  const before = asked();
+  await page.reload();
+  await expect.poll(asked).toBeGreaterThan(before);
+  await expect(page.getByText('Od trenéra Eva Zkušební')).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(page.getByText('Od trenéra Eva Zkušební')).toBeVisible();
 });

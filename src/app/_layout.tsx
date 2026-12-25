@@ -21,6 +21,7 @@ import { RestNotificationBridge } from '../components/RestNotificationBridge';
 import { PushBridge } from '../components/PushBridge';
 import { TourOverlay } from '../components/tour/TourOverlay';
 import { MeetPrBridge } from '../components/MeetPrBridge';
+import { InviteGate } from '../components/InviteGate';
 import { WelcomeGate } from '../components/WelcomeGate';
 import { EmailLinkGate } from '../components/EmailLinkGate';
 import { HomeWidgetBridge } from '../components/HomeWidgetBridge';
@@ -178,6 +179,7 @@ function App() {
       <PushBridge />
       <MeetPrBridge />
       {allReady && splashDone && <TourOverlay />}
+      {allReady && <InviteGate splashDone={splashDone} />}
       {allReady && splashDone && <WelcomeGate />}
       {allReady && splashDone && <EmailLinkGate />}
       {allReady && splashDone && signedIn && <InboxToast />}

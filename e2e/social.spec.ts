@@ -40,8 +40,8 @@ test('dlouhý chat dotáhne i nejstarší zprávy', async ({ page, backend }) =>
       for (const el of document.querySelectorAll('div'))
         if (el.scrollHeight > el.clientHeight + 200) el.scrollTop = el.scrollHeight;
     });
-    await expect(oldest).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 15_000 });
+    expect(await oldest.isVisible()).toBe(true);
+  }).toPass({ timeout: 20_000, intervals: [50] });
 });
 
 test('rozhodnutí správce jde dohledat a požádat o přezkum', async ({ page, backend }) => {

@@ -529,7 +529,9 @@ export function createSupabaseBackend(): Backend {
         const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
         if (aal?.nextLevel === 'aal2') p.adminMfa = aal.currentLevel === 'aal2' ? 'on' : 'locked';
         else if (p.isAdmin) p.adminMfa = 'off';
-        const { data: priv } = await sb.from('profile_private').select('*').eq('user_id', id).maybeSingle();
+        const { data: priv, error: e } = await sb.from('profile_private').select('*').eq('user_id', id).maybeSingle();
+        // bez soukromé části by úprava profilu smazala hmotnost
+        if (e) throw e;
         p.bodyweight = priv?.bodyweight === null || priv?.bodyweight === undefined ? null : Number(priv.bodyweight);
         if (priv) {
           const bd = priv.birth_date as string | null;
@@ -793,11 +795,12 @@ export function createSupabaseBackend(): Backend {
     async friendStatus(userId): Promise<FriendStatus> {
       const me = await myId();
       if (!me || me === userId) return 'none';
-      const { data } = await sb
+      const { data, error } = await sb
         .from('friendships')
         .select('*')
         .or(`and(requester_id.eq.${me},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${me})`)
         .maybeSingle();
+      if (error) throw error;
       if (!data) return 'none';
       if (data.status === 'accepted') return 'friends';
       return data.requester_id === me ? 'outgoing' : 'incoming';
@@ -1021,18 +1024,20 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       const ids = (data ?? []).map((r: Row) => r.blocked_id as string);
       if (!ids.length) return [];
-      const { data: ps } = await sb.from('profiles').select(PROFILE_COLS).in('id', ids);
+      const { data: ps, error: e } = await sb.from('profiles').select(PROFILE_COLS).in('id', ids);
+      if (e) throw e;
       return (ps ?? []).map(mapProfile);
     },
     async isBlockedByMe(userId) {
       const me = await myId();
       if (!me) return false;
-      const { data } = await sb
+      const { data, error } = await sb
         .from('user_blocks')
         .select('blocked_id')
         .eq('blocker_id', me)
         .eq('blocked_id', userId)
         .maybeSingle();
+      if (error) throw error;
       return !!data;
     },
     async reportUser(userId, reason) {
@@ -1245,7 +1250,12 @@ export function createSupabaseBackend(): Backend {
     async planAssignees(sourcePlanId) {
       const me = await myId();
       if (!me) return [];
-      const { data } = await sb.from('assigned_plans').select('athlete_id').eq('coach_id', me).eq('source_plan_id', sourcePlanId);
+      const { data, error } = await sb
+        .from('assigned_plans')
+        .select('athlete_id')
+        .eq('coach_id', me)
+        .eq('source_plan_id', sourcePlanId);
+      if (error) throw error;
       return (data ?? []).map((r: Row) => r.athlete_id as string);
     },
     async unassignPlan(sourcePlanId, athleteId) {
@@ -1267,7 +1277,7 @@ export function createSupabaseBackend(): Backend {
     },
     async myCoaches() {
       const { data, error } = await sb.rpc('my_coaches');
-      if (error) return [];
+      if (error) throw error;
       return (data ?? []).map((r: Row) => ({
         profile: mapProfile(r.profile),
         status: r.status,
@@ -1284,7 +1294,8 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
     },
     async getCoach(coachId) {
-      const { data } = await sb.from('profiles').select(PROFILE_COLS).eq('id', coachId).maybeSingle();
+      const { data, error } = await sb.from('profiles').select(PROFILE_COLS).eq('id', coachId).maybeSingle();
+      if (error) throw error;
       return data && data.is_coach ? mapProfile(data) : null;
     },
     async myAssignedPlans() {
@@ -1294,7 +1305,8 @@ export function createSupabaseBackend(): Backend {
         .from('assigned_plans')
         .select('*, coach:profiles!assigned_plans_coach_id_fkey(first_name, last_name)')
         .eq('athlete_id', me);
-      if (error) return [];
+      // prázdný seznam znamená „trenér plán odebral“, výpadek se za něj nesmí vydávat
+      if (error) throw error;
       return (data ?? []).map(mapAssigned);
     },
     async markAssignedPlansSeen() {
@@ -1330,7 +1342,7 @@ export function createSupabaseBackend(): Backend {
     },
     async unreadComments() {
       const { data, error } = await sb.rpc('unread_comments');
-      if (error) return {};
+      if (error) throw error;
       const out: Record<string, number> = {};
       for (const r of data ?? []) out[`${r.athlete_id}:${r.log_id}`] = Number(r.unread);
       return out;

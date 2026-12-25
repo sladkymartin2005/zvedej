@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect } from '@playwright/test';
-import { login, openLogin, test } from './app';
-import { EMAIL, PASSWORD, session } from './backend';
+import { emailLink, login, openLogin, test } from './app';
+import { EMAIL, PASSWORD } from './backend';
 
 test('špatné heslo aplikace srozumitelně odmítne', async ({ page }) => {
   await openLogin(page);
@@ -44,12 +44,6 @@ test('zapomenuté heslo pošle e-mail s odkazem', async ({ page, backend }) => {
   await page.getByRole('button', { name: 'Zapomenuté heslo' }).click();
   await expect.poll(() => backend.requests).toContain('POST /auth/v1/recover');
 });
-
-/** adresa, na kterou Supabase přesměruje po klepnutí na odkaz v e-mailu */
-const emailLink = (type: 'recovery' | 'signup') => {
-  const s = session();
-  return `./#access_token=${s.access_token}&refresh_token=r&expires_in=3600&expires_at=${s.expires_at}&token_type=bearer&type=${type}`;
-};
 
 test('odkaz na obnovu hesla se zeptá na nové heslo a uloží ho', async ({ page, backend }) => {
   await page.goto(emailLink('recovery'));

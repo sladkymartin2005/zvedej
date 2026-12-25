@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from '@playwright/test';
 import { LEGAL_UPDATED } from '../src/data/legal';
-import { EMAIL, PASSWORD, fakeBackend, type Backend } from './backend';
+import { EMAIL, PASSWORD, fakeBackend, session, type Backend } from './backend';
 
 /** Každá zkouška zároveň hlídá, že aplikace nehlásí žádnou chybu. */
 export const test = base.extend<{ backend: Backend }>({
@@ -20,8 +20,15 @@ export const test = base.extend<{ backend: Backend }>({
   ],
 });
 
-export const openLogin = async (page: Page) => {
-  await page.goto('./');
+/** adresa, na kterou Supabase přesměruje po klepnutí na odkaz v e-mailu */
+export const emailLink = (type: 'recovery' | 'signup') => {
+  const s = session();
+  return `./#access_token=${s.access_token}&refresh_token=r&expires_in=3600&expires_at=${s.expires_at}&token_type=bearer&type=${type}`;
+};
+
+/** `start` = false: přihlašuje se tam, kam zkouška došla sama */
+export const openLogin = async (page: Page, start = true) => {
+  if (start) await page.goto('./');
   const mail = page.getByRole('button', { name: 'Přihlásit se e-mailem' });
   const field = page.getByLabel('E-mail');
   await expect(mail.or(field).first()).toBeVisible();
