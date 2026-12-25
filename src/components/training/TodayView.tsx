@@ -8,7 +8,7 @@ import { dayTitle, formatDate, parseISODate, weekdayMon0 } from '../../lib/date'
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
-import { activePlan, copyRoutine, dayForDate, dayLabel, missingMaxes, planFinished, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, logForDate, missingMaxes, planFinished, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
 import type { AssignedPlan, MyCoach, PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -37,9 +37,13 @@ export function TodayView() {
   const todayWd = weekdayMon0(now);
   const week = plan ? planWeek(plan, now) : 1;
   const todayDay = plan ? dayForDate(plan, now) : null;
-  const [picked, setPicked] = useState<string | null>(null);
+  const done = logForDate(data, today);
+  // výběr jiného dne platí jen do dalšího zapsaného tréninku, pak karta zase ukáže „hotovo“
+  const [pick, setPick] = useState<{ id: string; after?: string } | null>(null);
+  const picked = pick && pick.after === done?.id ? pick.id : null;
   const [editing, setEditing] = useState(false);
-  const day = plan?.days.find((d) => d.id === picked) ?? todayDay;
+  const doneCard = !active && !picked ? done : null;
+  const day = plan?.days.find((d) => d.id === picked) ?? (doneCard ? null : todayDay);
   const { session } = useAuth();
   const [invites, setInvites] = useState<MyCoach[]>([]);
   const [newPlans, setNewPlans] = useState<AssignedPlan[]>([]);
@@ -72,7 +76,7 @@ export function TodayView() {
       ? label(d)
       : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}: ${label(d)}`;
   const pickDay = (id: string) => {
-    setPicked(id);
+    setPick({ id, after: done?.id });
     setEditing(false);
   };
 
@@ -302,6 +306,19 @@ export function TodayView() {
                       ]}
                     />
                   </>
+                ) : doneCard ? (
+                  <View style={{ gap: 12, paddingVertical: 4 }}>
+                    <Row gap={12}>
+                      <Ionicons name="checkmark-circle" size={36} color={colors.success} />
+                      <View style={{ flex: 1 }}>
+                        <T v="h2">
+                          {t('home.doneTitle')}
+                        </T>
+                        <T muted>{doneCard.title}</T>
+                      </View>
+                    </Row>
+                    <Button kind="secondary" title={t('home.openLog')} onPress={() => router.push(`/log/${doneCard.id}`)} />
+                  </View>
                 ) : (
                   <View style={{ gap: 8, paddingVertical: 4 }}>
                     <T v="h2">

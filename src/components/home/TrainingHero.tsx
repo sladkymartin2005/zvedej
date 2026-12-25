@@ -8,7 +8,7 @@ import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { activePlan, copyRoutine, dayForDate, dayLabel, planWeek, weekStreak, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, logForDate, planWeek, weekStreak, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatWeight, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -28,7 +28,7 @@ function nextDay(plan: TrainingPlan, now: Date) {
 
 /**
  * Červená karta nahoře na úvodní stránce: co mě dnes čeká a tlačítko pro start.
- * Stavy: rozpracovaný trénink / dnešní trénink / volno / bez plánu.
+ * Stavy: rozpracovaný trénink / dnes už hotovo / dnešní trénink / volno / bez plánu.
  */
 export function TrainingHero() {
   const { t, settings, locale } = useSettings();
@@ -39,6 +39,7 @@ export function TrainingHero() {
   const now = parseISODate(today);
   const plan = activePlan(data);
   const day = plan ? dayForDate(plan, now) : null;
+  const done = logForDate(data, today);
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
   const streak = weekStreak(data);
   const date = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -56,6 +57,11 @@ export function TrainingHero() {
     router.push('/workout');
   };
 
+  const nextText = (p: TrainingPlan) => {
+    const next = nextDay(p, now);
+    return next ? <Text style={styles.sub}>{t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) })}</Text> : null;
+  };
+
   let eyebrow: string;
   let title: string;
   let body: React.ReactNode = null;
@@ -70,6 +76,20 @@ export function TrainingHero() {
         title={t('tr.continue')}
         onPress={() => router.push('/workout')}
         style={styles.start}
+        textColor={BRAND}
+      />
+    );
+  } else if (plan && done) {
+    eyebrow = date;
+    title = t('home.doneTitle');
+    body = nextText(plan);
+    action = (
+      <Button
+        kind="secondary"
+        icon="checkmark-circle-outline"
+        title={t('home.openLog')}
+        onPress={() => router.push(`/log/${done.id}`)}
+        style={styles.light}
         textColor={BRAND}
       />
     );
@@ -102,10 +122,9 @@ export function TrainingHero() {
     );
     action = <Button icon="play" title={t('tr.start')} onPress={() => start(plan, day)} style={styles.start} textColor={BRAND} />;
   } else if (plan) {
-    const next = nextDay(plan, now);
     eyebrow = date;
     title = t('tr.restTitle');
-    body = next ? <Text style={styles.sub}>{t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) })}</Text> : null;
+    body = nextText(plan);
     action = (
       <Button
         kind="secondary"

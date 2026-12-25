@@ -57,6 +57,11 @@ export function dayForDate(plan: TrainingPlan, date = new Date()): PlanDay | nul
   return plan.days.find((d) => d.weekdays.includes(wd)) ?? null;
 }
 
+/** Poslední trénink zapsaný k danému dni; když existuje, dnešek už je odtrénovaný. */
+export function logForDate(data: TrainingData, date = todayISO()) {
+  return data.logs.filter((l) => l.date === date).pop() ?? null;
+}
+
 /** Další tréninkový den v týdnu (pro „volno“ dny). */
 export function nextDay(plan: TrainingPlan, date = new Date()) {
   for (let i = 1; i <= 7; i++) {

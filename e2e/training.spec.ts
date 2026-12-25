@@ -305,3 +305,69 @@ test('deník ukazuje vybraný den, celý týden a starší týdny na jednom řá
   await page.getByText('Středeční trhy').click();
   await expect(page).toHaveURL(/log\/wl_st/);
 });
+
+const planFor = (weekdays: number[]) => ({
+  plans: [
+    {
+      id: 'pl_1',
+      name: 'Příprava',
+      status: 'active' as const,
+      startDate: day(30),
+      endDate: null,
+      days: [
+        {
+          id: 'd1',
+          name: 'Trhy',
+          weekdays,
+          exercises: [
+            { id: 'e1', exerciseId: 'snatch', schemes: [{ id: 's1', sets: 1, reps: 2, load: { type: 'kg' as const, value: 60 } }] },
+          ],
+        },
+      ],
+      createdAt: `${day(30)}T10:00:00Z`,
+      updatedAt: `${day(30)}T10:00:00Z`,
+    },
+  ],
+});
+// den podle hodin prohlížeče (Praha), server na GitHubu má UTC a po půlnoci by se lišil
+const weekday = () => (new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' })).getDay() + 6) % 7;
+
+test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní trénink', async ({ page, backend }) => {
+  seed(backend, planFor([weekday()]));
+  await login(page);
+  await page.goto('./');
+  await expect(page.getByText('Dnes tě čeká')).toBeVisible();
+  await page.getByRole('button', { name: 'Začít trénink' }).click();
+  await page.getByRole('checkbox', { name: 'Úspěšný pokus 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await page.getByRole('button', { name: 'Dokončit trénink' }).click();
+  await expect(page.getByText('Trénink hotový')).toBeVisible();
+  await expect.poll(() => saved(backend).logs.length, { timeout: 15_000 }).toBe(2);
+
+  await page.goto('./');
+  await expect(page.getByText('Dneska už hotovo')).toBeVisible();
+  await expect(page.getByText('Dnes tě čeká')).toBeHidden();
+
+  await page.goto('./training');
+  await expect(page.getByText('Dneska už hotovo')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeHidden();
+  // druhý trénink v jednom dni jde pořád spustit přes výběr dne
+  await page.getByRole('button', { name: /: Trhy$/ }).click();
+  await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeVisible();
+
+  // smazaný dnešní trénink zase čeká
+  await page.goto('./training');
+  await page.getByRole('button', { name: 'Zobrazit trénink' }).click();
+  await page.getByRole('button', { name: 'Smazat' }).last().click();
+  await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeVisible();
+  await expect(page.getByText('Dneska už hotovo')).toBeHidden();
+});
+
+test('v den bez tréninku je volno', async ({ page, backend }) => {
+  seed(backend, planFor([(weekday() + 1) % 7]));
+  await login(page);
+  await page.goto('./');
+  await expect(page.getByText('Dnes je volno')).toBeVisible();
+  await page.goto('./training');
+  await expect(page.getByText('Dnes je volno')).toBeVisible();
+});
