@@ -13,7 +13,7 @@ export function parseEmailLink(hash: string): EmailLink {
 
 /**
  * Přečte odkaz a hned ho z adresy smaže. Router si totiž adresu při spuštění pamatuje a vrací, takže by přihlášení
- * zůstalo v adresním řádku a v historii. Proto se tenhle soubor načítá v index.js jako první.
+ * zůstalo v adresním řádku a v historii. Proto se tenhle soubor načítá v entry.js jako první.
  */
 function takeEmailLink(): EmailLink {
   if (Platform.OS !== 'web' || typeof location === 'undefined') return null;

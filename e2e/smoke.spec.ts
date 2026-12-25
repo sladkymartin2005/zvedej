@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { expect, test as base, type Page } from '@playwright/test';
 import { LEGAL_UPDATED } from '../src/data/legal';
 import { EMAIL, PASSWORD, fakeBackend, session, type Backend } from './backend';
@@ -139,6 +141,22 @@ test('neznámá adresa má českou stránku a cestu zpátky', async ({ page }) =
   await expect(page.getByText(/unmatched|sitemap/i)).toHaveCount(0);
   await page.getByRole('button', { name: 'Na úvod' }).click();
   await expect(page.getByText('Zaregistruj se').first()).toBeVisible();
+});
+
+test('otevřená aplikace si po nasazení sama načte novou verzi', async ({ page }) => {
+  // pwa-boot.js, sw.js i hlidani.sh poznají verzi podle názvu hlavního souboru „entry-…“
+  await page.route('**/zvedej/?v=*', (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<script src="/zvedej/_expo/static/js/web/entry-novaverze.js"></script>' }),
+    { times: 1 },
+  );
+  await page.goto('./');
+  await page.waitForEvent('load', { timeout: 10_000 });
+});
+
+test('kontrola po nasazení pozná hotový web a jeho verzi', async ({ request, baseURL }) => {
+  const version = (await (await request.get('./sw.js')).text()).match(/'(zvedej-[0-9a-f]{10})'/)![1];
+  const { stdout } = await promisify(execFile)('scripts/hlidani.sh', ['web', version], { env: { ...process.env, WEB_URL: baseURL } });
+  expect(stdout).toContain('V pořádku');
 });
 
 test('seznam obrazovek z vývoje není veřejný', async ({ page }) => {
