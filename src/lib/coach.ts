@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { WEB_URL } from './config';
 import { addDays, parseISODate, startOfWeek, toISODate, todayISO, weekdayMon0 } from './date';
 import { readiness, readinessLevel } from './wellness';
-import { logSetCount, logTonnage } from './training';
+import { logSetCount, logTonnage, maxLiftIds } from './training';
 import type { TeamMember, TrainingData, WellnessEntry, WorkoutLog } from './types';
 
 /** Odkaz, kterým se svěřenec připojí k trenérovi. Vždy na web: ten otevře i telefon, ve kterém aplikace ještě není. */
@@ -73,14 +73,10 @@ export function weeklyTonnage(logs: WorkoutLog[], weeks = 8) {
   });
 }
 
-/** Cviky, které svěřenec v deníku dělal nejčastěji (pro výběr grafu). */
-export function topExercises(logs: WorkoutLog[], n = 6) {
-  const count = new Map<string, number>();
-  for (const l of logs) for (const e of l.exercises) count.set(e.exerciseId, (count.get(e.exerciseId) ?? 0) + 1);
-  return [...count.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, n)
-    .map(([id]) => id);
+/** Cviky v grafu vývoje maxim: jen ty z „Moje maxima“, a z nich ty, které mají zadanou hodnotu nebo zapsaný trénink. */
+export function chartLifts(data: TrainingData) {
+  const logged = new Set(data.logs.flatMap((l) => l.exercises.map((e) => e.exerciseId)));
+  return maxLiftIds(data).filter((id) => data.maxes[id] || logged.has(id));
 }
 
 /** Vývoj zapsaného maxima cviku (z historie; bez historie aspoň dnešní hodnota). */
