@@ -234,6 +234,11 @@ export default function SettingsScreen() {
                     onToggle={(showActivity) => attempt(saveProfile({ showActivity }))}
                   />
                   <ListItem icon="ban-outline" title={t('safety.blockedUsers')} onPress={() => router.push('/blocked')} />
+                  <ListItem
+                    icon="shield-checkmark-outline"
+                    title={t('notice.listTitle')}
+                    onPress={() => router.push('/decisions')}
+                  />
                 </ListGroup>
 
                 <ListGroup title={t('coach.section')}>

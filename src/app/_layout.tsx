@@ -136,6 +136,7 @@ function App() {
                 <Stack.Screen name="club/[id]" />
                 <Stack.Screen name="videos" options={{ animation: 'fade' }} />
                 <Stack.Screen name="blocked" />
+                <Stack.Screen name="decisions" />
                 <Stack.Screen name="moderation" />
                 <Stack.Screen name="coaches" />
                 <Stack.Screen name="progress" />

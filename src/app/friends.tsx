@@ -133,6 +133,15 @@ export default function FriendsScreen() {
                 keyExtractor={(p) => p.id}
                 contentContainerStyle={{ padding: 16, paddingTop: 4 }}
                 ListEmptyComponent={<Empty icon="people-outline" text={t('soc.noFriends')} />}
+                ListFooterComponent={
+                  <Button
+                    kind="secondary"
+                    icon="search"
+                    title={t('soc.findPeople')}
+                    style={{ marginTop: 12 }}
+                    onPress={() => router.dismissTo('/?search=1')}
+                  />
+                }
                 renderItem={({ item }) =>
                   person(
                     item,

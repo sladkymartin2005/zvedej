@@ -431,6 +431,7 @@ export default function ChallengeScreen() {
             setVideos((l) => (l ?? []).filter((x) => x.id !== id));
             load();
           }}
+          onCaption={(id, caption) => setVideos((l) => (l ?? []).map((x) => (x.id === id ? { ...x, caption } : x)))}
         />
 
         <Sheet visible={rules} onClose={() => setRules(false)} title={t('ch.rules')}>

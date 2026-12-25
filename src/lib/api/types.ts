@@ -134,6 +134,8 @@ export interface Backend {
   resolveVideoRefs?(refs: string[], fresh?: boolean): Promise<Record<string, string>>;
   uploadVideo(userId: string, input: UploadVideoInput): Promise<ChallengeVideo>;
   deleteVideo(video: ChallengeVideo): Promise<void>;
+  /** opraví popisek vlastního videa */
+  setVideoCaption(videoId: string, caption: string): Promise<void>;
   setLike(videoId: string, liked: boolean): Promise<void>;
   reportVideo(videoId: string, reason: string): Promise<void>;
   /** správce: skrýt video bez nahlášení, autor dostane odůvodnění */
@@ -159,7 +161,10 @@ export interface Backend {
 
   // zprávy
   listConversations(): Promise<Conversation[]>;
-  listMessages(userId: string): Promise<Message[]>;
+  /** posledních MESSAGES_PAGE zpráv od nejstarší; `before` = čas zprávy, před kterou se dotahují starší */
+  listMessages(userId: string, before?: string): Promise<Message[]>;
+  /** smaže moji zprávu, zmizí i druhému člověku */
+  deleteMessage(messageId: string): Promise<void>;
   /** `id` = označení zprávy z telefonu; stejné id se neuloží dvakrát, i když se odesílá znovu */
   sendMessage(userId: string, body: string, replyTo: string | null, id: string): Promise<Message>;
   markRead(userId: string): Promise<void>;
@@ -195,6 +200,8 @@ export interface Backend {
   unbanUser(userId: string): Promise<void>;
   listNotices(): Promise<ModerationNotice[]>;
   markNoticesSeen(): Promise<void>;
+  /** všechna rozhodnutí správce o mém obsahu a nahlášeních, od nejnovějšího */
+  allNotices(): Promise<ModerationNotice[]>;
   /** Všechna moje data jako JSON (GDPR) */
   exportMyData(): Promise<unknown>;
 

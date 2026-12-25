@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   AppState,
   FlatList,
   KeyboardAvoidingView,
@@ -20,6 +21,7 @@ import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import {
   Avatar,
   Banner,
+  Button,
   Header,
   IconButton,
   ListGroup,
@@ -35,8 +37,17 @@ import {
 import { useKeyboardArea } from '../../hooks/useKeyboardArea';
 import { useSession } from '../../hooks/useSession';
 import { api } from '../../lib/api';
-import { confirmMessage, isPending, mergeMessages, PENDING, showsTime, type ChatMessage } from '../../lib/chatMessages';
-import { notify } from '../../lib/dialog';
+import {
+  confirmMessage,
+  isPending,
+  mergeMessages,
+  MESSAGES_PAGE,
+  PENDING,
+  showsTime,
+  withOlder,
+  type ChatMessage,
+} from '../../lib/chatMessages';
+import { confirm, notify } from '../../lib/dialog';
 import { uuid } from '../../lib/id';
 import { GlideView, type Track } from '../../components/GlideView';
 import { useBottomInset } from '../../lib/insets';
@@ -92,6 +103,8 @@ function ChatScreenInner() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // první načtení se nepovedlo: jinak by chat vypadal jako prázdný
   const [failed, setFailed] = useState<string | null>(null);
+  // starší zprávy nad načtenou dávkou; null = ještě se neví
+  const [older, setOlder] = useState<'more' | 'loading' | 'failed' | 'none' | null>(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -216,12 +229,15 @@ function ChatScreenInner() {
     let applied = 0;
     const poll = async () => {
       const n = ++started;
+      const askedAt = Date.now();
       try {
         const list = await api.listMessages(id);
         // odpovědi se můžou předběhnout, starší už se nepoužije
         if (!alive || n < applied) return;
         applied = n;
-        setMessages((prev) => mergeMessages(prev, list));
+        const more = list.length >= MESSAGES_PAGE;
+        setMessages((prev) => mergeMessages(prev, list, { askedAt, more }));
+        setOlder((cur) => cur ?? (more ? 'more' : 'none'));
         // nepotvrzená zpráva přece jen dorazila: text v poli by sváděl poslat ji znovu
         const late = unsent.current;
         if (late && list.some((m) => m.id === late.id)) {
@@ -251,6 +267,32 @@ function ChatScreenInner() {
       sub.remove();
     };
   }, [id, me, t]);
+
+  const loadOlder = async () => {
+    if (older !== 'more' && older !== 'failed') return;
+    setOlder('loading');
+    try {
+      const list = await api.listMessages(id, messages[0].createdAt);
+      setMessages((prev) => withOlder(prev, list));
+      setOlder(list.length >= MESSAGES_PAGE ? 'more' : 'none');
+    } catch {
+      setOlder('failed');
+    }
+  };
+
+  const remove = async (m: ChatMessage) => {
+    setMenu(null);
+    if (!(await confirm(t('soc.deleteMessageQ'), { ok: t('common.delete'), cancel: t('common.cancel'), destructive: true })))
+      return;
+    try {
+      await api.deleteMessage(m.id);
+      setMessages((l) => l.filter((x) => x.id !== m.id));
+      setReplying((cur) => (cur?.id === m.id ? null : cur));
+      typingChan.current?.changed();
+    } catch (e) {
+      notify(errorText(e, t));
+    }
+  };
 
   const startReply = (m: ChatMessage) => {
     setReplying(m);
@@ -384,8 +426,14 @@ function ChatScreenInner() {
                 </View>
               ) : undefined
             }
+            onEndReached={() => older === 'more' && loadOlder()}
+            onEndReachedThreshold={0.5}
             ListFooterComponent={
               <View style={{ gap: 8 }}>
+                {older === 'loading' && <ActivityIndicator color={colors.primary} />}
+                {older === 'failed' && (
+                  <Button small kind="secondary" icon="refresh" title={t('soc.loadOlder')} onPress={loadOlder} />
+                )}
                 {status !== null && status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
                 {theyWrote && (
                   <T v="caption" muted style={{ textAlign: 'center' }}>
@@ -411,7 +459,7 @@ function ChatScreenInner() {
                     showsTime(item, rows[index - 1]) &&
                     time + (lastIsMine && item.id === lastMine?.id ? `  ${item.readAt ? t('soc.seen') : t('soc.sent')}` : '')
                   }
-                  onMenu={isPending(item) || (blocked && mine) ? undefined : () => setMenu(item)}
+                  onMenu={isPending(item) ? undefined : () => setMenu(item)}
                   onReply={blocked || isPending(item) ? undefined : () => startReply(item)}
                   onHeight={(h) => onRowLayout(item, h)}
                   onQuotePress={original ? () => jumpTo(original) : undefined}
@@ -524,6 +572,9 @@ function ChatScreenInner() {
                   setMenu(null);
                 }}
               />
+            )}
+            {menu && menu.senderId === me && (
+              <ListItem icon="trash-outline" danger title={t('soc.deleteMessage')} onPress={() => remove(menu)} />
             )}
             {menu && menu.senderId !== me && (
               <ListItem

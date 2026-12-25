@@ -755,6 +755,12 @@ export function createDemoBackend(): Backend {
         (await videos()).filter((v) => v.id !== videoId),
       );
     },
+    async setVideoCaption(videoId, caption) {
+      await set(
+        K.videos,
+        (await videos()).map((v) => (v.id === videoId ? { ...v, caption } : v)),
+      );
+    },
     async setLike(videoId, liked) {
       const s = await session();
       if (!s) return;
@@ -863,11 +869,11 @@ export function createDemoBackend(): Backend {
         .filter(Boolean)
         .sort((a, b) => b!.last.createdAt.localeCompare(a!.last.createdAt)) as Conversation[];
     },
-    async listMessages(userId) {
+    async listMessages(userId, before) {
       const me = (await session())?.userId;
       if (!me) return [];
       return (await messageRows(me))
-        .filter((m) => m.senderId === userId || m.recipientId === userId)
+        .filter((m) => (m.senderId === userId || m.recipientId === userId) && (!before || m.createdAt <= before))
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
     async sendMessage(userId, body, replyTo, id) {
@@ -890,6 +896,14 @@ export function createDemoBackend(): Backend {
       };
       await set(K.messages(me), [...msgs, m]);
       return m;
+    },
+    async deleteMessage(messageId) {
+      const me = (await session())?.userId;
+      if (!me) return;
+      await set(
+        K.messages(me),
+        (await messageRows(me)).filter((m) => m.id !== messageId),
+      );
     },
     async markRead(userId) {
       const me = (await session())?.userId;
@@ -1026,6 +1040,9 @@ export function createDemoBackend(): Backend {
     async listNotices() {
       const me = (await session())?.userId;
       return me ? get<ModerationNotice[]>(K.notices(me), []) : [];
+    },
+    async allNotices() {
+      return this.listNotices();
     },
     async markNoticesSeen() {
       const me = (await session())?.userId;

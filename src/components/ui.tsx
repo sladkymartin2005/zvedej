@@ -588,6 +588,7 @@ export function SearchBar({
   onFocus,
   onClose,
   autoFocus,
+  inputRef,
 }: {
   value: string;
   onChangeText: (s: string) => void;
@@ -596,12 +597,14 @@ export function SearchBar({
   /** otevřené hledání: křížek je vidět pořád, smaže text a hledání zavře */
   onClose?: () => void;
   autoFocus?: boolean;
+  inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>;
 }) {
   const { colors, t } = useSettings();
   return (
     <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Ionicons name="search" size={18} color={colors.textMuted} />
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

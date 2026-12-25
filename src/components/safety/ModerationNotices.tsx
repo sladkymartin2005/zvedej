@@ -8,7 +8,8 @@ import { OPERATOR } from '../../data/legal';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 
-const APPEALABLE = new Set<ModerationNotice['kind']>(['content_removed', 'content_hidden', 'banned']);
+/** proti čemu se jde odvolat */
+export const APPEALABLE = new Set<ModerationNotice['kind']>(['content_removed', 'content_hidden', 'banned']);
 
 /**
  * Po přihlášení ukáže nepřečtená oznámení od moderátora (odstraněný obsah,

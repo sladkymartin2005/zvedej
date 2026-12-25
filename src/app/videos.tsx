@@ -88,6 +88,7 @@ export default function VideosScreen() {
           setVideos(left);
           if (!left.length) router.back();
         }}
+        onCaption={(id, caption) => setVideos((l) => (l ?? []).map((x) => (x.id === id ? { ...x, caption } : x)))}
       />
       <IconButton
         name="chevron-back"

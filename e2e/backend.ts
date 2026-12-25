@@ -40,6 +40,12 @@ const profile = {
   created_at: '2026-01-01T00:00:00Z',
 };
 
+/** druhý vymyšlený účet: kamarádka, se kterou jde psát */
+export const FRIEND_ID = '22222222-2222-4222-8222-222222222222';
+const friend = { ...profile, id: FRIEND_ID, first_name: 'Eva', last_name: 'Zkušební' };
+
+type Row = Record<string, unknown>;
+
 export type Backend = {
   /** tréninky uložené „na serveru“ */
   training: { data: unknown; updated_at: string } | null;
@@ -55,6 +61,13 @@ export type Backend = {
   newPassword?: string;
   /** e-mail, na který se účet mění */
   newEmail?: string;
+  /** zprávy s kamarádkou (FRIEND_ID), jak leží v databázi */
+  messages: Row[];
+  /** videa ve výzvě a rozhodnutí správce */
+  videos: Row[];
+  notices: Row[];
+  /** odeslaná žádost o přezkum */
+  appeal?: unknown;
   /** odeslané hlášení chyby */
   errorReport?: unknown;
 };
@@ -75,16 +88,18 @@ const overview = {
 };
 
 export async function fakeBackend(context: BrowserContext, termsVersion: string): Promise<Backend> {
-  const state: Backend = { training: null, requests: [] };
+  const state: Backend = { training: null, requests: [], messages: [], videos: [], notices: [] };
   await context.route('https://challenges.cloudflare.com/**', (r) =>
     r.fulfill({
       contentType: 'text/javascript',
       body: "window.turnstile={render:function(e,o){setTimeout(function(){o.callback('tok')},20);return 'x'},reset:function(){},remove:function(){}}",
     }),
   );
+  // živý kanál (píše…, nové zprávy) se připojí a mlčí
+  await context.routeWebSocket(`${API.replace('https', 'wss')}/**`, () => {});
   await context.route(`${API}/**`, async (route) => {
     const req = route.request();
-    const { pathname } = new URL(req.url());
+    const { pathname, searchParams } = new URL(req.url());
     const method = req.method();
     const headers = {
       'access-control-allow-origin': '*',
@@ -115,7 +130,32 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
 
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const rows = (list: unknown[]) => json(200, single ? (list[0] ?? null) : list);
-    if (pathname === '/rest/v1/profiles') return rows([profile]);
+    if (pathname === '/rest/v1/profiles') return rows([searchParams.get('id') === `eq.${FRIEND_ID}` ? friend : profile]);
+    if (pathname === '/rest/v1/messages') {
+      const id = searchParams.get('id')?.slice(3);
+      if (method === 'DELETE') {
+        state.messages = state.messages.filter((m) => m.id !== id);
+        return rows([]);
+      }
+      if (method !== 'GET') return rows([]);
+      const before = searchParams.get('created_at')?.replace('lte.', '');
+      return rows(
+        [...state.messages]
+          .filter((m) => !before || String(m.created_at) <= before)
+          .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+          .slice(0, Number(searchParams.get('limit') ?? 1000)),
+      );
+    }
+    if (pathname === '/rest/v1/challenge_videos') {
+      if (method === 'PATCH') state.videos = state.videos.map((v) => ({ ...v, ...req.postDataJSON() }));
+      return rows(state.videos.map((v) => ({ ...v, author: profile })));
+    }
+    if (pathname === '/rest/v1/moderation_notices')
+      return rows(searchParams.has('seen_at') ? state.notices.filter((n) => !n.seen_at) : state.notices);
+    if (pathname === '/rest/v1/rpc/file_appeal') {
+      state.appeal = req.postDataJSON();
+      return route.fulfill({ status: 204, headers });
+    }
     if (pathname === '/rest/v1/profile_private')
       return rows([{ user_id: USER_ID, bodyweight: 68.5, birth_date: '1999-05-05', country: 'CZ', terms_version: termsVersion }]);
     if (pathname === '/rest/v1/rpc/report_error') {

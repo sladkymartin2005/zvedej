@@ -3,6 +3,7 @@ import 'react-native-url-polyfill/auto';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import { authStorage } from '../authStorage';
+import { MESSAGES_PAGE } from '../chatMessages';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
@@ -22,6 +23,7 @@ import type {
   FriendStatus,
   Meet,
   Message,
+  ModerationNotice,
   AdminOverview,
   ModerationAppeal,
   MonthlyWinner,
@@ -155,6 +157,8 @@ function mapAuthor(r: Row | null) {
     clubId: r?.club_id ?? null,
   };
 }
+
+const mapNotice = (r: Row): ModerationNotice => ({ id: r.id, kind: r.kind, reason: r.reason, createdAt: r.created_at });
 
 function mapMessage(r: Row): Message {
   return {
@@ -727,6 +731,11 @@ export function createSupabaseBackend(): Backend {
         await sb.storage.from('challenge-videos').remove([p, p.replace(/\.[^.]+$/, '.jpg')]);
       }
     },
+    async setVideoCaption(videoId, caption) {
+      const { data, error } = await sb.from('challenge_videos').update({ caption }).eq('id', videoId).select('id');
+      if (error) throw error;
+      if (!data.length) throw new Error('not allowed');
+    },
     async setLike(videoId, liked) {
       const me = await myId();
       if (!me) throw new Error('not signed in');
@@ -864,18 +873,23 @@ export function createSupabaseBackend(): Backend {
         })
         .sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt));
     },
-    async listMessages(userId) {
+    async listMessages(userId, before) {
       const me = await myId();
       if (!me) return [];
-      const { data, error } = await sb
+      const query = sb
         .from('messages')
         .select('*')
         .or(`and(sender_id.eq.${me},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${me})`)
-        // posledních 300 zpráv (vzestupné řazení by u dlouhého chatu vrátilo ty nejstarší)
+        // poslední zprávy (vzestupné řazení by u dlouhého chatu vrátilo ty nejstarší)
         .order('created_at', { ascending: false })
-        .limit(300);
+        .limit(MESSAGES_PAGE);
+      const { data, error } = await (before ? query.lte('created_at', before) : query);
       if (error) throw error;
       return (data ?? []).map(mapMessage).reverse();
+    },
+    async deleteMessage(messageId) {
+      const { error } = await sb.from('messages').delete().eq('id', messageId);
+      if (error) throw error;
     },
     async sendMessage(userId, body, replyTo, id) {
       const me = await myId();
@@ -1086,7 +1100,18 @@ export function createSupabaseBackend(): Backend {
         .is('seen_at', null)
         .order('created_at', { ascending: true });
       if (error) return []; // starší databáze bez tabulky – neblokuj aplikaci
-      return (data ?? []).map((r: Row) => ({ id: r.id, kind: r.kind, reason: r.reason, createdAt: r.created_at }));
+      return (data ?? []).map(mapNotice);
+    },
+    async allNotices() {
+      const me = await myId();
+      if (!me) return [];
+      const { data, error } = await sb
+        .from('moderation_notices')
+        .select('*')
+        .eq('user_id', me)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map(mapNotice);
     },
     async markNoticesSeen() {
       await sb.rpc('mark_notices_seen');
