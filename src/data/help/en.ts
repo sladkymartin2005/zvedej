@@ -109,7 +109,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Finishing a workout',
-        a: 'Done → fill in effort (RPE), feeling, bodyweight and a note (all optional) → Finish workout. Only ticked sets and failed attempts are saved. Then comes a celebration with a summary and any new records.',
+        a: 'Done → fill in effort (RPE), feeling, bodyweight and a note (all optional) → Finish workout. Only ticked sets and failed attempts are saved. Then comes a summary with your success rate in percent and any new records.',
       },
       {
         q: 'Sharing',

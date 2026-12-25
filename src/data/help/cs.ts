@@ -109,7 +109,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Dokončení tréninku',
-        a: 'Hotovo → vyplň náročnost (RPE), pocit, tělesnou hmotnost a poznámku (nepovinné) → Dokončit trénink. Uloží se jen odškrtnuté nástupy a neúspěšné pokusy. Následuje oslava se shrnutím a případnými novými rekordy.',
+        a: 'Hotovo → vyplň náročnost (RPE), pocit, tělesnou hmotnost a poznámku (nepovinné) → Dokončit trénink. Uloží se jen odškrtnuté nástupy a neúspěšné pokusy. Následuje shrnutí s úspěšností pokusů v procentech a případnými novými rekordy.',
       },
       {
         q: 'Sdílení',

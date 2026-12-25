@@ -17,7 +17,7 @@ import {
   fillMissingWeights,
   isLogged,
   logRecords,
-  logSetCount,
+  logAttempts,
   logTonnage,
   missingMaxes,
   weekStreak,
@@ -600,7 +600,7 @@ export default function WorkoutScreen() {
               const after = { ...training.data, logs: [log, ...training.data.logs.filter((l) => l.id !== log.id)] };
               tap();
               setCelebrate({
-                sets: logSetCount(log),
+                attempts: logAttempts(log),
                 tonnage: formatTonnage(logTonnage(log), settings.unit),
                 minutes: log.durationMin ?? null,
                 streak: weekStreak(after),
