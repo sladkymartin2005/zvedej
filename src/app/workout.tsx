@@ -15,11 +15,13 @@ import { FormBanner } from '../components/training/FormBanner';
 import { formatTonnage } from '../components/training/format';
 import {
   fillMissingWeights,
+  isLogged,
   logRecords,
   logSetCount,
   logTonnage,
   missingMaxes,
   weekStreak,
+  withResult,
   workoutFromDay,
 } from '../lib/training';
 import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR } from '../components/ui';
@@ -140,10 +142,11 @@ function findNext(exs: LoggedExercise[], fromEx: string, fromSet: number, nameOf
   });
   // nejdřív další série stejného cviku, potom první nedokončená série dalších cviků
   const cur = exs[exIdx];
-  if (cur) for (let i = fromSet + 1; i < cur.sets.length; i++) if (!cur.sets[i].done) return pick(cur, i);
+  if (cur) for (let i = fromSet + 1; i < cur.sets.length; i++) if (!isLogged(cur.sets[i])) return pick(cur, i);
   for (let k = exIdx + 1; k < exs.length; k++)
-    for (let i = 0; i < exs[k].sets.length; i++) if (!exs[k].sets[i].done) return pick(exs[k], i);
-  for (let k = 0; k <= exIdx; k++) for (let i = 0; i < exs[k].sets.length; i++) if (!exs[k].sets[i].done) return pick(exs[k], i);
+    for (let i = 0; i < exs[k].sets.length; i++) if (!isLogged(exs[k].sets[i])) return pick(exs[k], i);
+  for (let k = 0; k <= exIdx; k++)
+    for (let i = 0; i < exs[k].sets.length; i++) if (!isLogged(exs[k].sets[i])) return pick(exs[k], i);
   return null;
 }
 
@@ -254,6 +257,22 @@ export default function WorkoutScreen() {
     [],
   );
 
+  /** Úprava nebo odebrání nástupu, na který pauza čeká: lišta i oznámení musí ukazovat ten správný. */
+  const followNext = (exs: LoggedExercise[]) => {
+    const r = restRef.current;
+    if (!r?.next || !active) return;
+    const n = r.next;
+    const sets = exs.find((e) => e.id === n.loggedExId)?.sets;
+    const count = active.exercises.find((e) => e.id === n.loggedExId)?.sets.length;
+    let next: NextSet | null = n;
+    if (sets?.length !== count) next = findNext(exs, n.loggedExId, -1, nameOf);
+    else if (sets?.[n.setIndex]) next = { ...n, kg: sets[n.setIndex].kg, reps: sets[n.setIndex].reps };
+    if (!next) return stopRest();
+    if (next.loggedExId === n.loggedExId && next.setIndex === n.setIndex && next.kg === n.kg && next.reps === n.reps) return;
+    if (r.over) return setRest({ ...r, next });
+    startRest(Math.max(1000, r.until - Date.now()), next).then(() => setRest((x) => (x ? { ...x, total: r.total } : x)));
+  };
+
   const onSetDone = (loggedExId: string, setIndex: number) => {
     // odškrtnutá série u připraveného volného tréninku ho rovnou spustí
     if (active?.notStarted) training.beginWorkout();
@@ -269,7 +288,7 @@ export default function WorkoutScreen() {
     if (!r?.next || !active) return setRest(null);
     const n = r.next;
     const exs = active.exercises.map((e) =>
-      e.id === n.loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === n.setIndex ? { ...s, done: true } : s)) } : e,
+      e.id === n.loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === n.setIndex ? withResult(s, 'done') : s)) } : e,
     );
     training.updateActive((w) => ({ ...w, exercises: exs }));
     tap('success');
@@ -314,7 +333,7 @@ export default function WorkoutScreen() {
   const finish = async () => {
     if (!active) return;
     const sets = active.exercises.flatMap((e) => e.sets);
-    if (!sets.some((s) => s.done) && !active.warmup?.done.length) {
+    if (!sets.some(isLogged) && !active.warmup?.done.length) {
       if (!sets.length) return notify(t('tr.finishNoExercise'));
       if (!(await confirm(t('tr.finishNoneQ'), { ok: t('tr.tickAll'), cancel: t('tr.backToWorkout') }))) return;
       training.updateActive((w) => ({
@@ -361,7 +380,7 @@ export default function WorkoutScreen() {
   // trénink z plánu, kterému chybí maxima: váhy jdou doplnit bez odchodu z tréninku
   const plan = training.data.plans.find((p) => p.id === active.planId);
   const planDay = plan?.days.find((d) => d.id === active.dayId);
-  const noWeight = active.exercises.some((e) => e.sets.some((s) => !s.kg && !s.done));
+  const noWeight = active.exercises.some((e) => e.sets.some((s) => !s.kg && !isLogged(s)));
   const lifts = planDay && noWeight ? missingMaxes(planDay, training.data.maxes) : [];
   // hodiny mimo pauzu stojí: první překreslení po odškrtnutí by jinak ukázalo víc, než kolik pauza má
   const left = rest && !rest.over ? Math.min(rest.total, Math.max(0, rest.until - now)) : 0;
@@ -398,7 +417,10 @@ export default function WorkoutScreen() {
         <WorkoutEditor
           suggestDate={active.date}
           exercises={active.exercises}
-          onChange={(exercises) => training.updateActive((w) => ({ ...w, exercises }))}
+          onChange={(exercises) => {
+            training.updateActive((w) => ({ ...w, exercises }));
+            followNext(exercises);
+          }}
           onSetDone={onSetDone}
           focus
         />

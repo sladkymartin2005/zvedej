@@ -177,6 +177,9 @@ const cs = {
   'tr.noActive': 'Teď žádný trénink neběží.',
   'tr.set': 'Nástupy',
   'tr.addSet': 'Přidat nástup',
+  'tr.removeSet': 'Odebrat nástup',
+  'tr.failed': 'Neúspěšný pokus',
+  'tr.succeeded': 'Úspěšný pokus',
   'tr.workoutNotes': 'Poznámka',
   'tr.rpe': 'Přesněji (RPE)',
   'tr.bodyweight': 'Tělesná hmotnost',
@@ -1452,6 +1455,9 @@ const en: Dict = {
   'tr.noActive': 'No workout is running right now.',
   'tr.set': 'Set',
   'tr.addSet': 'Add set',
+  'tr.removeSet': 'Remove set',
+  'tr.failed': 'Failed attempt',
+  'tr.succeeded': 'Successful attempt',
   'tr.workoutNotes': 'Note',
   'tr.rpe': 'More precisely (RPE)',
   'tr.bodyweight': 'Bodyweight',
@@ -2719,6 +2725,9 @@ const sk: Dict = {
   'tr.noActive': 'Teraz žiadny tréning nebeží.',
   'tr.set': 'Nástupy',
   'tr.addSet': 'Pridať nástup',
+  'tr.removeSet': 'Odobrať nástup',
+  'tr.failed': 'Neúspešný pokus',
+  'tr.succeeded': 'Úspešný pokus',
   'tr.workoutNotes': 'Poznámka',
   'tr.rpe': 'Presnejšie (RPE)',
   'tr.bodyweight': 'Telesná hmotnosť',
@@ -3836,9 +3845,14 @@ export function translate(lang: Lang, key: TKey, vars?: Record<string, string | 
 
 type Forms = { one: string; few: string; many: string };
 const PLURALS: Record<
-  'workout' | 'set' | 'like' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet',
+  'workout' | 'set' | 'like' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet' | 'failed',
   Record<Lang, Forms>
 > = {
+  failed: {
+    cs: { one: 'neúspěšný', few: 'neúspěšné', many: 'neúspěšných' },
+    sk: { one: 'neúspešný', few: 'neúspešné', many: 'neúspešných' },
+    en: { one: 'failed', few: 'failed', many: 'failed' },
+  },
   week: {
     cs: { one: 'týden', few: 'týdny', many: 'týdnů' },
     sk: { one: 'týždeň', few: 'týždne', many: 'týždňov' },
