@@ -3,8 +3,10 @@ import type { TrainingData } from '../src/lib/types';
 import { FRIEND_ID, USER_ID, type Backend } from './backend';
 import { login, test } from './app';
 
+// dnešek podle hodin prohlížeče (Praha): server na GitHubu má UTC a po půlnoci by se o den lišil
+const pragueNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
 const day = (back: number) => {
-  const d = new Date();
+  const d = pragueNow();
   d.setDate(d.getDate() - back);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
@@ -253,7 +255,7 @@ test('odkaz na smazaný plán nebo trénink řekne, že už tu není', async ({ 
 
 test('výpadek serveru neodklidí plán od trenéra', async ({ page, backend }) => {
   const createdAt = '2026-12-01T10:00:00Z';
-  const today = (new Date().getDay() + 6) % 7;
+  const today = (pragueNow().getDay() + 6) % 7;
   backend.assigned = [
     {
       id: 'a1',
@@ -297,7 +299,7 @@ test('výpadek serveru neodklidí plán od trenéra', async ({ page, backend }) 
 
 test('deník ukazuje vybraný den, celý týden a starší týdny na jednom řádku', async ({ page, backend }) => {
   // středa a pátek minulého týdne a jeden trénink o týden dřív, ať zkouška nezáleží na dnešním dni
-  const monday = ((new Date().getDay() + 6) % 7) + 7;
+  const monday = ((pragueNow().getDay() + 6) % 7) + 7;
   const sets = [
     { reps: 2, kg: 70, done: true },
     { reps: 2, kg: 70, done: true },
@@ -361,8 +363,7 @@ const planFor = (weekdays: number[]) => ({
     },
   ],
 });
-// den podle hodin prohlížeče (Praha), server na GitHubu má UTC a po půlnoci by se lišil
-const weekday = () => (new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' })).getDay() + 6) % 7;
+const weekday = () => (pragueNow().getDay() + 6) % 7;
 
 test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní trénink', async ({ page, backend }) => {
   seed(backend, planFor([weekday()]));
