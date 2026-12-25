@@ -224,3 +224,42 @@ test('výpadek serveru neodklidí plán od trenéra', async ({ page, backend }) 
   await page.waitForTimeout(1000);
   await expect(page.getByText('Od trenéra Eva Zkušební')).toBeVisible();
 });
+
+test('deník ukazuje vybraný den, celý týden a starší týdny na jednom řádku', async ({ page, backend }) => {
+  // středa a pátek minulého týdne a jeden trénink o týden dřív, ať zkouška nezáleží na dnešním dni
+  const monday = ((new Date().getDay() + 6) % 7) + 7;
+  const sets = [
+    { reps: 2, kg: 70, done: true },
+    { reps: 2, kg: 70, done: true },
+    { reps: 1, kg: 90, done: false, failed: true },
+  ];
+  const logs = [
+    { ...log, id: 'wl_st', date: day(monday - 2), title: 'Středeční trhy' },
+    { ...log, id: 'wl_pa', date: day(monday - 4), title: 'Páteční nadhozy', exercises: [{ ...log.exercises[0], sets }] },
+    { ...log, id: 'wl_old', date: day(monday + 7), title: 'Starší trénink' },
+  ];
+  seed(backend, { logs });
+  await login(page);
+  await page.goto('./training');
+  await page.getByRole('tab', { name: 'Deník' }).click();
+  const wed = page.getByRole('button', { name: /^Středa .*1 trénink$/ });
+  // na začátku je vidět jen poslední odtrénovaný den
+  await expect(page.getByText('Páteční nadhozy')).toBeVisible();
+  await expect(page.getByText('2 × 2 @ 70 kg')).toBeVisible();
+  await expect(page.getByText('1 × 1 @ 90 kg')).toHaveCSS('text-decoration-line', 'line-through');
+  await expect(page.getByText('Středeční trhy')).toBeHidden();
+  await wed.click();
+  await expect(page.getByText('Středeční trhy')).toBeVisible();
+  await expect(page.getByText('Páteční nadhozy')).toBeHidden();
+  await page.getByRole('button', { name: /^Úterý/ }).click();
+  await expect(page.getByText('Tento den není zapsaný žádný trénink.')).toBeVisible();
+  await page.getByRole('button', { name: 'Celý týden' }).click();
+  await expect(page.getByText('Středeční trhy')).toBeVisible();
+  await expect(page.getByText('Páteční nadhozy')).toBeVisible();
+  // starší týden se otevře až klepnutím
+  await expect(page.getByText('Starší trénink')).toBeHidden();
+  await page.getByRole('button', { name: /1 trénink.*140 kg/ }).click();
+  await expect(page.getByText('Starší trénink')).toBeVisible();
+  await page.getByText('Středeční trhy').click();
+  await expect(page).toHaveURL(/log\/wl_st/);
+});

@@ -128,7 +128,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Denník',
-        a: 'Tréningy → Denník: tréningy po týždňoch, hore pás dní s odtrénovanými dňami. Karta ukazuje všetky cviky, celkový počet nástupov a tonáž. Klepnutím otvoríš detail, kde sa dá tréning upraviť, zdieľať, zopakovať alebo zmazať. Upravíš v ňom nástupy aj názov, dátum, dĺžku, náročnosť, pocit a telesnú hmotnosť.',
+        a: 'Tréningy → Denník: hore pás dní s odtrénovanými dňami. Klepni na deň a pod pásom uvidíš len jeho tréning so všetkými cvikmi a nástupmi. „Celý týždeň“ ukáže stručný prehľad všetkých tréningov v týždni. Staršie týždne sú nižšie, klepnutím ich otvoríš. Klepnutím na tréning otvoríš detail, kde sa dá tréning upraviť, zdieľať, zopakovať alebo zmazať. Upravíš v ňom nástupy aj názov, dátum, dĺžku, náročnosť, pocit a telesnú hmotnosť.',
       },
       {
         q: 'Môj pokrok',
