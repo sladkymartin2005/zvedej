@@ -22,6 +22,7 @@ describe('Hlášky pro uživatele', () => {
     ['email rate limit exceeded', 'err.tooMany'],
     ['captcha protection: request disallowed (timeout-or-duplicate)', 'err.captcha'],
     ['Invalid TOTP code entered', 'err.mfaCode'],
+    ['AAL2 session is required to update email or password when MFA is enabled.', 'err.mfaFirst'],
     ['Unable to validate email address: invalid format', 'err.email'],
     ['JWT expired', 'err.session'],
     ['not signed in', 'err.session'],

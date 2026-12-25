@@ -49,8 +49,12 @@ export type Backend = {
   broken?: boolean;
   /** přihlášený je správce */
   admin?: boolean;
-  /** heslo uložené přes odkaz z e-mailu */
+  /** účet ještě nemá potvrzený e-mail */
+  unconfirmed?: boolean;
+  /** heslo uložené přes odkaz z e-mailu nebo v Nastavení */
   newPassword?: string;
+  /** e-mail, na který se účet mění */
+  newEmail?: string;
   /** odeslané hlášení chyby */
   errorReport?: unknown;
 };
@@ -94,11 +98,16 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
     state.requests.push(`${method} ${pathname}`);
 
     if (pathname === '/auth/v1/token') {
+      if (state.unconfirmed) return json(400, { code: 'email_not_confirmed', message: 'Email not confirmed' });
       const ok = req.postDataJSON()?.password === PASSWORD || req.url().includes('refresh_token');
       return ok ? json(200, session()) : json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
     }
     if (pathname === '/auth/v1/user') {
-      if (method === 'PUT') state.newPassword = req.postDataJSON().password;
+      if (method === 'PUT') {
+        const { password, email } = req.postDataJSON();
+        state.newPassword = password ?? state.newPassword;
+        state.newEmail = email ?? state.newEmail;
+      }
       return json(200, user);
     }
     if (pathname === '/auth/v1/signup') return json(200, { ...user, email_confirmed_at: null });

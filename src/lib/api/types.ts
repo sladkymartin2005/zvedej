@@ -108,6 +108,12 @@ export interface Backend {
   /** nastaví heslo (po potvrzení e-mailu u převedeného hosta) */
   setPassword(password: string): Promise<void>;
   resetPassword(email: string, captchaToken?: string | null): Promise<void>;
+  /** nové heslo přihlášeného; nejdřív se ověří to současné */
+  changePassword(current: string, next: string, captchaToken?: string | null): Promise<void>;
+  /** pošle potvrzovací odkaz, e-mail se změní až po jeho otevření */
+  changeEmail(password: string, email: string, captchaToken?: string | null): Promise<void>;
+  /** potvrzovací e-mail po registraci nedorazil nebo vypršel */
+  resendConfirmation(email: string, captchaToken?: string | null): Promise<void>;
   signOut(): Promise<void>;
   /** heslo je potřeba u účtu, který ho má (host ne); bez něj server účet nesmaže */
   deleteAccount(password?: string, captchaToken?: string | null): Promise<void>;

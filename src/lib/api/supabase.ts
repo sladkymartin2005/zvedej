@@ -245,7 +245,7 @@ export function createSupabaseBackend(): Backend {
 
   /** přišel z odkazu „obnovit heslo“ a nové heslo ještě neuložil */
   let recovering = false;
-  const link = emailLink === 'expired' ? null : emailLink;
+  const link = typeof emailLink === 'string' ? null : emailLink;
   /** přihlášení z odkazu v e-mailu; dokud neskončí, neví se, kdo je přihlášený */
   const linkSignIn = link
     ? sb.auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken }).then(({ error }) => {
@@ -360,6 +360,25 @@ export function createSupabaseBackend(): Backend {
     if (error) throw error;
   }
 
+  /** Zadané heslo opravdu patří k přihlášenému účtu? Jinak chyba a nic se nemění. */
+  async function confirmPassword(password: string, captchaToken?: string | null) {
+    const email = (await currentSession())?.email;
+    if (!email) throw new Error('not signed in');
+    const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== 'aal2') return signIn(email, password, captchaToken);
+    // správce s ověřeným kódem: nové přihlášení heslem by o ověření přišlo, zkouší se proto stranou
+    const aside = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'zvedej-overeni' },
+    });
+    const { error } = await aside.auth.signInWithPassword({
+      email,
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
+    if (error) throw error;
+    await aside.auth.signOut({ scope: 'local' }).catch(() => {});
+  }
+
   async function likedSet(videoIds: string[]) {
     if (!videoIds.length) return new Set<string>();
     const me = await myId();
@@ -446,6 +465,30 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
         captchaToken: captchaToken ?? undefined,
         redirectTo: webRedirect(),
+      });
+      if (error) throw error;
+    },
+    async changePassword(current, next, captchaToken) {
+      await confirmPassword(current, captchaToken);
+      const { error } = await sb.auth.updateUser({ password: next, current_password: current });
+      if (error) throw error;
+      // nové heslo ukončí přihlášení jinde
+      await sb.auth.signOut({ scope: 'others' }).catch(() => {});
+    },
+    async changeEmail(password, email, captchaToken) {
+      await confirmPassword(password, captchaToken);
+      const redirect = webRedirect();
+      const { error } = await sb.auth.updateUser(
+        { email: email.trim() },
+        redirect ? { emailRedirectTo: redirect } : undefined,
+      );
+      if (error) throw error;
+    },
+    async resendConfirmation(email, captchaToken) {
+      const { error } = await sb.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { captchaToken: captchaToken ?? undefined, emailRedirectTo: webRedirect() },
       });
       if (error) throw error;
     },

@@ -647,6 +647,15 @@ export function createDemoBackend(): Backend {
       emit(next);
     },
     async resetPassword() {},
+    async changePassword() {},
+    async changeEmail(_password, email) {
+      const s = await session();
+      if (!s) return;
+      const next = { ...s, email: email.trim() };
+      await set(K.session, next);
+      emit(next);
+    },
+    async resendConfirmation() {},
     async signOut() {
       await AsyncStorage.removeItem(K.session);
       emit(null);
