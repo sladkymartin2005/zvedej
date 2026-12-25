@@ -250,6 +250,8 @@ export default function WorkoutScreen() {
   const followNext = (exs: LoggedExercise[]) => {
     const r = restRef.current;
     if (!r?.next || !active) return;
+    // všechno je zapsané (třeba přes dvě fajfky), pauza už nemá na co čekat
+    if (exs.every((e) => e.sets.every(isLogged))) return stopRest();
     const n = r.next;
     const sets = exs.find((e) => e.id === n.loggedExId)?.sets;
     const count = active.exercises.find((e) => e.id === n.loggedExId)?.sets.length;
@@ -266,8 +268,11 @@ export default function WorkoutScreen() {
     // odškrtnutá série u připraveného volného tréninku ho rovnou spustí
     if (active?.notStarted) training.beginWorkout();
     if (settings.restSec <= 0 || !active) return;
-    const next = findNext(active.exercises, loggedExId, setIndex, nameOf);
-    // série zrovna odškrtnutá není ještě v „active“ jako done, ale findNext hledá až další
+    // právě označený nástup je v „active“ pořád bez výsledku; bez téhle úpravy by se po posledním našel znovu on sám
+    const exs = active.exercises.map((e) =>
+      e.id === loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === setIndex ? withResult(s, 'done') : s)) } : e,
+    );
+    const next = findNext(exs, loggedExId, setIndex, nameOf);
     if (!next) return stopRest();
     startRest(settings.restSec * 1000, next);
   };

@@ -131,6 +131,46 @@ test('přidaný nástup jde odebrat i vrátit a neúspěšný pokus se uloží',
   await expect(page.getByLabel('50 % úspěšných pokusů')).toBeVisible();
 });
 
+test('po posledním nástupu tréninku se pauza nespustí', async ({ page, backend }) => {
+  const sets = [{ reps: 2, kg: 70, done: true }];
+  seed(backend, {
+    logs: [
+      {
+        ...log,
+        exercises: [
+          { id: 'le_1', exerciseId: 'cx_test', sets },
+          { id: 'le_2', exerciseId: 'back_squat', sets },
+        ],
+      },
+    ],
+  });
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: 'Zopakovat' }).click();
+  const rest = page.getByRole('button', { name: '+30 s' });
+  const done = page.getByRole('checkbox', { name: 'Úspěšný pokus 1', exact: true });
+  const failed = page.getByRole('checkbox', { name: 'Neúspěšný pokus 1', exact: true });
+  // mezi cviky pauza zůstává
+  await done.first().click();
+  await expect(rest).toBeVisible();
+  await done.last().click();
+  await expect(rest).toBeHidden();
+  // stejně i po neúspěšném pokusu; počkáme, jestli se pauza neukáže opožděně
+  await done.last().click();
+  await failed.last().click();
+  await expect(failed.last()).toBeChecked();
+  await page.waitForTimeout(500);
+  await expect(rest).toBeHidden();
+  // vynechaný dřívější nástup pauzu má
+  await done.first().click();
+  await failed.last().click();
+  await failed.last().click();
+  await expect(rest).toBeVisible();
+  // hromadné odškrtnutí zbytku ji ukončí
+  await page.getByRole('button', { name: 'Odškrtnout všechny nástupy' }).click();
+  await expect(rest).toBeHidden();
+});
+
 test('smazaný cvik jde vrátit na původní místo', async ({ page, backend }) => {
   seed(backend);
   await login(page);
