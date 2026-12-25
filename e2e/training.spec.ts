@@ -91,6 +91,44 @@ test('trénink bez odškrtnutého nástupu se neuloží prázdný', async ({ pag
   expect(saved(backend).logs[1].exercises[0].sets).toEqual([{ reps: 2, kg: 70, done: true }]);
 });
 
+test('přidaný nástup jde odebrat i vrátit a neúspěšný pokus se uloží', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./log/wl_test');
+  await page.getByRole('button', { name: 'Zopakovat' }).click();
+  const failed = (n: number) => page.getByRole('checkbox', { name: `Neúspěšný pokus ${n}`, exact: true });
+  const done = (n: number) => page.getByRole('checkbox', { name: `Úspěšný pokus ${n}`, exact: true });
+  await expect(page.getByRole('button', { name: 'Odebrat nástup' })).toBeHidden();
+  await page.getByRole('button', { name: 'Přidat nástup' }).click();
+  await page.getByRole('button', { name: 'Přidat nástup' }).click();
+  await page.getByRole('button', { name: 'Odebrat nástup' }).click();
+  await expect(done(3)).toBeHidden();
+  await page.getByRole('button', { name: 'Vrátit' }).click();
+  await expect(done(3)).toBeVisible();
+  await page.getByRole('button', { name: 'Odebrat nástup' }).click();
+  await expect(done(3)).toBeHidden();
+
+  // omylem úspěšný, opravený na neúspěšný; pauza pak čeká na druhý nástup
+  await done(1).click();
+  await failed(1).click();
+  await expect(failed(1)).toBeChecked();
+  await expect(done(1)).not.toBeChecked();
+  await expect(page.getByText('1/2 nástupy, 1 neúspěšný')).toBeVisible();
+  await expect(page.getByRole('button', { name: '+30 s' })).toBeVisible();
+  // čekající nástup zmizel, pauza nemá na co čekat
+  await page.getByRole('button', { name: 'Odebrat nástup' }).click();
+  await expect(page.getByRole('button', { name: '+30 s' })).toBeHidden();
+  await page.getByRole('button', { name: 'Přidat nástup' }).click();
+  await done(2).click();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await page.getByRole('button', { name: 'Dokončit trénink' }).click();
+  await expect.poll(() => saved(backend).logs.length, { timeout: 15_000 }).toBe(2);
+  expect(saved(backend).logs[1].exercises[0].sets).toEqual([
+    { reps: 2, kg: 70, done: false, failed: true },
+    { reps: 2, kg: 70, done: true },
+  ]);
+});
+
 test('smazaný cvik jde vrátit na původní místo', async ({ page, backend }) => {
   seed(backend);
   await login(page);

@@ -93,7 +93,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Odškrtávanie nástupov',
-        a: 'Klepni na krúžok vpravo pri nástupe. Odškrtne sa a spustí sa časovač pauzy. Klepnutím na „opakovania × kg“ zmeníš váhu alebo počet opakovaní. Ikonou s dvoma fajkami odškrtneš všetky nástupy cviku naraz.',
+        a: 'Klepni na krúžok vpravo pri nástupe. Odškrtne sa a spustí sa časovač pauzy. Keď pokus nevyjde, klepni vedľa na krížik: nástup sa prečiarkne a do tonáže ani rekordov sa nepočíta. Druhé klepnutie označenie zruší. Klepnutím na „opakovania × kg“ zmeníš váhu alebo počet opakovaní. Ikonou s dvoma fajkami odškrtneš všetky nástupy cviku naraz. „Pridať nástup“ pridá ďalší, „Odobrať nástup“ odoberie ten posledný. Iný odoberieš klepnutím na jeho váhu a „Zmazať“.',
       },
       {
         q: 'Časovač pauzy',
@@ -109,7 +109,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Dokončenie tréningu',
-        a: 'Hotovo → vyplň náročnosť (RPE), pocit, telesnú hmotnosť a poznámku (nepovinné) → Dokončiť tréning. Uložia sa len odškrtnuté nástupy. Nasleduje oslava so zhrnutím a prípadnými novými rekordmi.',
+        a: 'Hotovo → vyplň náročnosť (RPE), pocit, telesnú hmotnosť a poznámku (nepovinné) → Dokončiť tréning. Uložia sa len odškrtnuté nástupy a neúspešné pokusy. Nasleduje oslava so zhrnutím a prípadnými novými rekordmi.',
       },
       {
         q: 'Zdieľanie',
@@ -277,7 +277,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Neukladá sa mi tréning',
-        a: 'Uložia sa len odškrtnuté nástupy. Bez signálu sa tréning uloží v telefóne a odošle sa neskôr. Neodinštaluj aplikáciu, kým sa neodošle.',
+        a: 'Uložia sa len odškrtnuté nástupy a neúspešné pokusy. Bez signálu sa tréning uloží v telefóne a odošle sa neskôr. Neodinštaluj aplikáciu, kým sa neodošle.',
       },
       {
         q: 'Nechodia mi upozornenia',

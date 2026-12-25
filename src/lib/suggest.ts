@@ -1,4 +1,4 @@
-import { bestKg } from './training';
+import { bestKg, isLogged } from './training';
 import type { LoggedExercise, TrainingData } from './types';
 import { ROUND_KG, roundTo } from './units';
 import { readiness, readinessLevel, wellnessFor } from './wellness';
@@ -32,7 +32,7 @@ export function exerciseSuggestion(data: TrainingData, ex: LoggedExercise, today
   const rpe = last.rpe ?? null;
   const easy = last.feeling === 'easy' || (rpe !== null && rpe <= 7);
   const hard = last.feeling === 'hard' || last.feeling === 'bad' || (rpe !== null && rpe >= 9.5);
-  const planned = Math.max(0, ...ex.sets.filter((s) => !s.done).map((s) => s.kg));
+  const planned = Math.max(0, ...ex.sets.filter((s) => !isLogged(s)).map((s) => s.kg));
   if (hard) return { kind: 'hold', deltaKg: 0, date: last.date, rpe, lastKg };
   // plán už sám přidal (např. týdenní progrese) → nic nenavrhujeme
   if (easy && planned > 0 && planned <= lastKg) return { kind: 'up', deltaKg: UP_KG, date: last.date, rpe, lastKg };
@@ -49,7 +49,7 @@ export function lowReadiness(data: TrainingData, today: string) {
 
 /** Upraví váhu všech ještě neodškrtnutých nástupů se zátěží. */
 export function adjustUndone(ex: LoggedExercise, fn: (kg: number) => number): LoggedExercise {
-  return { ...ex, sets: ex.sets.map((s) => (s.done || s.kg <= 0 ? s : { ...s, kg: Math.max(0, fn(s.kg)) })) };
+  return { ...ex, sets: ex.sets.map((s) => (isLogged(s) || s.kg <= 0 ? s : { ...s, kg: Math.max(0, fn(s.kg)) })) };
 }
 
 export const lighter = (kg: number) => roundTo(kg * (1 - DOWN_PCT / 100), ROUND_KG);

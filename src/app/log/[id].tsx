@@ -16,7 +16,7 @@ import { confirm, undoToast } from '../../lib/dialog';
 import { pluralWord } from '../../lib/i18n';
 import { formatNumber } from '../../lib/units';
 import { uid } from '../../lib/id';
-import { logRecords, logSetCount, logTonnage, weekStreak } from '../../lib/training';
+import { logRecords, logSetCount, logTonnage, weekStreak, withResult } from '../../lib/training';
 import { ShareSheet } from '../../components/share/ShareSheet';
 import type { WorkoutLog } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -61,7 +61,7 @@ function LogDetail({ orig }: { orig: WorkoutLog }) {
       planId: log.planId,
       dayId: log.dayId,
       title: log.title,
-      exercises: log.exercises.map((e) => ({ ...e, id: uid('le'), sets: e.sets.map((s) => ({ ...s, done: false })) })),
+      exercises: log.exercises.map((e) => ({ ...e, id: uid('le'), sets: e.sets.map((s) => withResult(s, null)) })),
     });
     router.replace('/workout');
   };

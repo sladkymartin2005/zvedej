@@ -258,6 +258,8 @@ export interface LoggedSet {
   reps: number;
   kg: number;
   done: boolean;
+  /** neúspěšný pokus: zapsaný, ale done je false, takže se nepočítá do tonáže ani rekordů */
+  failed?: boolean;
 }
 
 export interface LoggedExercise {
