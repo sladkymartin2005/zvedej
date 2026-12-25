@@ -378,6 +378,8 @@ export default function WorkoutScreen() {
   const lifts = planDay && noWeight ? missingMaxes(planDay, training.data.maxes) : [];
   // hodiny mimo pauzu stojí: první překreslení po odškrtnutí by jinak ukázalo víc, než kolik pauza má
   const left = rest && !rest.over ? Math.min(rest.total, Math.max(0, rest.until - now)) : 0;
+  // vedle červené lišty pauzy je tlačítko světlé, aby s ní nesplývalo
+  const doneButton = <Button kind={rest ? 'secondary' : 'primary'} icon="checkmark" title={t('common.done')} onPress={finish} />;
 
   return (
     <Screen>
@@ -393,7 +395,6 @@ export default function WorkoutScreen() {
             </T>
           </View>
         }
-        right={active.notStarted ? undefined : <Button small title={t('common.done')} onPress={finish} />}
       />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 170, gap: 12 }}>
         <OfflineBadge compact />
@@ -418,6 +419,8 @@ export default function WorkoutScreen() {
           onSetDone={onSetDone}
           focus
         />
+        {/* během pauzy je dole její lišta, „Hotovo“ je proto až za posledním cvikem */}
+        {!active.notStarted && rest && doneButton}
         <Button
           kind="ghost"
           icon="trash-outline"
@@ -447,6 +450,8 @@ export default function WorkoutScreen() {
           />
         </View>
       )}
+
+      {!active.notStarted && !rest && <View style={[styles.restWrap, { bottom: bottom + 12 }]}>{doneButton}</View>}
 
       {rest && (
         <View style={[styles.restWrap, { bottom: bottom + 12 }]}>
