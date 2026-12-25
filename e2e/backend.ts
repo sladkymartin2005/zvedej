@@ -1,0 +1,131 @@
+import type { BrowserContext } from '@playwright/test';
+
+/**
+ * Vymyšlený server místo Supabase a Cloudflare. Zkoušky se nikdy nepřipojí k ostrému provozu:
+ * web se pro ně sestavuje s adresou test-projekt.supabase.co, která neexistuje.
+ */
+const API = 'https://test-projekt.supabase.co';
+export const USER_ID = '11111111-1111-4111-8111-111111111111';
+export const EMAIL = 'jana.testovaci@example.com';
+export const PASSWORD = 'vymyslene-heslo-1';
+
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const user = {
+  id: USER_ID,
+  aud: 'authenticated',
+  email: EMAIL,
+  is_anonymous: false,
+  user_metadata: {},
+  app_metadata: {},
+  created_at: '2026-01-01T00:00:00Z',
+};
+export const session = () => {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER_ID, exp, aal: 'aal1', role: 'authenticated', amr: [] })}.c2ln`;
+  return { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user };
+};
+const profile = {
+  id: USER_ID,
+  first_name: 'Jana',
+  last_name: 'Testovací',
+  gender: 'F',
+  birth_year: 1999,
+  age_group: 'SENIOR',
+  weight_category: '69',
+  pr_snatch: 80,
+  pr_clean_jerk: 100,
+  show_activity: true,
+  is_public: true,
+  is_coach: false,
+  created_at: '2026-01-01T00:00:00Z',
+};
+
+export type Backend = {
+  /** tréninky uložené „na serveru“ */
+  training: { data: unknown; updated_at: string } | null;
+  /** požadavky na server, např. „POST /auth/v1/signup“ */
+  requests: string[];
+  /** server posílá nesmyslná data, aplikace má spadnout do chybové obrazovky */
+  broken?: boolean;
+  /** přihlášený je správce */
+  admin?: boolean;
+  /** heslo uložené přes odkaz z e-mailu */
+  newPassword?: string;
+  /** odeslané hlášení chyby */
+  errorReport?: unknown;
+};
+
+const overview = {
+  accounts: 12,
+  guests: 3,
+  newAccounts7: 2,
+  active7: 8,
+  active30: 11,
+  videos30: 4,
+  openReports: 1,
+  dbMb: 15,
+  failedJobs: ['zaloha'],
+  errors: [
+    { message: 'TypeError: zkouška', count: 3, last: '2026-12-24T18:00:00Z', screen: '/log/…', app: 'web 1.0.0', stack: 'at Log' },
+  ],
+};
+
+export async function fakeBackend(context: BrowserContext, termsVersion: string): Promise<Backend> {
+  const state: Backend = { training: null, requests: [] };
+  await context.route('https://challenges.cloudflare.com/**', (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      body: "window.turnstile={render:function(e,o){setTimeout(function(){o.callback('tok')},20);return 'x'},reset:function(){},remove:function(){}}",
+    }),
+  );
+  await context.route(`${API}/**`, async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    const method = req.method();
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': '*',
+      'access-control-expose-headers': '*',
+    };
+    const json = (status: number, body: unknown) =>
+      route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) });
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    state.requests.push(`${method} ${pathname}`);
+
+    if (pathname === '/auth/v1/token') {
+      const ok = req.postDataJSON()?.password === PASSWORD || req.url().includes('refresh_token');
+      return ok ? json(200, session()) : json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
+    }
+    if (pathname === '/auth/v1/user') {
+      if (method === 'PUT') state.newPassword = req.postDataJSON().password;
+      return json(200, user);
+    }
+    if (pathname === '/auth/v1/signup') return json(200, { ...user, email_confirmed_at: null });
+    if (pathname.startsWith('/auth/v1/')) return json(200, {});
+
+    const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    const rows = (list: unknown[]) => json(200, single ? (list[0] ?? null) : list);
+    if (pathname === '/rest/v1/profiles') return rows([profile]);
+    if (pathname === '/rest/v1/profile_private')
+      return rows([{ user_id: USER_ID, bodyweight: 68.5, birth_date: '1999-05-05', country: 'CZ', terms_version: termsVersion }]);
+    if (pathname === '/rest/v1/rpc/report_error') {
+      state.errorReport = req.postDataJSON();
+      return route.fulfill({ status: 204, headers });
+    }
+    if (pathname === '/rest/v1/rpc/is_admin') return json(200, !!state.admin);
+    if (pathname === '/rest/v1/rpc/admin_overview') return json(200, overview);
+    if (pathname === '/rest/v1/rpc/coach_athlete_training') return json(200, state.broken ? [] : null);
+    if (pathname === '/rest/v1/user_training') {
+      if (method === 'POST' || method === 'PATCH') {
+        const body = req.postDataJSON();
+        const sent = Array.isArray(body) ? body[0] : body;
+        state.training = { data: sent.data, updated_at: sent.updated_at };
+      }
+      return rows(state.training ? [state.training] : []);
+    }
+    if (method === 'GET' || pathname.startsWith('/rest/v1/rpc/')) return rows([]);
+    return json(201, []);
+  });
+  return state;
+}

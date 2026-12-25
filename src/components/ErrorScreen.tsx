@@ -1,9 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ErrorBoundaryProps } from 'expo-router';
-import * as Linking from 'expo-linking';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { FEEDBACK_EMAIL } from '../lib/config';
+import Constants from 'expo-constants';
+import React, { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '../lib/api';
+import { HAS_BACKEND } from '../lib/config';
+import { errorReport } from '../lib/errorReport';
 import { radius, rounded } from '../lib/theme';
 
 /**
@@ -11,10 +13,16 @@ import { radius, rounded } from '../lib/theme';
  * (mohly spadnout i ony), proto má vlastní styly a text česky i anglicky.
  */
 export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
+  const [sent, setSent] = useState<'no' | 'busy' | 'yes' | 'failed'>('no');
+  // adresu si pamatujeme hned: po pádu ji router přepíše na úvodní
+  const [path] = useState(() => (Platform.OS === 'web' && typeof location !== 'undefined' ? location.pathname : ''));
+  // posílá se jen po klepnutí a bez údaje, kdo to byl
   const report = () => {
-    if (!FEEDBACK_EMAIL) return;
-    const body = encodeURIComponent(`${error?.name}: ${error?.message}\n\n${String(error?.stack ?? '').slice(0, 1500)}`);
-    Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Zvedej – chyba aplikace')}&body=${body}`);
+    setSent('busy');
+    api
+      .reportError(errorReport(error, path, Platform.OS, Constants.expoConfig?.version ?? ''))
+      .then(() => setSent('yes'))
+      .catch(() => setSent('failed'));
   };
   return (
     <View style={styles.wrap}>
@@ -25,11 +33,14 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
       <Pressable accessibilityRole="button" onPress={retry} style={styles.btn}>
         <Text style={styles.btnText}>Zkusit znovu</Text>
       </Pressable>
-      {FEEDBACK_EMAIL ? (
-        <Pressable accessibilityRole="button" onPress={report} style={styles.link}>
+      {!HAS_BACKEND ? null : sent === 'yes' ? (
+        <Text style={styles.sub}>Díky, chyba je nahlášená. Thanks, the error was reported.</Text>
+      ) : (
+        <Pressable accessibilityRole="button" onPress={report} disabled={sent === 'busy'} style={styles.link}>
           <Text style={styles.linkText}>Nahlásit chybu</Text>
         </Pressable>
-      ) : null}
+      )}
+      {sent === 'failed' ? <Text style={styles.sub}>Nepovedlo se odeslat. Zkontroluj připojení.</Text> : null}
       <Text style={styles.detail} numberOfLines={3}>
         {error?.message}
       </Text>
@@ -47,5 +58,5 @@ const styles = StyleSheet.create({
   btnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   link: { padding: 10 },
   linkText: { color: '#A50F15', fontWeight: '700' },
-  detail: { marginTop: 12, fontSize: 12, color: '#9DB0CC', textAlign: 'center' },
+  detail: { marginTop: 12, fontSize: 12, color: '#51617E', textAlign: 'center' },
 });

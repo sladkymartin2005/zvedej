@@ -5,12 +5,16 @@ import { Banner, Button, Field, Header, IconButton, Screen } from '../components
 import { api } from '../lib/api';
 import { PASSWORD_MIN } from '../lib/config';
 import { notify, toast } from '../lib/dialog';
+import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { errorText } from '../lib/errors';
 
-/** Po potvrzení e-mailu si bývalý host nastaví heslo. */
+/** Nové heslo: po odkazu „obnovit heslo“, nebo když si bývalý host potvrdil e-mail. */
 export default function SetPasswordScreen() {
   const { t } = useSettings();
+  const { session } = useAuth();
+  // drží se po celou dobu, uložením hesla příznak zmizí
+  const [recovery] = useState(!!session?.recovery);
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,7 +25,7 @@ export default function SetPasswordScreen() {
     setBusy(true);
     try {
       await api.setPassword(pw);
-      toast(t('guest.passwordSet'));
+      toast(t(recovery ? 'auth.passwordChanged' : 'guest.passwordSet'));
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (e) {
@@ -41,10 +45,10 @@ export default function SetPasswordScreen() {
             label={t('common.back')}
           />
         }
-        title={t('guest.setPassword')}
+        title={t(recovery ? 'auth.newPassword' : 'guest.setPassword')}
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-        <Banner icon="lock-closed-outline" text={t('guest.setPasswordHint')} />
+        <Banner icon="lock-closed-outline" text={t(recovery ? 'auth.newPasswordHint' : 'guest.setPasswordHint')} />
         <Field label={t('auth.password')} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
         <Field
           label={t('guest.passwordAgain')}

@@ -60,7 +60,7 @@ create function realtime.topic() returns text language sql stable as $$ select n
 -- pg_cron: úlohy se jen zapíšou, nespouštějí se
 create schema cron;
 create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);
-create table cron.job_run_details (jobid bigint, end_time timestamptz);
+create table cron.job_run_details (jobid bigint, status text, start_time timestamptz, end_time timestamptz);
 create function cron.schedule(text, text, text) returns bigint language sql
 as $$ insert into cron.job (jobname, schedule, command) values ($1, $2, $3)
       on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
@@ -72,6 +72,7 @@ create schema net;
 create table net.sent (id bigserial primary key, url text, body jsonb);
 create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
 returns bigint language sql security definer as $$ insert into net.sent (url, body) values ($1, $2) returning id $$;
+create table net._http_response (id bigint, status_code int, error_msg text, created timestamptz not null default now());
 grant usage on schema net to anon, authenticated, service_role;
 
 create schema vault;

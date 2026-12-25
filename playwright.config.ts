@@ -1,0 +1,27 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Proklikání hotového webu ve skutečných prohlížečích. Potřebuje složku dist sestavenou proti vymyšlenému serveru:
+ *   npm run e2e:build && npm run e2e
+ */
+const PORT = 8130;
+const cz = { locale: 'cs-CZ', timezoneId: 'Europe/Prague', baseURL: `http://localhost:${PORT}/zvedej/` };
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 30_000,
+  expect: { timeout: 10_000 },
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  webServer: { command: 'node e2e/server.mjs', url: cz.baseURL, env: { PORT: String(PORT) }, reuseExistingServer: false },
+  projects: [
+    // iPhone má Safari, ta v kontejnerech pro vývoj většinou není; na GitHubu běží vždy
+    ...(process.env.CI || process.env.E2E_SAFARI
+      ? [{ name: 'iPhone', use: { ...devices['iPhone SE'], ...cz, serviceWorkers: 'block' as const } }]
+      : []),
+    { name: 'Android', use: { ...devices['Pixel 7'], ...cz, serviceWorkers: 'block' as const } },
+    { name: 'počítač', use: { ...devices['Desktop Chrome'], ...cz, serviceWorkers: 'block' as const } },
+  ],
+});

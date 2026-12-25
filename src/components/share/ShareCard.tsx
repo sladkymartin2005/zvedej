@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import React, { forwardRef } from 'react';
 import { Image, Platform, Text, View, type TextStyle } from 'react-native';

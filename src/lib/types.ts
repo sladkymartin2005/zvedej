@@ -478,6 +478,22 @@ export interface ModerationAppeal {
   videoUrl?: string | null;
 }
 
+/** Přehled provozu pro správce: jen součty, žádná jména. */
+export interface AdminOverview {
+  accounts: number;
+  guests: number;
+  newAccounts7: number;
+  active7: number;
+  active30: number;
+  videos30: number;
+  openReports: number;
+  dbMb: number;
+  /** naplánované úlohy, které za poslední den aspoň jednou selhaly */
+  failedJobs: string[];
+  /** nahlášené chyby aplikace, stejné dohromady */
+  errors: { message: string; count: number; last: string; screen: string | null; app: string | null; stack: string | null }[];
+}
+
 /** Denní záznam regenerace. Škály 1–5: čím víc, tím lépe (5 = výborně / nic nebolí). */
 export interface WellnessEntry {
   /** YYYY-MM-DD */

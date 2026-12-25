@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -23,6 +23,7 @@ import {
 import { AnimatedRows } from '../components/AnimatedRows';
 import { Sections, usePager } from '../components/Sections';
 import { AdminMfa } from '../components/safety/AdminMfa';
+import { AdminOverview } from '../components/safety/AdminOverview';
 import { api } from '../lib/api';
 import { isSafeWebUrl, safeMailto } from '../lib/safePath';
 import { confirm, notify, toast } from '../lib/dialog';
@@ -41,7 +42,7 @@ const KIND_ICON = {
   external: 'globe-outline',
 } as const;
 
-const SECTIONS = ['reports', 'appeals'] as const;
+const SECTIONS = ['reports', 'appeals', 'ops'] as const;
 type Section = (typeof SECTIONS)[number];
 
 /** Přehled nahlášení pro správce: posouzení, odstranění obsahu, zablokování účtu. */
@@ -111,12 +112,15 @@ export default function ModerationScreen() {
           options={[
             { key: 'reports', label: t('mod.title') },
             { key: 'appeals', label: t('appeal.listTitle') },
+            { key: 'ops', label: t('ops.title') },
           ]}
         />
       </View>
       <Sections pager={pager} keys={SECTIONS} value={section} onChange={setSection}>
         {(k) =>
-          k === 'appeals' ? (
+          k === 'ops' ? (
+            <AdminOverview />
+          ) : k === 'appeals' ? (
             <AppealsList />
           ) : (
             <>

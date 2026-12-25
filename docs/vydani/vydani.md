@@ -2,8 +2,8 @@
 
 ## 1. Co spouští nasazení
 
-- Sloučení do `main` samo sestaví a nasadí web (`deploy-web.yml`). Nově nejdřív proběhnou typy, lint, testy aplikace a testy
-  databáze; když něco neprojde, web se nenasadí.
+- Sloučení do `main` samo sestaví a nasadí web (`deploy-web.yml`). Nejdřív proběhnou typy, lint, testy aplikace, testy databáze a
+  proklikání webu v prohlížečích; když něco neprojde, web se nenasadí. Po nasazení se ověří, že na webu nová verze opravdu běží.
 - Migrace databáze a Edge Functions se samy **nenasazují**.
 - Sestavení pro iPhone a Android se spouští jen ručně přes EAS.
 
@@ -29,6 +29,9 @@ Mezi kroky a do obnovení stránky nejde ve staré verzi aplikace nahrát video 
 
 Věková hranice 15 a 16 let: nejdřív **aplikace**, potom **databáze** `20261226100000_min_age.sql`, nakonec smazat Edge Function
 `parent-consent-mail` (Supabase → Edge Functions). Migrace se sama zastaví, kdyby našla údaje o souhlasu rodičů nebo mladší účet.
+
+Hlášení chyb a Správa → Provoz: **databáze** `20261228100000_provoz.sql` a sloučení **aplikace** v libovolném pořadí. Bez migrace
+aplikace jen řekne, že se hlášení nebo přehled nepovedly.
 
 Na co se připravit u prvního vydání:
 - Všichni přihlášení dostanou nové znění podmínek k odsouhlasení (změnilo se datum `LEGAL_UPDATED`).
@@ -58,6 +61,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Soubor přejmenovaný na video se nenahraje a aplikace řekne proč
 - [ ] „píše…“ se ukáže druhému účtu v otevřené konverzaci
 - [ ] Upozornění na zprávu s vypnutou volbou „Ukázat text zprávy“ ukáže jen jméno
+- [ ] „Zapomenuté heslo“: odkaz z e-mailu se zeptá na nové heslo a v adrese po otevření nezůstane nic za `#`
 - [ ] Export dat a smazání testovacího účtu: se špatným heslem se nesmaže nic
 - [ ] Supabase → Advisors bez červených položek, Logs bez chyb
 
@@ -68,9 +72,13 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Nový bucket R2 s jurisdikcí EU: Cloudflare → R2 → Create bucket → Specify jurisdiction → European Union, stejné CORS,
       nový klíč, do tajných hodnot `R2_BUCKET` a `R2_JURISDICTION=eu`. Stará videa předem zkopírovat (`rclone copy`)
 - [ ] Vlastní doména a hosting, který umí bezpečnostní hlavičky (třeba Cloudflare Pages). GitHub Pages podle svých podmínek nemají
-      sloužit stránkám, přes které se posílají hesla. Změnit `baseUrl`, Site URL a Redirect URL v Supabase, `APP_URL`, hostname
+      sloužit stránkám, přes které se posílají hesla. Změnit `baseUrl`, adresy v `public/index.html` (canonical, og) a
+      `WEB_URL` v `hlidani.yml` a `deploy-web.yml`, Site URL a Redirect URL v Supabase, `APP_URL`, hostname
       v Turnstile a CORS v R2. Ikona na ploše telefonu zůstane na staré adrese, lidi upozornit předem
 - [ ] Supabase → Authentication: kontrola uniklých hesel (Leaked password protection, jen v tarifu Pro)
+
+- [ ] Vyhledávače: dokud web běží na `github.io`, má zákaz indexování. S vlastní doménou se sám vypne (`scripts/seo.mjs`). Pak
+      přidat web do Google Search Console a poslat `sitemap.xml`
 
 ## 6. iPhone
 

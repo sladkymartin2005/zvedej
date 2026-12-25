@@ -7,6 +7,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
     <meta name="description" content="Tréninkový deník a plány pro vzpěrače: zápis tréninků, maxima, časovač pauzy a závody." />
+    <!-- adresu, titulek a popis jednotlivých stránek doplní scripts/seo.mjs při sestavení -->
+    <link rel="canonical" href="https://sladkymartin2005.github.io/zvedej/" />
+    <!-- strukturovaná data pro vyhledávače a AI vyhledávání (schema.org), prohlížeč je nespouští -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Zvedej",
+        "url": "https://sladkymartin2005.github.io/zvedej/",
+        "image": "https://sladkymartin2005.github.io/zvedej/og.png",
+        "description": "Tréninkový deník a plány pro vzpěrače: zápis tréninků, maxima, časovač pauzy a závody.",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "JavaScript",
+        "inLanguage": ["cs", "sk", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CZK" }
+      }
+    </script>
     <!-- náhled odkazu (Messenger, WhatsApp, iMessage, sociální sítě) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Zvedej" />
@@ -160,6 +179,29 @@
         -webkit-user-select: none;
         user-select: none;
       }
+      /* pomalý signál: místo prázdné bílé plochy krátká zpráva (po 1,5 s), po 20 s rada, co zkusit */
+      .nacitani,
+      .bez-js {
+        margin: auto;
+        padding: 28px;
+        max-width: 480px;
+        font: 500 16px/1.5 system-ui, sans-serif;
+        color: #5b6b84;
+        text-align: center;
+      }
+      .nacitani p {
+        margin: 0 0 8px;
+        visibility: hidden;
+        animation: ukazat 1ms 1.5s forwards;
+      }
+      .nacitani .dlouho {
+        animation-delay: 20s;
+      }
+      @keyframes ukazat {
+        to {
+          visibility: visible;
+        }
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;
@@ -195,9 +237,22 @@
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript>Aplikace Zvedej potřebuje zapnutý JavaScript. Zapni ho v nastavení prohlížeče a načti stránku znovu.</noscript>
-    <!-- The root element for your Expo app. -->
-    <div id="root"></div>
+    <!-- vidí ho lidé bez JavaScriptu a vyhledávače, které aplikaci neumí spustit -->
+    <noscript>
+      <div class="bez-js">
+        <h1>Zvedej</h1>
+        <p>Aplikace pro vzpěrače: zápis tréninků a maxim, plány, časovač pauzy, závody a výzva Vzpěrač měsíce. Česky, slovensky a anglicky.</p>
+        <p>Potřebuje zapnutý JavaScript. Zapni ho v nastavení prohlížeče a načti stránku znovu.</p>
+        <p><a href="/zvedej/legal/privacy/">Ochrana osobních údajů</a>, <a href="/zvedej/legal/terms/">Podmínky použití</a></p>
+      </div>
+    </noscript>
+    <!-- Aplikace se kreslí sem a text uvnitř přitom nahradí. Ukáže se jen na pomalém signálu (zpoždění je ve stylech). -->
+    <div id="root">
+      <div class="nacitani" role="status">
+        <p>Načítám aplikaci…</p>
+        <p class="dlouho">Trvá to moc dlouho? Zkontroluj připojení a načti stránku znovu.</p>
+      </div>
+    </div>
     <!-- r= zvýšit při změně souboru: telefon ho má uložený v mezipaměti -->
     <script src="/zvedej/pwa-boot.js?r=3"></script>
   </body>

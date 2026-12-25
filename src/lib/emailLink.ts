@@ -1,0 +1,25 @@
+import { Platform } from 'react-native';
+
+export type EmailLink = { accessToken: string; refreshToken: string; recovery: boolean } | 'expired' | null;
+
+/** Co Supabase připsalo za # v adrese po klepnutí na odkaz v e-mailu (potvrzení účtu, obnova hesla). */
+export function parseEmailLink(hash: string): EmailLink {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  if (p.get('error_code') || p.get('error_description')) return 'expired';
+  const accessToken = p.get('access_token');
+  const refreshToken = p.get('refresh_token');
+  return accessToken && refreshToken ? { accessToken, refreshToken, recovery: p.get('type') === 'recovery' } : null;
+}
+
+/**
+ * Přečte odkaz a hned ho z adresy smaže. Router si totiž adresu při spuštění pamatuje a vrací, takže by přihlášení
+ * zůstalo v adresním řádku a v historii. Proto se tenhle soubor načítá v index.js jako první.
+ */
+function takeEmailLink(): EmailLink {
+  if (Platform.OS !== 'web' || typeof location === 'undefined') return null;
+  const link = parseEmailLink(location.hash);
+  if (link) history.replaceState(null, '', location.pathname);
+  return link;
+}
+
+export const emailLink = takeEmailLink();
