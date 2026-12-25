@@ -76,7 +76,7 @@ export function LogDetails({ log, onChange }: { log: WorkoutLog; onChange: (p: P
           <CalendarPicker
             value={log.date}
             onChange={(d) => {
-              // trénink z budoucnosti by rozhodil přehledy
+              // trénink z budoucnosti by rozhodil přehledy i sérii týdnů
               onChange({ date: d > todayISO() ? todayISO() : d });
               close();
             }}

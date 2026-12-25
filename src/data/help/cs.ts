@@ -230,7 +230,7 @@ export const HELP_CS: HelpSection[] = [
       {
         q: 'Widget na ploše',
         nativeOnly: true,
-        a: 'Podrž prst na ploše telefonu → přidat widget → Zvedej. Ukazuje dnešní trénink z plánu a odtrénované dny týdne.',
+        a: 'Podrž prst na ploše telefonu → přidat widget → Zvedej. Ukazuje dnešní trénink z plánu, týdny v řadě a odtrénované dny týdne.',
       },
       {
         q: 'Hodinky',

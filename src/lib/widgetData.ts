@@ -1,7 +1,7 @@
 import { exerciseName } from '../data/exercises';
-import { addDays, startOfWeek, toISODate } from './date';
-import type { Lang, TKey } from './i18n';
-import { activePlan, dayForDate, dayLabel } from './training';
+import { addDays, parseISODate, startOfWeek, toISODate } from './date';
+import { plural, type Lang, type TKey } from './i18n';
+import { activePlan, dayForDate, dayLabel, weekStreak } from './training';
 import type { TrainingData } from './types';
 import type { TodayWidgetProps } from '../widgets/TodayWidget';
 
@@ -22,9 +22,12 @@ export function widgetProps(data: TrainingData, lang: Lang, t: (k: TKey) => stri
   const monday = startOfWeek(date);
   const logged = new Set(data.logs.map((l) => l.date));
   const days = Array.from({ length: 7 }, (_, i) => (logged.has(toISODate(addDays(monday, i))) ? '1' : '0')).join('');
+  const streak = weekStreak(data, parseISODate(iso));
   return {
     title,
     detail: doneToday && day ? `✓ ${t('widget.done')}` : detail,
+    streak,
+    streakLabel: streak > 0 ? `${plural(lang, 'week', streak).replace(/^\d+ /, '')} ${t('cel.inRow')}` : t('tr.streakStart'),
     days,
     dayNames: Array.from({ length: 7 }, (_, i) => t(`tr.weekday.${i}` as TKey)).join(','),
     weekLabel: t('log.thisWeek'),
