@@ -183,6 +183,20 @@ export function logSetCount(log: WorkoutLog) {
   return log.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0);
 }
 
+/** Pokusy v tréninku za sebou: true = úspěšný, false = neúspěšný. Nástupy bez pokusu se nepočítají. */
+export function logAttempts(log: WorkoutLog): boolean[] {
+  return log.exercises.flatMap((e) => e.sets.filter(isLogged).map((s) => s.done));
+}
+
+/** Úspěšnost pokusů v celých procentech; bez pokusů null. 100 a 0 jen když to platí beze zbytku. */
+export function successRate(attempts: boolean[]): number | null {
+  const n = attempts.length;
+  if (!n) return null;
+  const ok = attempts.filter(Boolean).length;
+  if (ok === 0 || ok === n) return ok ? 100 : 0;
+  return Math.min(99, Math.max(1, Math.round((ok / n) * 100)));
+}
+
 export interface SetGroup {
   count: number;
   reps: number;

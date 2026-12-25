@@ -1,6 +1,15 @@
 import { describe, expect, test } from '@jest/globals';
 import { adjustUndone } from '../src/lib/suggest';
-import { bestKg, fillMissingWeights, isLogged, logSetCount, logTonnage, withResult } from '../src/lib/training';
+import {
+  bestKg,
+  fillMissingWeights,
+  isLogged,
+  logAttempts,
+  logSetCount,
+  logTonnage,
+  successRate,
+  withResult,
+} from '../src/lib/training';
 import type { LoggedExercise, LoggedSet, WorkoutLog } from '../src/lib/types';
 
 const set: LoggedSet = { reps: 2, kg: 80, done: false };
@@ -21,6 +30,16 @@ describe('neúspěšné pokusy', () => {
     expect(logTonnage(log)).toBe(160);
     expect(logSetCount(log)).toBe(1);
     expect(bestKg(log, 'snatch')).toBe(80);
+  });
+
+  test('úspěšnost počítá jen nástupy s pokusem', () => {
+    expect(logAttempts(log)).toEqual([true, false]);
+    expect(successRate(logAttempts(log))).toBe(50);
+    expect(successRate([])).toBeNull();
+    expect(successRate([true, true])).toBe(100);
+    expect(successRate([false])).toBe(0);
+    // jeden nepovedený z tří set se nesmí zaokrouhlit na 100
+    expect(successRate([false, ...Array<boolean>(299).fill(true)])).toBe(99);
   });
 
   test('hromadné úpravy vah je nechají být', () => {

@@ -127,6 +127,8 @@ test('přidaný nástup jde odebrat i vrátit a neúspěšný pokus se uloží',
     { reps: 2, kg: 70, done: false, failed: true },
     { reps: 2, kg: 70, done: true },
   ]);
+  await expect(page.getByText('Trénink hotový')).toBeVisible();
+  await expect(page.getByLabel('50 % úspěšných pokusů')).toBeVisible();
 });
 
 test('smazaný cvik jde vrátit na původní místo', async ({ page, backend }) => {

@@ -109,11 +109,11 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Finishing a workout',
-        a: 'Done → fill in effort (RPE), feeling, bodyweight and a note (all optional) → Finish workout. Only ticked sets and failed attempts are saved. Then comes a celebration with a summary and any new records.',
+        a: 'Done → fill in effort (RPE), feeling, bodyweight and a note (all optional) → Finish workout. Only ticked sets and failed attempts are saved. Then comes a summary with your success rate in percent.',
       },
       {
         q: 'Sharing',
-        a: 'After a workout or in its details tap “Share”. You get an image in Instagram story format: a workout summary or a card with your new personal record.',
+        a: 'After a workout or in its details tap “Share”. You get an image in Instagram story format: your success rate, tonnage and duration. If you set a personal record, you can share a record card from the workout details.',
       },
       {
         q: 'Quick log (also for past days)',
