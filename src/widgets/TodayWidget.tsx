@@ -11,7 +11,7 @@ import {
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 /**
- * iOS widget na plochu: dnešní trénink, série týdnů a odtrénované dny tohoto týdne.
+ * iOS widget na plochu: dnešní trénink a odtrénované dny tohoto týdne.
  * Data posílá aplikace (src/lib/homeWidget.ios.ts) při každé změně tréninků.
  */
 export type TodayWidgetProps = {
@@ -19,9 +19,6 @@ export type TodayWidgetProps = {
   title: string;
   /** cviky dnešního tréninku (krátce) */
   detail: string;
-  /** série týdnů v řadě */
-  streak: number;
-  streakLabel: string;
   /** odtrénované dny po–ne, např. „1010100“ */
   days: string;
   dayNames: string;
@@ -46,11 +43,7 @@ const TodayWidget = (props: TodayWidgetProps, env: WidgetEnvironment) => {
       spacing={6}
       modifiers={[padding({ all: small ? 2 : 4 }), containerBackground(BLUE, 'widget'), widgetURL('zvedej://training')]}
     >
-      <HStack>
-        <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>ZVEDEJ</Text>
-        <Spacer />
-        <Text modifiers={[font({ size: 13, weight: 'black' }), foregroundStyle('#FF8A3D')]}>{props.streak}</Text>
-      </HStack>
+      <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>ZVEDEJ</Text>
       <Text
         modifiers={[
           font({ size: small ? 17 : 20, weight: 'black' }),
@@ -65,11 +58,7 @@ const TodayWidget = (props: TodayWidgetProps, env: WidgetEnvironment) => {
         <Text modifiers={[font({ size: 12 }), foregroundStyle('#C9CCE6'), lineLimit(small ? 2 : 3)]}>{props.detail}</Text>
       ) : null}
       <Spacer />
-      {small ? (
-        <Text modifiers={[font({ size: 11 }), foregroundStyle('#C9CCE6')]}>{props.streakLabel}</Text>
-      ) : (
-        <HStack spacing={8}>{dots}</HStack>
-      )}
+      <HStack spacing={small ? 4 : 8}>{dots}</HStack>
     </VStack>
   );
 };
@@ -77,8 +66,6 @@ const TodayWidget = (props: TodayWidgetProps, env: WidgetEnvironment) => {
 export default createWidget('TodayWidget', TodayWidget, {
   title: 'Zvedej',
   detail: '',
-  streak: 0,
-  streakLabel: '',
   days: '0000000',
   dayNames: 'Po,Út,St,Čt,Pá,So,Ne',
   weekLabel: '',

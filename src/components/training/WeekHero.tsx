@@ -4,10 +4,10 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { addDays, parseISODate, startOfWeek, toISODate, weekdayMon0 } from '../../lib/date';
-import { plural, type TKey } from '../../lib/i18n';
+import type { TKey } from '../../lib/i18n';
 import { Glide } from '../../lib/glide';
 import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
-import { weekStats, weekStreak } from '../../lib/training';
+import { weekStats } from '../../lib/training';
 import type { TrainingData, TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { GlideView, type Track } from '../GlideView';
@@ -67,7 +67,6 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
   const today = weekdayMon0(now);
   // memoizaci řeší React Compiler
   const stats = weekStats(data);
-  const streak = weekStreak(data);
   const mondayISO = toISODate(startOfWeek(now));
   const loggedDates = new Set(data.logs.map((l) => l.date));
   const monday = parseISODate(mondayISO);
@@ -82,13 +81,10 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
     <View style={[styles.card, { backgroundColor: colors.supportFill }]}>
       <View style={styles.top}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.big, streak === 0 && { color: 'rgba(255,255,255,0.7)' }]}>{streak}</Text>
-          <Text style={styles.sub}>
-            {streak > 0 ? `${plural(settings.lang, 'week', streak).replace(/^\d+ /, '')} ${t('cel.inRow')}` : t('tr.streakStart')}
+          <Text style={[styles.big, stats.tonnage === 0 && { color: 'rgba(255,255,255,0.7)' }]} numberOfLines={1}>
+            {formatTonnage(stats.tonnage, settings.unit)}
           </Text>
-          <Text style={styles.ton}>
-            {t('tr.tonnage')}: {formatTonnage(stats.tonnage, settings.unit)}
-          </Text>
+          <Text style={styles.sub}>{t('tr.tonnage')}</Text>
         </View>
         <View style={styles.ringWrap}>
           <Ring progress={done / goal} />
@@ -134,9 +130,8 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
 const styles = StyleSheet.create({
   card: { ...rounded(radius.xl), padding: 20, gap: 20, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  big: { color: FLAG.white, fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  big: { color: FLAG.white, fontSize: 40, lineHeight: 46, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
   sub: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontWeight: '500' },
-  ton: { color: 'rgba(255,255,255,0.95)', fontSize: 13, marginTop: 4 },
   ring: { width: SIZE, height: SIZE },
   ringBox: { position: 'absolute', top: 0, width: SIZE, height: SIZE },
   ringArc: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: STROKE },

@@ -127,7 +127,7 @@
             {
               "name": "TodayWidget",
               "displayName": "Zvedej – dnes",
-              "description": "Dnešní trénink, série týdnů a odtrénované dny",
+              "description": "Dnešní trénink a odtrénované dny",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",

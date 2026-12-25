@@ -229,19 +229,6 @@ export function weekStats(data: TrainingData, ref = new Date()) {
   return { count: logs.length, tonnage: logs.reduce((a, l) => a + logTonnage(l), 0) };
 }
 
-/** Počet po sobě jdoucích týdnů s alespoň jedním tréninkem. */
-export function weekStreak(data: TrainingData, ref = new Date()) {
-  const weeks = new Set(data.logs.map((l) => toISODate(startOfWeek(parseISODate(l.date)))));
-  let n = 0;
-  let w = startOfWeek(ref);
-  if (!weeks.has(toISODate(w))) w = addDays(w, -7); // aktuální týden ještě může přijít
-  while (weeks.has(toISODate(w))) {
-    n++;
-    w = addDays(w, -7);
-  }
-  return n;
-}
-
 export function exerciseHistory(data: TrainingData, exerciseId: string) {
   return data.logs
     .filter((l) => l.exercises.some((e) => e.exerciseId === exerciseId))

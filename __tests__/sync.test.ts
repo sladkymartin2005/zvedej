@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { mergeAssignedPlans, mergeTraining, weekStreak } from '../src/lib/training';
+import { mergeAssignedPlans, mergeTraining } from '../src/lib/training';
 import type { AssignedPlan, TrainingData, WorkoutLog } from '../src/lib/types';
 
 const base: TrainingData = { version: 1, plans: [], logs: [], maxes: {}, customExercises: [], updatedAt: '' };
@@ -95,12 +95,5 @@ describe('Plány od trenéra', () => {
     const lost = mergeAssignedPlans(d, []);
     const other = { ...lost, plans: [...lost.plans, { ...assigned.plan, id: 'p2', status: 'active' as const }] };
     expect(mergeAssignedPlans(other, [assigned])).toBe(other);
-  });
-});
-
-describe('Série týdnů', () => {
-  test('počítá souvislé týdny', () => {
-    const d = { ...base, logs: [log('a', '2026-11-24'), log('b', '2026-11-17'), log('c', '2026-11-10'), log('d', '2026-10-27')] };
-    expect(weekStreak(d, new Date(2026, 10, 25))).toBe(3);
   });
 });

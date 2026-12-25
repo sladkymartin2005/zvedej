@@ -3,21 +3,15 @@ import { background, fillMaxSize, paddingAll, weight } from '@expo/ui/jetpack-co
 import { createWidget } from 'expo-widgets';
 import type { TodayWidgetProps } from './TodayWidget';
 
-/** Android widget na plochu: dnešní trénink, série týdnů, odtrénované dny (stejná data jako na iOS). */
+/** Android widget na plochu: dnešní trénink a odtrénované dny (stejná data jako na iOS). */
 const TodayWidgetAndroid = (props: TodayWidgetProps) => {
   'widget';
   const names = props.dayNames.split(',');
   return (
     <Column modifiers={[fillMaxSize(), background('#003E71'), paddingAll(12)]}>
-      <Row>
-        <Text color="#FFFFFF" style={{ fontSize: 12, fontWeight: 'bold' }}>
-          ZVEDEJ
-        </Text>
-        <Spacer modifiers={[weight(1)]} />
-        <Text color="#FF8A3D" style={{ fontSize: 13, fontWeight: 'bold' }}>
-          {String(props.streak)}
-        </Text>
-      </Row>
+      <Text color="#FFFFFF" style={{ fontSize: 12, fontWeight: 'bold' }}>
+        ZVEDEJ
+      </Text>
       <Text color="#FFFFFF" maxLines={2} style={{ fontSize: 18, fontWeight: '900' }}>
         {props.title}
       </Text>
@@ -44,8 +38,6 @@ const TodayWidgetAndroid = (props: TodayWidgetProps) => {
 export default createWidget('TodayWidget', TodayWidgetAndroid, {
   title: 'Zvedej',
   detail: '',
-  streak: 0,
-  streakLabel: '',
   days: '0000000',
   dayNames: 'Po,Út,St,Čt,Pá,So,Ne',
   weekLabel: '',

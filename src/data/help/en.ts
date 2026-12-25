@@ -230,7 +230,7 @@ export const HELP_EN: HelpSection[] = [
       {
         q: 'Home screen widget',
         nativeOnly: true,
-        a: 'Press and hold your phone’s home screen → add a widget → Zvedej. It shows today’s workout from your plan, your weekly streak and the days you trained this week.',
+        a: 'Press and hold your phone’s home screen → add a widget → Zvedej. It shows today’s workout from your plan and the days you trained this week.',
       },
       {
         q: 'Watch',

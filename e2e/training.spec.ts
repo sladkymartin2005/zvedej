@@ -171,6 +171,16 @@ test('po posledním nástupu tréninku se pauza nespustí', async ({ page, backe
   await expect(rest).toBeHidden();
 });
 
+test('přehled týdne ukazuje tonáž a nepočítá týdny v řadě', async ({ page, backend }) => {
+  seed(backend, { logs: [{ ...log, date: day(0) }, { ...log, id: 'wl_old', date: day(7) }] });
+  await login(page);
+  await expect(page.getByText(/v řadě|sérii/)).toHaveCount(0);
+  await page.goto('./training');
+  await expect(page.getByText('Tonáž', { exact: true })).toBeVisible();
+  await expect(page.getByText('Týdenní cíl')).toBeVisible();
+  await expect(page.getByText(/v řadě|sérii/)).toHaveCount(0);
+});
+
 test('smazaný cvik jde vrátit na původní místo', async ({ page, backend }) => {
   seed(backend);
   await login(page);
