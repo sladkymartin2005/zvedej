@@ -6,13 +6,23 @@ import { FLAG, radius } from '../lib/theme';
 import { useSettings } from '../providers/SettingsProvider';
 import { IconButton, Row, T } from './ui';
 
-/** Celý měsíční kalendář pro výběr data (týden začíná pondělím). */
-export function CalendarPicker({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
-  const { colors, locale, t } = useSettings();
-  const sel = parseISODate(value);
-  const [month, setMonth] = useState(() => new Date(sel.getFullYear(), sel.getMonth(), 1));
-  const today = todayISO();
+/** První den měsíce, ve kterém datum leží. */
+export const monthOf = (iso: string) => {
+  const d = parseISODate(iso);
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+};
 
+/** Jeden měsíc se šipkami (týden začíná pondělím), dny si kreslí volající. */
+export function MonthView({
+  month,
+  onMonth,
+  day,
+}: {
+  month: Date;
+  onMonth: (month: Date) => void;
+  day: (iso: string) => React.ReactNode;
+}) {
+  const { locale, t } = useSettings();
   const cells = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
     const offset = weekdayMon0(first);
@@ -25,7 +35,7 @@ export function CalendarPicker({ value, onChange }: { value: string; onChange: (
   }, [month]);
 
   const title = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(month);
-  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const shift = (n: number) => onMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
 
   return (
     <View style={{ gap: 8 }}>
@@ -46,34 +56,63 @@ export function CalendarPicker({ value, onChange }: { value: string; onChange: (
         ))}
       </Row>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {cells.map((iso, i) => {
-          const on = iso === value;
-          const isToday = iso === today;
-          return (
-            <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
-              {iso ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => onChange(iso)}
-                  style={{
-                    flex: 1,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: radius.pill,
-                    backgroundColor: on ? colors.primary : 'transparent',
-                    borderWidth: isToday && !on ? 1.5 : 0,
-                    borderColor: colors.primary,
-                  }}
-                >
-                  <T style={{ fontWeight: on || isToday ? '800' : '500' }} color={on ? FLAG.white : undefined}>
-                    {Number(iso.slice(8))}
-                  </T>
-                </Pressable>
-              ) : null}
-            </View>
-          );
-        })}
+        {cells.map((iso, i) => (
+          <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
+            {iso ? day(iso) : null}
+          </View>
+        ))}
       </View>
     </View>
+  );
+}
+
+/** Kolečko s číslem dne; bez `onPress` je jen na koukání. */
+export function DayCell({
+  iso,
+  fill,
+  onPress,
+  label,
+}: {
+  iso: string;
+  /** barva vyplněného kolečka */
+  fill?: string;
+  onPress?: () => void;
+  label?: string;
+}) {
+  const { colors } = useSettings();
+  const isToday = iso === todayISO();
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={label}
+      disabled={!onPress}
+      onPress={onPress}
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: radius.pill,
+        backgroundColor: fill ?? 'transparent',
+        borderWidth: isToday && !fill ? 1.5 : 0,
+        borderColor: colors.primary,
+      }}
+    >
+      <T style={{ fontWeight: fill || isToday ? '800' : '500' }} color={fill ? FLAG.white : undefined}>
+        {Number(iso.slice(8))}
+      </T>
+    </Pressable>
+  );
+}
+
+/** Celý měsíční kalendář pro výběr data. */
+export function CalendarPicker({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+  const { colors } = useSettings();
+  const [month, setMonth] = useState(() => monthOf(value));
+  return (
+    <MonthView
+      month={month}
+      onMonth={setMonth}
+      day={(iso) => <DayCell iso={iso} fill={iso === value ? colors.primary : undefined} onPress={() => onChange(iso)} />}
+    />
   );
 }

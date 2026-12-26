@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { DayCell, monthOf, MonthView } from '../components/CalendarPicker';
 import { ClubBadge } from '../components/ClubBadge';
 import { MeetChart } from '../components/MeetChart';
 import { isMedal, Medal } from '../components/Medal';
@@ -21,6 +22,7 @@ import {
   meetPoints,
   meetsByYear,
   meetTotal,
+  sortMeets,
   yearBests,
   type MeetLift,
 } from '../lib/meets';
@@ -36,11 +38,12 @@ import { HitArea } from '../components/HitArea';
 /** vedlejší text na barevné kartě se souhrnem roku */
 const SOFT = 'rgba(255,255,255,0.85)';
 
-const TABS = ['list', 'chart'] as const;
+const TABS = ['list', 'calendar', 'chart'] as const;
 type Tab = (typeof TABS)[number];
 const LIST_ONLY: readonly Tab[] = ['list'];
 
 const add = () => router.push('/meet-edit');
+const edit = (meet: Meet) => router.push({ pathname: '/meet-edit', params: { id: meet.id } });
 // otevřeno přímým odkazem (nebo po obnovení stránky) není kam se vrátit
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
@@ -80,7 +83,7 @@ function FriendHistory({ userId }: { userId: string }) {
 
 /** Nejlepší výkony a výsledky vybraného roku. */
 function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender | null; name?: string; own: boolean }) {
-  const { t, settings, colors } = useSettings();
+  const { t, colors } = useSettings();
   const { profile, saveProfile } = useAuth();
   const attempt = useAttempt();
   const sections = useMemo(() => meetsByYear(meets), [meets]);
@@ -108,6 +111,7 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
           pager={pager}
           options={[
             { key: 'list', label: t('meet.tabList') },
+            { key: 'calendar', label: t('meet.tabCalendar') },
             { key: 'chart', label: t('meet.chart') },
           ]}
           value={tab}
@@ -121,6 +125,8 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
             <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 12 }}>
               <MeetChart meets={meets} gender={gender} own={own} />
             </ScrollView>
+          ) : k === 'calendar' ? (
+            <MeetCalendar meets={meets} gender={gender} own={own} />
           ) : (
             <SectionList
               // obrazovka ukazuje vždy jeden rok, přepíná se nahoře
@@ -145,18 +151,7 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
                   />
                 ) : undefined
               }
-              renderSectionHeader={({ section }) => (
-                <View style={[styles.head, { borderBottomColor: colors.outline }]}>
-                  <T v="h3" style={{ flex: 1 }}>
-                    {plural(settings.lang, 'meet', section.data.length)}
-                  </T>
-                  {MEET_LIFTS.map((l) => (
-                    <T key={l} v="caption" muted style={styles[l]}>
-                      {t(LIFT_LABEL[l])}
-                    </T>
-                  ))}
-                </View>
-              )}
+              renderSectionHeader={({ section }) => <ListHead count={section.data.length} />}
               ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
               renderItem={({ item }) => (
                 <MeetRow
@@ -202,6 +197,73 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
         }
       </Sections>
     </Screen>
+  );
+}
+
+/** Počet závodů a názvy sloupců nad seznamem. */
+function ListHead({ count }: { count: number }) {
+  const { t, settings, colors } = useSettings();
+  return (
+    <View style={[styles.head, { borderBottomColor: colors.outline }]}>
+      <T v="h3" style={{ flex: 1 }}>
+        {plural(settings.lang, 'meet', count)}
+      </T>
+      {MEET_LIFTS.map((l) => (
+        <T key={l} v="caption" muted style={styles[l]}>
+          {t(LIFT_LABEL[l])}
+        </T>
+      ))}
+    </View>
+  );
+}
+
+/** Kalendář s vyznačenými dny závodů, pod ním závody zobrazeného měsíce. */
+function MeetCalendar({ meets, gender, own }: { meets: Meet[]; gender: Gender | null; own: boolean }) {
+  const { t, colors, locale } = useSettings();
+  const list = useMemo(() => sortMeets(meets), [meets]);
+  // otevře se na posledním závodě, ne na dnešku, kde často žádný není
+  const [month, setMonth] = useState(() => monthOf(list[0].date));
+  const shown = list.filter((m) => monthOf(m.date).getTime() === month.getTime());
+  const away = (m: Meet) => Math.abs(monthOf(m.date).getTime() - month.getTime());
+  const near = list.reduce((a, b) => (away(b) < away(a) ? b : a), list[0]);
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <MonthView
+        month={month}
+        onMonth={setMonth}
+        day={(iso) => {
+          const m = shown.find((x) => x.date === iso);
+          return (
+            <DayCell
+              iso={iso}
+              fill={m ? colors.supportFill : undefined}
+              onPress={m && own ? () => edit(m) : undefined}
+              label={m ? `${formatDate(iso, locale)} ${m.name || m.place}` : undefined}
+            />
+          );
+        }}
+      />
+      {shown.length ? (
+        <>
+          <ListHead count={shown.length} />
+          {shown.map((m, i) => (
+            <View key={m.id} style={{ borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
+              <MeetRow meet={m} gender={gender} own={own} />
+            </View>
+          ))}
+        </>
+      ) : (
+        <View style={{ alignItems: 'center', gap: 12, marginTop: 8 }}>
+          <T muted>{t('meet.calEmpty')}</T>
+          <Button
+            small
+            kind="secondary"
+            title={t('meet.calNearest', { month: formatDate(near.date, locale, { month: 'long', year: 'numeric' }) })}
+            onPress={() => setMonth(monthOf(near.date))}
+          />
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
@@ -335,7 +397,7 @@ function MeetRow({
 }: {
   meet: Meet;
   gender: Gender | null;
-  best: Partial<Record<MeetLift, boolean>>;
+  best?: Partial<Record<MeetLift, boolean>>;
   own: boolean;
 }) {
   const { t, settings, colors, locale } = useSettings();
@@ -356,7 +418,7 @@ function MeetRow({
           <T
             key={l}
             tabular
-            color={best[l] ? colors.accentText : undefined}
+            color={best?.[l] ? colors.accentText : undefined}
             style={[styles[l], l === 'total' && { fontFamily: FONTS.bold }]}
           >
             {kg[l] ? formatWeight(kg[l], settings.unit, { suffix: false }) : '–'}
@@ -402,11 +464,7 @@ function MeetRow({
   );
   // závod přítele se jen prohlíží
   return own ? (
-    <PressScale
-      scaleTo={0.98}
-      onPress={() => router.push({ pathname: '/meet-edit', params: { id: meet.id } })}
-      style={styles.row}
-    >
+    <PressScale scaleTo={0.98} onPress={() => edit(meet)} style={styles.row}>
       {body}
     </PressScale>
   ) : (
