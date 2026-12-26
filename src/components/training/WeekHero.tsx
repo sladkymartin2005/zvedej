@@ -84,7 +84,8 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
 
   return (
     <TiltCard
-      shine={reached ? 0.85 : 0.3}
+      shine={reached ? 0.75 : 0.3}
+      always={reached}
       backdrop={
         reached && (
           <LinearGradient
