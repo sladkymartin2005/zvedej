@@ -3,6 +3,7 @@ import {
   bestLifts,
   bestMeet,
   bestPoints,
+  chartLabels,
   chartValue,
   fillOrganizers,
   formatMetric,
@@ -165,6 +166,13 @@ describe('osobáky ze závodů na profilu', () => {
   });
 });
 
+test('oddálený graf ukáže čísla jen tam, kde se nepřekrývají, u vybraného závodu vždy', () => {
+  const at = (...a: Parameters<typeof chartLabels>) => chartLabels(...a).flatMap((on, i) => (on ? [i] : []));
+  expect(at(4, 60, 3)).toEqual([0, 1, 2, 3]);
+  expect(at(7, 25, 6)).toEqual([0, 2, 4, 6]);
+  expect(at(7, 25, 3)).toEqual([0, 3, 6]);
+});
+
 describe('Pořadatel a místo z kalendáře', () => {
   test.each([
     ['TJ Slavoj Plzeň - Třebízského 2702/12 301 00 Plzeň', 'TJ Slavoj Plzeň', 'Plzeň'],
@@ -182,9 +190,23 @@ describe('Pořadatel a místo z kalendáře', () => {
     expect(shortPlace(address)).toBe(city);
   });
   test('dřív vybraným závodům se pořadatel doplní, smazaný se nevrací', () => {
-    const e = { id: 'e', link: '', title: 'Liga mužů', date: '2026-05-02', place: 'TJ Slavoj Plzeň - Třebízského 2702/12 301 00 Plzeň' };
+    const e = {
+      id: 'e',
+      link: '',
+      title: 'Liga mužů',
+      date: '2026-05-02',
+      place: 'TJ Slavoj Plzeň - Třebízského 2702/12 301 00 Plzeň',
+    };
     const old = { ...meet('a', '2026-05-02', 90, 110), name: 'Liga mužů' };
     expect(fillOrganizers([old], [e])).toMatchObject([{ organizer: 'TJ Slavoj Plzeň', place: 'Plzeň' }]);
-    expect(fillOrganizers([{ ...old, organizer: '' }, { ...old, name: 'Jiný' }], [e])).toEqual([]);
+    expect(
+      fillOrganizers(
+        [
+          { ...old, organizer: '' },
+          { ...old, name: 'Jiný' },
+        ],
+        [e],
+      ),
+    ).toEqual([]);
   });
 });

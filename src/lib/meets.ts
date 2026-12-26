@@ -89,6 +89,12 @@ export function yearBests(meets: Meet[]): Record<'snatch' | 'cleanJerk', string 
   return { snatch: top('snatch'), cleanJerk: top('cleanJerk') };
 }
 
+/** U kterých závodů má graf při rozestupu `step` číslo, aby se nepřekrývala. Vybraný (`cur`) ho má vždy, jinak se počítá od nejnovějšího. */
+export function chartLabels(count: number, step: number, cur: number, width = 50): boolean[] {
+  const every = Math.max(1, Math.ceil(width / step));
+  return Array.from({ length: count }, (_, i) => i === cur || ((count - 1 - i) % every === 0 && Math.abs(i - cur) >= every));
+}
+
 /** Číslo do grafu: bez jednotky, Sinclair a hmotnost jen na jedno desetinné místo, ať se v něm dá vyznat. */
 export function chartValue(v: number, metric: MeetMetric, unit: Unit) {
   if (metric === 'sinclair') return formatFixed(v, 1);
