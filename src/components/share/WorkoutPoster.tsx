@@ -10,15 +10,17 @@ import { formatTonnage } from '../training/format';
 const WORDMARK = require('../../../assets/images/wordmark.png');
 const LOGO_RATIO = 1433 / 381;
 /** rozměry návrhu; na obrázku ke sdílení (9 : 16) je dole navíc výzva */
-export const POSTER = { width: 360, height: 492, shareHeight: 640 };
-/** sloupec vpravo od loga: všechno v něm začíná na stejné levé hraně jako nadpis */
-const COLUMN = { left: 160, width: 172 };
+export const POSTER = { width: 360, height: 356, shareHeight: 640 };
+/** logo na výšku: levý kraj, délka a šířka po otočení */
+const LOGO = { x: 20, length: 300, thick: 300 / LOGO_RATIO };
+/** sloupec vedle loga: všechno v něm začíná na stejné levé hraně */
+const LEFT = 132;
 
 export interface PosterLabels {
   workoutDone: string;
   success: string;
   tonnage: string;
-  minutes: string;
+  time: string;
   /** jen na obrázku ke sdílení: výzva a co je Zvedej, pro lidi, kteří aplikaci neznají */
   invite?: { title: string; text: string };
 }
@@ -45,19 +47,19 @@ export function WorkoutPoster({
   const rate = successRate(logAttempts(log));
   const { invite } = labels;
   const height = invite ? POSTER.shareHeight : POSTER.height;
-  // logo je stejně vysoké jako sloupec vedle něj; `thick` je jeho šířka po otočení
-  const length = invite ? 484 : 440;
-  const logo = { x: invite ? 18 : 20, length, thick: length / LOGO_RATIO };
-  const top = (height - length) / 2;
+  const top = invite ? 94 : (height - LOGO.length) / 2;
   // „100“ je o číslici delší
-  const size = rate === 100 ? 88 : 112;
-  const small: TextStyle = { fontFamily: FONTS.medium, fontSize: 13 * u, lineHeight: 17 * u, color: lightPalette.textMuted };
+  const size = rate === 100 ? 84 : 112;
+  const muted = (fontSize: number): TextStyle => ({
+    fontFamily: FONTS.medium,
+    fontSize: fontSize * u,
+    lineHeight: fontSize * 1.3 * u,
+    color: lightPalette.textMuted,
+  });
   const stat = (value: string, label: string) => (
-    <View>
-      <Text style={{ fontFamily: FONTS.logo, fontSize: 32 * u, lineHeight: 38 * u, letterSpacing: -0.6 * u, color: FLAG.blue }}>
-        {value}
-      </Text>
-      <Text style={small}>{label}</Text>
+    <View style={{ minWidth: 88 * u }}>
+      <Text style={{ fontFamily: FONTS.black, fontSize: 24 * u, lineHeight: 31 * u, color: FLAG.blue }}>{value}</Text>
+      <Text style={muted(14)}>{label}</Text>
     </View>
   );
   return (
@@ -65,10 +67,10 @@ export function WorkoutPoster({
       <View
         style={{
           position: 'absolute',
-          left: (logo.x + (logo.thick - logo.length) / 2) * u,
-          top: (top + (logo.length - logo.thick) / 2) * u,
-          width: logo.length * u,
-          height: logo.thick * u,
+          left: (LOGO.x + (LOGO.thick - LOGO.length) / 2) * u,
+          top: (top + (LOGO.length - LOGO.thick) / 2) * u,
+          width: LOGO.length * u,
+          height: LOGO.thick * u,
           transform: [{ rotate: '-90deg' }],
         }}
       >
@@ -86,16 +88,16 @@ export function WorkoutPoster({
       <View
         style={{
           position: 'absolute',
-          left: COLUMN.left * u,
+          left: LEFT * u,
           right: 0,
           // řádky textu mají nahoře a dole volné místo, písmena tak lícují s logem
-          top: (top - 6) * u,
-          height: (length + 10) * u,
+          top: (top - 2) * u,
+          height: (LOGO.length + 5) * u,
           justifyContent: 'space-between',
         }}
       >
-        <Text style={{ fontFamily: FONTS.logo, fontSize: 48 * u, lineHeight: 50 * u, letterSpacing: -1 * u, color: FLAG.blue }}>
-          {labels.workoutDone.replace(' ', '\n')}
+        <Text style={{ fontFamily: FONTS.logo, fontSize: 30 * u, lineHeight: 38 * u, letterSpacing: -0.9 * u, color: FLAG.blue }}>
+          {labels.workoutDone}
         </Text>
         {rate !== null ? (
           <Animated.View
@@ -116,45 +118,30 @@ export function WorkoutPoster({
                 fontFamily: FONTS.logo,
                 fontSize: size * u,
                 lineHeight: size * 1.05 * u,
-                letterSpacing: -0.04 * size * u,
+                letterSpacing: -0.03 * size * u,
                 color: BRAND,
               }}
             >
-              {rate}
-              <Text style={{ fontSize: size * 0.5 * u, letterSpacing: 0 }}>%</Text>
+              {`${rate}%`}
             </Text>
-            {/* pruh zaplněný podle úspěšnosti, skloněný jako písmo loga */}
-            <View
-              style={{
-                width: COLUMN.width * u,
-                height: 12 * u,
-                marginTop: -0.09 * size * u,
-                marginBottom: 10 * u,
-                marginLeft: 1 * u,
-                backgroundColor: lightPalette.primarySoft,
-                transform: [{ skewX: '-12deg' }],
-              }}
-            >
-              <View style={{ width: `${rate}%`, height: '100%', backgroundColor: BRAND }} />
-            </View>
-            <Text style={{ fontFamily: FONTS.black, fontSize: 18 * u, lineHeight: 24 * u, color: BRAND }}>{labels.success}</Text>
+            <Text style={muted(17)}>{labels.success}</Text>
           </Animated.View>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: 22 * u }}>
+        <View style={{ flexDirection: 'row', gap: 20 * u }}>
           {stat(formatTonnage(logTonnage(log), unit), labels.tonnage)}
-          {log.durationMin ? stat(String(log.durationMin), labels.minutes) : null}
+          {log.durationMin ? stat(`${log.durationMin} min`, labels.time) : null}
         </View>
-        {invite ? (
-          <View>
-            <Text style={{ fontFamily: FONTS.logo, fontSize: 40 * u, lineHeight: 46 * u, letterSpacing: -0.8 * u, color: BRAND }}>
-              {invite.title}
-            </Text>
-            <Text style={{ width: 190 * u, fontFamily: FONTS.bold, fontSize: 16 * u, lineHeight: 21 * u, color: FLAG.blue }}>
-              {invite.text}
-            </Text>
-          </View>
-        ) : null}
       </View>
+      {invite ? (
+        <View style={{ position: 'absolute', left: LEFT * u, top: (top + LOGO.length + 64) * u }}>
+          <Text
+            style={{ fontFamily: FONTS.logo, fontSize: 34 * u, lineHeight: 42 * u, letterSpacing: -0.7 * u, color: FLAG.blue }}
+          >
+            {invite.title}
+          </Text>
+          <Text style={{ ...muted(16), width: 200 * u }}>{invite.text}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

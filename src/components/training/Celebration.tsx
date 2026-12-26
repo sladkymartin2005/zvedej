@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Modal, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../lib/insets';
-import { pluralWord } from '../../lib/i18n';
 import { FLAG, lightPalette, radius, rounded } from '../../lib/theme';
 import { spring, useReducedMotion } from '../../lib/motion';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -53,7 +52,7 @@ export function Celebration({
                 workoutDone: t('cel.title'),
                 success: t('cel.success'),
                 tonnage: t('tr.tonnage').toLowerCase(),
-                minutes: pluralWord(settings.lang, 'minute', log.durationMin ?? 0),
+                time: t('share.time'),
               }}
             />
           ) : null}

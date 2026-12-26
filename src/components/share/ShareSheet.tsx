@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { maxName } from '../../data/exercises';
 import { toast } from '../../lib/dialog';
-import { pluralWord } from '../../lib/i18n';
 import { shareViewAsImage } from '../../lib/shareImage';
 import type { WorkoutLog } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
@@ -86,7 +85,7 @@ export function ShareSheet({
               record: t('share.record'),
               success: t('cel.success'),
               tonnage: t('tr.tonnage').toLowerCase(),
-              minutes: pluralWord(settings.lang, 'minute', log.durationMin ?? 0),
+              time: t('share.time'),
               invite: { title: t('share.join'), text: t('share.about') },
               signature: t('share.tagline'),
             }}
