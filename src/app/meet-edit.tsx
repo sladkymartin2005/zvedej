@@ -371,7 +371,7 @@ function InputLine({ label, unit, ...props }: TextInputProps & { label: string; 
   const { colors } = useSettings();
   const [focused, setFocused] = useState(false);
   return (
-    <Line label={unit ? `${label}, ${unit}` : label} active={focused}>
+    <Line label={unit ? `${label} (${unit})` : label} active={focused}>
       <TextInput
         accessibilityLabel={label}
         {...props}
