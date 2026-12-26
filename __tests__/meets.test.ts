@@ -1,5 +1,18 @@
 import { describe, expect, test } from '@jest/globals';
-import { bestLifts, bestMeet, bestPoints, givesMedals, meetPoints, meetSinclair, meetsByYear, meetTotal, profilePrs, yearBests } from '../src/lib/meets';
+import {
+  bestLifts,
+  bestMeet,
+  bestPoints,
+  formatMetric,
+  givesMedals,
+  meetPoints,
+  meetsByYear,
+  meetSinclair,
+  meetTotal,
+  meetValue,
+  profilePrs,
+  yearBests,
+} from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
 import type { Meet } from '../src/lib/types';
 
@@ -78,6 +91,11 @@ describe('historie závodů', () => {
     ['Semifinále ligy juniorů', false],
   ])('medaile: „%s“ → %s', (name, medals) => {
     expect(givesMedals(name)).toBe(medals);
+  });
+  test('hmotnost do grafu je na setiny, bez zapsané (nebo skryté) hmotnosti není', () => {
+    const m = { ...meet('a', '2026-01-01', 110, 138), bodyweight: 84.35 };
+    expect(formatMetric(meetValue(m, 'weight', null), 'weight', 'kg', { suffix: false })).toBe('84,35');
+    expect(meetValue(meet('b', '2026-01-01', 110, 138), 'weight', 'M')).toBeNull();
   });
   test('v roce je označený jeden nejlepší trh a jeden nejlepší nadhoz, při shodě dřívější', () => {
     const list = [meet('c', '2026-09-01', 95, 118), meet('a', '2026-01-01', 90, 120), meet('b', '2026-06-01', 95, 120)];

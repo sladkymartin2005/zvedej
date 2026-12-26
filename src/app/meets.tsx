@@ -236,7 +236,7 @@ function MeetCalendar({ meets, gender, own }: { meets: Meet[]; gender: Gender | 
           return (
             <DayCell
               iso={iso}
-              fill={m ? colors.supportFill : undefined}
+              fill={m ? colors.primary : undefined}
               onPress={m && own ? () => edit(m) : undefined}
               label={m ? `${formatDate(iso, locale)} ${m.name || m.place}` : undefined}
             />
