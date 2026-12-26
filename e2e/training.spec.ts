@@ -405,7 +405,7 @@ test('v den bez tréninku je volno', async ({ page, backend }) => {
   await expect(page.getByText('Dnes je volno')).toBeVisible();
 });
 
-test('závod s hvězdičkou odpočítává ve Svazu a jde zrušit', async ({ page, backend }) => {
+test('označený závod odpočítává ve Svazu a jde zrušit', async ({ page, backend }) => {
   seed(backend);
   const event = (id: string, title: string, inDays: number) => ({
     id, title, link: 'https://www.vzpirani.cz/kalendar/x', date: day(-inDays), endDate: null, place: 'Havířov', kind: null, category: 'mcr',
@@ -416,7 +416,7 @@ test('závod s hvězdičkou odpočítává ve Svazu a jde zrušit', async ({ pag
   await login(page);
   await page.goto('./calendar');
   await expect(page.getByText('Školení rozhodčích').last()).toBeVisible();
-  // na školení se nesoutěží, tam se hvězdička nenabízí
+  // na školení se nesoutěží, tam se odpočet nenabízí
   await expect(page.getByRole('button', { name: /^Upozornit na závod:/ })).toHaveCount(1);
   const going = page.getByRole('button', { name: 'Upozornit na závod: MČR juniorů' });
   await going.click();

@@ -203,7 +203,7 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
   );
 }
 
-/** Malá hvězdička (odpočet a upozornění na závod) v pravém dolním rohu karty; leží vedle odkazu na závod, ne v něm. */
+/** Malé přesýpací hodiny (odpočet a upozornění na závod) v pravém dolním rohu karty; leží vedle odkazu na závod, ne v něm. */
 function GoingMark({ item }: { item: FeedItem }) {
   const { t, colors, tap } = useSettings();
   const going = useGoing();
@@ -221,11 +221,7 @@ function GoingMark({ item }: { item: FeedItem }) {
       style={styles.going}
     >
       <HitArea slop={14} />
-      <Ionicons
-        name={on ? 'star' : 'star-outline'}
-        size={18}
-        color={on ? colors.primaryText : colors.textMuted}
-      />
+      <Ionicons name={on ? 'hourglass' : 'hourglass-outline'} size={18} color={on ? colors.primaryText : colors.textMuted} />
     </Pressable>
   );
 }
