@@ -11,6 +11,9 @@ export interface Track {
   scale?: readonly number[];
   /** ve stupních */
   rotate?: readonly number[];
+  /** náklon v prostoru kolem vodorovné a svislé osy, ve stupních */
+  tiltX?: readonly number[];
+  tiltY?: readonly number[];
   opacity?: readonly number[];
   /** posun v procentech vlastní velikosti (jen web, nemusí se nic měřit) */
   percent?: boolean;
@@ -24,6 +27,12 @@ export const MOVE_Y: Track = { input: [0, 1], translateY: [0, 1], extend: true }
 /** hodnota = průhlednost */
 export const FADE: Track = { input: [0, 1], opacity: [0, 1] };
 
+/** vzdálenost oka od plochy u náklonu, v bodech */
+const PERSPECTIVE = 800;
+const TILTS = [
+  ['tiltX', 'rotateX'],
+  ['tiltY', 'rotateY'],
+] as const;
 const TRANSFORMS = ['translateX', 'translateY', 'scale', 'rotate'] as const;
 
 export function paint(track: Track, x: number): GlideFrame {
@@ -32,6 +41,10 @@ export function paint(track: Track, x: number): GlideFrame {
   for (const k of TRANSFORMS) {
     const out = track[k];
     if (out) parts.push(`${k}(${round(at(out))}${k === 'scale' ? '' : k === 'rotate' ? 'deg' : track.percent ? '%' : 'px'})`);
+  }
+  for (const [k, css] of TILTS) {
+    const out = track[k];
+    if (out) parts.push(`perspective(${PERSPECTIVE}px) ${css}(${round(at(out))}deg)`);
   }
   return {
     ...(parts.length ? { transform: parts.join(' ') } : null),
@@ -50,7 +63,8 @@ function nativeStyle(value: Animated.Value, track: Track) {
           outputRange: (unit ? out.map((n) => n + unit) : [...out]) as string[],
           extrapolate: track.extend ? 'extend' : 'clamp',
         });
-  const transform = TRANSFORMS.flatMap((k) => (track[k] ? [{ [k]: at(track[k], k === 'rotate' ? 'deg' : '') }] : []));
+  const transform: object[] = TRANSFORMS.flatMap((k) => (track[k] ? [{ [k]: at(track[k], k === 'rotate' ? 'deg' : '') }] : []));
+  for (const [k, css] of TILTS) if (track[k]) transform.push({ perspective: PERSPECTIVE }, { [css]: at(track[k], 'deg') });
   return {
     ...(transform.length ? { transform } : null),
     ...(track.opacity ? { opacity: at(track.opacity) } : null),

@@ -11,6 +11,7 @@ import { weekStats, weekStreak } from '../../lib/training';
 import type { TrainingData, TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { GlideView, type Track } from '../GlideView';
+import { TiltCard } from '../TiltCard';
 import { formatTonnage } from './format';
 
 const SIZE = 86;
@@ -79,7 +80,7 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
   const reached = done >= goal;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.supportFill }]}>
+    <TiltCard style={[styles.card, { backgroundColor: colors.supportFill }]}>
       <View style={styles.top}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[styles.big, streak === 0 && { color: 'rgba(255,255,255,0.7)' }]}>{streak}</Text>
@@ -127,7 +128,7 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
           );
         })}
       </View>
-    </View>
+    </TiltCard>
   );
 }
 
