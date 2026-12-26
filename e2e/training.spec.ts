@@ -468,3 +468,32 @@ test('graf Vývoj ukazuje čísla u každého závodu', async ({ page, backend }
   await page.getByRole('checkbox', { name: 'Hmotnost' }).click();
   await expect(page.getByRole('button', { name: /Liga 1, .*Hmotnost/ })).toHaveCount(0);
 });
+
+test('karta týdne se pod prstem nakloní a po puštění se vrátí', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./training');
+  const label = page.getByText(/^Týdenní cíl$|^Cíl splněn$/).last();
+  await label.scrollIntoViewIfNeeded();
+  // [náklon, průhlednost odlesku]
+  const state = () =>
+    label.evaluate((el) => {
+      const card = el.closest('[data-noswipe]')!;
+      const m = (n: Element) => new DOMMatrix(getComputedStyle(n).transform);
+      const tilt = card.firstElementChild!;
+      const shine = tilt.firstElementChild!.lastElementChild!;
+      return [Math.abs(m(tilt).m23) + Math.abs(m(tilt.firstElementChild!).m13), Number(getComputedStyle(shine).opacity)];
+    });
+  const point = (type: string) =>
+    label.evaluate((el, name) => {
+      const card = el.closest('[data-noswipe]')!;
+      const r = card.getBoundingClientRect();
+      card.dispatchEvent(new PointerEvent(name, { clientX: r.right - 10, clientY: r.top + 10, pointerType: 'touch' }));
+    }, type);
+  expect(await state()).toEqual([0, 0]);
+  await point('pointerenter');
+  await expect.poll(async () => (await state())[0]).toBeGreaterThan(0.15);
+  expect((await state())[1]).toBeGreaterThan(0.5);
+  await point('pointercancel');
+  await expect.poll(state).toEqual([0, 0]);
+});
