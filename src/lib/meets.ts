@@ -2,7 +2,7 @@ import { sinclairTotal } from './categories';
 import { categorize } from './rss';
 import type { FeedItem, Gender, Meet, Profile, PrOrigin } from './types';
 import { organizer, shortPlace } from './place';
-import { formatNumber, formatSinclair, formatWeight, toDisplay, type Unit } from './units';
+import { formatFixed, formatNumber, formatSinclair, formatWeight, toDisplay, type Unit } from './units';
 
 export type MeetLift = 'snatch' | 'cleanJerk' | 'total';
 /** Výkony, body Sinclairu a tělesná hmotnost, křivky grafu. */
@@ -87,6 +87,12 @@ export function yearBests(meets: Meet[]): Record<'snatch' | 'cleanJerk', string 
     return best?.id ?? null;
   };
   return { snatch: top('snatch'), cleanJerk: top('cleanJerk') };
+}
+
+/** Číslo do grafu: bez jednotky, Sinclair a hmotnost jen na jedno desetinné místo, ať se v něm dá vyznat. */
+export function chartValue(v: number, metric: MeetMetric, unit: Unit) {
+  if (metric === 'sinclair') return formatFixed(v, 1);
+  return metric === 'weight' ? formatFixed(toDisplay(v, unit), 1) : formatWeight(v, unit, { suffix: false });
 }
 
 /** Sinclairy k maximům roku: každý výkon podle hmotnosti ze závodu, kde padl, dvojboj je jejich součet. */

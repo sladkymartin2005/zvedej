@@ -38,9 +38,15 @@ export function formatNumber(n: number, decimals = 1) {
   return Number.isInteger(r) ? String(r) : r.toFixed(decimals).replace('.', DECIMAL);
 }
 
-/** Sinclair má všude čtyři desetinná místa, i nulová (308,0000), aby čísla ve sloupci lícovala. */
+/** Vždy stejný počet desetinných míst, i nulových (308,0). */
+export function formatFixed(n: number, decimals: number) {
+  // drobný přídavek, aby se 68,85 zaokrouhlilo na 68,9 (v počítači je to 68,8499…)
+  return (n + 1e-9).toFixed(decimals).replace('.', DECIMAL);
+}
+
+/** Sinclair má čtyři desetinná místa, i nulová (308,0000), aby čísla ve sloupci lícovala. */
 export function formatSinclair(points: number) {
-  return points.toFixed(4).replace('.', DECIMAL);
+  return formatFixed(points, 4);
 }
 
 export function formatWeight(kg: number | null | undefined, unit: Unit, opts?: { suffix?: boolean }) {

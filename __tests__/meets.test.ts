@@ -3,6 +3,7 @@ import {
   bestLifts,
   bestMeet,
   bestPoints,
+  chartValue,
   fillOrganizers,
   formatMetric,
   givesMedals,
@@ -99,6 +100,10 @@ describe('historie závodů', () => {
     expect(formatMetric(meetValue(m, 'weight', null), 'weight', 'kg', { suffix: false })).toBe('84,35');
     expect(formatMetric(308, 'sinclair', 'kg')).toBe('308,0000');
     expect(formatMetric(312.34567, 'sinclair', 'kg')).toBe('312,3457');
+    expect(chartValue(312.34567, 'sinclair', 'kg')).toBe('312,3');
+    expect(chartValue(68.85, 'weight', 'kg')).toBe('68,9');
+    expect(chartValue(70, 'weight', 'kg')).toBe('70,0');
+    expect(chartValue(112, 'snatch', 'kg')).toBe('112');
     expect(meetValue(meet('b', '2026-01-01', 110, 138), 'weight', 'M')).toBeNull();
   });
   test('v roce je označený jeden nejlepší trh a jeden nejlepší nadhoz, při shodě dřívější', () => {

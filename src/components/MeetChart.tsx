@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { formatDate } from '../lib/date';
 import {
+  chartValue,
   formatMetric,
   LIFT_LABEL,
   MEET_METRICS,
@@ -23,8 +24,8 @@ import { pressed } from '../lib/a11y';
 
 /** nejmenší výška pruhu jedné křivky; graf jinak vyplní zbytek obrazovky */
 const LANE_H = 92;
-/** nejmenší vzdálenost závodů, aby se vešel Sinclair se čtyřmi desetinnými místy; víc závodů se posouvá do strany */
-const STEP = 70;
+/** nejmenší vzdálenost závodů, aby se čísla a data pod sebe vešla; víc závodů se posouvá do strany */
+const STEP = 60;
 const EDGE = 36;
 /** místo nad křivkou na název pruhu a na číslo u nejvyššího bodu */
 const TOP = 48;
@@ -251,17 +252,17 @@ function Plot({
         </Svg>
         {curves.map(({ k, pts }) =>
           pts.map((p) => (
-            <T
-              key={`${k}${p.id}`}
-              v="small"
-              tabular
-              style={[
-                styles.value,
-                { left: p.x - STEP / 2, top: p.y - 25, fontFamily: p.id === cur.id ? FONTS.bold : FONTS.medium },
-              ]}
-            >
-              {formatMetric(p.v, k, settings.unit, { suffix: false })}
-            </T>
+            <View key={`${k}${p.id}`} style={[styles.value, { left: p.x - STEP / 2, top: p.y - 25 }]}>
+              <T
+                v="small"
+                tabular
+                color={line[k]}
+                // podklad, aby vybraným číslem neprocházela svislá čára
+                style={p.id === cur.id ? { fontFamily: FONTS.bold, backgroundColor: colors.bg } : { fontFamily: FONTS.medium }}
+              >
+                {chartValue(p.v, k, settings.unit)}
+              </T>
+            </View>
           )),
         )}
       </Reveal>
@@ -272,7 +273,7 @@ function Plot({
 const DATES_H = 36;
 
 const styles = StyleSheet.create({
-  value: { position: 'absolute', width: STEP, textAlign: 'center' },
+  value: { position: 'absolute', width: STEP, alignItems: 'center' },
   date: { position: 'absolute', width: STEP, alignItems: 'center', paddingTop: 2 },
   name: { position: 'absolute', left: 4, paddingRight: 6, fontFamily: FONTS.bold },
   // o kousek přes okraj textu, ať má graf co nejvíc místa
