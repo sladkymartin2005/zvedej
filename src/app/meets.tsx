@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
-import { DayCell, monthOf, MonthView } from '../components/CalendarPicker';
+import { DayCell, monthOf, MonthView, YearView } from '../components/CalendarPicker';
 import { ClubBadge } from '../components/ClubBadge';
 import { MeetChart } from '../components/MeetChart';
 import { isMedal, Medal } from '../components/Medal';
@@ -225,15 +225,47 @@ function ListHead({ count }: { count: number }) {
 
 /** Kalendář s vyznačenými dny závodů, pod ním závody zobrazeného měsíce. */
 function MeetCalendar({ meets, gender, own }: { meets: Meet[]; gender: Gender | null; own: boolean }) {
-  const { t, colors, locale } = useSettings();
+  const { t, settings, colors, locale } = useSettings();
+  const [view, setView] = useState<'month' | 'year'>('month');
   const list = useMemo(() => sortMeets(meets), [meets]);
   // otevře se na posledním závodě, ne na dnešku, kde často žádný není
   const [month, setMonth] = useState(() => monthOf(list[0].date));
   const shown = list.filter((m) => monthOf(m.date).getTime() === month.getTime());
   const away = (m: Meet) => Math.abs(monthOf(m.date).getTime() - month.getTime());
   const near = list.reduce((a, b) => (away(b) < away(a) ? b : a), list[0]);
+  const year = month.getFullYear();
+  const marked = useMemo(() => new Set(list.map((m) => m.date)), [list]);
+  const inYear = list.filter((m) => m.date.startsWith(`${year}-`)).length;
+  const picker = (
+    <Segmented
+      options={[
+        { key: 'month', label: t('meet.calMonth') },
+        { key: 'year', label: t('meet.calYear') },
+      ]}
+      value={view}
+      onChange={setView}
+      style={{ alignSelf: 'center', width: 180 }}
+    />
+  );
+  if (view === 'year')
+    return (
+      <ScrollView key="year" contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 4 }}>
+        {picker}
+        <YearView
+          year={year}
+          marked={marked}
+          summary={plural(settings.lang, 'meet', inYear)}
+          onYear={(y) => setMonth(new Date(y, month.getMonth(), 1))}
+          onMonth={(m) => {
+            setMonth(m);
+            setView('month');
+          }}
+        />
+      </ScrollView>
+    );
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <ScrollView key="month" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40, gap: 4 }}>
+      {picker}
       <MonthView
         month={month}
         onMonth={setMonth}
