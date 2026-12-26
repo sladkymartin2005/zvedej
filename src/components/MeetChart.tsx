@@ -55,10 +55,12 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
   const [sel, setSel] = useState<string | null>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  // rozestup po přiblížení; závod (i mezi dvěma) číslo `u` zůstává pod prsty v místě `x`
-  const [zoom, setZoom] = useState<{ step: number; u: number; x: number } | null>(null);
+  // rozestup po přiblížení a posun, při kterém zůstane pod prsty stejné místo grafu
+  const [zoom, setZoom] = useState<{ step: number; left: number } | null>(null);
   const at = useRef(0);
   const pinch = useRef({ step: 0, u: 0 });
+  // kam se graf teprve překreslí: další událost může přijít dřív a musí na to navázat
+  const pending = useRef<{ step: number; left: number } | null>(null);
   const line = LINE[isDark ? 'dark' : 'light'];
   // přítel, který hmotnost neukazuje: křivky Sinclairu a hmotnosti by byly vždy prázdné
   const metrics = own ? MEET_METRICS : MEET_METRICS.filter((k) => meets.some((m) => meetValue(m, k, gender)));
@@ -71,15 +73,19 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
   const { ref, panHandlers } = usePinch({
     start: (x) => {
       const node = Platform.OS === 'web' ? (scroll.current?.getScrollableNode() as HTMLElement | undefined) : undefined;
-      pinch.current = { step, u: ((node ? node.scrollLeft : at.current) + x - EDGE) / step };
+      const now = pending.current ?? { step, left: node ? node.scrollLeft : at.current };
+      pinch.current = { step: now.step, u: (now.left + x - EDGE) / now.step };
     },
     move: (scale, x) => {
       const next = Math.min(base * ZOOM, Math.max(fit, pinch.current.step * scale));
-      setZoom({ step: next, u: pinch.current.u, x });
+      const left = Math.min(EDGE * 2 + next * (list.length - 1) - w, Math.max(0, EDGE + pinch.current.u * next - x));
+      pending.current = { step: next, left };
+      setZoom({ step: next, left });
     },
   });
   useLayoutEffect(() => {
-    if (zoom) scroll.current?.scrollTo({ x: Math.max(0, EDGE + zoom.u * zoom.step - zoom.x), animated: false });
+    if (zoom) scroll.current?.scrollTo({ x: zoom.left, animated: false });
+    pending.current = null;
   }, [zoom]);
 
   if (list.length < 2) return <T muted>{t('meet.chartFew')}</T>;

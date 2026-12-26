@@ -7,7 +7,7 @@ type Node = React.ComponentRef<typeof View>;
 /** Přiblížení dvěma prsty. Na webu přes události prohlížeče, v nativní aplikaci přes dotyky z React Native. */
 export function usePinch(handlers: PinchHandlers) {
   const latest = React.useRef(handlers);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     latest.current = handlers;
   });
 
