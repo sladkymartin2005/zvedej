@@ -302,7 +302,10 @@ export interface Meet {
   /** YYYY-MM-DD */
   date: string;
   name: string;
+  /** město */
   place: string;
+  /** pořádající klub; undefined = zapsaný dřív, než se ukládal */
+  organizer?: string;
   /** klub, za který závodil (id ze seznamu ČSV, nebo vlastní název) */
   clubId: number | null;
   clubName: string | null;

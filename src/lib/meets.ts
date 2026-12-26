@@ -1,7 +1,8 @@
 import { sinclairTotal } from './categories';
 import { categorize } from './rss';
-import type { Gender, Meet, Profile, PrOrigin } from './types';
-import { formatNumber, formatWeight, toDisplay, type Unit } from './units';
+import type { FeedItem, Gender, Meet, Profile, PrOrigin } from './types';
+import { organizer, shortPlace } from './place';
+import { formatNumber, formatSinclair, formatWeight, toDisplay, type Unit } from './units';
 
 export type MeetLift = 'snatch' | 'cleanJerk' | 'total';
 /** Výkony, body Sinclairu a tělesná hmotnost, křivky grafu. */
@@ -46,14 +47,11 @@ export function meetValue(m: Meet, metric: MeetMetric, gender: Gender | null): n
   return metric === 'total' ? meetTotal(m) : m[metric];
 }
 
-/** Sinclair má vždy jedno desetinné místo (308,0), aby čísla ve sloupci lícovala. */
 export function formatMetric(v: number | null, metric: MeetMetric, unit: Unit, opts?: { suffix?: boolean }) {
   if (!v) return '–';
   // hmotnost na setiny jako na vážení, výkony na celá kila
   if (metric === 'weight') return `${formatNumber(toDisplay(v, unit), 2)}${opts?.suffix === false ? '' : ` ${unit}`}`;
-  return metric === 'sinclair'
-    ? formatNumber(v, 1).replace(/^\d+$/, `$&${formatNumber(0.5, 1)[1]}0`)
-    : formatWeight(v, unit, opts);
+  return metric === 'sinclair' ? formatSinclair(v) : formatWeight(v, unit, opts);
 }
 
 export function metricText(m: Meet, metric: MeetMetric, gender: Gender | null, unit: Unit) {
@@ -159,4 +157,16 @@ export function profilePrs(profile: Pick<Profile, 'prSnatch' | 'prCleanJerk'>, m
     next[lift] = { own, shown };
   }
   return { patch, origin: next };
+}
+
+/** Závody vybrané z kalendáře dřív, než se ukládal pořádající klub: doplní ho. Kde pořadatele někdo smazal, zůstane prázdný. */
+export function fillOrganizers(meets: Meet[], events: FeedItem[]): Meet[] {
+  return meets.flatMap((m) => {
+    if (m.organizer !== undefined) return [];
+    const e = events.find((x) => x.title === m.name && x.date === m.date);
+    const club = organizer(e?.place);
+    if (!club) return [];
+    // u některých adres se dřív jako místo uložil celý název klubu
+    return [{ ...m, organizer: club, place: m.place === club ? (shortPlace(e?.place) ?? m.place) : m.place }];
+  });
 }

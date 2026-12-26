@@ -238,5 +238,6 @@ const styles = StyleSheet.create({
   dates: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: AXIS },
   // o kousek přes okraj textu, ať má graf co nejvíc místa
   chart: { flex: 1, marginHorizontal: -12 },
-  check: { flex: 1, alignItems: 'center', gap: 2 },
+  // šířka podle obsahu: Sinclair se čtyřmi desetinnými místy je nejdelší
+  check: { flexGrow: 1, alignItems: 'center', gap: 2 },
 });

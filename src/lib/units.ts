@@ -38,6 +38,11 @@ export function formatNumber(n: number, decimals = 1) {
   return Number.isInteger(r) ? String(r) : r.toFixed(decimals).replace('.', DECIMAL);
 }
 
+/** Sinclair má všude čtyři desetinná místa, i nulová (308,0000), aby čísla ve sloupci lícovala. */
+export function formatSinclair(points: number) {
+  return points.toFixed(4).replace('.', DECIMAL);
+}
+
 export function formatWeight(kg: number | null | undefined, unit: Unit, opts?: { suffix?: boolean }) {
   if (kg === null || kg === undefined || Number.isNaN(kg)) return '—';
   const v = unit === 'kg' ? Math.round(kg) : Math.round(kgToLb(kg));

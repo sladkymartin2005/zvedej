@@ -28,7 +28,7 @@ import { toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
 import { formatMetric, givesMedals, MAX_KG, meetSinclair, meetTotal } from '../lib/meets';
 import { matchesSearch } from '../lib/search';
-import { shortPlace } from '../lib/place';
+import { organizer, shortPlace } from '../lib/place';
 import { categorize, isNonCompetition } from '../lib/rss';
 import { FONTS } from '../lib/theme';
 import type { FeedItem, Meet, Profile } from '../lib/types';
@@ -135,6 +135,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       rank: medals || !isMedal(m.rank) ? m.rank : null,
       name,
       place,
+      organizer: m.organizer?.trim() ?? '',
       note: m.note?.trim() || undefined,
     });
     allowLeave();
@@ -209,6 +210,12 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
               {m.name || t('meet.pick')}
             </T>
           </Line>
+          <InputLine
+            label={t('meet.organizer')}
+            value={m.organizer ?? ''}
+            maxLength={120}
+            onChangeText={(organizer) => set({ organizer })}
+          />
           <InputLine label={t('meet.place')} value={m.place} maxLength={120} onChangeText={(place) => set({ place })} />
           <Line label={t('meet.date')} onPress={() => setSheet('date')}>
             <T style={styles.value}>{formatDate(m.date, locale)}</T>
@@ -325,7 +332,12 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
               setSheet(null);
             }}
             onPick={(e) => {
-              set({ name: e.title, date: e.date ?? m.date, place: shortPlace(e.place) ?? '' });
+              set({
+                name: e.title,
+                date: e.date ?? m.date,
+                place: shortPlace(e.place) ?? '',
+                organizer: organizer(e.place) ?? '',
+              });
               setSheet(null);
             }}
           />

@@ -9,6 +9,7 @@ import type { Gender } from '../../lib/types';
 import {
   formatBodyweight,
   formatNumber,
+  formatSinclair,
   formatWeight,
   kgToLb,
   lbToKg,
@@ -474,7 +475,7 @@ function SinclairCalc() {
           {t('tr.coef')} {formatNumber(coef, 4)}
         </T>
         <SlotNumber
-          text={`${sinclairTotal(gender, bw, total).toFixed(2).replace('.', formatNumber(0.5)[1])} ${t('tr.points')}`}
+          text={`${formatSinclair(sinclairTotal(gender, bw, total))} ${t('tr.points')}`}
           height={28}
           style={styles.result}
         />
