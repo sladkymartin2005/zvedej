@@ -83,10 +83,10 @@ export const BLUE = {
   950: '#07142A',
 };
 
-/** Zlatá karta za splněný týdenní cíl: přechod zlaté s odleskem a barva písma na ní (stejná v obou režimech). */
+/** Zlatá karta za splněný týdenní cíl: přechod zlaté (odlesk kreslí TiltCard) a barva písma na ní (stejná v obou režimech). */
 export const GOLD_CARD = {
-  colors: ['#D9A01E', '#F0B733', '#FFD766', '#FFEDB0', '#F5C044', '#DDA524'],
-  locations: [0, 0.26, 0.45, 0.52, 0.63, 1],
+  colors: ['#D9A01E', '#F2BB38', '#F8C94F', '#F0B733', '#DDA524'],
+  locations: [0, 0.3, 0.5, 0.7, 1],
   ink: '#00335C',
   check: '#FFD766',
 } as const;

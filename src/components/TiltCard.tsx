@@ -16,12 +16,13 @@ const CATCH_MS = 180;
 const TILT_X: Track = { input: [-1, 1], tiltX: [TILT, -TILT] };
 const TILT_Y: Track = { input: [-1, 1], tiltY: [-TILT, TILT] };
 const SHINE: Track = { input: [0, 1], opacity: [0, 1] };
+const STAY: Track = { input: [0, 1], opacity: [1, 1] };
 
 const WEB = Platform.OS === 'web';
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 /**
- * Karta, která se pod prstem (na počítači pod myší) nakloní a přejede po ní odlesk. Po puštění se pružně vrátí.
+ * Karta, která se pod prstem (na počítači pod myší) nakloní a odlesk na ní jede přesně pod ním. Po puštění se pružně vrátí.
  * Svislé posouvání stránky má přednost, tah do strany patří kartě. Při omezení pohybu zůstane v klidu.
  */
 export function TiltCard({
@@ -29,6 +30,7 @@ export function TiltCard({
   style,
   backdrop,
   shine = 0.3,
+  always = false,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -36,6 +38,8 @@ export function TiltCard({
   backdrop?: React.ReactNode;
   /** síla odlesku 0–1, na světlé ploše musí být větší */
   shine?: number;
+  /** odlesk je vidět i v klidu (uprostřed) a pod prst se jen přesune */
+  always?: boolean;
 }) {
   const [px] = React.useState(() => new Glide(0, 0.002));
   const [py] = React.useState(() => new Glide(0, 0.002));
@@ -107,9 +111,10 @@ export function TiltCard({
         onResponderTerminate: touch.end,
       };
 
-  // odlesk jede proti náklonu jako světlo odražené od lesklé plochy
-  const shineX: Track = { input: [-1, 1], translateX: [-size.w * 0.6, size.w * 0.1] };
-  const shineY: Track = { input: [-1, 1], translateY: [-size.h * 0.5, size.h * 0.1] };
+  // pás odlesku má střed přesně pod prstem; je tak dlouhý, aby přesahoval kartu, i když je prst u kraje
+  const shineX: Track = { input: [-1, 1], translateX: [-size.w / 2, size.w / 2] };
+  const shineY: Track = { input: [-1, 1], translateY: [-size.h / 2, size.h / 2] };
+  const band = { w: size.w * 0.55, h: size.h * 3 + size.w };
   return (
     <View
       ref={root}
@@ -121,15 +126,28 @@ export function TiltCard({
         <GlideView glide={px} track={TILT_Y} style={style}>
           {backdrop}
           {size.w > 0 && (
-            <GlideView glide={lit} track={SHINE} pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
+            <GlideView glide={lit} track={always ? STAY : SHINE} pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
               <GlideView glide={px} track={shineX} style={StyleSheet.absoluteFill}>
-                <GlideView glide={py} track={shineY} style={{ width: size.w * 1.5, height: size.h * 1.4 }}>
+                <GlideView glide={py} track={shineY} style={StyleSheet.absoluteFill}>
                   <LinearGradient
-                    colors={[0, 0.6, 1, 0.6, 0].map((a) => withAlpha(FLAG.white, a * shine)) as [string, string, ...string[]]}
-                    locations={[0.25, 0.42, 0.5, 0.58, 0.75]}
+                    colors={
+                      [0, 0.25, 0.75, 1, 0.75, 0.25, 0].map((a) => withAlpha(FLAG.white, a * shine)) as [
+                        string,
+                        string,
+                        ...string[],
+                      ]
+                    }
+                    locations={[0, 0.2, 0.42, 0.5, 0.58, 0.8, 1]}
                     start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={StyleSheet.absoluteFill}
+                    end={{ x: 1, y: 0 }}
+                    style={{
+                      position: 'absolute',
+                      left: (size.w - band.w) / 2,
+                      top: (size.h - band.h) / 2,
+                      width: band.w,
+                      height: band.h,
+                      transform: [{ rotate: '25deg' }],
+                    }}
                   />
                 </GlideView>
               </GlideView>
