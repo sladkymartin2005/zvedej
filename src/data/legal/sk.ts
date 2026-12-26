@@ -21,7 +21,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       p: [
         'Účet: e-mail, heslo (len v zašifrovanej podobe, nevieme ho prečítať), meno, priezvisko, dátum narodenia, krajina kvôli vekovej hranici a čas súhlasu s podmienkami. Bez nich sa účet založiť nedá.',
         'Profil, ktorý vyplníš dobrovoľne: fotka, motto, klub, pohlavie, ročník, veková a hmotnostná kategória, osobáky, telesná hmotnosť a nastavenie viditeľnosti.',
-        'Tréningy: plány, zapísané nástupy, maximá, poznámky, hodnotenie tréningu a história pretekov.',
+        'Tréningy: plány, zapísané nástupy, maximá, poznámky, hodnotenie tréningu, história pretekov a preteky, na ktoré ideš.',
         'Denník regenerácie, len keď ho zapneš: spánok, energia, únava svalov, nálada, bolesť alebo zranenie. To sú údaje o zdraví. Zdravotné údaje prosím nepíš do poznámok k tréningu, tie takú ochranu nemajú.',
         'Výzva a videá: nahrané videá a ich náhľady, popisky, lajky a nahlásenia.',
         'Komunikácia: priateľstvá, spojenie s trénerom, správy, blokovanie a nahlásenia. Správy nečítame. Výnimkou je správa, ktorú niekto nahlási: tú uvidí správca, ktorý nahlásenie rieši.',

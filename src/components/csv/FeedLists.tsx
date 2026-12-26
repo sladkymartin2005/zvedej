@@ -6,12 +6,13 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { SNAPSHOT_AT } from '../../data/feedSnapshot';
 import { useFeed, useResults } from '../../hooks/useFeed';
+import { useGoing, useGoingRefresh } from '../../hooks/useGoing';
 import { formatDate } from '../../lib/date';
-import { resultTitle } from '../../lib/rss';
+import { isNonCompetition, resultTitle } from '../../lib/rss';
 import type { EventCategory, FeedItem, ResultItem } from '../../lib/types';
 import { FLAG, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Banner, Card, Empty, GridCell, Loading, Row, Segmented, T, useCardGrid } from '../ui';
+import { Banner, Card, Chip, Empty, GridCell, Loading, PressScale, Row, Segmented, T, useCardGrid } from '../ui';
 import { Sections, usePager } from '../Sections';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
@@ -43,6 +44,7 @@ type Tab = (typeof TABS)[number];
 export function CalendarSections() {
   const { t, colors, locale } = useSettings();
   const feed = useFeed('calendar');
+  useGoingRefresh(feed);
   const grid = useCardGrid(12);
   const today = useToday();
   const [tab, setTab] = useState<Tab>('upcoming');
@@ -142,60 +144,70 @@ export function ResultsList() {
 export function EventCard({ item, locale, past }: { item: FeedItem; locale: string; past: boolean }) {
   const { colors, t } = useSettings();
   const catStyle = useCategoryStyle()(item.category);
+  const going = useGoing();
+  const canGo = !past && !!item.date && !isNonCompetition(item.title);
   const d = item.date ? new Date(`${item.date}T12:00:00`) : null;
   const month = d ? new Intl.DateTimeFormat(locale, { month: 'short' }).format(d).replace('.', '') : '';
   return (
-    <Card
-      onPress={() => open(item.link)}
-      style={{
-        flexDirection: 'row',
-        gap: 16,
-        alignItems: 'center',
-        opacity: past ? 0.92 : 1,
-      }}
-    >
-      <View style={[styles.dateBox, { backgroundColor: catStyle.color }]}>
-        <T v="h2" color={FLAG.white} style={{ lineHeight: 26 }}>
-          {d ? d.getDate() : '?'}
-        </T>
-        <T v="caption" color="rgba(255,255,255,0.92)" style={{ fontWeight: '700', textTransform: 'uppercase' }}>
-          {month}
-        </T>
-      </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <T v="h3" numberOfLines={2}>
-          {item.title}
-        </T>
-        {item.endDate && item.endDate !== item.date && (
-          <T v="small" muted>
-            {formatDate(item.date, locale)} – {formatDate(item.endDate, locale)}
+    <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center', opacity: past ? 0.92 : 1 }}>
+      <PressScale
+        onPress={() => open(item.link)}
+        scaleTo={0.98}
+        style={{ flex: 1, flexDirection: 'row', gap: 16, alignItems: 'center' }}
+      >
+        <View style={[styles.dateBox, { backgroundColor: catStyle.color }]}>
+          <T v="h2" color={FLAG.white} style={{ lineHeight: 26 }}>
+            {d ? d.getDate() : '?'}
           </T>
-        )}
-        {item.place && (
-          <Row gap={4}>
-            <Ionicons name="location-outline" size={14} color={colors.textMuted} />
-            <T v="small" muted numberOfLines={1} style={{ flex: 1 }}>
-              {item.place}
+          <T v="caption" color="rgba(255,255,255,0.92)" style={{ fontWeight: '700', textTransform: 'uppercase' }}>
+            {month}
+          </T>
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <T v="h3" numberOfLines={3}>
+            {item.title}
+          </T>
+          {item.endDate && item.endDate !== item.date && (
+            <T v="small" muted>
+              {formatDate(item.date, locale)} – {formatDate(item.endDate, locale)}
             </T>
-          </Row>
-        )}
-        <Row gap={8}>
-          <View style={[styles.tag, { backgroundColor: catStyle.soft.bg }]}>
-            <T v="caption" color={catStyle.soft.fg} style={{ fontWeight: '700' }}>
-              {catStyle.label}
-            </T>
-          </View>
-          {!!item.attachments?.length && (
+          )}
+          {item.place && (
             <Row gap={4}>
-              <Ionicons name="document-attach-outline" size={14} color={colors.primaryText} />
-              <T v="caption" color={colors.primaryText}>
-                {t('csv.attachments')}: {item.attachments.length}
+              <Ionicons name="location-outline" size={14} color={colors.textMuted} />
+              <T v="small" muted numberOfLines={1} style={{ flex: 1 }}>
+                {item.place}
               </T>
             </Row>
           )}
-        </Row>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <Row gap={8}>
+            <View style={[styles.tag, { backgroundColor: catStyle.soft.bg }]}>
+              <T v="caption" color={catStyle.soft.fg} style={{ fontWeight: '700' }}>
+                {catStyle.label}
+              </T>
+            </View>
+            {!!item.attachments?.length && (
+              <Row gap={4}>
+                <Ionicons name="document-attach-outline" size={14} color={colors.primaryText} />
+                <T v="caption" color={colors.primaryText}>
+                  {t('csv.attachments')}: {item.attachments.length}
+                </T>
+              </Row>
+            )}
+          </Row>
+        </View>
+      </PressScale>
+      {canGo ? (
+        <Chip
+          label={t('going.mark')}
+          icon={going.isGoing(item.id) ? 'checkmark' : undefined}
+          on={going.isGoing(item.id)}
+          accessibilityLabel={`${t('going.mark')}: ${item.title}`}
+          onPress={() => going.toggle(item)}
+        />
+      ) : (
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} aria-hidden />
+      )}
     </Card>
   );
 }

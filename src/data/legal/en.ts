@@ -21,7 +21,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       p: [
         'Account: e-mail, password (encrypted only, we cannot read it), first and last name, date of birth, country because of the age limit, and when you accepted the terms. An account cannot be created without these.',
         'Profile, filled in voluntarily: photo, motto, club, gender, year of birth, age group and weight category, personal records, bodyweight and visibility settings.',
-        'Training: plans, logged sets, maxes, notes, workout ratings and competition history.',
+        'Training: plans, logged sets, maxes, notes, workout ratings, competition history and competitions you plan to attend.',
         'Recovery diary, only if you turn it on: sleep, energy, muscle fatigue, mood, pain or injury. This is health data. Please do not write health information into workout notes, they do not have the same protection.',
         'Challenge and videos: uploaded videos and their previews, captions, likes and reports.',
         'Communication: friendships, coach connections, messages, blocks and reports. We do not read messages. The exception is a message somebody reports: the administrator handling the report will see it.',

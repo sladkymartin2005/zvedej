@@ -21,7 +21,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       p: [
         'Účet: e-mail, heslo (jen v zašifrované podobě, neumíme ho přečíst), jméno, příjmení, datum narození, země kvůli věkové hranici a čas souhlasu s podmínkami. Bez nich účet založit nejde.',
         'Profil, který vyplníš dobrovolně: fotka, motto, klub, pohlaví, ročník, věková a hmotnostní kategorie, osobáky, tělesná hmotnost a nastavení viditelnosti.',
-        'Tréninky: plány, zapsané nástupy, maxima, poznámky, hodnocení tréninku a historie závodů.',
+        'Tréninky: plány, zapsané nástupy, maxima, poznámky, hodnocení tréninku, historie závodů a závody, na které jedeš.',
         'Deník regenerace, jen když ho zapneš: spánek, energie, únava svalů, nálada, bolest nebo zranění. To jsou údaje o zdraví. Zdravotní údaje prosím nepiš do poznámek k tréninku, ty takovou ochranu nemají.',
         'Výzva a videa: nahraná videa a jejich náhledy, popisky, lajky a nahlášení.',
         'Komunikace: přátelství, spojení s trenérem, zprávy, blokování a nahlášení. Zprávy nečteme. Výjimkou je zpráva, kterou někdo nahlásí: tu uvidí správce, který nahlášení řeší.',

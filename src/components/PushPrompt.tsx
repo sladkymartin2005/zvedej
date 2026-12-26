@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { needsHomeScreen, pushSupported, registerDevice, requestNotificationPermission } from '../lib/push';
+import { useEnablePush } from '../hooks/useEnablePush';
+import { needsHomeScreen, pushSupported } from '../lib/push';
 import { radius, rounded } from '../lib/theme';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
@@ -13,11 +14,11 @@ import { HitArea } from './HitArea';
  * Povolení se musí vyžádat přímo klepnutím – Safari se jinak vůbec nezeptá.
  */
 export function PushPrompt() {
+  const enablePush = useEnablePush();
   const { t, settings, update, colors } = useSettings();
   const { session } = useAuth();
   // po klepnutí na „Povolit“ už výzvu nezobrazujeme (rozhodnutí si pamatuje prohlížeč)
   const [answered, setAnswered] = useState(false);
-  const names = { social: t('push.channelSocial'), reminders: t('push.channelReminders') };
 
   const state: 'hidden' | 'ask' | 'home' =
     !session || session.isAnonymous || settings.pushPromptDismissed || answered
@@ -52,9 +53,7 @@ export function PushPrompt() {
             icon="notifications"
             title={t('push.allow')}
             onPress={async () => {
-              const ok = await requestNotificationPermission(names);
-              const prefs = { coach: settings.notifyCoach, messages: settings.notifyMessages, messageText: settings.notifyMessageText };
-              if (ok) await registerDevice(settings.lang, prefs, names);
+              await enablePush();
               setAnswered(true);
             }}
           />

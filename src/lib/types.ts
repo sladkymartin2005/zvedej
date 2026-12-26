@@ -319,6 +319,20 @@ export interface Meet {
   updatedAt: string;
 }
 
+/** Závod z kalendáře svazu, u kterého si člověk klepl na „Jedu“. Čte ho i databáze (remind_meets) kvůli upozorněním. */
+export interface GoingMeet {
+  /** id akce v kalendáři svazu */
+  id: string;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  endDate: string | null;
+  place: string | null;
+  /** false = označení zrušené */
+  going: boolean;
+  updatedAt: string;
+}
+
 export type PrOrigin = Partial<Record<'snatch' | 'cleanJerk', { own: number; shown: number }>>;
 
 export interface CustomDrill {
@@ -360,6 +374,8 @@ export interface TrainingData {
   customDrills?: CustomDrill[];
   /** historie vlastních závodů */
   meets?: Meet[];
+  /** závody, na které jede (odpočet a upozornění) */
+  goingMeets?: GoingMeet[];
   /** osobáky v profilu převzaté ze závodů: co tam bylo předtím (own) a co jsme zapsali (shown) */
   prOrigin?: PrOrigin;
   /** kdy se naposled změnila jedna položka (max:<cvik>, consent, share) nebo smazal den deníku (well:<datum>) – pro spojení dvou zařízení */
