@@ -13,7 +13,7 @@ import { formatDate, nextMonday, toISODate, todayISO } from '../../lib/date';
 import { confirm, notify, undoToast } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/id';
-import { dayLabel, planWeek } from '../../lib/training';
+import { dayLabel, isArchivedPlan, planWeek } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatNumber, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -78,7 +78,8 @@ function PlanEditor({ id, athlete }: { id: string; athlete?: string }) {
     return final;
   };
 
-  if (existing?.fromCoach) return <CoachPlanView plan={existing} />;
+  // smazaný plán zůstane na obrazovce, než se zavře
+  if (plan.fromCoach) return <CoachPlanView plan={existing ?? plan} />;
 
   /* ---------------------------- průvodce ---------------------------- */
   if (wizard) {
@@ -563,6 +564,18 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
             onPress={() => {
               training.activatePlan(plan.id);
               router.back();
+            }}
+          />
+        )}
+        {isArchivedPlan(plan, today) && (
+          <Button
+            kind="ghost"
+            icon="trash-outline"
+            title={t('common.delete')}
+            onPress={() => {
+              const undo = training.removeWithUndo('plan', plan.id);
+              router.back();
+              undoToast(t('undo.plan'), t('common.undo'), undo);
             }}
           />
         )}

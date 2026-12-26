@@ -1312,6 +1312,12 @@ export function createSupabaseBackend(): Backend {
     async markAssignedPlansSeen() {
       await sb.rpc('mark_assigned_plans_seen');
     },
+    async dropAssignedPlan(id) {
+      const me = await myId();
+      if (!me) return;
+      const { error } = await sb.from('assigned_plans').delete().eq('id', id).eq('athlete_id', me);
+      if (error) throw error;
+    },
     async listComments(athleteId, logId) {
       const { data, error } = await sb
         .from('workout_comments')

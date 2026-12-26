@@ -70,7 +70,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Activating and changing',
-        a: 'Only one plan is active at a time. That’s the one you see in Training → Today. You can edit, duplicate or archive a plan, or choose “Change from next week” (the old version stays in your history).',
+        a: 'Only one plan is active at a time. That’s the one you see in Training → Today. You can edit, duplicate or archive a plan, or choose “Change from next week” (the old version stays in your history). To delete a plan in the Archive, tap the bin on the right of its card. Logged workouts stay in your log.',
       },
       {
         q: 'Plan library',
@@ -78,7 +78,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Plan from your coach',
-        a: 'When your coach sends you a plan, it appears in Training → Today marked “From coach” and you get a notification. Your coach’s changes reach you automatically.',
+        a: 'When your coach sends you a plan, it appears in Training → Today marked “From coach” and you get a notification. Your coach’s changes reach you automatically. You can delete an old plan from your coach in the Archive. Your coach can then send it again.',
       },
     ],
   },

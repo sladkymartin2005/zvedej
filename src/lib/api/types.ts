@@ -244,6 +244,8 @@ export interface Backend {
   getCoach(coachId: string): Promise<Profile | null>;
   myAssignedPlans(): Promise<AssignedPlan[]>;
   markAssignedPlansSeen(): Promise<void>;
+  /** svěřenec smaže plán, který mu poslal trenér */
+  dropAssignedPlan(id: string): Promise<void>;
   // komentáře a videa k tréninkům
   listComments(athleteId: string, logId: string): Promise<WorkoutComment[]>;
   addComment(athleteId: string, logId: string, body: string): Promise<WorkoutComment>;

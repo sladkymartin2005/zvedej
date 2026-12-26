@@ -148,6 +148,10 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
       ]);
     if (pathname === '/rest/v1/assigned_plans' && method === 'GET')
       return rows(state.assigned.map((a) => ({ ...a, coach: { first_name: friend.first_name, last_name: friend.last_name } })));
+    if (pathname === '/rest/v1/assigned_plans' && method === 'DELETE') {
+      state.assigned = state.assigned.filter((a) => searchParams.get('id') !== `eq.${a.id}`);
+      return route.fulfill({ status: 204, headers });
+    }
     if (pathname === '/rest/v1/rpc/accept_coach') {
       state.joined = req.postDataJSON().p_coach;
       return route.fulfill({ status: 204, headers });

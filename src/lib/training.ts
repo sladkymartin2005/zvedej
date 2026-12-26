@@ -467,15 +467,23 @@ export function maxLiftIds(data: TrainingData) {
   return Array.from(new Set([...MAX_LIFTS, ...(data.maxLifts ?? []), ...Object.keys(data.maxes)]));
 }
 
+/** id, pod kterým má svěřenec uložený plán od trenéra */
+export const coachPlanId = (a: Pick<AssignedPlan, 'id'>) => `coach-${a.id}`;
+
+/** Plán patří do Archivu: člověk ho tam dal, nebo už skončil. */
+export const isArchivedPlan = (p: TrainingPlan, today = todayISO()) =>
+  p.status === 'archived' || (p.status === 'active' && !!p.endDate && p.endDate < today);
+
 /**
  * Promítne plány od trenéra do tréninkových dat svěřence.
  * Nový plán se přidá jako aktivní, změněný se přepíše (stav a konec ponechá svěřenec),
- * plán, který trenér odebral, se archivuje. Bez změny vrací stejný objekt.
+ * plán, který trenér odebral, se archivuje, a ten, který svěřenec smazal, se nevrátí. Bez změny vrací stejný objekt.
  */
 export function mergeAssignedPlans(data: TrainingData, assigned: AssignedPlan[]): TrainingData {
   let changed = false;
   const today = todayISO();
-  const ids = new Set(assigned.map((a) => `coach-${a.id}`));
+  const deleted = new Set(data.deleted);
+  const ids = new Set(assigned.map(coachPlanId));
   const plans = data.plans.map((p) => {
     if (p.fromCoach && !ids.has(p.id) && p.status === 'active') {
       changed = true;
@@ -484,7 +492,9 @@ export function mergeAssignedPlans(data: TrainingData, assigned: AssignedPlan[])
     return p;
   });
   for (const a of assigned) {
-    const id = `coach-${a.id}`;
+    const id = coachPlanId(a);
+    // svěřenec plán smazal, server o tom ještě neví
+    if (deleted.has(id)) continue;
     const i = plans.findIndex((p) => p.id === id);
     const existing = i >= 0 ? plans[i] : null;
     // do archivu ho dal výpadek serveru, ne svěřenec (ten by zanechal statusAt): vrátí se, pokud mezitím nejede jiný plán

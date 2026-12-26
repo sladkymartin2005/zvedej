@@ -297,6 +297,44 @@ test('výpadek serveru neodklidí plán od trenéra', async ({ page, backend }) 
   await expect(page.getByText('Od trenéra Eva Zkušební')).toBeVisible();
 });
 
+test('plán z archivu jde smazat, vrátit a od trenéra se už nevrátí', async ({ page, backend }) => {
+  const createdAt = `${day(40)}T10:00:00Z`;
+  const old = {
+    startDate: day(40),
+    endDate: day(12),
+    status: 'archived' as const,
+    statusAt: createdAt,
+    days: [],
+    createdAt,
+    updatedAt: createdAt,
+  };
+  const plan = { ...old, id: 'p1', name: 'Blok od trenérky' };
+  backend.assigned = [
+    { id: 'a1', coach_id: FRIEND_ID, athlete_id: USER_ID, source_plan_id: 'p1', plan, updated_at: createdAt, seen_at: createdAt },
+  ];
+  const fromCoach = { coachId: FRIEND_ID, coachName: 'Eva Zkušební', assignmentId: 'a1' };
+  seed(backend, {
+    plans: [
+      { ...old, id: 'p0', name: 'Letní blok' },
+      { ...plan, id: 'coach-a1', fromCoach },
+    ],
+  });
+  await login(page);
+  await page.goto('./plans');
+  // zmizí hned a „Vrátit“ ho vrátí
+  await page.getByRole('button', { name: 'Smazat: Letní blok' }).click();
+  await expect(page.getByText('Letní blok')).toBeHidden();
+  await page.getByRole('button', { name: 'Vrátit' }).click();
+  await expect(page.getByText('Letní blok')).toBeVisible();
+  // plán od trenéra se smaže i na serveru
+  await page.getByRole('button', { name: 'Smazat: Blok od trenérky' }).click();
+  await expect(page.getByText('Blok od trenérky')).toBeHidden();
+  await expect.poll(() => backend.assigned.length).toBe(0);
+  await page.reload();
+  await expect(page.getByText('Letní blok')).toBeVisible();
+  await expect(page.getByText('Blok od trenérky')).toBeHidden();
+});
+
 test('deník ukazuje vybraný den, celý týden a starší týdny na jednom řádku', async ({ page, backend }) => {
   // středa a pátek minulého týdne a jeden trénink o týden dřív, ať zkouška nezáleží na dnešním dni
   const monday = ((pragueNow().getDay() + 6) % 7) + 7;

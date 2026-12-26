@@ -88,6 +88,14 @@ describe('Plány od trenéra', () => {
     const lost = mergeAssignedPlans(mergeAssignedPlans(base, [assigned]), []);
     expect(mergeAssignedPlans(lost, [assigned]).plans[0]).toMatchObject({ status: 'active', endDate: null });
   });
+  test('plán, který svěřenec smazal, se nevrátí ani po úpravě od trenéra', () => {
+    const d = mergeAssignedPlans(base, [assigned]);
+    const gone = { ...d, plans: [], deleted: ['coach-a1'] };
+    expect(mergeAssignedPlans(gone, [assigned])).toBe(gone);
+    expect(mergeAssignedPlans(gone, [{ ...assigned, updatedAt: 'u2' }])).toBe(gone);
+    // znovu poslaný plán má na serveru nové id
+    expect(mergeAssignedPlans(gone, [{ ...assigned, id: 'a2' }]).plans[0]).toMatchObject({ id: 'coach-a2', status: 'active' });
+  });
   test('plán, který svěřenec archivoval sám nebo nahradil jiným, zůstane v archivu', () => {
     const d = mergeAssignedPlans(base, [assigned]);
     const own = { ...d, plans: d.plans.map((p) => ({ ...p, status: 'archived' as const, statusAt: '2026-12-01T10:00:00Z' })) };

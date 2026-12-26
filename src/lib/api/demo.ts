@@ -1295,6 +1295,13 @@ export function createDemoBackend(): Backend {
         (await get<AssignedPlan[]>(K.assigned, [])).map((a) => (a.athleteId === me && !a.seenAt ? { ...a, seenAt: now } : a)),
       );
     },
+    async dropAssignedPlan(id) {
+      const me = (await session())?.userId;
+      await set(
+        K.assigned,
+        (await get<AssignedPlan[]>(K.assigned, [])).filter((a) => !(a.id === id && a.athleteId === me)),
+      );
+    },
     async listComments(athleteId, logId) {
       return (await get<WorkoutComment[]>(K.comments, []))
         .filter((c) => c.athleteId === athleteId && c.logId === logId)

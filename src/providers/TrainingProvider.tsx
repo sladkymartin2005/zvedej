@@ -7,6 +7,7 @@ import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import {
   clonePlan,
+  coachPlanId,
   isLogged,
   mergeAssignedPlans,
   withActivePlan,
@@ -161,7 +162,11 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
     if (userId === 'anon') return;
     try {
       const assigned = await api.myAssignedPlans();
-      if (store.loadedFor === userId) store.mutate((d) => mergeAssignedPlans(d, assigned));
+      if (store.loadedFor !== userId) return;
+      // plány, které svěřenec smazal, se smažou i na serveru (bez signálu to vyjde příště)
+      const deleted = new Set(store.getSnapshot().data.deleted);
+      for (const a of assigned) if (deleted.has(coachPlanId(a))) api.dropAssignedPlan(a.id).catch(() => {});
+      store.mutate((d) => mergeAssignedPlans(d, assigned));
     } catch {
       // bez signálu – plány od trenéra se stáhnou příště
     }
@@ -449,10 +454,12 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       setWellnessShareCoach: (on) => mutate((d) => ({ ...d, wellnessShareCoach: on, stamps: stamped(d, 'share') })),
       removeWithUndo: (kind, id) => {
         setHidden((h) => new Set(h).add(id));
+        const fromCoach = kind === 'plan' && data.plans.some((p) => p.id === id && p.fromCoach);
         const run = () => {
           removals.current.delete(id);
           remove(kind, id);
           unhide(id);
+          if (fromCoach) syncCoachPlans();
         };
         removals.current.set(id, { timer: setTimeout(run, UNDO_MS), run });
         return () => {

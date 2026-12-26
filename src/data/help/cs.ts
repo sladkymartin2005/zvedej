@@ -70,7 +70,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Aktivace a změny',
-        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo zvolit „Změnit od příštího týdne“ (stará verze zůstane v historii).',
+        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo zvolit „Změnit od příštího týdne“ (stará verze zůstane v historii). Plán v Archivu smažeš košem vpravo na jeho kartě, zapsané tréninky v deníku zůstanou.',
       },
       {
         q: 'Knihovna plánů',
@@ -78,7 +78,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Plán od trenéra',
-        a: 'Když ti trenér pošle plán, objeví se v Tréninky → Dnes s označením „Od trenéra“ a dostaneš upozornění. Úpravy od trenéra se ti promítnou automaticky.',
+        a: 'Když ti trenér pošle plán, objeví se v Tréninky → Dnes s označením „Od trenéra“ a dostaneš upozornění. Úpravy od trenéra se ti promítnou automaticky. Starý plán od trenéra smažeš v Archivu. Trenér ti ho pak může poslat znovu.',
       },
     ],
   },
