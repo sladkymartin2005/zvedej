@@ -7,7 +7,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { T } from '../ui';
 
-/** Nenápadný řádek nad kartami závodů: kolik zbývá do nejbližšího závodu se zapnutým zvonkem. Bez něj se nic neukáže. */
+/** Nenápadný řádek nad kartami závodů: kolik zbývá do nejbližšího závodu s hvězdičkou. Bez něj se nic neukáže. */
 export function CountdownLine({ today }: { today: string }) {
   const { t, colors, settings } = useSettings();
   const { data } = useTraining();

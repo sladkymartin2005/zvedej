@@ -35,7 +35,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Kalendár pretekov',
-        a: 'Zväz → Preteky → Kalendár. Ukazuje nadchádzajúce a uplynulé preteky a výsledky Českého zväzu vzpierania. Farba pri pretekoch: červená = majstrovstvá Česka, modrá = liga, sivá = ostatné súťaže. Klepnutím na preteky otvoríš detail s prílohami (propozície, štartovky, výsledky). Pri pretekoch, na ktoré sa chystáš, klepni na zvonček: vo Zväze nad pretekmi uvidíš, koľko dní zostáva, a príde ti upozornenie mesiac vopred, potom tri, dva a jeden týždeň vopred a deň vopred. Ďalším klepnutím zvonček vypneš.',
+        a: 'Zväz → Preteky → Kalendár. Ukazuje nadchádzajúce a uplynulé preteky a výsledky Českého zväzu vzpierania. Farba pri pretekoch: červená = majstrovstvá Česka, modrá = liga, sivá = ostatné súťaže. Klepnutím na preteky otvoríš detail s prílohami (propozície, štartovky, výsledky). Pri pretekoch, na ktoré sa chystáš, klepni na hviezdičku: vo Zväze nad pretekmi uvidíš, koľko dní zostáva, a príde ti upozornenie mesiac vopred, potom tri, dva a jeden týždeň vopred a deň vopred. Ďalším klepnutím označenie zrušíš.',
       },
       {
         q: 'Novinky',
@@ -220,7 +220,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Čo ti príde a ako to zapnúť',
-        a: 'Nastavenia → Upozornenia: nový plán a komentáre od trénera, nové správy, žiadosti o priateľstvo a blížiace sa preteky, pri ktorých máš v kalendári zapnutý zvonček. Potrebuješ na ne účet. Na iPhone (iOS 16.4 a novší) si aplikáciu najprv pridaj na plochu: v Safari Zdieľať → Pridať na plochu.',
+        a: 'Nastavenia → Upozornenia: nový plán a komentáre od trénera, nové správy, žiadosti o priateľstvo a blížiace sa preteky, pri ktorých máš v kalendári hviezdičku. Potrebuješ na ne účet. Na iPhone (iOS 16.4 a novší) si aplikáciu najprv pridaj na plochu: v Safari Zdieľať → Pridať na plochu.',
       },
       {
         q: 'Pripomienka tréningu a preteky',

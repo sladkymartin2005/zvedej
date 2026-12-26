@@ -35,7 +35,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Competition calendar',
-        a: 'Federation → Competitions → Calendar. It shows upcoming and past competitions and results of the Czech Weightlifting Federation. The colour tells you the type: red = Czech championships, blue = league, grey = other competitions. Tap a competition to open its details with attachments (regulations, start lists, results). The attachments are in Czech. For a competition you plan to attend, tap the bell: Federation shows how many days are left above the competitions, and you get a reminder a month before, then three, two and one week before and the day before. Tap again to turn it off.',
+        a: 'Federation → Competitions → Calendar. It shows upcoming and past competitions and results of the Czech Weightlifting Federation. The colour tells you the type: red = Czech championships, blue = league, grey = other competitions. Tap a competition to open its details with attachments (regulations, start lists, results). The attachments are in Czech. For a competition you plan to attend, tap the star: Federation shows how many days are left above the competitions, and you get a reminder a month before, then three, two and one week before and the day before. Tap again to undo it.',
       },
       {
         q: 'News',
@@ -220,7 +220,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'What you’ll get and how to turn it on',
-        a: 'Settings → Notifications: a new plan and comments from your coach, new messages, friend requests and upcoming competitions with the bell turned on in the calendar. You need an account for them. On iPhone (iOS 16.4 or later) first add the app to your Home Screen: in Safari, Share → Add to Home Screen.',
+        a: 'Settings → Notifications: a new plan and comments from your coach, new messages, friend requests and upcoming competitions you starred in the calendar. You need an account for them. On iPhone (iOS 16.4 or later) first add the app to your Home Screen: in Safari, Share → Add to Home Screen.',
       },
       {
         q: 'Workout reminder and competitions',

@@ -203,7 +203,7 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
   );
 }
 
-/** Malý zvonek (odpočet a upozornění na závod) v pravém dolním rohu karty; leží vedle odkazu na závod, ne v něm. */
+/** Malá hvězdička (odpočet a upozornění na závod) v pravém dolním rohu karty; leží vedle odkazu na závod, ne v něm. */
 function GoingMark({ item }: { item: FeedItem }) {
   const { t, colors, tap } = useSettings();
   const going = useGoing();
@@ -222,7 +222,7 @@ function GoingMark({ item }: { item: FeedItem }) {
     >
       <HitArea slop={14} />
       <Ionicons
-        name={on ? 'notifications' : 'notifications-outline'}
+        name={on ? 'star' : 'star-outline'}
         size={18}
         color={on ? colors.primaryText : colors.textMuted}
       />

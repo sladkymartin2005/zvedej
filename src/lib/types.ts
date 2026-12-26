@@ -319,7 +319,7 @@ export interface Meet {
   updatedAt: string;
 }
 
-/** Závod z kalendáře svazu, u kterého si člověk zapnul zvonek. Čte ho i databáze (remind_meets) kvůli upozorněním. */
+/** Závod z kalendáře svazu, u kterého si člověk dal hvězdičku. Čte ho i databáze (remind_meets) kvůli upozorněním. */
 export interface GoingMeet {
   /** id akce v kalendáři svazu */
   id: string;

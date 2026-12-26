@@ -35,7 +35,7 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Kalendář závodů',
-        a: 'Svaz → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky). U závodu, na který se chystáš, klepni na zvonek: ve Svazu nad závody uvidíš, kolik dní zbývá, a přijde ti upozornění měsíc předem, pak tři, dva a jeden týden předem a den předem. Dalším klepnutím zvonek vypneš.',
+        a: 'Svaz → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky). U závodu, na který se chystáš, klepni na hvězdičku: ve Svazu nad závody uvidíš, kolik dní zbývá, a přijde ti upozornění měsíc předem, pak tři, dva a jeden týden předem a den předem. Dalším klepnutím označení zrušíš.',
       },
       {
         q: 'Novinky',
@@ -220,7 +220,7 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Co ti přijde a jak je zapnout',
-        a: 'Nastavení → Upozornění: nový plán a komentáře od trenéra, nové zprávy, žádosti o přátelství a blížící se závody, u kterých máš v kalendáři zapnutý zvonek. Potřebuješ k nim účet. Na iPhonu (iOS 16.4 a novější) si aplikaci nejdřív přidej na plochu: v Safari Sdílet → Přidat na plochu.',
+        a: 'Nastavení → Upozornění: nový plán a komentáře od trenéra, nové zprávy, žádosti o přátelství a blížící se závody, u kterých máš v kalendáři hvězdičku. Potřebuješ k nim účet. Na iPhonu (iOS 16.4 a novější) si aplikaci nejdřív přidej na plochu: v Safari Sdílet → Přidat na plochu.',
       },
       {
         q: 'Připomínka tréninku a závody',
