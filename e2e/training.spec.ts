@@ -449,6 +449,22 @@ test('graf Vývoj ukazuje čísla u každého závodu', async ({ page, backend }
   for (const v of ['71', '92', '163', '68,4', '67,8']) await expect(page.getByText(v, { exact: true }).last()).toBeVisible();
   await older.click();
   await expect(page.getByText('Liga 1', { exact: true }).last()).toBeVisible();
+  // přiblížení (na touchpadu ho prohlížeč hlásí jako kolečko s Ctrl) rozšíří plochu závodu, oddálení ji vrátí
+  const width = async () => (await older.boundingBox())!.width;
+  const fit = await width();
+  // události chodí rychleji, než se graf stihne překreslit, žádná se nesmí ztratit
+  const wheel = (deltaY: number, times: number) =>
+    older.evaluate(
+      (el, [d, n]) => {
+        for (let i = 0; i < n; i++)
+          el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: d, clientX: 60, bubbles: true, cancelable: true }));
+      },
+      [deltaY, times],
+    );
+  await wheel(-20, 3);
+  await expect.poll(width).toBeGreaterThan(fit * 1.4);
+  await wheel(20, 6);
+  await expect.poll(width).toBeCloseTo(fit, 0);
   await page.getByRole('checkbox', { name: 'Hmotnost' }).click();
   await expect(page.getByRole('button', { name: /Liga 1, .*Hmotnost/ })).toHaveCount(0);
 });

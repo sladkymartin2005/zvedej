@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import { usePinch } from '../hooks/usePinch';
 import { formatDate } from '../lib/date';
 import {
+  chartLabels,
   chartValue,
   formatMetric,
   LIFT_LABEL,
@@ -24,8 +26,10 @@ import { pressed } from '../lib/a11y';
 
 /** nejmenší výška pruhu jedné křivky; graf jinak vyplní zbytek obrazovky */
 const LANE_H = 92;
-/** nejmenší vzdálenost závodů, aby se čísla a data pod sebe vešla; víc závodů se posouvá do strany */
+/** výchozí nejmenší vzdálenost závodů, aby se čísla a data vešla; víc závodů se posouvá do strany */
 const STEP = 60;
+/** kolikrát jde graf proti výchozímu rozestupu přiblížit; oddálit jde, dokud nejsou vidět všechny závody */
+const ZOOM = 4;
 const EDGE = 36;
 /** místo nad křivkou na název pruhu a na číslo u nejvyššího bodu */
 const TOP = 48;
@@ -43,6 +47,7 @@ const LINE: Record<'light' | 'dark', Record<MeetMetric, string>> = {
 /**
  * Vývoj ze všech závodů v jednom grafu. Každá zaškrtnutá hodnota má vlastní pruh a měřítko a u každého závodu je číslo:
  * na společné ose by změna hmotnosti o kilo vedle trojciferného dvojboje nebyla vidět.
+ * Dvěma prsty se mění rozestup závodů, čísla zůstávají stejně velká.
  */
 export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gender | null; own: boolean }) {
   const { t, settings, colors, isDark, locale, tap } = useSettings();
@@ -50,18 +55,46 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
   const [sel, setSel] = useState<string | null>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // rozestup po přiblížení a posun, při kterém zůstane pod prsty stejné místo grafu
+  const [zoom, setZoom] = useState<{ step: number; left: number } | null>(null);
+  const at = useRef(0);
+  const pinch = useRef({ step: 0, u: 0 });
+  // kam se graf teprve překreslí: další událost může přijít dřív a musí na to navázat
+  const pending = useRef<{ step: number; left: number } | null>(null);
   const line = LINE[isDark ? 'dark' : 'light'];
   // přítel, který hmotnost neukazuje: křivky Sinclairu a hmotnosti by byly vždy prázdné
   const metrics = own ? MEET_METRICS : MEET_METRICS.filter((k) => meets.some((m) => meetValue(m, k, gender)));
   const list = sortMeets(meets).reverse();
   const cur = list.find((m) => m.id === sel) ?? list[list.length - 1];
 
+  const fit = Math.max(1, (w - EDGE * 2) / Math.max(1, list.length - 1));
+  const base = Math.max(fit, STEP);
+  const step = Math.min(base * ZOOM, Math.max(fit, zoom?.step ?? base));
+  const { ref, panHandlers } = usePinch({
+    start: (x) => {
+      const node = Platform.OS === 'web' ? (scroll.current?.getScrollableNode() as HTMLElement | undefined) : undefined;
+      const now = pending.current ?? { step, left: node ? node.scrollLeft : at.current };
+      pinch.current = { step: now.step, u: (now.left + x - EDGE) / now.step };
+    },
+    move: (scale, x) => {
+      const next = Math.min(base * ZOOM, Math.max(fit, pinch.current.step * scale));
+      const left = Math.min(EDGE * 2 + next * (list.length - 1) - w, Math.max(0, EDGE + pinch.current.u * next - x));
+      pending.current = { step: next, left };
+      setZoom({ step: next, left });
+    },
+  });
+  useLayoutEffect(() => {
+    if (zoom) scroll.current?.scrollTo({ x: zoom.left, animated: false });
+    pending.current = null;
+  }, [zoom]);
+
   if (list.length < 2) return <T muted>{t('meet.chartFew')}</T>;
 
   const lanes = metrics.filter((k) => shown.includes(k));
-  const inner = Math.max(w, EDGE * 2 + STEP * (list.length - 1));
+  const inner = Math.max(w, EDGE * 2 + step * (list.length - 1));
   // stejné rozestupy: závody z jednoho víkendu by se jinak překryly, datum je pod každým
   const xs = list.map((_, i) => EDGE + (i / (list.length - 1)) * (inner - EDGE * 2));
+  const labels = chartLabels(list.length, step, list.indexOf(cur));
   const noWeight = own && shown.includes('sinclair') && list.some((m) => meetTotal(m) && !meetSinclair(m, gender));
 
   return (
@@ -75,7 +108,9 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
         </T>
       </View>
       <View
-        style={[styles.chart, { minHeight: LANE_H * Math.max(1, lanes.length) + DATES_H }]}
+        ref={ref}
+        {...panHandlers}
+        style={[styles.chart, NO_BROWSER_ZOOM, { minHeight: LANE_H * Math.max(1, lanes.length) + DATES_H }]}
         onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height - DATES_H })}
       >
         {w > 0 ? (
@@ -84,7 +119,13 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
             horizontal
             showsHorizontalScrollIndicator={false}
             // nejnovější závody jsou vpravo a mají být vidět první
-            onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+            onContentSizeChange={() => {
+              if (!zoom) scroll.current?.scrollToEnd({ animated: false });
+            }}
+            onScroll={(e) => {
+              at.current = e.nativeEvent.contentOffset.x;
+            }}
+            scrollEventThrottle={16}
             style={StyleSheet.absoluteFill}
             contentContainerStyle={{ width: inner }}
           >
@@ -97,22 +138,25 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
                   cur={cur}
                   gender={gender}
                   xs={xs}
+                  labels={labels}
                   w={inner}
                   h={h}
                   line={line}
                 />
               )}
             </Crossfade>
-            {list.map((m, i) => (
-              <View key={m.id} pointerEvents="none" style={[styles.date, { left: xs[i] - STEP / 2, top: h }]}>
-                <T v="caption" tabular muted={m !== cur}>
-                  {formatDate(m.date, locale, { day: 'numeric', month: 'numeric' })}
-                </T>
-                <T v="caption" tabular muted={m !== cur}>
-                  {m.date.slice(0, 4)}
-                </T>
-              </View>
-            ))}
+            {list.map((m, i) =>
+              labels[i] ? (
+                <View key={m.id} pointerEvents="none" style={[styles.date, { left: xs[i] - STEP / 2, top: h }]}>
+                  <T v="caption" tabular muted={m !== cur}>
+                    {formatDate(m.date, locale, { day: 'numeric', month: 'numeric' })}
+                  </T>
+                  <T v="caption" tabular muted={m !== cur}>
+                    {m.date.slice(0, 4)}
+                  </T>
+                </View>
+              ) : null,
+            )}
             {/* dotyková plocha každého závodu sahá do půlky cesty k sousedům */}
             {list.map((m, i) => {
               const left = i ? (xs[i - 1] + xs[i]) / 2 : 0;
@@ -188,6 +232,7 @@ function Plot({
   cur,
   gender,
   xs,
+  labels,
   w,
   h,
   line,
@@ -198,6 +243,7 @@ function Plot({
   cur: Meet;
   gender: Gender | null;
   xs: number[];
+  labels: boolean[];
   w: number;
   h: number;
   line: Record<MeetMetric, string>;
@@ -207,7 +253,7 @@ function Plot({
   const curves = metrics.map((k, i) => {
     const pts = list.flatMap((m, j) => {
       const v = meetValue(m, k, gender);
-      return v ? [{ id: m.id, x: xs[j], v }] : [];
+      return v ? [{ id: m.id, x: xs[j], v, label: labels[j] }] : [];
     });
     const lo = Math.min(...pts.map((p) => p.v));
     const hi = Math.max(...pts.map((p) => p.v));
@@ -251,19 +297,21 @@ function Plot({
           ))}
         </Svg>
         {curves.map(({ k, pts }) =>
-          pts.map((p) => (
-            <View key={`${k}${p.id}`} style={[styles.value, { left: p.x - STEP / 2, top: p.y - 25 }]}>
-              <T
-                v="small"
-                tabular
-                color={line[k]}
-                // podklad, aby vybraným číslem neprocházela svislá čára
-                style={p.id === cur.id ? { fontFamily: FONTS.bold, backgroundColor: colors.bg } : { fontFamily: FONTS.medium }}
-              >
-                {chartValue(p.v, k, settings.unit)}
-              </T>
-            </View>
-          )),
+          pts
+            .filter((p) => p.label)
+            .map((p) => (
+              <View key={`${k}${p.id}`} style={[styles.value, { left: p.x - STEP / 2, top: p.y - 25 }]}>
+                <T
+                  v="small"
+                  tabular
+                  color={line[k]}
+                  // podklad, aby vybraným číslem neprocházela svislá čára
+                  style={p.id === cur.id ? { fontFamily: FONTS.bold, backgroundColor: colors.bg } : { fontFamily: FONTS.medium }}
+                >
+                  {chartValue(p.v, k, settings.unit)}
+                </T>
+              </View>
+            )),
         )}
       </Reveal>
     </>
@@ -271,6 +319,8 @@ function Plot({
 }
 
 const DATES_H = 36;
+/** přibližuje se jen graf, ne celá stránka */
+const NO_BROWSER_ZOOM = (Platform.OS === 'web' ? { touchAction: 'pan-x pan-y' } : {}) as ViewStyle;
 
 const styles = StyleSheet.create({
   value: { position: 'absolute', width: STEP, alignItems: 'center' },
