@@ -1,5 +1,5 @@
 // Vygeneruje logo „Zvedej!“ (Kanit 800 skloněný, vykřičník modrý) pro přihlášení, úvod a sdílecí kartu:
-// modrá verze (modrá z vlajky) na světlé pozadí a bílá verze pro tmavý režim a tmavé karty.
+// modrá verze (modrá z vlajky) na světlé pozadí a bílá verze pro tmavý režim a tmavé karty, k tomu celá bílá na modrý pruh plakátu.
 // Spuštění: node scripts/make-wordmark.mjs   (potřebuje Playwright s Chromiem); průhledné okraje ořízne samo (8 px rezerva)
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -25,6 +25,8 @@ const page = await (await chromium.launch()).newPage({ viewport: { width: 2400, 
 for (const { out, color, bang } of [
   { out: 'assets/images/wordmark.png', color: BLUE, bang: BLUE },
   { out: 'assets/images/wordmark-white.png', color: '#FFFFFF', bang: BLUE_ON_DARK },
+  // celé bílé, i s vykřičníkem: modrý pruh na plakátu tréninku
+  { out: 'assets/images/wordmark-allwhite.png', color: '#FFFFFF', bang: '#FFFFFF' },
 ]) {
   await page.setContent(`<html><head><style>
     @font-face { font-family: 'Kanit'; font-weight: 800; font-style: italic; src: url(data:font/ttf;base64,${FONT}) format('truetype'); }
@@ -41,7 +43,7 @@ for (const { out, color, bang } of [
       ctx.fillStyle = color;
       ctx.textBaseline = 'alphabetic';
       ctx.fillText('Zvedej', 120, 560);
-      // vykřičník vždy modrý
+      // vykřičník má vlastní barvu
       const wordW = ctx.measureText('Zvedej').width;
       ctx.fillStyle = bang;
       ctx.fillText('!', 120 + wordW, 560);

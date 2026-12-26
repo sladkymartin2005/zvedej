@@ -60,7 +60,7 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
   if (!record)
     return (
       <View ref={ref} collapsable={NOT_COLLAPSABLE} style={{ width, height, overflow: 'hidden' }}>
-        <WorkoutPoster width={width} log={log} unit="kg" labels={labels} />
+        <WorkoutPoster width={width} height={height} log={log} unit="kg" labels={labels} />
       </View>
     );
 
