@@ -99,8 +99,8 @@ describe('historie závodů', () => {
   test('hmotnost do grafu je na setiny, bez zapsané (nebo skryté) hmotnosti není', () => {
     const m = { ...meet('a', '2026-01-01', 110, 138), bodyweight: 84.35 };
     expect(formatMetric(meetValue(m, 'weight', null), 'weight', 'kg', { suffix: false })).toBe('84,35');
-    expect(formatMetric(308, 'sinclair', 'kg')).toBe('308,0000');
-    expect(formatMetric(312.34567, 'sinclair', 'kg')).toBe('312,3457');
+    expect(formatMetric(308, 'sinclair', 'kg')).toBe('308,0');
+    expect(formatMetric(312.34567, 'sinclair', 'kg')).toBe('312,3');
     expect(chartValue(312.34567, 'sinclair', 'kg')).toBe('312,3');
     expect(chartValue(68.85, 'weight', 'kg')).toBe('68,9');
     expect(chartValue(70, 'weight', 'kg')).toBe('70,0');

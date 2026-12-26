@@ -444,7 +444,7 @@ test('graf Vývoj ukazuje čísla u každého závodu', async ({ page, backend }
   await login(page);
   await page.goto('./meets');
   await page.getByText('Vývoj', { exact: true }).last().click();
-  const older = page.getByRole('button', { name: /Liga 1, Trh 71 kg, Nadhoz 92 kg, Dvojboj 163 kg, Sinclair \d{3},\d{4}, Hmotnost 68,35 kg/ });
+  const older = page.getByRole('button', { name: /Liga 1, Trh 71 kg, Nadhoz 92 kg, Dvojboj 163 kg, Sinclair \d{3},\d, Hmotnost 68,35 kg/ });
   await expect(older).toBeVisible();
   for (const v of ['71', '92', '163', '68,4', '67,8']) await expect(page.getByText(v, { exact: true }).last()).toBeVisible();
   await older.click();

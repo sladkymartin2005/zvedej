@@ -143,7 +143,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
               {sinclair !== null ? (
                 <>
                   <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-                  <LiftCell label={t('pr.sinclair')} text={formatSinclair(sinclair)} color={colors.nameText} wide />
+                  <LiftCell label={t('pr.sinclair')} text={formatSinclair(sinclair)} color={colors.nameText} />
                 </>
               ) : null}
             </View>
@@ -228,9 +228,9 @@ function Lift({ label, value }: { label: string; value: number | null | undefine
   return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.title} />;
 }
 
-function LiftCell({ label, text, color, wide }: { label: string; text: string; color: string; wide?: boolean }) {
+function LiftCell({ label, text, color }: { label: string; text: string; color: string }) {
   return (
-    <View style={{ flex: wide ? 1.7 : 1, alignItems: 'center', paddingVertical: 8 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
       <T style={styles.liftValue} color={color} numberOfLines={1}>
         {text}
       </T>

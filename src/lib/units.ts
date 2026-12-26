@@ -44,9 +44,9 @@ export function formatFixed(n: number, decimals: number) {
   return (n + 1e-9).toFixed(decimals).replace('.', DECIMAL);
 }
 
-/** Sinclair má čtyři desetinná místa, i nulová (308,0000), aby čísla ve sloupci lícovala. */
+/** Sinclair má všude jedno desetinné místo, i nulové (308,0), aby čísla ve sloupci lícovala. */
 export function formatSinclair(points: number) {
-  return formatFixed(points, 4);
+  return formatFixed(points, 1);
 }
 
 export function formatWeight(kg: number | null | undefined, unit: Unit, opts?: { suffix?: boolean }) {

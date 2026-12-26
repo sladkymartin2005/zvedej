@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   year: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2 },
   row: { paddingVertical: 16, gap: 2 },
   // sloupce výsledků drží stejnou šířku v záhlaví i v řádcích
-  snatch: { width: 68, textAlign: 'right' },
-  cleanJerk: { width: 68, textAlign: 'right' },
-  total: { width: 68, textAlign: 'right' },
+  snatch: { width: 48, textAlign: 'right' },
+  cleanJerk: { width: 52, textAlign: 'right' },
+  total: { width: 56, textAlign: 'right' },
 });

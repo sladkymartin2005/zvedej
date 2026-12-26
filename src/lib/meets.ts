@@ -95,9 +95,9 @@ export function chartLabels(count: number, step: number, cur: number, width = 50
   return Array.from({ length: count }, (_, i) => i === cur || ((count - 1 - i) % every === 0 && Math.abs(i - cur) >= every));
 }
 
-/** Číslo do grafu: bez jednotky, Sinclair a hmotnost jen na jedno desetinné místo, ať se v něm dá vyznat. */
+/** Číslo do grafu: bez jednotky, hmotnost jen na jedno desetinné místo, ať se v něm dá vyznat. */
 export function chartValue(v: number, metric: MeetMetric, unit: Unit) {
-  if (metric === 'sinclair') return formatFixed(v, 1);
+  if (metric === 'sinclair') return formatSinclair(v);
   return metric === 'weight' ? formatFixed(toDisplay(v, unit), 1) : formatWeight(v, unit, { suffix: false });
 }
 
