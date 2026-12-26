@@ -35,7 +35,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Competition calendar',
-        a: 'Federation → Competitions → Calendar. It shows upcoming and past competitions and results of the Czech Weightlifting Federation. The colour tells you the type: red = Czech championships, blue = league, grey = other competitions. Tap a competition to open its details with attachments (regulations, start lists, results). The attachments are in Czech. For a competition you plan to attend, tap Going: Training shows how many days are left, and you get a reminder a month before, then three, two and one week before and the day before. Tap again to undo it.',
+        a: 'Federation → Competitions → Calendar. It shows upcoming and past competitions and results of the Czech Weightlifting Federation. The colour tells you the type: red = Czech championships, blue = league, grey = other competitions. Tap a competition to open its details with attachments (regulations, start lists, results). The attachments are in Czech. For a competition you plan to attend, tap Going: Federation shows how many days are left above the competitions, and you get a reminder a month before, then three, two and one week before and the day before. Tap again to undo it.',
       },
       {
         q: 'News',

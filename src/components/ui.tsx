@@ -776,24 +776,11 @@ export function Segmented<K extends string>({
   );
 }
 
-export function Chip({
-  label,
-  on,
-  onPress,
-  icon,
-  accessibilityLabel,
-}: {
-  label: string;
-  on?: boolean;
-  onPress?: () => void;
-  icon?: IconName;
-  accessibilityLabel?: string;
-}) {
+export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean; onPress?: () => void; icon?: IconName }) {
   const { colors, tap } = useSettings();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
       {...pressed(!!on)}
       hitSlop={6}
       onPress={() => {

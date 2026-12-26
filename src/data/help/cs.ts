@@ -35,7 +35,7 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Kalendář závodů',
-        a: 'Svaz → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky). U závodu, na který se chystáš, klepni na Jedu: v Trénincích uvidíš, kolik dní zbývá, a přijde ti upozornění měsíc předem, pak tři, dva a jeden týden předem a den předem. Dalším klepnutím označení zrušíš.',
+        a: 'Svaz → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky). U závodu, na který se chystáš, klepni na Jedu: ve Svazu nad závody uvidíš, kolik dní zbývá, a přijde ti upozornění měsíc předem, pak tři, dva a jeden týden předem a den předem. Dalším klepnutím označení zrušíš.',
       },
       {
         q: 'Novinky',

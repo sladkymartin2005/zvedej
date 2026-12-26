@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { SNAPSHOT_AT } from '../../data/feedSnapshot';
 import { useFeed, useResults } from '../../hooks/useFeed';
@@ -12,7 +12,8 @@ import { isNonCompetition, resultTitle } from '../../lib/rss';
 import type { EventCategory, FeedItem, ResultItem } from '../../lib/types';
 import { FLAG, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Banner, Card, Chip, Empty, GridCell, Loading, PressScale, Row, Segmented, T, useCardGrid } from '../ui';
+import { Banner, Card, Empty, GridCell, Loading, PressScale, Row, Segmented, T, useCardGrid } from '../ui';
+import { HitArea } from '../HitArea';
 import { Sections, usePager } from '../Sections';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
@@ -144,7 +145,6 @@ export function ResultsList() {
 export function EventCard({ item, locale, past }: { item: FeedItem; locale: string; past: boolean }) {
   const { colors, t } = useSettings();
   const catStyle = useCategoryStyle()(item.category);
-  const going = useGoing();
   const canGo = !past && !!item.date && !isNonCompetition(item.title);
   const d = item.date ? new Date(`${item.date}T12:00:00`) : null;
   const month = d ? new Intl.DateTimeFormat(locale, { month: 'short' }).format(d).replace('.', '') : '';
@@ -197,18 +197,36 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
           </Row>
         </View>
       </PressScale>
-      {canGo ? (
-        <Chip
-          label={t('going.mark')}
-          icon={going.isGoing(item.id) ? 'checkmark' : undefined}
-          on={going.isGoing(item.id)}
-          accessibilityLabel={`${t('going.mark')}: ${item.title}`}
-          onPress={() => going.toggle(item)}
-        />
-      ) : (
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} aria-hidden />
-      )}
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} aria-hidden />
+      {canGo && <GoingMark item={item} />}
     </Card>
+  );
+}
+
+/** Drobné „Jedu“ v pravém dolním rohu karty; leží vedle odkazu na závod, ne v něm. */
+function GoingMark({ item }: { item: FeedItem }) {
+  const { t, colors, tap } = useSettings();
+  const going = useGoing();
+  const on = going.isGoing(item.id);
+  const color = on ? colors.support : colors.textMuted;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('going.mark')}: ${item.title}`}
+      aria-pressed={on}
+      hitSlop={14}
+      onPress={() => {
+        tap();
+        going.toggle(item);
+      }}
+      style={styles.going}
+    >
+      <HitArea slop={14} />
+      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={14} color={color} />
+      <T v="caption" color={color}>
+        {t('going.mark')}
+      </T>
+    </Pressable>
   );
 }
 
@@ -298,6 +316,7 @@ export function NewsList() {
 }
 
 const styles = StyleSheet.create({
+  going: { position: 'absolute', right: 16, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 4 },
   dateBox: { width: 56, height: 60, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
 });

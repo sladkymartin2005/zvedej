@@ -36,9 +36,9 @@ select t.eq('měsíc předem, pak každý týden a den předem, vždy jednou',
 select t.eq('dva závody ve stejný den přijdou oba', $$select string_agg(telo, ',' order by telo) from prislo where den = '2027-05-14'$$, 'Liga,Pohár');
 select t.eq('zrušené označení ani nesmyslná data nic nepošlou',
   $$select count(*)::text from prislo where telo like 'Zrušený%' or kdo <> 'ExponentPushToken[za]'$$, '0');
-select t.eq('totéž ve webové aplikaci, v jazyce zařízení a s odkazem do Tréninků',
+select t.eq('totéž ve webové aplikaci, v jazyce zařízení a s odkazem do Svazu',
   $$select string_agg(payload ->> 'title' || ' ' || (payload ->> 'url'), ', ' order by id) from public.web_push_outbox where endpoint like '%/za' and payload ->> 'body' like 'MČR%'$$,
-  'Competition in one month /training, Competition in three weeks /training, Competition in two weeks /training, Competition in one week /training, Competition tomorrow /training');
+  'Competition in one month /, Competition in three weeks /, Competition in two weeks /, Competition in one week /, Competition tomorrow /');
 select t.eq('upozornění na dva závody se na webu nepřepíšou',
   $$select count(distinct payload ->> 'tag')::text from public.web_push_outbox where endpoint like '%/za'$$, '2');
 select t.eq('spouští se každý den', $$select schedule from cron.job where jobname = 'zvedej-remind-meets'$$, '0 16 * * *');

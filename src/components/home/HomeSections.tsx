@@ -5,6 +5,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { useFeed } from '../../hooks/useFeed';
+import { useGoingRefresh } from '../../hooks/useGoing';
 import { FLAG, FONTS, radius, rounded, type Palette } from '../../lib/theme';
 import { useColumns, useIsDesktop } from '../../lib/layout';
 import { shortPlace } from '../../lib/place';
@@ -12,6 +13,7 @@ import type { FeedItem } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, Skeleton, SkeletonGroup, T, type IconName } from '../ui';
 import { HitArea } from '../HitArea';
+import { CountdownLine } from './CountdownLine';
 
 const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
 
@@ -35,6 +37,7 @@ export function CompetitionsSection() {
   const { t, colors, locale } = useSettings();
   const desktop = useIsDesktop();
   const feed = useFeed('calendar');
+  useGoingRefresh(feed);
   const today = useToday();
   const upcoming = useMemo(
     () =>
@@ -51,6 +54,7 @@ export function CompetitionsSection() {
   return (
     <View>
       <SectionTitle title={t('home.comps')} link={t('home.calendarLink')} onLink={() => router.push('/calendar')} />
+      <CountdownLine today={today} />
       {feed.loading ? (
         <SkeletonGroup>
           {/* stejná výška a mezery jako hotové karty, třetí končí u okraje displeje */}
