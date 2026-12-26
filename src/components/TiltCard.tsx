@@ -2,7 +2,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { Glide } from '../lib/glide';
+import { withAlpha } from '../lib/gradient';
 import { isReducedMotion } from '../lib/motion';
+import { FLAG } from '../lib/theme';
 import { GlideView, type Track } from './GlideView';
 
 /** největší náklon ve stupních */
@@ -22,7 +24,19 @@ const clamp = (v: number) => Math.max(-1, Math.min(1, v));
  * Karta, která se pod prstem (na počítači pod myší) nakloní a přejede po ní odlesk. Po puštění se pružně vrátí.
  * Svislé posouvání stránky má přednost, tah do strany patří kartě. Při omezení pohybu zůstane v klidu.
  */
-export function TiltCard({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+export function TiltCard({
+  children,
+  style,
+  backdrop,
+  shine = 0.3,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** pozadí pod odleskem; písmo je až nad ním, aby ho odlesk nevybělil */
+  backdrop?: React.ReactNode;
+  /** síla odlesku 0–1, na světlé ploše musí být větší */
+  shine?: number;
+}) {
   const [px] = React.useState(() => new Glide(0, 0.002));
   const [py] = React.useState(() => new Glide(0, 0.002));
   const [lit] = React.useState(() => new Glide(0, 0.005));
@@ -105,19 +119,13 @@ export function TiltCard({ children, style }: { children: React.ReactNode; style
     >
       <GlideView glide={py} track={TILT_X}>
         <GlideView glide={px} track={TILT_Y} style={style}>
-          {children}
+          {backdrop}
           {size.w > 0 && (
             <GlideView glide={lit} track={SHINE} pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
               <GlideView glide={px} track={shineX} style={StyleSheet.absoluteFill}>
                 <GlideView glide={py} track={shineY} style={{ width: size.w * 1.5, height: size.h * 1.4 }}>
                   <LinearGradient
-                    colors={[
-                      'rgba(255,255,255,0)',
-                      'rgba(255,255,255,0.18)',
-                      'rgba(255,255,255,0.3)',
-                      'rgba(255,255,255,0.18)',
-                      'rgba(255,255,255,0)',
-                    ]}
+                    colors={[0, 0.6, 1, 0.6, 0].map((a) => withAlpha(FLAG.white, a * shine)) as [string, string, ...string[]]}
                     locations={[0.25, 0.42, 0.5, 0.58, 0.75]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
@@ -127,6 +135,7 @@ export function TiltCard({ children, style }: { children: React.ReactNode; style
               </GlideView>
             </GlideView>
           )}
+          {children}
         </GlideView>
       </GlideView>
     </View>

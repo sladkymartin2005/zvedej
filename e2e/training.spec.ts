@@ -519,7 +519,7 @@ test('karta týdne se pod prstem nakloní a po puštění se vrátí', async ({ 
       const card = el.closest('[data-noswipe]')!;
       const m = (n: Element) => new DOMMatrix(getComputedStyle(n).transform);
       const tilt = card.firstElementChild!;
-      const shine = tilt.firstElementChild!.lastElementChild!;
+      const shine = tilt.firstElementChild!.firstElementChild!;
       return [Math.abs(m(tilt).m23) + Math.abs(m(tilt.firstElementChild!).m13), Number(getComputedStyle(shine).opacity)];
     });
   const point = (type: string) =>

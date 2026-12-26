@@ -83,6 +83,14 @@ export const BLUE = {
   950: '#07142A',
 };
 
+/** Zlatá karta za splněný týdenní cíl: přechod zlaté s odleskem a barva písma na ní (stejná v obou režimech). */
+export const GOLD_CARD = {
+  colors: ['#D9A01E', '#F0B733', '#FFD766', '#FFEDB0', '#F5C044', '#DDA524'],
+  locations: [0, 0.26, 0.45, 0.52, 0.63, 1],
+  ink: '#00335C',
+  check: '#FFD766',
+} as const;
+
 export const lightPalette: Palette = {
   bg: '#FFFFFF',
   surface: '#F5F7FA',
@@ -178,9 +186,7 @@ export const radius = { xs: 8, sm: 10, md: 14, lg: 20, xl: 24, sheet: 28, pill: 
 
 /** Hladký „squircle“ přechod rohu: iOS přes borderCurve, web přes CSS corner-shape (kde ho prohlížeč umí). */
 const CORNER: ViewStyle =
-  Platform.OS === 'web'
-    ? ({ cornerShape: 'superellipse(1.5)' } as unknown as ViewStyle)
-    : { borderCurve: 'continuous' };
+  Platform.OS === 'web' ? ({ cornerShape: 'superellipse(1.5)' } as unknown as ViewStyle) : { borderCurve: 'continuous' };
 
 /** Zaoblení s plynulým rohem: `...rounded(radius.lg)` */
 export function rounded(r: number): ViewStyle {
