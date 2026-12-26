@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -6,13 +7,13 @@ import { useToday } from '../../hooks/useToday';
 import { addDays, parseISODate, startOfWeek, toISODate, weekdayMon0 } from '../../lib/date';
 import { plural, type TKey } from '../../lib/i18n';
 import { Glide } from '../../lib/glide';
-import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
+import { withAlpha } from '../../lib/gradient';
+import { FLAG, FONTS, GOLD_CARD, radius, rounded } from '../../lib/theme';
 import { weekStats, weekStreak } from '../../lib/training';
 import type { TrainingData, TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { GlideView, type Track } from '../GlideView';
 import { TiltCard } from '../TiltCard';
-import { formatTonnage } from './format';
 
 const SIZE = 86;
 const STROKE = 9;
@@ -26,14 +27,13 @@ const SEAM: Track = { input: [0.5, 0.51], opacity: [0, 1] };
 const START: Track = { input: [0, 0.01], opacity: [0, 1] };
 
 /** Kroužek postupu (0–1). Při otevření ukáže stav rovnou, po změně se dotočí jen o rozdíl, a to až když je obrazovka vidět. */
-function Ring({ progress }: { progress: number }) {
+function Ring({ progress, color }: { progress: number; color: string }) {
   const goal = Math.min(1, Math.max(0, progress));
   const [turn] = useState(() => new Glide(goal, 0.002));
   useFocusEffect(useCallback(() => turn.to(goal, { response: 0.4 }), [turn, goal]));
-  const color = goal >= 1 ? GOLD : FLAG.white;
   return (
     <View style={styles.ring}>
-      <View style={[styles.ringArc, { borderColor: 'rgba(255,255,255,0.18)' }]} />
+      <View style={[styles.ringArc, { borderColor: withAlpha(color, 0.18) }]} />
       <View style={[styles.half, { right: 0 }]}>
         <GlideView glide={turn} track={RIGHT} style={[styles.ringBox, { right: 0 }]}>
           <View style={[styles.halfArc, styles.arcRight, { borderColor: color }]} />
@@ -61,6 +61,7 @@ function Ring({ progress }: { progress: number }) {
 /**
  * Hlavní karta záložky Dnes jako výsledková tabule: jednobarevná plocha, velká čísla,
  * kroužek týdenního cíle a pás sedmi dní (odtrénované dny, dnešek, naplánované dny).
+ * Po splnění týdenního cíle zezlátne.
  */
 export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPlan | null }) {
   const { t, colors, settings } = useSettings();
@@ -78,24 +79,37 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
   const goal = Math.max(1, planned.size || 3);
   const done = stats.count;
   const reached = done >= goal;
+  const ink = reached ? GOLD_CARD.ink : FLAG.white;
+  const soft = { color: withAlpha(ink, reached ? 1 : 0.95) };
 
   return (
-    <TiltCard style={[styles.card, { backgroundColor: colors.supportFill }]}>
+    <TiltCard
+      shine={reached ? 0.85 : 0.3}
+      backdrop={
+        reached && (
+          <LinearGradient
+            colors={GOLD_CARD.colors}
+            locations={GOLD_CARD.locations}
+            start={{ x: 0, y: 0.1 }}
+            end={{ x: 1, y: 0.9 }}
+            style={StyleSheet.absoluteFill}
+          />
+        )
+      }
+      style={[styles.card, { backgroundColor: reached ? GOLD_CARD.colors[1] : colors.supportFill }]}
+    >
       <View style={styles.top}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.big, streak === 0 && { color: 'rgba(255,255,255,0.7)' }]}>{streak}</Text>
-          <Text style={styles.sub}>
+          <Text style={[styles.big, { color: streak ? ink : withAlpha(ink, 0.7) }]}>{streak}</Text>
+          <Text style={[styles.sub, soft]}>
             {streak > 0 ? `${plural(settings.lang, 'week', streak).replace(/^\d+ /, '')} ${t('cel.inRow')}` : t('tr.streakStart')}
-          </Text>
-          <Text style={styles.ton}>
-            {t('tr.tonnage')}: {formatTonnage(stats.tonnage, settings.unit)}
           </Text>
         </View>
         <View style={styles.ringWrap}>
-          <Ring progress={done / goal} />
+          <Ring progress={done / goal} color={ink} />
           <View style={styles.ringCenter}>
             {reached ? (
-              <Ionicons name="trophy" size={26} color={GOLD} />
+              <Ionicons name="trophy" size={26} color={ink} />
             ) : (
               <Text style={styles.ringText}>
                 {done}
@@ -103,7 +117,7 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
               </Text>
             )}
           </View>
-          <Text style={styles.ringLabel}>{reached ? t('tr.weekGoalDone') : t('tr.weekGoal')}</Text>
+          <Text style={[styles.ringLabel, soft]}>{reached ? t('tr.weekGoalDone') : t('tr.weekGoal')}</Text>
         </View>
       </View>
 
@@ -113,16 +127,17 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
           const plannedDay = planned.has(i);
           return (
             <View key={i} style={{ alignItems: 'center', gap: 8, flex: 1 }}>
-              <Text style={[styles.dayName, isToday && { color: FLAG.white }]}>{t(`tr.weekday.${i}` as TKey)}</Text>
+              <Text style={[styles.dayName, isToday ? { color: ink } : soft]}>{t(`tr.weekday.${i}` as TKey)}</Text>
               <View
                 style={[
                   styles.dot,
-                  on && { backgroundColor: FLAG.white, borderColor: FLAG.white },
-                  !on && plannedDay && { borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.7)' },
-                  isToday && !on && { borderColor: FLAG.white, borderWidth: 2 },
+                  { borderColor: withAlpha(ink, reached ? 0.4 : 0.25) },
+                  on && { backgroundColor: ink, borderColor: ink },
+                  !on && plannedDay && { borderStyle: 'dashed', borderColor: withAlpha(ink, 0.7) },
+                  isToday && !on && { borderColor: ink, borderWidth: 2 },
                 ]}
               >
-                {on && <Ionicons name="checkmark" size={16} color={colors.supportFill} />}
+                {on && <Ionicons name="checkmark" size={16} color={reached ? GOLD_CARD.check : colors.supportFill} />}
               </View>
             </View>
           );
@@ -135,9 +150,8 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
 const styles = StyleSheet.create({
   card: { ...rounded(radius.xl), padding: 20, gap: 20, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  big: { color: FLAG.white, fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  sub: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontWeight: '500' },
-  ton: { color: 'rgba(255,255,255,0.95)', fontSize: 13, marginTop: 4 },
+  big: { fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  sub: { fontSize: 15, fontWeight: '500' },
   ring: { width: SIZE, height: SIZE },
   ringBox: { position: 'absolute', top: 0, width: SIZE, height: SIZE },
   ringArc: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: STROKE },
@@ -150,15 +164,14 @@ const styles = StyleSheet.create({
   ringCenter: { position: 'absolute', top: 0, height: SIZE, width: SIZE, alignItems: 'center', justifyContent: 'center' },
   ringText: { color: FLAG.white, fontSize: 28, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
   ringOf: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontFamily: FONTS.semi },
-  ringLabel: { color: 'rgba(255,255,255,0.95)', fontSize: 12, fontFamily: FONTS.semi, letterSpacing: 0.4 },
+  ringLabel: { fontSize: 12, fontFamily: FONTS.semi, letterSpacing: 0.4 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
-  dayName: { color: 'rgba(255,255,255,0.95)', fontSize: 12, fontFamily: FONTS.semi },
+  dayName: { fontSize: 12, fontFamily: FONTS.semi },
   dot: {
     width: 30,
     height: 30,
     borderRadius: 15,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
