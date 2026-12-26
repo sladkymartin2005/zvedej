@@ -23,6 +23,7 @@ import { TrainingStore } from '../lib/trainingStore';
 import type {
   CustomDrill,
   LoggedExercise,
+  GoingMeet,
   Meet,
   PrOrigin,
   Routine,
@@ -107,6 +108,8 @@ interface Ctx {
   deleteCustomDrill: (id: string) => void;
   /** historie vlastních závodů */
   saveMeet: (m: Meet) => void;
+  /** závody z kalendáře označené „Jedu“ */
+  saveGoing: (change: (list: GoingMeet[] | undefined) => GoingMeet[]) => void;
   setPrOrigin: (o: PrOrigin) => void;
   /**
    * Smazání s možností vrátit: záznam hned zmizí, opravdu se smaže až po pár sekundách.
@@ -421,6 +424,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           ...d,
           meets: [...(d.meets ?? []).filter((x) => x.id !== m.id), { ...m, updatedAt: new Date().toISOString() }],
         })),
+      saveGoing: (change) => mutate((d) => ({ ...d, goingMeets: change(d.goingMeets) })),
       setPrOrigin: (prOrigin) => mutate((d) => ({ ...d, prOrigin })),
       saveLog: (log) =>
         mutate((d) => ({

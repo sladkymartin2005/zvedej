@@ -18,6 +18,7 @@ import { WeekHero } from './WeekHero';
 import { WellnessCard } from '../wellness/WellnessCard';
 import { ChipScroller } from '../ChipScroller';
 import { Banner, Button, Card, Chip, Columns, ProgressBar, Row, T } from '../ui';
+import { CountdownCard } from './CountdownCard';
 import { DayExercises } from './DayExercises';
 import { schemeLabel } from './format';
 import { MissingMaxes } from './MissingMaxes';
@@ -127,6 +128,7 @@ export function TodayView() {
       <Columns
         main={
           <>
+            <CountdownCard />
             {/* 1) rozpracovaný trénink bez plánu – s plánem je „Pokračovat“ přímo v kartě dnešního tréninku */}
             {active && !plan && (
               <Card

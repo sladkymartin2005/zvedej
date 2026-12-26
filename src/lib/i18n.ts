@@ -929,6 +929,12 @@ const cs = {
   'push.habit': 'Čas na trénink',
   'push.habitBody': 'V tenhle den obvykle trénuješ. Zapiš si dnešní trénink.',
   'push.comp': 'Blíží se závod tvého klubu: {title}',
+  'going.mark': 'Jedu',
+  'going.daysTo': '{days} do závodu',
+  'going.today': 'Dnes je závod',
+  'going.added': 'Odpočet najdeš v Trénincích. Upozorníme tě měsíc předem, pak každý týden a den předem.',
+  'going.addedNoPush': 'Odpočet najdeš v Trénincích. Aby ti přišlo i upozornění, povol je v Nastavení.',
+  'going.addedGuest': 'Odpočet najdeš v Trénincích. Na upozornění potřebuješ účet.',
   'team.overview': 'Dnes',
   'team.trainedToday': 'dnes trénovalo',
   'team.stillPlanned': 'ještě má trénink',
@@ -2207,6 +2213,12 @@ const en: Dict = {
   'push.habit': 'Time to train',
   'push.habitBody': 'You usually train on this day. Log today\'s workout.',
   'push.comp': 'Your club\'s competition is coming up: {title}',
+  'going.mark': 'Going',
+  'going.daysTo': '{days} to the competition',
+  'going.today': 'Competition day is today',
+  'going.added': 'The countdown is in Training. We will remind you a month before, then every week and the day before.',
+  'going.addedNoPush': 'The countdown is in Training. To get reminders too, allow notifications in Settings.',
+  'going.addedGuest': 'The countdown is in Training. You need an account to get reminders.',
   'team.overview': 'Today',
   'team.trainedToday': 'trained today',
   'team.stillPlanned': 'still to train',
@@ -3482,6 +3494,12 @@ const sk: Dict = {
   'push.habit': 'Čas na tréning',
   'push.habitBody': 'V tento deň zvyčajne trénuješ. Zapíš si dnešný tréning.',
   'push.comp': 'Blížia sa preteky tvojho klubu: {title}',
+  'going.mark': 'Idem',
+  'going.daysTo': '{days} do pretekov',
+  'going.today': 'Dnes sú preteky',
+  'going.added': 'Odpočet nájdeš v Tréningoch. Upozorníme ťa mesiac vopred, potom každý týždeň a deň vopred.',
+  'going.addedNoPush': 'Odpočet nájdeš v Tréningoch. Aby ti prišlo aj upozornenie, povoľ ho v Nastaveniach.',
+  'going.addedGuest': 'Odpočet nájdeš v Tréningoch. Na upozornenia potrebuješ účet.',
   'team.overview': 'Dnes',
   'team.trainedToday': 'dnes trénovalo',
   'team.stillPlanned': 'ešte má tréning',
@@ -3860,9 +3878,14 @@ export function translate(lang: Lang, key: TKey, vars?: Record<string, string | 
 
 type Forms = { one: string; few: string; many: string };
 const PLURALS: Record<
-  'workout' | 'set' | 'like' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet' | 'failed',
+  'day' | 'workout' | 'set' | 'like' | 'minute' | 'week' | 'exercise' | 'trainingDay' | 'athlete' | 'meet' | 'failed',
   Record<Lang, Forms>
 > = {
+  day: {
+    cs: { one: 'den', few: 'dny', many: 'dní' },
+    sk: { one: 'deň', few: 'dni', many: 'dní' },
+    en: { one: 'day', few: 'days', many: 'days' },
+  },
   failed: {
     cs: { one: 'neúspěšný', few: 'neúspěšné', many: 'neúspěšných' },
     sk: { one: 'neúspešný', few: 'neúspešné', many: 'neúspešných' },
