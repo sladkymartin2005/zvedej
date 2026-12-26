@@ -15,6 +15,7 @@ import {
   bestLifts,
   bestMeet,
   bestPoints,
+  fillOrganizers,
   formatMetric,
   givesMedals,
   LIFT_LABEL,
@@ -32,6 +33,7 @@ import { formatNumber, formatWeight, toDisplay } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
+import { useFeed } from '../hooks/useFeed';
 import { useAttempt } from '../hooks/useRemote';
 import { HitArea } from '../components/HitArea';
 
@@ -50,9 +52,13 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/profil
 /** Historie závodů: vlastní, s parametrem `user` závody přítele (jen ke čtení). */
 export default function MeetsScreen() {
   const { user } = useLocalSearchParams<{ user?: string }>();
-  const { data } = useTraining();
+  const { data, saveMeet } = useTraining();
   const { profile } = useAuth();
   const mine = useMemo(() => data.meets ?? [], [data.meets]);
+  const { items } = useFeed('calendar');
+  useEffect(() => {
+    fillOrganizers(mine, items).forEach(saveMeet);
+  }, [mine, items, saveMeet]);
   return user && user !== profile?.id ? (
     <FriendHistory key={user} userId={user} />
   ) : (
@@ -438,9 +444,14 @@ function MeetRow({
         </View>
       ) : null}
       {meet.bodyweight ? <WeighIn kg={meet.bodyweight} /> : null}
+      {meet.organizer ? (
+        <T v="small" muted>
+          {`${t('meet.organizer')}: ${meet.organizer}`}
+        </T>
+      ) : null}
       {meet.name && meet.place ? (
         <T v="small" muted>
-          {meet.place}
+          {`${t('meet.place')}: ${meet.place}`}
         </T>
       ) : null}
       {club ? (
@@ -478,7 +489,7 @@ const styles = StyleSheet.create({
   year: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2 },
   row: { paddingVertical: 16, gap: 2 },
   // sloupce výsledků drží stejnou šířku v záhlaví i v řádcích
-  snatch: { width: 48, textAlign: 'right' },
-  cleanJerk: { width: 52, textAlign: 'right' },
-  total: { width: 56, textAlign: 'right' },
+  snatch: { width: 68, textAlign: 'right' },
+  cleanJerk: { width: 68, textAlign: 'right' },
+  total: { width: 68, textAlign: 'right' },
 });

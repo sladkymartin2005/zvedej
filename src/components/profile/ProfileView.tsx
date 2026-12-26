@@ -8,7 +8,7 @@ import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categori
 import { getClub } from '../../lib/clubs';
 import { formatMonth } from '../../lib/date';
 import type { ChallengeVideo, Profile } from '../../lib/types';
-import { formatBodyweight, formatNumber, toDisplay } from '../../lib/units';
+import { formatBodyweight, formatNumber, formatSinclair, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
 import { BLUE, FLAG, FONTS } from '../../lib/theme';
@@ -143,7 +143,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
               {sinclair !== null ? (
                 <>
                   <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-                  <LiftCell label={t('pr.sinclair')} text={formatNumber(sinclair, 1)} color={colors.nameText} />
+                  <LiftCell label={t('pr.sinclair')} text={formatSinclair(sinclair)} color={colors.nameText} wide />
                 </>
               ) : null}
             </View>
@@ -228,9 +228,9 @@ function Lift({ label, value }: { label: string; value: number | null | undefine
   return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.title} />;
 }
 
-function LiftCell({ label, text, color }: { label: string; text: string; color: string }) {
+function LiftCell({ label, text, color, wide }: { label: string; text: string; color: string; wide?: boolean }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
+    <View style={{ flex: wide ? 1.7 : 1, alignItems: 'center', paddingVertical: 8 }}>
       <T style={styles.liftValue} color={color} numberOfLines={1}>
         {text}
       </T>

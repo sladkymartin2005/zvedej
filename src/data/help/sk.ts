@@ -35,7 +35,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Kalendár pretekov',
-        a: 'Zväz → Preteky → Kalendár. Ukazuje nadchádzajúce a uplynulé preteky a výsledky Českého zväzu vzpierania. Farba pri pretekoch: červená = majstrovstvá Česka, modrá = liga, sivá = ostatné súťaže. Klepnutím na preteky otvoríš detail s prílohami (propozície, štartovky, výsledky). Pri pretekoch, na ktoré sa chystáš, klepni na Idem: v Tréningoch uvidíš, koľko dní zostáva, a príde ti upozornenie mesiac vopred, potom tri, dva a jeden týždeň vopred a deň vopred. Ďalším klepnutím označenie zrušíš.',
+        a: 'Zväz → Preteky → Kalendár. Ukazuje nadchádzajúce a uplynulé preteky a výsledky Českého zväzu vzpierania. Farba pri pretekoch: červená = majstrovstvá Česka, modrá = liga, sivá = ostatné súťaže. Klepnutím na preteky otvoríš detail s prílohami (propozície, štartovky, výsledky). Pri pretekoch, na ktoré sa chystáš, klepni na presýpacie hodiny: vo Zväze nad pretekmi uvidíš, koľko dní zostáva, a príde ti upozornenie mesiac vopred, potom tri, dva a jeden týždeň vopred a deň vopred. Ďalším klepnutím označenie zrušíš.',
       },
       {
         q: 'Novinky',
@@ -205,7 +205,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'História pretekov',
-        a: 'Profil → História pretekov → Pridať preteky. Zapíšeš trh, nadhod, hmotnosť na vážení, dátum, miesto a klub, dvojboj a Sinclair sa vypočítajú samy. Pri lige sa kategória nevypĺňa. Najlepšie výsledky roka skladajú maximá zo všetkých pretekov, zlepené výsledky sú najlepší dvojboj z jedných pretekov. V záložke Kalendár vidíš svoje preteky vyznačené v mesiacoch a ťuknutím na deň preteky otvoríš. V záložke Vývoj je graf, krivky trhu, nadhodu, dvojboja, Sinclairu a hmotnosti si zaškrtneš pod ním a klepnutím do grafu vyberieš preteky. Hmotnosť uvidí tréner len s tvojím súhlasom. Pod výkonmi sú tmavožlto Sinclairy a pod nimi hmotnosť, ktorú si navážil(a). Na profile ich ostatným ukážeš alebo skryješ prepínačom dole pod zoznamom. Pri umiestnení 1.–3. vyberieš medailu, v lige len tam, kde sa rozdávajú (posledné kolo extraligy a finále ligy juniorov, žiakov a pod.). Preteky vyberieš z uplynulých pretekov zväzu (najnovšie hore) a dátum a miesto sa vyplnia samy, iné preteky napíšeš ručne. Osobný rekord z pretekov sa sám ukáže na profile, a keď preteky opravíš alebo zmažeš, vráti sa predchádzajúca hodnota. Históriu si na tvojom profile môžu otvoriť tvoji priatelia, ostatní nie. Tvoje poznámky nevidí nikto z nich a hmotnosť so Sinclairom len vtedy, keď ich ukážeš.',
+        a: 'Profil → História pretekov → Pridať preteky. Zapíšeš trh, nadhod, hmotnosť na vážení, dátum, usporiadateľa, miesto a klub, dvojboj a Sinclair sa vypočítajú samy. Pri lige sa kategória nevypĺňa. Najlepšie výsledky roka skladajú maximá zo všetkých pretekov, zlepené výsledky sú najlepší dvojboj z jedných pretekov. V záložke Kalendár vidíš svoje preteky vyznačené v mesiacoch a ťuknutím na deň preteky otvoríš. V záložke Vývoj je graf, krivky trhu, nadhodu, dvojboja, Sinclairu a hmotnosti si zaškrtneš pod ním a klepnutím do grafu vyberieš preteky. Hmotnosť uvidí tréner len s tvojím súhlasom. Pod výkonmi sú tmavožlto Sinclairy a pod nimi hmotnosť, ktorú si navážil(a). Na profile ich ostatným ukážeš alebo skryješ prepínačom dole pod zoznamom. Pri umiestnení 1.–3. vyberieš medailu, v lige len tam, kde sa rozdávajú (posledné kolo extraligy a finále ligy juniorov, žiakov a pod.). Preteky vyberieš z uplynulých pretekov zväzu (najnovšie hore) a dátum, usporiadateľ a miesto sa vyplnia samy, iné preteky napíšeš ručne. Osobný rekord z pretekov sa sám ukáže na profile, a keď preteky opravíš alebo zmažeš, vráti sa predchádzajúca hodnota. Históriu si na tvojom profile môžu otvoriť tvoji priatelia, ostatní nie. Tvoje poznámky nevidí nikto z nich a hmotnosť so Sinclairom len vtedy, keď ich ukážeš.',
       },
       {
         q: 'Nahlásenie a blokovanie',
@@ -220,7 +220,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Čo ti príde a ako to zapnúť',
-        a: 'Nastavenia → Upozornenia: nový plán a komentáre od trénera, nové správy, žiadosti o priateľstvo a blížiace sa preteky, pri ktorých máš v kalendári Idem. Potrebuješ na ne účet. Na iPhone (iOS 16.4 a novší) si aplikáciu najprv pridaj na plochu: v Safari Zdieľať → Pridať na plochu.',
+        a: 'Nastavenia → Upozornenia: nový plán a komentáre od trénera, nové správy, žiadosti o priateľstvo a blížiace sa preteky, pri ktorých máš v kalendári zapnuté presýpacie hodiny. Potrebuješ na ne účet. Na iPhone (iOS 16.4 a novší) si aplikáciu najprv pridaj na plochu: v Safari Zdieľať → Pridať na plochu.',
       },
       {
         q: 'Pripomienka tréningu a preteky',

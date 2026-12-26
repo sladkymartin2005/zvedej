@@ -3,6 +3,7 @@ import {
   bestLifts,
   bestMeet,
   bestPoints,
+  fillOrganizers,
   formatMetric,
   givesMedals,
   meetPoints,
@@ -14,6 +15,7 @@ import {
   yearBests,
 } from '../src/lib/meets';
 import { EMPTY_TRAINING, mergeTraining } from '../src/lib/training';
+import { organizer, shortPlace } from '../src/lib/place';
 import type { Meet } from '../src/lib/types';
 
 const meet = (id: string, date: string, snatch: number | null, cleanJerk: number | null, updatedAt = date): Meet => ({
@@ -95,6 +97,8 @@ describe('historie závodů', () => {
   test('hmotnost do grafu je na setiny, bez zapsané (nebo skryté) hmotnosti není', () => {
     const m = { ...meet('a', '2026-01-01', 110, 138), bodyweight: 84.35 };
     expect(formatMetric(meetValue(m, 'weight', null), 'weight', 'kg', { suffix: false })).toBe('84,35');
+    expect(formatMetric(308, 'sinclair', 'kg')).toBe('308,0000');
+    expect(formatMetric(312.34567, 'sinclair', 'kg')).toBe('312,3457');
     expect(meetValue(meet('b', '2026-01-01', 110, 138), 'weight', 'M')).toBeNull();
   });
   test('v roce je označený jeden nejlepší trh a jeden nejlepší nadhoz, při shodě dřívější', () => {
@@ -153,5 +157,29 @@ describe('osobáky ze závodů na profilu', () => {
     const a = run({ prSnatch: null, prCleanJerk: null }, [meet('a', day, 99.79, 400)]);
     expect(a.p).toEqual({ prSnatch: 99.8, prCleanJerk: null });
     expect(run(a.p, [meet('a', day, 99.79, 400)], a.origin).changed).toBe(false);
+  });
+});
+
+describe('Pořadatel a místo z kalendáře', () => {
+  test.each([
+    ['TJ Slavoj Plzeň - Třebízského 2702/12 301 00 Plzeň', 'TJ Slavoj Plzeň', 'Plzeň'],
+    ['SKVOZ Horní Suchá - MFC Sušanka - Těrlická 1257/24a Horní Suchá 735 35', 'SKVOZ Horní Suchá', 'Horní Suchá'],
+    ['TJ Sokol Nový Hrozenkov - Nový Hrozenkov 437 - 756 04', 'TJ Sokol Nový Hrozenkov', 'Nový Hrozenkov'],
+    ['Vzpírání TJ Holešov - Zlínská 991 Holešov 769 01', 'Vzpírání TJ Holešov', 'Holešov'],
+    ['Barbell Club Praha - Pod Sychrovem 1575 - Praha 10 - 101 00', 'Barbell Club Praha', 'Praha'],
+    ['SK Vzpírání Teplice z.s. - areál Teplických strojíren - Hřbitovní ulice 415 01', 'SK Vzpírání Teplice z.s.', 'Teplice'],
+    ['TJ Holešov', 'TJ Holešov', 'Holešov'],
+    ['Batumi - Gruzie', null, 'Batumi'],
+    ['Fakulta sportovních studií MU Brno', null, 'Brno'],
+    [null, null, null],
+  ])('%s', (address, club, city) => {
+    expect(organizer(address)).toBe(club);
+    expect(shortPlace(address)).toBe(city);
+  });
+  test('dřív vybraným závodům se pořadatel doplní, smazaný se nevrací', () => {
+    const e = { id: 'e', link: '', title: 'Liga mužů', date: '2026-05-02', place: 'TJ Slavoj Plzeň - Třebízského 2702/12 301 00 Plzeň' };
+    const old = { ...meet('a', '2026-05-02', 90, 110), name: 'Liga mužů' };
+    expect(fillOrganizers([old], [e])).toMatchObject([{ organizer: 'TJ Slavoj Plzeň', place: 'Plzeň' }]);
+    expect(fillOrganizers([{ ...old, organizer: '' }, { ...old, name: 'Jiný' }], [e])).toEqual([]);
   });
 });

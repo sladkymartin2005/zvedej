@@ -36,7 +36,6 @@ describe('Návod', () => {
     'tab.csv',
     'home.comps',
     'home.calendarLink',
-    'going.mark',
     'csv.news',
     'csv.lifters',
     'csv.clubs',

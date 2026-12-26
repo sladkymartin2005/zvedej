@@ -33,7 +33,7 @@ import { confirm } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
 import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import type { CoachGroup, TeamMember } from '../../lib/types';
-import { formatNumber } from '../../lib/units';
+import { formatNumber, formatSinclair } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
 import { useIsDesktop } from '../../lib/layout';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -354,7 +354,7 @@ function Ranking({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] })
     })
     .sort((a, b) => b.value - a.value);
   const fmt = (v: number) =>
-    v < 0 ? '—' : mode === 'tonnage' ? formatTonnage(v, settings.unit) : mode === 'count' ? String(v) : formatNumber(v, 1);
+    v < 0 ? '—' : mode === 'tonnage' ? formatTonnage(v, settings.unit) : mode === 'count' ? String(v) : formatSinclair(v);
   const medal = [GOLD, '#A8B3C2', '#C8814A'];
 
   return (

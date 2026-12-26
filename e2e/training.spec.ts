@@ -405,7 +405,7 @@ test('v den bez tréninku je volno', async ({ page, backend }) => {
   await expect(page.getByText('Dnes je volno')).toBeVisible();
 });
 
-test('závod označený „Jedu“ odpočítává v Trénincích a jde zrušit', async ({ page, backend }) => {
+test('označený závod odpočítává ve Svazu a jde zrušit', async ({ page, backend }) => {
   seed(backend);
   const event = (id: string, title: string, inDays: number) => ({
     id, title, link: 'https://www.vzpirani.cz/kalendar/x', date: day(-inDays), endDate: null, place: 'Havířov', kind: null, category: 'mcr',
@@ -416,24 +416,22 @@ test('závod označený „Jedu“ odpočítává v Trénincích a jde zrušit',
   await login(page);
   await page.goto('./calendar');
   await expect(page.getByText('Školení rozhodčích').last()).toBeVisible();
-  // na školení se nesoutěží, tam se „Jedu“ nenabízí
-  await expect(page.getByRole('button', { name: /^Jedu:/ })).toHaveCount(1);
-  const going = page.getByRole('button', { name: 'Jedu: MČR juniorů' });
+  // na školení se nesoutěží, tam se odpočet nenabízí
+  await expect(page.getByRole('button', { name: /^Upozornit na závod:/ })).toHaveCount(1);
+  const going = page.getByRole('button', { name: 'Upozornit na závod: MČR juniorů' });
   await going.click();
-  await expect(page.getByText(/Odpočet najdeš v Trénincích/)).toBeVisible();
+  await expect(page.getByText(/Odpočet uvidíš ve Svazu/)).toBeVisible();
   await expect(page).toHaveURL(/calendar/);
   await expect
     .poll(() => saved(backend).goingMeets, { timeout: 15_000 })
     .toMatchObject([{ id: 'e1', date: day(-23), place: 'Havířov', going: true }]);
 
-  await page.goto('./training');
-  const card = page.getByRole('button', { name: /dní do závodu/ });
-  await expect(card).toContainText('23');
-  await expect(card).toContainText('MČR juniorů');
-  await card.click();
-  await going.last().click();
+  await page.goto('./');
+  await expect(page.getByText('za 23 dní')).toBeVisible();
+  await page.goto('./calendar');
+  await going.click();
   await expect.poll(() => saved(backend).goingMeets?.[0].going, { timeout: 15_000 }).toBe(false);
-  await page.goto('./training');
-  await expect(page.getByText('Tento týden').first()).toBeVisible();
-  await expect(card).toHaveCount(0);
+  await page.goto('./');
+  await expect(page.getByText('Celý kalendář').or(page.getByText('Závody', { exact: true })).first()).toBeVisible();
+  await expect(page.getByText('za 23 dní')).toHaveCount(0);
 });

@@ -35,7 +35,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Competition calendar',
-        a: 'Federation → Competitions → Calendar. It shows upcoming and past competitions and results of the Czech Weightlifting Federation. The colour tells you the type: red = Czech championships, blue = league, grey = other competitions. Tap a competition to open its details with attachments (regulations, start lists, results). The attachments are in Czech. For a competition you plan to attend, tap Going: Training shows how many days are left, and you get a reminder a month before, then three, two and one week before and the day before. Tap again to undo it.',
+        a: 'Federation → Competitions → Calendar. It shows upcoming and past competitions and results of the Czech Weightlifting Federation. The colour tells you the type: red = Czech championships, blue = league, grey = other competitions. Tap a competition to open its details with attachments (regulations, start lists, results). The attachments are in Czech. For a competition you plan to attend, tap the hourglass: Federation shows how many days are left above the competitions, and you get a reminder a month before, then three, two and one week before and the day before. Tap again to undo it.',
       },
       {
         q: 'News',
@@ -205,7 +205,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Competition history',
-        a: 'Profile → Competition history → Add competition. You enter the snatch, clean and jerk, weigh-in bodyweight, date, place and club, and the total and Sinclair are calculated for you. League meets have no category. The best results of the year combine your maxes from all competitions, and there’s also your best total from a single competition. The calendar tab marks your competitions month by month, and tapping a marked day opens the competition. The progress tab has a chart: tick the snatch, clean and jerk, total, Sinclair and bodyweight lines below it and tap the chart to pick a competition. Your coach sees your bodyweight only with your consent. Sinclair points are shown in dark yellow under the lifts, with your weigh-in bodyweight below them. A switch under the list shows or hides them for others on your profile. For places 1 to 3 you pick a medal, in leagues only where medals are awarded (the last round of the top league and the finals of the junior and youth leagues). Pick the competition from past federation competitions (newest first) and the date and place fill in by themselves, or type in any other competition. A personal record from a competition appears on your profile automatically, and if you edit or delete the competition, the previous value comes back. Your friends can open the history on your profile, nobody else can. None of them see your notes, and they see your bodyweight and Sinclair only if you show them.',
+        a: 'Profile → Competition history → Add competition. You enter the snatch, clean and jerk, weigh-in bodyweight, date, host club, place and your club, and the total and Sinclair are calculated for you. League meets have no category. The best results of the year combine your maxes from all competitions, and there’s also your best total from a single competition. The calendar tab marks your competitions month by month, and tapping a marked day opens the competition. The progress tab has a chart: tick the snatch, clean and jerk, total, Sinclair and bodyweight lines below it and tap the chart to pick a competition. Your coach sees your bodyweight only with your consent. Sinclair points are shown in dark yellow under the lifts, with your weigh-in bodyweight below them. A switch under the list shows or hides them for others on your profile. For places 1 to 3 you pick a medal, in leagues only where medals are awarded (the last round of the top league and the finals of the junior and youth leagues). Pick the competition from past federation competitions (newest first) and the date, host club and place fill in by themselves, or type in any other competition. A personal record from a competition appears on your profile automatically, and if you edit or delete the competition, the previous value comes back. Your friends can open the history on your profile, nobody else can. None of them see your notes, and they see your bodyweight and Sinclair only if you show them.',
       },
       {
         q: 'Reporting and blocking',
@@ -220,7 +220,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'What you’ll get and how to turn it on',
-        a: 'Settings → Notifications: a new plan and comments from your coach, new messages, friend requests and upcoming competitions you marked as Going in the calendar. You need an account for them. On iPhone (iOS 16.4 or later) first add the app to your Home Screen: in Safari, Share → Add to Home Screen.',
+        a: 'Settings → Notifications: a new plan and comments from your coach, new messages, friend requests and upcoming competitions with the hourglass turned on in the calendar. You need an account for them. On iPhone (iOS 16.4 or later) first add the app to your Home Screen: in Safari, Share → Add to Home Screen.',
       },
       {
         q: 'Workout reminder and competitions',

@@ -108,7 +108,7 @@ interface Ctx {
   deleteCustomDrill: (id: string) => void;
   /** historie vlastních závodů */
   saveMeet: (m: Meet) => void;
-  /** závody z kalendáře označené „Jedu“ */
+  /** závody z kalendáře se zapnutým odpočtem */
   saveGoing: (change: (list: GoingMeet[] | undefined) => GoingMeet[]) => void;
   setPrOrigin: (o: PrOrigin) => void;
   /**
