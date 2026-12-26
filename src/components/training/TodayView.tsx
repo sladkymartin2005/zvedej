@@ -309,7 +309,7 @@ export function TodayView() {
                 ) : doneCard ? (
                   <View style={{ gap: 12, paddingVertical: 4 }}>
                     <Row gap={12}>
-                      <Ionicons name="checkmark-circle" size={36} color={colors.success} />
+                      <Ionicons name="checkmark-circle" size={36} color={colors.support} />
                       <View style={{ flex: 1 }}>
                         <T v="h2">
                           {t('home.doneTitle')}
@@ -393,7 +393,7 @@ export function TodayView() {
               />
             ))}
             {newPlans.length > 0 && (
-              <Card style={{ gap: 12, backgroundColor: colors.success, borderColor: colors.success }}>
+              <Card style={{ gap: 12, backgroundColor: colors.supportFill, borderColor: colors.supportFill }}>
                 <Row gap={12}>
                   <Ionicons name="paper-plane" size={22} color={FLAG.white} />
                   <View style={{ flex: 1 }}>
@@ -423,9 +423,9 @@ export function TodayView() {
             {plan && (
               <Card onPress={() => router.push(`/plan/${plan.id}`)} style={{ gap: 8 }}>
                 <Row gap={12}>
-                  <Ionicons name="calendar" size={20} color={colors.success} />
+                  <Ionicons name="calendar" size={20} color={colors.support} />
                   <View style={{ flex: 1 }}>
-                    <T v="caption" color={colors.successText} style={{ fontFamily: FONTS.bold }}>
+                    <T v="caption" color={colors.support} style={{ fontFamily: FONTS.bold }}>
                       {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
                     </T>
                     <T v="h3" color={colors.text} numberOfLines={1}>
@@ -438,7 +438,7 @@ export function TodayView() {
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Row>
                 {plan.weeks ? (
-                  <ProgressBar value={week / plan.weeks} color={colors.success} />
+                  <ProgressBar value={week / plan.weeks} color={colors.support} />
                 ) : null}
                 {upcoming && (
                   <T v="caption" muted>
