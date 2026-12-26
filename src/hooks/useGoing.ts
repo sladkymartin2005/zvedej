@@ -7,7 +7,7 @@ import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
 import { useEnablePush } from './useEnablePush';
 
-/** Závody označené „Jedu“. */
+/** Závody se zapnutým zvonkem. */
 export function useGoing() {
   const { t } = useSettings();
   const { session } = useAuth();

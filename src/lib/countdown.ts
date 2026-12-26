@@ -15,7 +15,7 @@ const fromEvent = (e: FeedItem) => ({
 
 export const isGoing = (list: GoingMeet[] | undefined, id: string) => !!list?.some((m) => m.id === id && m.going);
 
-/** Označí závod „Jedu“, nebo označení zruší. Zrušené zůstává s going: false, aby se nevrátilo z jiného zařízení. */
+/** Zapne u závodu zvonek, nebo označení zruší. Zrušené zůstává s going: false, aby se nevrátilo z jiného zařízení. */
 export function markGoing(list: GoingMeet[] | undefined, event: FeedItem, going: boolean, now = new Date()): GoingMeet[] {
   const from = toISODate(addDays(now, -KEEP_DAYS));
   const rest = (list ?? []).filter((m) => m.id !== event.id && m.date >= from);

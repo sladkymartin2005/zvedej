@@ -203,12 +203,11 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
   );
 }
 
-/** Drobné „Jedu“ v pravém dolním rohu karty; leží vedle odkazu na závod, ne v něm. */
+/** Malý zvonek (odpočet a upozornění na závod) v pravém dolním rohu karty; leží vedle odkazu na závod, ne v něm. */
 function GoingMark({ item }: { item: FeedItem }) {
   const { t, colors, tap } = useSettings();
   const going = useGoing();
   const on = going.isGoing(item.id);
-  const color = on ? colors.support : colors.textMuted;
   return (
     <Pressable
       accessibilityRole="button"
@@ -222,10 +221,11 @@ function GoingMark({ item }: { item: FeedItem }) {
       style={styles.going}
     >
       <HitArea slop={14} />
-      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={14} color={color} />
-      <T v="caption" color={color}>
-        {t('going.mark')}
-      </T>
+      <Ionicons
+        name={on ? 'notifications' : 'notifications-outline'}
+        size={18}
+        color={on ? colors.primaryText : colors.textMuted}
+      />
     </Pressable>
   );
 }
@@ -316,7 +316,7 @@ export function NewsList() {
 }
 
 const styles = StyleSheet.create({
-  going: { position: 'absolute', right: 16, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  going: { position: 'absolute', right: 16, bottom: 14 },
   dateBox: { width: 56, height: 60, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
 });

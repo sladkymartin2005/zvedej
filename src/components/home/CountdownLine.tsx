@@ -7,7 +7,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { T } from '../ui';
 
-/** Nenápadný řádek nad kartami závodů: kolik zbývá do nejbližšího závodu označeného „Jedu“. Bez něj se nic neukáže. */
+/** Nenápadný řádek nad kartami závodů: kolik zbývá do nejbližšího závodu se zapnutým zvonkem. Bez něj se nic neukáže. */
 export function CountdownLine({ today }: { today: string }) {
   const { t, colors, settings } = useSettings();
   const { data } = useTraining();
@@ -19,7 +19,7 @@ export function CountdownLine({ today }: { today: string }) {
       <T v="small" muted numberOfLines={1} style={{ flexShrink: 1 }}>
         {meet.title}
       </T>
-      <T v="small" color={colors.support} style={{ fontFamily: FONTS.semi }}>
+      <T v="small" color={colors.primaryText} style={{ fontFamily: FONTS.semi }}>
         {days > 0 ? t('going.in', { days: plural(settings.lang, 'day', days) }) : t('going.today')}
       </T>
     </View>
