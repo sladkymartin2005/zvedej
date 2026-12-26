@@ -11,10 +11,8 @@ const WORDMARK = require('../../../assets/images/wordmark.png');
 const LOGO_RATIO = 1433 / 381;
 /** rozměry návrhu; na obrázku ke sdílení (9 : 16) je dole navíc výzva */
 export const POSTER = { width: 360, height: 492, shareHeight: 640 };
-/** logo na výšku: levý kraj, délka a šířka po otočení */
-const LOGO = { x: 20, length: 440, thick: 440 / LOGO_RATIO };
-/** levý kraj čísel */
-const LEFT = 134;
+/** sloupec vpravo od loga: všechno v něm začíná na stejné levé hraně jako nadpis */
+const COLUMN = { left: 160, width: 172 };
 
 export interface PosterLabels {
   workoutDone: string;
@@ -26,7 +24,7 @@ export interface PosterLabels {
 }
 
 /**
- * Plakát tréninku: logo na výšku přes celou plochu, vedle něj velká úspěšnost.
+ * Plakát tréninku: vlevo logo na výšku, vpravo sloupec s nadpisem, úspěšností a čísly.
  * Stejný je na obrazovce po tréninku i na obrázku ke sdílení. Rozměry se počítají z `width`.
  */
 export function WorkoutPoster({
@@ -47,11 +45,12 @@ export function WorkoutPoster({
   const rate = successRate(logAttempts(log));
   const { invite } = labels;
   const height = invite ? POSTER.shareHeight : POSTER.height;
-  const top = invite ? 44 : 28;
-  const bottom = top + LOGO.length;
+  // logo je stejně vysoké jako sloupec vedle něj; `thick` je jeho šířka po otočení
+  const length = invite ? 484 : 440;
+  const logo = { x: invite ? 18 : 20, length, thick: length / LOGO_RATIO };
+  const top = (height - length) / 2;
   // „100“ je o číslici delší
-  const size = rate === 100 ? 112 : 128;
-  const line = size * 1.1;
+  const size = rate === 100 ? 88 : 112;
   const small: TextStyle = { fontFamily: FONTS.medium, fontSize: 13 * u, lineHeight: 17 * u, color: lightPalette.textMuted };
   const stat = (value: string, label: string) => (
     <View>
@@ -66,10 +65,10 @@ export function WorkoutPoster({
       <View
         style={{
           position: 'absolute',
-          left: (LOGO.x + (LOGO.thick - LOGO.length) / 2) * u,
-          top: (bottom - (LOGO.length + LOGO.thick) / 2) * u,
-          width: LOGO.length * u,
-          height: LOGO.thick * u,
+          left: (logo.x + (logo.thick - logo.length) / 2) * u,
+          top: (top + (logo.length - logo.thick) / 2) * u,
+          width: logo.length * u,
+          height: logo.thick * u,
           transform: [{ rotate: '-90deg' }],
         }}
       >
@@ -84,64 +83,78 @@ export function WorkoutPoster({
           <Image source={WORDMARK} style={{ width: '100%', height: '100%' }} accessibilityLabel="Zvedej!" />
         )}
       </View>
-      <Text
+      <View
         style={{
           position: 'absolute',
-          left: 158 * u,
+          left: COLUMN.left * u,
           right: 0,
+          // řádky textu mají nahoře a dole volné místo, písmena tak lícují s logem
           top: (top - 6) * u,
-          fontFamily: FONTS.logo,
-          fontSize: 48 * u,
-          lineHeight: 50 * u,
-          letterSpacing: -1 * u,
-          color: FLAG.blue,
+          height: (length + 10) * u,
+          justifyContent: 'space-between',
         }}
       >
-        {labels.workoutDone.replace(' ', '\n')}
-      </Text>
-      {rate !== null ? (
-        <Animated.View
-          accessible
-          accessibilityLabel={`${rate} % ${labels.success}`}
-          style={[
-            { position: 'absolute', left: LEFT * u, right: 0, bottom: (height - bottom + 96) * u },
-            rise && {
-              opacity: rise,
-              transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60 * u, 0] }) }],
-            },
-          ]}
-        >
-          <Text
-            // skloněná číslice přesahuje doleva, bez okraje by se uřízla
-            style={{
-              paddingLeft: 8 * u,
-              marginLeft: -8 * u,
-              fontFamily: FONTS.logo,
-              fontSize: size * u,
-              lineHeight: line * u,
-              letterSpacing: -0.04 * size * u,
-              color: BRAND,
-            }}
+        <Text style={{ fontFamily: FONTS.logo, fontSize: 48 * u, lineHeight: 50 * u, letterSpacing: -1 * u, color: FLAG.blue }}>
+          {labels.workoutDone.replace(' ', '\n')}
+        </Text>
+        {rate !== null ? (
+          <Animated.View
+            accessible
+            accessibilityLabel={`${rate} % ${labels.success}`}
+            style={
+              rise && {
+                opacity: rise,
+                transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60 * u, 0] }) }],
+              }
+            }
           >
-            {rate}
-          </Text>
-          <Text
-            style={{ fontFamily: FONTS.black, fontSize: 16 * u, lineHeight: 22 * u, color: BRAND }}
-          >{`% ${labels.success}`}</Text>
-        </Animated.View>
-      ) : null}
-      <View style={{ position: 'absolute', left: LEFT * u, top: (bottom - 57) * u, flexDirection: 'row', gap: 22 * u }}>
-        {stat(formatTonnage(logTonnage(log), unit), labels.tonnage)}
-        {log.durationMin ? stat(String(log.durationMin), labels.minutes) : null}
-      </View>
-      {invite ? (
-        <View style={{ position: 'absolute', left: 22 * u, top: (bottom + 40) * u }}>
-          <Text style={{ fontFamily: FONTS.logo, fontSize: 40 * u, lineHeight: 48 * u, letterSpacing: -0.8 * u, color: BRAND }}>
-            {invite.title}
-          </Text>
-          <Text style={{ fontFamily: FONTS.bold, fontSize: 16 * u, lineHeight: 22 * u, color: FLAG.blue }}>{invite.text}</Text>
+            <Text
+              // skloněná číslice přesahuje doleva, bez okraje by se uřízla
+              style={{
+                paddingLeft: 8 * u,
+                marginLeft: -8 * u,
+                fontFamily: FONTS.logo,
+                fontSize: size * u,
+                lineHeight: size * 1.05 * u,
+                letterSpacing: -0.04 * size * u,
+                color: BRAND,
+              }}
+            >
+              {rate}
+              <Text style={{ fontSize: size * 0.5 * u, letterSpacing: 0 }}>%</Text>
+            </Text>
+            {/* pruh zaplněný podle úspěšnosti, skloněný jako písmo loga */}
+            <View
+              style={{
+                width: COLUMN.width * u,
+                height: 12 * u,
+                marginTop: -0.09 * size * u,
+                marginBottom: 10 * u,
+                marginLeft: 1 * u,
+                backgroundColor: lightPalette.primarySoft,
+                transform: [{ skewX: '-12deg' }],
+              }}
+            >
+              <View style={{ width: `${rate}%`, height: '100%', backgroundColor: BRAND }} />
+            </View>
+            <Text style={{ fontFamily: FONTS.black, fontSize: 18 * u, lineHeight: 24 * u, color: BRAND }}>{labels.success}</Text>
+          </Animated.View>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: 22 * u }}>
+          {stat(formatTonnage(logTonnage(log), unit), labels.tonnage)}
+          {log.durationMin ? stat(String(log.durationMin), labels.minutes) : null}
         </View>
-      ) : null}
+        {invite ? (
+          <View>
+            <Text style={{ fontFamily: FONTS.logo, fontSize: 40 * u, lineHeight: 46 * u, letterSpacing: -0.8 * u, color: BRAND }}>
+              {invite.title}
+            </Text>
+            <Text style={{ width: 190 * u, fontFamily: FONTS.bold, fontSize: 16 * u, lineHeight: 21 * u, color: FLAG.blue }}>
+              {invite.text}
+            </Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
