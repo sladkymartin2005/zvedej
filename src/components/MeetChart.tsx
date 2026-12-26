@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
-import { formatDate, parseISODate } from '../lib/date';
+import { formatDate } from '../lib/date';
 import {
   formatMetric,
   LIFT_LABEL,
@@ -15,17 +15,23 @@ import {
 } from '../lib/meets';
 import { BLUE, BRAND, FONTS, darkPalette, lightPalette } from '../lib/theme';
 import type { Gender, Meet } from '../lib/types';
-import { formatNumber, toDisplay } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
 import { Crossfade } from './Crossfade';
 import { Reveal } from './Reveal';
 import { T } from './ui';
 import { pressed } from '../lib/a11y';
 
-/** nejmenší výška grafu, jinak vyplní zbytek obrazovky */
-const MIN_H = 240;
-const PAD = 12;
-const AXIS = 32;
+/** nejmenší výška pruhu jedné křivky; graf jinak vyplní zbytek obrazovky */
+const LANE_H = 92;
+/** nejmenší vzdálenost závodů, aby se vešel Sinclair se čtyřmi desetinnými místy; víc závodů se posouvá do strany */
+const STEP = 70;
+const EDGE = 36;
+/** místo nad křivkou na název pruhu a na číslo u nejvyššího bodu */
+const TOP = 48;
+const BOTTOM = 10;
+
+/** Nejmenší rozsah pruhu, aby rozdíl pár desetin nevypadal jako skok. */
+const MIN_SPAN: Record<MeetMetric, number> = { snatch: 10, cleanJerk: 10, total: 10, sinclair: 10, weight: 2 };
 
 /** Barvy křivek, světlý a tmavý režim zvlášť: nadhoz červeně, Sinclair stejně jako v seznamu závodů. */
 const LINE: Record<'light' | 'dark', Record<MeetMetric, string>> = {
@@ -33,20 +39,16 @@ const LINE: Record<'light' | 'dark', Record<MeetMetric, string>> = {
   dark: { snatch: '#23B0A0', cleanJerk: darkPalette.danger, total: '#3F86E0', sinclair: darkPalette.sinclair, weight: '#E58BD0' },
 };
 
-/** Kulaté kroky osy, nejvýš pět dílků, mezi kterými leží všechny hodnoty. */
-function ticks(lo: number, hi: number) {
-  const step = [2, 5, 10, 20, 50, 100, 200].find((s) => Math.ceil(hi / s) - Math.floor(lo / s) <= 5) ?? 500;
-  const from = Math.floor(lo / step);
-  const to = Math.max(Math.ceil(hi / step), from + 1);
-  return Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step);
-}
-
-/** Vývoj ze všech závodů v jednom grafu, křivky se zaškrtávají pod ním. */
+/**
+ * Vývoj ze všech závodů v jednom grafu. Každá zaškrtnutá hodnota má vlastní pruh a měřítko a u každého závodu je číslo:
+ * na společné ose by změna hmotnosti o kilo vedle trojciferného dvojboje nebyla vidět.
+ */
 export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gender | null; own: boolean }) {
   const { t, settings, colors, isDark, locale, tap } = useSettings();
   const [shown, setShown] = useState<MeetMetric[]>(MEET_METRICS);
   const [sel, setSel] = useState<string | null>(null);
-  const [{ w, h }, setSize] = useState({ w: 0, h: MIN_H });
+  const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const line = LINE[isDark ? 'dark' : 'light'];
   // přítel, který hmotnost neukazuje: křivky Sinclairu a hmotnosti by byly vždy prázdné
   const metrics = own ? MEET_METRICS : MEET_METRICS.filter((k) => meets.some((m) => meetValue(m, k, gender)));
@@ -55,10 +57,10 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
 
   if (list.length < 2) return <T muted>{t('meet.chartFew')}</T>;
 
-  const times = list.map((m) => parseISODate(m.date).getTime());
-  const span = times[times.length - 1] - times[0];
-  // závody ze stejného dne se rozloží rovnoměrně
-  const xs = times.map((v, i) => AXIS + PAD + (span ? (v - times[0]) / span : i / (list.length - 1)) * (w - AXIS - PAD * 2));
+  const lanes = metrics.filter((k) => shown.includes(k));
+  const inner = Math.max(w, EDGE * 2 + STEP * (list.length - 1));
+  // stejné rozestupy: závody z jednoho víkendu by se jinak překryly, datum je pod každým
+  const xs = list.map((_, i) => EDGE + (i / (list.length - 1)) * (inner - EDGE * 2));
   const noWeight = own && shown.includes('sinclair') && list.some((m) => meetTotal(m) && !meetSinclair(m, gender));
 
   return (
@@ -71,13 +73,21 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
           {formatDate(cur.date, locale)}
         </T>
       </View>
-      <View style={styles.chart}>
-        <View
-          style={{ flex: 1, minHeight: MIN_H }}
-          onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-        >
-          {w > 0 ? (
-            <Crossfade id={metrics.filter((k) => shown.includes(k)).join()} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <View
+        style={[styles.chart, { minHeight: LANE_H * Math.max(1, lanes.length) + DATES_H }]}
+        onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height - DATES_H })}
+      >
+        {w > 0 ? (
+          <ScrollView
+            ref={scroll}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            // nejnovější závody jsou vpravo a mají být vidět první
+            onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+            style={StyleSheet.absoluteFill}
+            contentContainerStyle={{ width: inner }}
+          >
+            <Crossfade id={lanes.join()} style={{ width: inner, height: h }} pointerEvents="none">
               {(ids, first) => (
                 <Plot
                   first={first}
@@ -86,38 +96,56 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
                   cur={cur}
                   gender={gender}
                   xs={xs}
-                  w={w}
+                  w={inner}
                   h={h}
                   line={line}
                 />
               )}
             </Crossfade>
-          ) : null}
-          {/* dotyková plocha každého závodu sahá do půlky cesty k sousedům */}
-          {w > 0
-            ? list.map((m, i) => {
-                const left = i ? (xs[i - 1] + xs[i]) / 2 : 0;
-                const right = i < list.length - 1 ? (xs[i] + xs[i + 1]) / 2 : w;
-                return (
-                  <Pressable
-                    key={m.id}
-                    accessibilityRole="button"
-                    {...pressed(m === cur)}
-                    accessibilityLabel={`${formatDate(m.date, locale)} ${m.name || m.place}`}
-                    onPress={() => setSel(m.id)}
-                    style={{ position: 'absolute', top: 0, bottom: 0, left, width: right - left }}
-                  />
-                );
-              })
-            : null}
-        </View>
-        <View style={styles.dates}>
-          {[list[0], list[list.length - 1]].map((m) => (
-            <T key={m.id} v="caption" muted>
-              {formatDate(m.date, locale, { month: 'numeric', year: 'numeric' })}
-            </T>
-          ))}
-        </View>
+            {list.map((m, i) => (
+              <View key={m.id} pointerEvents="none" style={[styles.date, { left: xs[i] - STEP / 2, top: h }]}>
+                <T v="caption" tabular muted={m !== cur}>
+                  {formatDate(m.date, locale, { day: 'numeric', month: 'numeric' })}
+                </T>
+                <T v="caption" tabular muted={m !== cur}>
+                  {m.date.slice(0, 4)}
+                </T>
+              </View>
+            ))}
+            {/* dotyková plocha každého závodu sahá do půlky cesty k sousedům */}
+            {list.map((m, i) => {
+              const left = i ? (xs[i - 1] + xs[i]) / 2 : 0;
+              const right = i < list.length - 1 ? (xs[i] + xs[i + 1]) / 2 : inner;
+              return (
+                <Pressable
+                  key={m.id}
+                  accessibilityRole="button"
+                  {...pressed(m === cur)}
+                  accessibilityLabel={[
+                    `${formatDate(m.date, locale)} ${m.name || m.place}`,
+                    ...lanes.map((k) => `${t(LIFT_LABEL[k])} ${formatMetric(meetValue(m, k, gender), k, settings.unit)}`),
+                  ].join(', ')}
+                  onPress={() => setSel(m.id)}
+                  style={{ position: 'absolute', top: 0, bottom: 0, left, width: right - left }}
+                />
+              );
+            })}
+          </ScrollView>
+        ) : null}
+        {/* názvy pruhů stojí na místě, i když se graf posouvá */}
+        {w > 0
+          ? lanes.map((k, i) => (
+              <T
+                key={k}
+                aria-hidden
+                v="small"
+                color={line[k]}
+                style={[styles.name, { top: (h / lanes.length) * i + 2, backgroundColor: colors.bg }]}
+              >
+                {t(LIFT_LABEL[k])}
+              </T>
+            ))
+          : null}
       </View>
       <View style={{ flexDirection: 'row' }}>
         {metrics.map((k) => {
@@ -138,9 +166,6 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
               <T v="small" muted>
                 {t(LIFT_LABEL[k])}
               </T>
-              <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>
-                {formatMetric(meetValue(cur, k, gender), k, settings.unit, { suffix: false })}
-              </T>
             </Pressable>
           );
         })}
@@ -154,7 +179,7 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
   );
 }
 
-/** Křivky zaškrtnutých hodnot i s osou, která se podle nich zvětší nebo zmenší. */
+/** Pruhy zaškrtnutých hodnot pod sebou, každý s vlastním měřítkem. */
 function Plot({
   first,
   metrics,
@@ -177,38 +202,34 @@ function Plot({
   line: Record<MeetMetric, string>;
 }) {
   const { settings, colors } = useSettings();
-  const curves = metrics.map((k) => ({
-    k,
-    pts: list.flatMap((m, i) => {
+  const lane = h / Math.max(1, metrics.length);
+  const curves = metrics.map((k, i) => {
+    const pts = list.flatMap((m, j) => {
       const v = meetValue(m, k, gender);
-      return v ? [{ id: m.id, x: xs[i], v: k === 'sinclair' ? v : toDisplay(v, settings.unit) }] : [];
-    }),
-  }));
-  const vals = curves.flatMap((c) => c.pts.map((p) => p.v));
-  const axis = vals.length ? ticks(Math.min(...vals), Math.max(...vals)) : [];
-  const lo = axis[0] ?? 0;
-  const hi = axis[axis.length - 1] ?? 1;
-  const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (h - PAD * 2);
+      return v ? [{ id: m.id, x: xs[j], v }] : [];
+    });
+    const lo = Math.min(...pts.map((p) => p.v));
+    const hi = Math.max(...pts.map((p) => p.v));
+    const span = Math.max(hi - lo, MIN_SPAN[k]);
+    const from = (lo + hi - span) / 2;
+    const y = (v: number) => lane * i + TOP + (1 - (v - from) / span) * (lane - TOP - BOTTOM);
+    return { k, pts: pts.map((p) => ({ ...p, y: y(p.v) })) };
+  });
   const curX = xs[list.indexOf(cur)];
   return (
     <>
-      {axis.map((v) => (
-        <T key={v} v="caption" muted tabular style={[styles.tick, { top: y(v) - 8 }]}>
-          {formatNumber(v, 0)}
-        </T>
-      ))}
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-        {axis.map((v) => (
-          <Line key={v} x1={AXIS} x2={w} y1={y(v)} y2={y(v)} stroke={colors.border} strokeWidth={StyleSheet.hairlineWidth} />
+        {curves.map(({ k }, i) => (
+          <Line key={k} x1={0} x2={w} y1={lane * i} y2={lane * i} stroke={colors.border} strokeWidth={StyleSheet.hairlineWidth} />
         ))}
-        {vals.length ? <Line x1={curX} x2={curX} y1={PAD} y2={h - PAD} stroke={colors.textMuted} strokeWidth={1} /> : null}
+        {curves.length ? <Line x1={curX} x2={curX} y1={0} y2={h} stroke={colors.border} strokeWidth={1} /> : null}
       </Svg>
       <Reveal width={w} animate={first}>
         <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
           {curves.map(({ k, pts }) => (
             <React.Fragment key={k}>
               <Polyline
-                points={pts.map((p) => `${p.x},${y(p.v)}`).join(' ')}
+                points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
                 fill="none"
                 stroke={line[k]}
                 strokeWidth={2}
@@ -218,7 +239,7 @@ function Plot({
                 <Circle
                   key={p.id}
                   cx={p.x}
-                  cy={y(p.v)}
+                  cy={p.y}
                   r={p.id === cur.id ? 6 : 4}
                   fill={line[k]}
                   stroke={colors.bg}
@@ -228,16 +249,33 @@ function Plot({
             </React.Fragment>
           ))}
         </Svg>
+        {curves.map(({ k, pts }) =>
+          pts.map((p) => (
+            <T
+              key={`${k}${p.id}`}
+              v="small"
+              tabular
+              style={[
+                styles.value,
+                { left: p.x - STEP / 2, top: p.y - 25, fontFamily: p.id === cur.id ? FONTS.bold : FONTS.medium },
+              ]}
+            >
+              {formatMetric(p.v, k, settings.unit, { suffix: false })}
+            </T>
+          )),
+        )}
       </Reveal>
     </>
   );
 }
 
+const DATES_H = 36;
+
 const styles = StyleSheet.create({
-  tick: { position: 'absolute', left: 0, width: AXIS - 8, textAlign: 'right' },
-  dates: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: AXIS },
+  value: { position: 'absolute', width: STEP, textAlign: 'center' },
+  date: { position: 'absolute', width: STEP, alignItems: 'center', paddingTop: 2 },
+  name: { position: 'absolute', left: 4, paddingRight: 6, fontFamily: FONTS.bold },
   // o kousek přes okraj textu, ať má graf co nejvíc místa
   chart: { flex: 1, marginHorizontal: -12 },
-  // šířka podle obsahu: Sinclair se čtyřmi desetinnými místy je nejdelší
-  check: { flexGrow: 1, alignItems: 'center', gap: 2 },
+  check: { flex: 1, alignItems: 'center', gap: 2 },
 });

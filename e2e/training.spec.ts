@@ -435,3 +435,20 @@ test('označený závod odpočítává ve Svazu a jde zrušit', async ({ page, b
   await expect(page.getByText('Celý kalendář').or(page.getByText('Závody', { exact: true })).first()).toBeVisible();
   await expect(page.getByText('za 23 dní')).toHaveCount(0);
 });
+
+test('graf Vývoj ukazuje čísla u každého závodu', async ({ page, backend }) => {
+  const meet = (id: string, date: string, snatch: number, cleanJerk: number, bodyweight: number) => ({
+    id, date, name: `Liga ${id}`, place: 'Plzeň', clubId: null, clubName: null, snatch, cleanJerk, bodyweight, weightCategory: null, rank: null, updatedAt: date,
+  });
+  seed(backend, { meets: [meet('1', '2026-05-05', 71, 92, 68.35), meet('2', '2026-10-05', 74, 95, 67.8)] });
+  await login(page);
+  await page.goto('./meets');
+  await page.getByText('Vývoj', { exact: true }).last().click();
+  const older = page.getByRole('button', { name: /Liga 1, Trh 71 kg, Nadhoz 92 kg, Dvojboj 163 kg, Sinclair \d{3},\d{4}, Hmotnost 68,35 kg/ });
+  await expect(older).toBeVisible();
+  for (const v of ['71', '92', '163', '68,35', '67,80']) await expect(page.getByText(v, { exact: true }).last()).toBeVisible();
+  await older.click();
+  await expect(page.getByText('Liga 1', { exact: true }).last()).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Hmotnost' }).click();
+  await expect(page.getByRole('button', { name: /Liga 1, .*Hmotnost/ })).toHaveCount(0);
+});
