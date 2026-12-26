@@ -87,7 +87,7 @@ export const BLUE = {
 export const GOLD_CARD = {
   colors: ['#D9A01E', '#F0B733', '#FFD766', '#FFEDB0', '#F5C044', '#DDA524'],
   locations: [0, 0.26, 0.45, 0.52, 0.63, 1],
-  ink: '#002747',
+  ink: '#00335C',
   check: '#FFD766',
 } as const;
 
