@@ -6,7 +6,6 @@ import { formatDate, parseISODate } from '../lib/date';
 import {
   formatMetric,
   LIFT_LABEL,
-  MEET_LIFTS,
   MEET_METRICS,
   meetSinclair,
   meetTotal,
@@ -30,8 +29,8 @@ const AXIS = 32;
 
 /** Barvy křivek, světlý a tmavý režim zvlášť: nadhoz červeně, Sinclair stejně jako v seznamu závodů. */
 const LINE: Record<'light' | 'dark', Record<MeetMetric, string>> = {
-  light: { snatch: '#1FA39A', cleanJerk: BRAND, total: BLUE[500], sinclair: lightPalette.sinclair },
-  dark: { snatch: '#23B0A0', cleanJerk: darkPalette.danger, total: '#3F86E0', sinclair: darkPalette.sinclair },
+  light: { snatch: '#1FA39A', cleanJerk: BRAND, total: BLUE[500], sinclair: lightPalette.sinclair, weight: '#A65BD0' },
+  dark: { snatch: '#23B0A0', cleanJerk: darkPalette.danger, total: '#3F86E0', sinclair: darkPalette.sinclair, weight: '#E58BD0' },
 };
 
 /** Kulaté kroky osy, nejvýš pět dílků, mezi kterými leží všechny hodnoty. */
@@ -49,8 +48,8 @@ export function MeetChart({ meets, gender, own }: { meets: Meet[]; gender: Gende
   const [sel, setSel] = useState<string | null>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: MIN_H });
   const line = LINE[isDark ? 'dark' : 'light'];
-  // přítel, který hmotnost neukazuje: křivka Sinclairu by byla vždy prázdná
-  const metrics = own || meets.some((m) => meetSinclair(m, gender)) ? MEET_METRICS : MEET_LIFTS;
+  // přítel, který hmotnost neukazuje: křivky Sinclairu a hmotnosti by byly vždy prázdné
+  const metrics = own ? MEET_METRICS : MEET_METRICS.filter((k) => meets.some((m) => meetValue(m, k, gender)));
   const list = sortMeets(meets).reverse();
   const cur = list.find((m) => m.id === sel) ?? list[list.length - 1];
 
