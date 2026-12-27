@@ -25,6 +25,12 @@ export const VIDEO_MAX_MB = 50;
 /** Vyplněné jen u webu sestaveného pro starou adresu (GitHub Pages): nová adresa, kam se Zvedej přestěhovalo. */
 export const MOVED_TO = process.env.EXPO_PUBLIC_MOVED_TO ?? '';
 
+/**
+ * Zamčeno do veřejného spuštění: přihlásí se jen hotové účty, registrace a právní stránky nejsou vidět zvenku.
+ * Registraci odmítá i server (Supabase → Authentication → Allow new users to sign up), zapínají a vypínají se spolu.
+ */
+export const CLOSED = process.env.EXPO_PUBLIC_CLOSED === '1';
+
 /** veřejná adresa webové aplikace (pozvánky) */
 export const WEB_URL =
   MOVED_TO || process.env.EXPO_PUBLIC_WEB_URL || 'https://zvedej.com/';

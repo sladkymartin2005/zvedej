@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Banner, Button, Field, Row, Segmented, T } from '../components/ui';
 import { api } from '../lib/api';
-import { PASSWORD_MIN } from '../lib/config';
+import { CLOSED, PASSWORD_MIN } from '../lib/config';
 import { LANG_LABELS, type Lang } from '../lib/i18n';
 import { radius, rounded } from '../lib/theme';
 import { GlideView, type Track } from '../components/GlideView';
@@ -181,12 +181,16 @@ export default function AuthScreen() {
   /** drobná patička: podmínky, soukromí a jazyk v jednom řádku */
   const footer = (
     <Row style={{ justifyContent: 'center', flexWrap: 'wrap', marginTop: 4, rowGap: 0 }} gap={12}>
-      <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/terms')}>
-        {t('legal.terms')}
-      </T>
-      <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/privacy')}>
-        {t('legal.privacy')}
-      </T>
+      {!CLOSED && (
+        <>
+          <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/terms')}>
+            {t('legal.terms')}
+          </T>
+          <T v="caption" muted style={styles.footLink} onPress={() => router.push('/legal/privacy')}>
+            {t('legal.privacy')}
+          </T>
+        </>
+      )}
       <Row gap={0}>
         {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
           <T
@@ -220,11 +224,13 @@ export default function AuthScreen() {
         <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(bottomInset, 8) + 28, gap: 12 }}>
           {invited && <Banner icon="people-outline" text={t('auth.invited')} />}
           {msg && <Banner {...msg} />}
-          <Button
-            title={t('auth.register')}
-            onPress={() => openForm('register')}
-            style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent }}
-          />
+          {!CLOSED && (
+            <Button
+              title={t('auth.register')}
+              onPress={() => openForm('register')}
+              style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent }}
+            />
+          )}
           <Button
             icon="mail-outline"
             title={t('auth.withEmail')}
@@ -232,7 +238,7 @@ export default function AuthScreen() {
             style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: colors.supportFill }}
           />
           <T v="caption" muted style={{ textAlign: 'center', paddingHorizontal: 40, fontSize: 12, lineHeight: 16 }}>
-            {t('auth.underAge')}
+            {t(CLOSED ? 'auth.closed' : 'auth.underAge')}
           </T>
           {footer}
           {api.mode === 'demo' && (
@@ -390,11 +396,17 @@ export default function AuthScreen() {
             />
           )}
           <Button title={mode === 'login' ? t('auth.login') : t('auth.register')} onPress={submit} loading={busy} />
-          <Button
-            kind="ghost"
-            title={mode === 'login' ? t('auth.toRegister') : t('auth.toLogin')}
-            onPress={() => openForm(mode === 'login' ? 'register' : 'login')}
-          />
+          {CLOSED ? (
+            <T v="small" muted style={{ textAlign: 'center' }}>
+              {t('auth.closed')}
+            </T>
+          ) : (
+            <Button
+              kind="ghost"
+              title={mode === 'login' ? t('auth.toRegister') : t('auth.toLogin')}
+              onPress={() => openForm(mode === 'login' ? 'register' : 'login')}
+            />
+          )}
           {mode === 'login' && api.mode === 'supabase' && (
             <Button
               kind="ghost"

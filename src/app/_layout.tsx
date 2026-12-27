@@ -31,6 +31,7 @@ import { useIsDesktop } from '../lib/layout';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
 import { InboxProvider } from '../providers/InboxProvider';
 import { InboxToast } from '../components/InboxToast';
+import { CLOSED } from '../lib/config';
 import { SettingsProvider, useSettings } from '../providers/SettingsProvider';
 import { TrainingProvider } from '../providers/TrainingProvider';
 
@@ -171,10 +172,13 @@ function App() {
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="auth" />
               </Stack.Protected>
-              {/* právní texty jsou dostupné i bez přihlášení (odkaz z registrace) */}
-              <Stack.Screen name="legal/[doc]" />
-              {/* veřejný formulář pro nahlášení nezákonného obsahu (DSA čl. 16) – i bez účtu */}
-              <Stack.Screen name="report-content" />
+              {/* zamčený web je zvenku neukazuje, provozovatel v nich ještě není vyplněný */}
+              <Stack.Protected guard={signedIn || !CLOSED}>
+                {/* právní texty jsou dostupné i bez přihlášení (odkaz z registrace) */}
+                <Stack.Screen name="legal/[doc]" />
+                {/* veřejný formulář pro nahlášení nezákonného obsahu (DSA čl. 16) – i bez účtu */}
+                <Stack.Screen name="report-content" />
+              </Stack.Protected>
             </Stack>
           </View>
         </View>
