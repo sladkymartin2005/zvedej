@@ -917,9 +917,17 @@ export function createDemoBackend(): Backend {
     },
     async touchPresence() {},
     async presence(userIds) {
-      // v demu je první přítel „aktivní teď“, ostatní byli aktivní před chvílí
+      const me = (await session())?.userId;
+      if (!me) return {};
+      // v demu je první přítel „aktivní teď“, další před minutami, hodinami a dny; cizí lidé aktivitu nemají
+      const ago = [0, 23, 5 * 60, 3 * 24 * 60];
+      const friends = (await friendRows(me)).filter((f) => f.status === 'friends').map((f) => f.other);
       const now = Date.now();
-      return Object.fromEntries(userIds.map((id, i) => [id, new Date(now - i * 23 * 60000).toISOString()]));
+      return Object.fromEntries(
+        friends
+          .map((id, i) => [id, new Date(now - ago[i % ago.length] * 60000).toISOString()] as const)
+          .filter(([id]) => userIds.includes(id)),
+      );
     },
     typingChannel() {
       return { send() {}, changed() {}, close() {} };

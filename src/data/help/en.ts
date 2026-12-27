@@ -201,7 +201,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Friends and messages',
-        a: 'Profile → icons at the top left. Find lifters by name in search or with the “Find lifters” button in Friends, and send a request from their profile. Messages from people who aren’t your friends arrive as requests. To delete your own message, press and hold it and choose “Delete message”. It disappears for the other person too.',
+        a: 'Profile → icons at the top left. Find lifters by name in search or with the “Find lifters” button in Friends, and send a request from their profile. Messages from people who aren’t your friends arrive as requests. To delete your own message, press and hold it and choose “Delete message”. It disappears for the other person too. In Friends, in chats and on a friend’s profile you can see how many minutes, hours or days ago they were last in the app. Hide your own activity in Settings → Privacy → Show my activity, but then you won’t see theirs either.',
       },
       {
         q: 'Competition history',

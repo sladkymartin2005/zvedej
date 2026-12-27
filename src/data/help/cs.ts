@@ -201,7 +201,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Přátelé a zprávy',
-        a: 'Profil → ikony vlevo nahoře. Vzpěrače najdeš podle jména v hledání nebo v Přátelích tlačítkem „Najít vzpěrače“ a žádost pošleš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost. Svou zprávu smažeš tak, že na ní podržíš prst a zvolíš „Smazat zprávu“. Zmizí i druhému člověku.',
+        a: 'Profil → ikony vlevo nahoře. Vzpěrače najdeš podle jména v hledání nebo v Přátelích tlačítkem „Najít vzpěrače“ a žádost pošleš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost. Svou zprávu smažeš tak, že na ní podržíš prst a zvolíš „Smazat zprávu“. Zmizí i druhému člověku. V Přátelích, ve zprávách i na profilu přítele vidíš, před kolika minutami, hodinami nebo dny byl naposledy v aplikaci. Svou aktivitu skryješ v Nastavení → Soukromí → Zobrazovat moji aktivitu, pak ale nevidíš ani tu jejich.',
       },
       {
         q: 'Historie závodů',

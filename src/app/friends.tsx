@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { PushPrompt } from '../components/PushPrompt';
 import { AnimatedRows } from '../components/AnimatedRows';
+import { ActivityText } from '../components/ActivityText';
 import { ClubBadge } from '../components/ClubBadge';
 import { Avatar, Button, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, Segmented, T } from '../components/ui';
 import { Sections, usePager } from '../components/Sections';
@@ -11,7 +12,7 @@ import { getClub } from '../lib/clubs';
 import { useIsDesktop } from '../lib/layout';
 import { confirm } from '../lib/dialog';
 import type { Profile } from '../lib/types';
-import { activityLabel, isOnline } from '../lib/presence';
+import { isOnline } from '../lib/presence';
 import { usePresence } from '../hooks/usePresence';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
@@ -43,7 +44,6 @@ export default function FriendsScreen() {
   const person = (p: Profile, actions?: React.ReactNode, sub?: string, below?: React.ReactNode) => {
     const club = getClub(p.clubId);
     const seen = presence[p.id];
-    const activity = activityLabel(seen, t);
     const row = (
       <Row style={{ paddingVertical: 8 }} gap={12}>
         <Pressable
@@ -64,11 +64,7 @@ export default function FriendsScreen() {
                 </T>
               </Row>
             )}
-            {activity ? (
-              <T v="caption" color={isOnline(seen) ? colors.successText : colors.textMuted} style={{ fontWeight: '700' }}>
-                {activity}
-              </T>
-            ) : null}
+            <ActivityText seen={seen} />
             {sub ? (
               <T v="caption" color={colors.accentText} style={{ fontWeight: '700' }}>
                 {sub}

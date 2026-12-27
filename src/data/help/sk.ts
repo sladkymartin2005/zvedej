@@ -201,7 +201,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Priatelia a správy',
-        a: 'Profil → ikony vľavo hore. Vzpieračov nájdeš podľa mena vo vyhľadávaní alebo v Priateľoch tlačidlom „Nájsť vzpieračov“ a žiadosť pošleš z ich profilu. Správy od ľudí, ktorí nie sú tvoji priatelia, prídu ako žiadosť. Svoju správu zmažeš tak, že na nej podržíš prst a zvolíš „Zmazať správu“. Zmizne aj druhému človeku.',
+        a: 'Profil → ikony vľavo hore. Vzpieračov nájdeš podľa mena vo vyhľadávaní alebo v Priateľoch tlačidlom „Nájsť vzpieračov“ a žiadosť pošleš z ich profilu. Správy od ľudí, ktorí nie sú tvoji priatelia, prídu ako žiadosť. Svoju správu zmažeš tak, že na nej podržíš prst a zvolíš „Zmazať správu“. Zmizne aj druhému človeku. V Priateľoch, v správach aj na profile priateľa vidíš, pred koľkými minútami, hodinami alebo dňami bol naposledy v aplikácii. Svoju aktivitu skryješ v Nastavenia → Súkromie → Zobrazovať moju aktivitu, potom ale nevidíš ani tú ich.',
       },
       {
         q: 'História pretekov',

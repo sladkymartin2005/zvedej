@@ -217,9 +217,12 @@ export function Header({
   left,
   right,
   center,
+  sub,
   alignLeft,
 }: {
   title?: string;
+  /** malý řádek pod nadpisem (aktivita přítele) */
+  sub?: React.ReactNode;
   left?: React.ReactNode;
   right?: React.ReactNode;
   center?: React.ReactNode;
@@ -241,6 +244,7 @@ export function Header({
           ) : (
             center
           )}
+          {sub}
         </View>
         {right}
       </View>
@@ -254,6 +258,7 @@ export function Header({
             {title}
           </T>
         )}
+        {sub}
       </View>
       <View style={[styles.headerSide, { justifyContent: 'flex-end' }, alignLeft && styles.headerSideTight]}>{right}</View>
     </View>

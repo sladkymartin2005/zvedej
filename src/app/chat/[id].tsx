@@ -12,6 +12,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { ActivityText } from '../../components/ActivityText';
 import { ChatPanes } from '../../components/chat/ChatPanes';
 import { ConversationList } from '../../components/chat/ConversationList';
 import { MessageRow, type Quote } from '../../components/chat/MessageRow';
@@ -55,7 +56,7 @@ import { useColumns } from '../../lib/layout';
 import { Glide } from '../../lib/glide';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import type { FriendStatus, Message, Profile } from '../../lib/types';
-import { activityLabel, isOnline } from '../../lib/presence';
+import { isOnline } from '../../lib/presence';
 import { usePresence } from '../../hooks/usePresence';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useAuth } from '../../providers/AuthProvider';
@@ -343,7 +344,6 @@ function ChatScreenInner() {
   // potvrzení „Zobrazeno“ jen pod mou poslední zprávou, pokud po ní druhý nic nenapsal
   const lastMine = [...messages].reverse().find((m) => m.senderId === me && !isPending(m));
   const lastIsMine = !!lastMine && messages[messages.length - 1]?.senderId === me;
-  const activity = typing ? t('soc.typing') : activityLabel(seenAt, t);
   const name = user ? `${user.firstName} ${user.lastName}` : '';
   const quoteOf = (m?: ChatMessage): Quote =>
     m ? { name: m.senderId === me ? t('soc.replyYou') : name, body: m.body } : { name: '', body: t('soc.replyGone') };
@@ -363,16 +363,13 @@ function ChatScreenInner() {
                 <T v="h3" numberOfLines={1}>
                   {name}
                 </T>
-                {activity ? (
-                  <T
-                    v="caption"
-                    numberOfLines={1}
-                    color={typing ? colors.primaryText : isOnline(seenAt) ? colors.successText : colors.textMuted}
-                    style={{ fontWeight: '700', marginTop: -1 }}
-                  >
-                    {activity}
+                {typing ? (
+                  <T v="caption" numberOfLines={1} color={colors.primaryText} style={{ fontWeight: '700', marginTop: -1 }}>
+                    {t('soc.typing')}
                   </T>
-                ) : null}
+                ) : (
+                  <ActivityText seen={seenAt} tight />
+                )}
               </View>
             </Row>
           </Pressable>
