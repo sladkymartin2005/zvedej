@@ -37,15 +37,7 @@ export const test = base.extend<{ backend: Backend }>({
   backend: [
     async ({ context, page }, use) => {
       const errors: string[] = [];
-      // Aplikace na staré adrese odejde na novou sama, na to waitBeforeLeaving nestačí. Safari pak nedočtená písma hlásí
-      // jako „NetworkError“, ale stránka, které by chyběla, už neexistuje.
-      let left = false;
-      page.on('request', (r) => {
-        if (r.isNavigationRequest() && r.frame() === page.mainFrame()) left = !r.url().startsWith('http://localhost');
-      });
-      page.on('pageerror', (e) => {
-        if (!left) errors.push(e.message);
-      });
+      page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => {
         // odpovědi 4xx patří ke zkouškám (špatné heslo, stránka se stavem 404), hlídají se chyby aplikace a zákazy CSP
         if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
@@ -53,7 +45,11 @@ export const test = base.extend<{ backend: Backend }>({
       waitBeforeLeaving(page);
       const backend = await fakeBackend(context, LEGAL_UPDATED);
       await use(backend);
-      if (!backend.broken) expect(errors, 'chyby v konzoli prohlížeče').toEqual([]);
+      // Aplikace na staré adrese odejde na novou sama, na to waitBeforeLeaving nestačí. Safari pak nedočtené písmo hlásí
+      // touhle chybou, ale stránka, které by chybělo, už neexistuje. Jiné chyby se počítají i tady.
+      const moved = /^https:/.test(page.url());
+      const real = errors.filter((e) => !(moved && /^NetworkError:\s+A network error occurred\.$/.test(e)));
+      if (!backend.broken) expect(real, 'chyby v konzoli prohlížeče').toEqual([]);
     },
     { auto: true },
   ],
