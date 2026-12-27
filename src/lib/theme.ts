@@ -176,6 +176,8 @@ export const FONTS = {
   thin: 'PlusJakartaSans_200ExtraLight',
   /** písmo loga Zvedej (Kanit 800 skloněný) */
   logo: 'Kanit_800ExtraBold_Italic',
+  /** hranatější písmo zlaté karty týdne */
+  gold: 'Saira_700Bold',
 };
 
 /**
