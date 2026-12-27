@@ -46,9 +46,12 @@ jobs:
           - { web: vlastní doména, url: https://zvedej.com/, moved: '', tests: '' }
           # stará adresa po přestěhování: jen přesměrování a upozornění
           - { web: po přestěhování, url: https://sladkymartin2005.github.io/zvedej/, moved: https://zvedej.com/, tests: e2e/moved.spec.ts }
+          # web zamčený do veřejného spuštění
+          - { web: zamčený web, url: https://zvedej.com/, moved: '', closed: '1', tests: e2e/closed.spec.ts }
     env:
       EXPO_PUBLIC_WEB_URL: ${{ matrix.url }}
       EXPO_PUBLIC_MOVED_TO: ${{ matrix.moved }}
+      EXPO_PUBLIC_CLOSED: ${{ matrix.closed }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

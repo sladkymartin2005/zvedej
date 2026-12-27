@@ -83,9 +83,9 @@ export const login = async (page: Page, start = true) => {
   await expect(page.getByText('Vzpěrač měsíce').or(page.getByText('Výzva')).first()).toBeVisible();
 };
 
-/** Kdo dřív začal bez registrace: aplikace mu nabídne jen založení účtu. */
-export const loginFormerGuest = async (page: Page, backend: Backend, start = true) => {
+/** Kdo dřív začal bez registrace: aplikace mu nabídne jen založení účtu, zamčený web ani to. */
+export const loginFormerGuest = async (page: Page, backend: Backend, start = true, text = 'Do Zvedej se nově chodí jen s účtem.') => {
   backend.guest = true;
   await submitLogin(page, start);
-  await expect(page.getByText('Do Zvedej se nově chodí jen s účtem.')).toBeVisible();
+  await expect(page.getByText(text)).toBeVisible();
 };

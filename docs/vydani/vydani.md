@@ -75,6 +75,8 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 ## 5. Web
 
 - [ ] Provozovatel a e-mail doplněné, na stránce už není „Návrh“
+- [ ] Odemknout web: v `deploy-web.yml` smazat `EXPO_PUBLIC_CLOSED` a v Supabase → Authentication → Sign In / Providers zapnout
+      „Allow new users to sign up“. Potom vyzkoušet registraci včetně odkazu z e-mailu
 - [ ] Zálohy zapnuté
 - [ ] Nový bucket R2 s jurisdikcí EU: Cloudflare → R2 → Create bucket → Specify jurisdiction → European Union, stejné CORS,
       nový klíč, do tajných hodnot `R2_BUCKET` a `R2_JURISDICTION=eu`. Stará videa předem zkopírovat (`rclone copy`)

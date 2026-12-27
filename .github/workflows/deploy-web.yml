@@ -41,6 +41,8 @@ jobs:
           mv dist dist-domena
           EXPO_PUBLIC_WEB_URL=https://sladkymartin2005.github.io/zvedej/ EXPO_PUBLIC_MOVED_TO=https://zvedej.com/ npm run build:web
         env:
+          # zamčeno do veřejného spuštění; při spuštění smazat a zapnout registraci v Supabase (docs/vydani/vydani.md, část 5)
+          EXPO_PUBLIC_CLOSED: '1'
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_FEEDBACK_EMAIL: ${{ secrets.EXPO_PUBLIC_FEEDBACK_EMAIL }}

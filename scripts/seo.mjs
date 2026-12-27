@@ -15,7 +15,8 @@ const base = process.env.EXPO_PUBLIC_WEB_URL || canonical;
 const root = new URL(base).pathname;
 if (!root.endsWith('/')) throw new Error(`EXPO_PUBLIC_WEB_URL má končit lomítkem: ${base}`);
 const html = template.replaceAll(canonical, base).replaceAll(`="${new URL(canonical).pathname}`, `="${root}`);
-const isPublic = !new URL(base).hostname.endsWith('.github.io');
+// zamčený web (CLOSED v src/lib/config.ts) do vyhledávačů taky nepatří
+const isPublic = !new URL(base).hostname.endsWith('.github.io') && process.env.EXPO_PUBLIC_CLOSED !== '1';
 
 const home = {
   title: 'Zvedej – tréninkový deník pro vzpěrače',
@@ -62,4 +63,4 @@ writeFileSync(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`,
 );
 writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`);
-console.log(`seo: ${Object.keys(pages).length + 1} stránek, vyhledávače ${isPublic ? 'povolené' : 'vypnuté (zkušební adresa)'}`);
+console.log(`seo: ${Object.keys(pages).length + 1} stránek, vyhledávače ${isPublic ? 'povolené' : 'vypnuté (zkušební adresa nebo zamčený web)'}`);

@@ -7,7 +7,7 @@ import { AgeNote } from '../components/AgeNote';
 import { LEGAL_UPDATED } from '../data/legal';
 import type { Country } from '../lib/types';
 import { api } from '../lib/api';
-import { PASSWORD_MIN } from '../lib/config';
+import { CLOSED, PASSWORD_MIN } from '../lib/config';
 import { isTooYoung, parseBirthDate } from '../lib/age';
 import { confirm, notify } from '../lib/dialog';
 import { useAuth } from '../providers/AuthProvider';
@@ -92,9 +92,14 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <Header title={t('guest.createAccount')} />
+      <Header title={t(CLOSED ? 'app.name' : 'guest.createAccount')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        {sent ? (
+        {CLOSED ? (
+          <View style={{ padding: 16, gap: 12 }}>
+            <Banner icon="time-outline" text={t('guest.closed')} />
+            <Button kind="ghost" title={t('guest.delete')} onPress={remove} />
+          </View>
+        ) : sent ? (
           <View style={{ padding: 28, gap: 16, alignItems: 'center' }}>
             <Ionicons name="mail-open-outline" size={56} color={colors.primaryText} />
             <T v="h2" style={{ textAlign: 'center' }}>
@@ -175,7 +180,12 @@ export default function AccountScreen() {
                   {t('auth.consentTerms')}
                 </T>
                 {t('auth.consentMid')}
-                <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }} onPress={() => router.push('/legal/privacy')}>
+                <T
+                  v="small"
+                  color={colors.primaryText}
+                  style={{ fontWeight: '700' }}
+                  onPress={() => router.push('/legal/privacy')}
+                >
                   {t('auth.consentPrivacy')}
                 </T>
                 {t('auth.consentAge')}
