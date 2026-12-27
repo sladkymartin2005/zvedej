@@ -1,19 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { addDays, parseISODate, startOfWeek, toISODate, weekdayMon0 } from '../../lib/date';
-import { plural, type TKey } from '../../lib/i18n';
+import { goalDone, pluralWord, type TKey } from '../../lib/i18n';
 import { Glide } from '../../lib/glide';
 import { withAlpha } from '../../lib/gradient';
-import { FLAG, FONTS, GOLD_CARD, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { weekStats, weekStreak } from '../../lib/training';
 import type { TrainingData, TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { GlideView, type Track } from '../GlideView';
 import { TiltCard } from '../TiltCard';
+import { GoldCard } from './GoldCard';
 
 const SIZE = 86;
 const STROKE = 9;
@@ -61,7 +61,7 @@ function Ring({ progress, color }: { progress: number; color: string }) {
 /**
  * Hlavní karta záložky Dnes jako výsledková tabule: jednobarevná plocha, velká čísla,
  * kroužek týdenního cíle a pás sedmi dní (odtrénované dny, dnešek, naplánované dny).
- * Po splnění týdenního cíle zezlátne.
+ * Po splnění týdenního cíle ji nahradí zlatá karta.
  */
 export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPlan | null }) {
   const { t, colors, settings } = useSettings();
@@ -79,46 +79,30 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
   const goal = Math.max(1, planned.size || 3);
   const done = stats.count;
   const reached = done >= goal;
-  const ink = reached ? GOLD_CARD.ink : FLAG.white;
-  const soft = { color: withAlpha(ink, reached ? 1 : 0.95) };
+
+  if (reached) return <GoldCard streak={streak} text={goalDone(settings.lang, done, goal)} />;
+
+  const ink = FLAG.white;
+  const soft = { color: withAlpha(ink, 0.95) };
 
   return (
-    <TiltCard
-      shine={reached ? 0.75 : 0.3}
-      always={reached}
-      backdrop={
-        reached && (
-          <LinearGradient
-            colors={GOLD_CARD.colors}
-            locations={GOLD_CARD.locations}
-            start={{ x: 0, y: 0.1 }}
-            end={{ x: 1, y: 0.9 }}
-            style={StyleSheet.absoluteFill}
-          />
-        )
-      }
-      style={[styles.card, { backgroundColor: reached ? GOLD_CARD.colors[1] : colors.supportFill }]}
-    >
+    <TiltCard style={[styles.card, { backgroundColor: colors.supportFill }]}>
       <View style={styles.top}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[styles.big, { color: streak ? ink : withAlpha(ink, 0.7) }]}>{streak}</Text>
           <Text style={[styles.sub, soft]}>
-            {streak > 0 ? `${plural(settings.lang, 'week', streak).replace(/^\d+ /, '')} ${t('cel.inRow')}` : t('tr.streakStart')}
+            {streak > 0 ? `${pluralWord(settings.lang, 'week', streak)} ${t('cel.inRow')}` : t('tr.streakStart')}
           </Text>
         </View>
         <View style={styles.ringWrap}>
           <Ring progress={done / goal} color={ink} />
           <View style={styles.ringCenter}>
-            {reached ? (
-              <Ionicons name="trophy" size={26} color={ink} />
-            ) : (
-              <Text style={styles.ringText}>
-                {done}
-                <Text style={styles.ringOf}>/{goal}</Text>
-              </Text>
-            )}
+            <Text style={styles.ringText}>
+              {done}
+              <Text style={styles.ringOf}>/{goal}</Text>
+            </Text>
           </View>
-          <Text style={[styles.ringLabel, soft]}>{reached ? t('tr.weekGoalDone') : t('tr.weekGoal')}</Text>
+          <Text style={[styles.ringLabel, soft]}>{t('tr.weekGoal')}</Text>
         </View>
       </View>
 
@@ -132,13 +116,13 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
               <View
                 style={[
                   styles.dot,
-                  { borderColor: withAlpha(ink, reached ? 0.4 : 0.25) },
+                  { borderColor: withAlpha(ink, 0.25) },
                   on && { backgroundColor: ink, borderColor: ink },
                   !on && plannedDay && { borderStyle: 'dashed', borderColor: withAlpha(ink, 0.7) },
                   isToday && !on && { borderColor: ink, borderWidth: 2 },
                 ]}
               >
-                {on && <Ionicons name="checkmark" size={16} color={reached ? GOLD_CARD.check : colors.supportFill} />}
+                {on && <Ionicons name="checkmark" size={16} color={colors.supportFill} />}
               </View>
             </View>
           );
