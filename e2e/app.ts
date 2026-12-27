@@ -71,10 +71,21 @@ export const openLogin = async (page: Page, start = true) => {
   await expect(field).toBeVisible();
 };
 
-export const login = async (page: Page, start = true) => {
+const submitLogin = async (page: Page, start: boolean) => {
   await openLogin(page, start);
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByLabel('Heslo', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Přihlásit se', exact: true }).last().click();
+};
+
+export const login = async (page: Page, start = true) => {
+  await submitLogin(page, start);
   await expect(page.getByText('Vzpěrač měsíce').or(page.getByText('Výzva')).first()).toBeVisible();
+};
+
+/** Kdo dřív začal bez registrace: aplikace mu nabídne jen založení účtu. */
+export const loginFormerGuest = async (page: Page, backend: Backend, start = true) => {
+  backend.guest = true;
+  await submitLogin(page, start);
+  await expect(page.getByText('Do Zvedej se nově chodí jen s účtem.')).toBeVisible();
 };
