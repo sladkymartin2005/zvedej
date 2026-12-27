@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { login, test } from './app';
+import { login, loginFormerGuest, test } from './app';
 import { USER_ID } from './backend';
 
 /** Web sestavený pro starou adresu (EXPO_PUBLIC_MOVED_TO): posílá lidi na novou, ale nikomu nevezme tréninky. */
@@ -41,12 +41,10 @@ test('přihlášený vidí, kde Zvedej najde, a může tu dál trénovat', async
   await expect(seen(page.getByText('Zvedej je teď na zvedej.com'))).toBeVisible();
 });
 
-test('host si nejdřív vytvoří účet, na novou adresu ho aplikace nepošle', async ({ page, backend }) => {
-  backend.guest = true;
-  await knowsApp(page);
+test('dřívější host si nejdřív vytvoří účet, na novou adresu ho aplikace nepošle', async ({ page, backend }) => {
   await page.goto('./#error_code=otp_expired&error_description=x');
   await page.getByRole('button', { name: 'OK' }).click();
-  await login(page, false);
-  await expect(seen(page.getByText('Nejdřív si tady vytvoř účet'))).toBeVisible();
+  await loginFormerGuest(page, backend, false);
   await expect(page.getByRole('button', { name: 'Otevřít novou adresu' })).toHaveCount(0);
+  expect(page.url()).not.toContain(NEW);
 });

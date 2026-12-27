@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { expect } from '@playwright/test';
-import { emailLink, login, openLogin, test } from './app';
+import { emailLink, login, loginFormerGuest, openLogin, test } from './app';
 import { EMAIL, PASSWORD } from './backend';
 
 test('špatné heslo aplikace srozumitelně odmítne', async ({ page }) => {
@@ -11,6 +11,17 @@ test('špatné heslo aplikace srozumitelně odmítne', async ({ page }) => {
   await page.getByLabel('Heslo', { exact: true }).fill('jine-heslo-123');
   await page.getByRole('button', { name: 'Přihlásit se', exact: true }).last().click();
   await expect(page.getByText('E-mail nebo heslo nesedí')).toBeVisible();
+});
+
+test('dovnitř se jde jen s účtem, dřívější host ho nejdřív založí', async ({ page, backend }) => {
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: /Přihlásit se/ }).first()).toBeVisible();
+  await expect(page.getByText(/bez registrace/i)).toHaveCount(0);
+  await loginFormerGuest(page, backend);
+  for (const path of ['training', 'challenge', 'settings', 'upload']) {
+    await page.goto('./' + path);
+    await expect(page.getByText('Do Zvedej se nově chodí jen s účtem.')).toBeVisible();
+  }
 });
 
 test('písma a ikony se načtou', async ({ page }) => {
@@ -138,7 +149,7 @@ test('neznámá adresa má českou stránku a cestu zpátky', async ({ page }) =
   await expect(page.getByText('Tahle stránka neexistuje')).toBeVisible();
   await expect(page.getByText(/unmatched|sitemap/i)).toHaveCount(0);
   await page.getByRole('button', { name: 'Na úvod' }).click();
-  await expect(page.getByText('Zaregistruj se').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Zaregistr(uj|ovat) se$/ })).toBeVisible();
 });
 
 test('otevřená aplikace si po nasazení sama načte novou verzi', async ({ page, baseURL }) => {
@@ -202,7 +213,7 @@ test.describe('bez signálu', () => {
       .toBe(true);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByText('Zaregistruj se').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Zaregistr(uj|ovat) se$/ })).toBeVisible();
     expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family))).toEqual([]);
   });
 });

@@ -17,7 +17,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Nastavení → Upozornění: připomínka tréninku, trenér, zprávy, závody klubu. */
 export function NotificationSettings() {
   const { t, settings, update } = useSettings();
-  const { session, profile } = useAuth();
+  const { profile } = useAuth();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [timeSheet, setTimeSheet] = useState(false);
   const [h, m] = settings.notifyTime.split(':').map(Number);
@@ -55,7 +55,6 @@ export function NotificationSettings() {
       setAllowed(ok);
     }
   };
-  const guest = !session || session.isAnonymous;
 
   return (
     <ListGroup title={t('push.section')}>
@@ -83,25 +82,21 @@ export function NotificationSettings() {
       {remindersSupported && settings.notifyTraining && (
         <ListItem icon="time-outline" title={t('push.time')} value={settings.notifyTime} onPress={() => setTimeSheet(true)} />
       )}
-      {!guest && (
-        <ListItem
-          icon="clipboard-outline"
-          title={t('push.coach')}
-          subtitle={t('push.coachHint')}
-          toggle={settings.notifyCoach}
-          onToggle={(notifyCoach) => enable({ notifyCoach }, notifyCoach)}
-        />
-      )}
-      {!guest && (
-        <ListItem
-          icon="chatbubble-outline"
-          title={t('push.messages')}
-          subtitle={t('push.messagesHint')}
-          toggle={settings.notifyMessages}
-          onToggle={(notifyMessages) => enable({ notifyMessages }, notifyMessages)}
-        />
-      )}
-      {!guest && settings.notifyMessages && (
+      <ListItem
+        icon="clipboard-outline"
+        title={t('push.coach')}
+        subtitle={t('push.coachHint')}
+        toggle={settings.notifyCoach}
+        onToggle={(notifyCoach) => enable({ notifyCoach }, notifyCoach)}
+      />
+      <ListItem
+        icon="chatbubble-outline"
+        title={t('push.messages')}
+        subtitle={t('push.messagesHint')}
+        toggle={settings.notifyMessages}
+        onToggle={(notifyMessages) => enable({ notifyMessages }, notifyMessages)}
+      />
+      {settings.notifyMessages && (
         <ListItem
           icon="eye-outline"
           title={t('push.messageText')}

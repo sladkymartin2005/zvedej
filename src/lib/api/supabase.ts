@@ -436,10 +436,6 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       return { needsConfirmation: !data.session };
     },
-    async signInGuest(captchaToken) {
-      const { error } = await sb.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
-      if (error) throw error;
-    },
     async upgradeGuest({ email, firstName, lastName, birthDate, country, termsVersion }) {
       const { error: e1 } = await sb.rpc('complete_registration', {
         p_first: firstName.trim(),
@@ -456,6 +452,11 @@ export function createSupabaseBackend(): Backend {
       );
       if (error) throw error;
       return { needsConfirmation: true };
+    },
+    async guestConfirmed() {
+      const { data, error } = await sb.auth.refreshSession();
+      if (error) throw error;
+      return !!data.user && !data.user.is_anonymous;
     },
     async setPassword(password) {
       const { error } = await sb.auth.updateUser({ password, data: { needs_password: false } });

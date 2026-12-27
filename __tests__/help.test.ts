@@ -28,7 +28,6 @@ describe('Návod', () => {
 
   // když se tlačítko v aplikaci přejmenuje, musí se přejmenovat i v návodu
   const BUTTONS: TKey[] = [
-    'guest.start',
     'help.tourStart',
     'tab.settings',
     'st.appearance',

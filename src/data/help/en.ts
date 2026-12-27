@@ -7,8 +7,8 @@ export const HELP_EN: HelpSection[] = [
     title: 'Getting started',
     items: [
       {
-        q: 'With an account, or without?',
-        a: 'On the first screen you can sign up with your e-mail, or tap “Start now without signing up”. Without an account you log workouts just for yourself. After your first workout the app offers to create an account and nothing gets lost. You need an account for friends, messages, coaching and the challenge of the month.',
+        q: 'Do I need an account?',
+        a: 'Yes. All it takes is your name, date of birth and e-mail. The app has messages, videos and other people’s profiles, so we only let in people who are old enough. With an account you also keep your workouts when you change your phone.',
       },
       {
         q: 'Welcome guide',

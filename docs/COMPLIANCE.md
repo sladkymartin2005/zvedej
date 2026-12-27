@@ -11,7 +11,7 @@ moderace v [vydani/moderace.md](vydani/moderace.md).
 | Zásady ochrany osobních údajů, podmínky použití, kontakt | GDPR čl. 12–14, DSA čl. 11–14 | Obrazovky `/legal/privacy`, `/legal/terms`, `/legal/rules`, `/legal/deletion`, `/legal/contact` (cs/sk/en), odkazy v registraci a v Nastavení |
 | Souhlas s podmínkami | občanský zákoník, GDPR čl. 7 | Nezaškrtnuté políčko při registraci, ukládá se čas a verze podmínek |
 | Nový souhlas po změně podmínek | GDPR čl. 7, § 1752 OZ | Při změně `LEGAL_UPDATED` se uživatel po spuštění znovu zeptá (`TermsGate`) |
-| Věková hranice | GDPR čl. 8, zákon 110/2019 Sb. § 7 | V Česku od 15 let, na Slovensku a jinde od 16. Mladší se nezaregistrují (hlídá i databáze), proto souhlas rodičů není potřeba. Věk a zemi zadává uživatel sám, doklady nechceme |
+| Věková hranice | GDPR čl. 8, zákon 110/2019 Sb. § 7 | V Česku od 15 let, na Slovensku a jinde od 16. Mladší se nezaregistrují (hlídá i databáze), proto souhlas rodičů není potřeba. Bez účtu se do aplikace nejde dostat. Věk a zemi zadává uživatel sám, doklady nechceme |
 | Ochrana nezletilých | GDPR čl. 25, DSA čl. 28 (dobrovolně, malé podniky mají výjimku) | Do 18 let skrytý profil ve výchozím stavu, zprávy jen od přátel a vlastního trenéra, trenér jen ze stejného klubu, žádná reklama ani profilování |
 | Nahlášení nezákonného obsahu | DSA čl. 16 | Veřejný formulář `…/report-content` i bez účtu (umístění, vysvětlení, jméno a e-mail – u zneužívání dětí nepovinné, prohlášení o dobré víře); v aplikaci volba „Nezákonný obsah“ u uživatele, zprávy a videa; potvrzení přijetí; oznámení o rozhodnutí (v aplikaci, oznamovateli zvenku e-mailem z přehledu Správa) |
 | Odůvodnění zásahu | DSA čl. 17 | Oznámení v aplikaci s důvodem při odstranění obsahu nebo blokaci |
@@ -22,7 +22,7 @@ moderace v [vydani/moderace.md](vydani/moderace.md).
 | Údaje o zdraví | GDPR čl. 9 | Deník regenerace jen s výslovným souhlasem, trenér ho vidí jen se zvláštním svolením, odvoláním se záznamy smažou |
 | Cookies / úložiště | § 89 zák. 127/2005 Sb. | Jen technicky nezbytné úložiště → lišta se souhlasem není potřeba; popsáno v zásadách |
 | Obchodní sdělení | zákon 480/2004 Sb. | Neposíláme. Kdyby ano: jen se souhlasem a s odkazem na odhlášení |
-| Doba uchování | GDPR čl. 5 odst. 1 písm. e) | Hosté po 90 dnech nečinnosti, vyřízená nahlášení po 1 roce (automaticky) |
+| Doba uchování | GDPR čl. 5 odst. 1 písm. e) | Tréninky dřívějších hostů bez účtu po 90 dnech nečinnosti, vyřízená nahlášení po 1 roce (automaticky) |
 | Bezpečnost | GDPR čl. 32 | RLS na všech tabulkách, soukromé údaje v oddělené tabulce, soukromá videa trenéra s podepsanými odkazy |
 
 ## Kontrola 6 rizik (10. 12. 2026)
@@ -64,7 +64,7 @@ moderace v [vydani/moderace.md](vydani/moderace.md).
     a u Google Play i webovou stránku o smazání účtu (`/legal/deletion`).
 11. **Přístupnost** (zákon 424/2023 Sb., European Accessibility Act): mikropodniky (< 10 zaměstnanců
     a obrat < 2 mil. €) jsou u služeb vyňaty; při růstu bude potřeba prohlášení o přístupnosti.
-12. **Supabase ochrana proti zneužití**: zapnout CAPTCHA (Cloudflare Turnstile) pro registraci a hosty.
+12. **Supabase ochrana proti zneužití**: zapnout CAPTCHA (Cloudflare Turnstile) pro registraci a přihlášení.
 
 ## Ověřit s právníkem ⚠️
 

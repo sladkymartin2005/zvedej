@@ -111,6 +111,9 @@ function App() {
   const leaving = useCallback(() => setSplashLeaving(true), []);
   const done = useCallback(() => setSplashDone(true), []);
   const signedIn = !!auth.session;
+  // dřív šlo začít bez registrace: kdo tak začal, dostane jen obrazovku na založení účtu
+  const guest = !!auth.session?.isAnonymous;
+  const member = signedIn && !guest;
 
   return (
     <InboxProvider>
@@ -118,10 +121,10 @@ function App() {
       {allReady && (
         // na počítači je vlevo stálá navigace, obrazovky se střídají vedle ní
         <View style={{ flex: 1, flexDirection: desktop ? 'row' : 'column', backgroundColor: colors.bg }}>
-          {desktop && signedIn ? <DesktopSidebar /> : null}
+          {desktop && member ? <DesktopSidebar /> : null}
           <View role="main" style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-              <Stack.Protected guard={signedIn}>
+              <Stack.Protected guard={member}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="upload" options={{ presentation: 'modal' }} />
@@ -152,7 +155,6 @@ function App() {
                 <Stack.Screen name="documents" />
                 <Stack.Screen name="wellness" />
                 <Stack.Screen name="quick-log" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="account" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="appeal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="set-password" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="join/[id]" />
@@ -162,6 +164,9 @@ function App() {
                 <Stack.Screen name="team/log" />
                 <Stack.Screen name="team/group/[id]" />
                 <Stack.Screen name="team/assign/[planId]" options={{ presentation: 'modal' }} />
+              </Stack.Protected>
+              <Stack.Protected guard={guest}>
+                <Stack.Screen name="account" />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="auth" />
@@ -181,12 +186,12 @@ function App() {
       <HomeWidgetBridge />
       <PushBridge />
       <MeetPrBridge />
-      {allReady && splashDone && <TourOverlay />}
+      {allReady && splashDone && member && <TourOverlay />}
       {allReady && <InviteGate splashDone={splashDone} />}
-      {allReady && splashDone && <WelcomeGate />}
+      {allReady && splashDone && member && <WelcomeGate />}
       {allReady && splashDone && <EmailLinkGate />}
       {allReady && <MovedGate />}
-      {allReady && splashDone && signedIn && <InboxToast />}
+      {allReady && splashDone && member && <InboxToast />}
       {!splashDone && <AnimatedSplash ready={allReady} fontsReady={fontsLoaded || !!fontError} onLeave={leaving} onDone={done} />}
     </InboxProvider>
   );

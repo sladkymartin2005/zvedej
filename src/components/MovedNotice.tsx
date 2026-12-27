@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { emailLink } from '../lib/emailLink';
@@ -27,26 +26,21 @@ export function MovedGate() {
   return null;
 }
 
-/** Stará adresa: přihlášenému řekne, kde Zvedej najde teď. Host si nejdřív musí vytvořit účet, jinak by o tréninky přišel. */
+/** Stará adresa: přihlášenému řekne, kde Zvedej najde teď. Dřívější host sem nedojde, má jen založení účtu. */
 export function MovedNotice() {
   const { session } = useAuth();
   const { t, colors } = useSettings();
   if (!MOVED_TO || !session) return null;
-  const guest = session.isAnonymous;
   return (
     <View style={{ backgroundColor: colors.primarySoft, ...rounded(radius.md), padding: 12, gap: 12, marginBottom: 12 }}>
       <Row gap={12} style={{ alignItems: 'flex-start' }}>
         <Ionicons name="navigate-outline" size={22} color={colors.support} />
         <View style={{ flex: 1, gap: 4 }}>
           <T v="h3">{t('moved.title', { host: new URL(MOVED_TO).host })}</T>
-          <T v="small">{t(guest ? 'moved.guest' : 'moved.text')}</T>
+          <T v="small">{t('moved.text')}</T>
         </View>
       </Row>
-      {guest ? (
-        <Button small icon="person-add-outline" title={t('guest.createAccount')} onPress={() => router.push('/account')} />
-      ) : (
-        <Button small icon="open-outline" title={t('moved.open')} onPress={() => void window.open(MOVED_TO, '_blank', 'noopener')} />
-      )}
+      <Button small icon="open-outline" title={t('moved.open')} onPress={() => void window.open(MOVED_TO, '_blank', 'noopener')} />
     </View>
   );
 }

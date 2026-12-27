@@ -156,7 +156,9 @@ select t.logout();
 select t.checked('r2:challenge/' || t.id('teen') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('teen'), t.id('teen') || '/v1.mp4', 'r2:challenge/' || t.id('teen') || '/v1.mp4');
 select t.login('host');
-select t.eq('host vidí video dospělého', $$select count(*)::text from public.challenge_videos where user_id = t.id('a')$$, '1');
+select t.denied('host nevidí video dospělého', $$select 1 from public.challenge_videos where user_id = t.id('a')$$);
+select t.denied('host nevidí veřejný profil dospělého', $$select 1 from public.profiles where id = t.id('a')$$);
+select t.denied('host nevidí vítěze měsíce', $$select 1 from public.monthly_winners$$);
 select t.denied('host nevidí video nezletilého', $$select 1 from public.challenge_videos where user_id = t.id('teen')$$);
 select t.denied('host nevidí profil nezletilého', $$select 1 from public.profiles where id = t.id('teen')$$);
 select t.denied('host nepošle zprávu', $$insert into public.messages (sender_id, recipient_id, body) values (t.id('host'), t.id('a'), 'x')$$);
@@ -181,6 +183,7 @@ select t.eq('odmítnutá registrace nenechá v databázi nic',
 select t.eq('po souhlasu rodiče v databázi nezůstalo nic',
   $$select (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname ~ 'parent')
         || ':' || (select count(*) from information_schema.columns where table_schema = 'public' and column_name ~ 'parent')$$, '0:0');
+select t.denied('bez registrace se nikdo nový nedostane dovnitř', $$insert into auth.users (is_anonymous) values (true)$$, 'ACCOUNT_REQUIRED');
 select t.login('host');
 select t.denied('host mladší 15 let účet nedokončí',
   $$select public.complete_registration('X', 'Y', (current_date - interval '14 years')::date, 'CZ', 'v1')$$, 'UNDER_AGE');

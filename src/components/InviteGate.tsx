@@ -7,7 +7,8 @@ import { useAuth } from '../providers/AuthProvider';
 /** Pozvánka od trenéra počká na přihlášení a pak se sama otevře. Schovat se musí hned, ne až po úvodní obrazovce. */
 export function InviteGate({ splashDone }: { splashDone: boolean }) {
   const { session } = useAuth();
-  const signedIn = !!session;
+  // kdo dřív začal bez registrace, má nejdřív založit účet, pozvánka na něj počká
+  const signedIn = !!session && !session.isAnonymous;
   // po odkazu „obnovit heslo“ má přednost nové heslo
   const canOpen = splashDone && signedIn && !session.recovery;
 

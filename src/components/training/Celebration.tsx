@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, Modal, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomInset } from '../../lib/insets';
 import { FLAG, lightPalette, radius, rounded } from '../../lib/theme';
@@ -17,14 +17,9 @@ const CARD = 9 / 16;
 export function Celebration({
   log,
   onClose,
-  guest,
-  onSaveAccount,
 }: {
   log: WorkoutLog;
   onClose: () => void;
-  /** host bez účtu – nabídne uložení tréninků do účtu */
-  guest?: boolean;
-  onSaveAccount?: () => void;
 }) {
   const bottomInset = useBottomInset();
   const { t, settings } = useSettings();
@@ -37,7 +32,6 @@ export function Celebration({
   useEffect(() => {
     if (ready) spring(rise, 1, { response: 0.5, damping: 0.85 }).start();
   }, [ready, rise]);
-  const offerAccount = guest && onSaveAccount;
   /** na počítači a tabletu je plakát karta uprostřed, na telefonu celá obrazovka */
   const wide = !!area && area.width >= 600;
   const cardHeight = Math.min((area?.height ?? 0) - 48, 800);
@@ -47,9 +41,8 @@ export function Celebration({
       title={t('share.title')}
       icon="share-outline"
       onPress={() => setSharing(true)}
-      // hostovi je hlavní uložit si trénink do účtu, jinak sdílet
-      style={[styles.button, offerAccount ? styles.soft : styles.main]}
-      textColor={offerAccount ? FLAG.blue : FLAG.white}
+      style={[styles.button, styles.main]}
+      textColor={FLAG.white}
     />
   );
   return (
@@ -76,13 +69,6 @@ export function Celebration({
               }}
               footer={
                 <View style={styles.buttons}>
-                  {offerAccount ? (
-                    <>
-                      {/* na nízké obrazovce by se vysvětlení mačkalo na čísla */}
-                      {area.height >= 620 ? <Text style={styles.guestText}>{t('guest.saveText')}</Text> : null}
-                      <Button title={t('guest.createAccount')} onPress={onSaveAccount} style={[styles.button, styles.main]} />
-                    </>
-                  ) : null}
                   {share}
                   <Button
                     title={t('cel.continue')}
@@ -108,5 +94,4 @@ const styles = StyleSheet.create({
   button: { minHeight: 52, ...rounded(radius.md) },
   main: { backgroundColor: FLAG.blue },
   soft: { backgroundColor: lightPalette.primarySoft },
-  guestText: { color: lightPalette.textMuted, fontSize: 13 },
 });

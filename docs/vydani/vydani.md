@@ -27,6 +27,13 @@ Navazující vydání (hesla u mazání účtu, kontrola videí, soukromí upozo
 
 Mezi kroky a do obnovení stránky nejde ve staré verzi aplikace nahrát video ani smazat účet, ostatní funguje.
 
+Konec vstupu bez registrace (potvrzovací e-maily chodí všem z vlastní domény od 27. 12. 2026, bez nich by se nikdo nový nedostal dovnitř):
+
+1. Do `LEGAL_UPDATED` (`src/data/legal/index.ts`) dát den vydání.
+2. **Aplikace:** sloučit pull request a počkat na zelené „Deploy web“.
+3. **Databáze:** `20261227100000_no_guests.sql`.
+4. Supabase → Authentication → Sign In / Providers → vypnout „Allow anonymous sign-ins“.
+
 Věková hranice 15 a 16 let: nejdřív **aplikace**, potom **databáze** `20261226100000_min_age.sql`, nakonec smazat Edge Function
 `parent-consent-mail` (Supabase → Edge Functions). Migrace se sama zastaví, kdyby našla údaje o souhlasu rodičů nebo mladší účet.
 
@@ -56,7 +63,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Trénink zapsaný bez signálu se po připojení objeví na druhém zařízení
 - [ ] Nahrát video do výzvy, přehrát ho druhým účtem, nahlásit a zamítnout ve Správě
 - [ ] Zpráva dorazí a přijde upozornění
-- [ ] Host nevidí video nezletilého testovacího účtu
+- [ ] Na úvodní obrazovce nejde začít bez registrace
 - [ ] Popisek se zakázaným slovem aplikace odmítne srozumitelně
 - [ ] Soubor přejmenovaný na video se nenahraje a aplikace řekne proč
 - [ ] „píše…“ se ukáže druhému účtu v otevřené konverzaci
@@ -71,7 +78,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Zálohy zapnuté
 - [ ] Nový bucket R2 s jurisdikcí EU: Cloudflare → R2 → Create bucket → Specify jurisdiction → European Union, stejné CORS,
       nový klíč, do tajných hodnot `R2_BUCKET` a `R2_JURISDICTION=eu`. Stará videa předem zkopírovat (`rclone copy`)
-- [ ] Vlastní doména **zvedej.com** (koupená 27. 12. 2026) na Cloudflare Pages, který umí bezpečnostní hlavičky (`public/_headers`).
+- [x] Vlastní doména **zvedej.com** (koupená 27. 12. 2026) na Cloudflare Pages, který umí bezpečnostní hlavičky (`public/_headers`).
       GitHub Pages podle svých podmínek nemají sloužit stránkám, přes které se posílají hesla. Postup přesunu:
       1. Sloučit úpravu: každé nasazení sestaví web dvakrát, do větve `web` pro zvedej.com a do `gh-pages` pro starou adresu.
       2. Cloudflare → Workers & Pages → Pages → napojit repozitář, produkční větev `web`, příkaz pro sestavení prázdný, náhledy
@@ -81,7 +88,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
       4. Vyzkoušet na zvedej.com přihlášení, registraci s e-mailem, video a upozornění.
       5. Teprve potom v `deploy-web.yml` u staré adresy zapnout `EXPO_PUBLIC_MOVED_TO=https://zvedej.com/`, v `src/lib/config.ts`
          změnit výchozí adresu a do hlídání přidat obě adresy. Stará adresa pak nepřihlášené pošle na novou, přihlášeným ukáže
-         odkaz a hosta nejdřív požádá o vytvoření účtu. Ikonu na ploše si každý přidá znovu.
+         odkaz a dřívější host si nejdřív založí účet. Ikonu na ploše si každý přidá znovu.
 - [ ] Supabase → Authentication: kontrola uniklých hesel (Leaked password protection, jen v tarifu Pro)
 
 - [ ] Vyhledávače: dokud web běží na `github.io`, má zákaz indexování. S vlastní doménou se sám vypne (`scripts/seo.mjs`). Pak
