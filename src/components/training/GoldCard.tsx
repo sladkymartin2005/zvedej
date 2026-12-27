@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, G, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { pluralWord, type TKey } from '../../lib/i18n';
 import { withAlpha } from '../../lib/gradient';
 import { FLAG, FONTS, GOLD_CARD, radius, rounded } from '../../lib/theme';
@@ -31,7 +31,7 @@ const STEMS = [1, -1].map((side) => {
   return `M${from.x} ${from.y}A${R} ${R} 0 0 ${side > 0 ? 0 : 1} ${to.x} ${to.y}`;
 });
 
-/** Karta týdne po splnění cíle: broušené zlato, velké „Cíl splněn“ a týdny v řadě ve vavřínovém věnci. */
+/** Karta týdne po splnění cíle: zlatá plocha, velké „Cíl splněn“ a týdny v řadě ve vavřínovém věnci. */
 export function GoldCard({ streak, text, trained }: { streak: number; text: string; trained: boolean[] }) {
   const { t, settings } = useSettings();
   const [width, setWidth] = useState(FULL_WIDTH);
@@ -81,7 +81,7 @@ export function GoldCard({ streak, text, trained }: { streak: number; text: stri
   );
 }
 
-/** Zlatá plocha s jemným svislým broušením a světlou horní hranou. */
+/** Hladká zlatá plocha se světlou horní hranou. */
 function Gold() {
   return (
     <>
@@ -92,15 +92,6 @@ function Gold() {
         end={{ x: 1, y: 0.9 }}
         style={StyleSheet.absoluteFill}
       />
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} aria-hidden>
-        <Defs>
-          <Pattern id="gold-brush" width={4} height={4} patternUnits="userSpaceOnUse">
-            <Rect width={1} height={4} fill={FLAG.white} fillOpacity={0.08} />
-            <Rect x={1} width={1} height={4} fill={GOLD_CARD.groove} fillOpacity={0.04} />
-          </Pattern>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#gold-brush)" />
-      </Svg>
       <View style={[StyleSheet.absoluteFill, styles.edge]} />
     </>
   );
