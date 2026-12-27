@@ -2,11 +2,11 @@
 
 Návod pro testery. Každý scénář má kroky a co se má stát. Když se stane něco jiného, napiš to (viz konec dokumentu).
 
-> **Než pozveš testery:** dokud není nastavený Resend (plán, kroky 8–11), Supabase posílá potvrzovací e-maily **jen členům týmu projektu**. Kamarádi by se tedy nezaregistrovali. Do té doby můžou zkoušet jen režim „Vyzkoušet bez účtu“.
+> Potvrzovací e-maily chodí všem z adresy noreply@zvedej.com (Resend, zdarma nejvýš 100 za den, Supabase pustí 30 za hodinu).
 
 ## 0. Instalace na iPhone
 
-1. V **Safari** otevři odkaz na aplikaci (zatím https://sladkymartin2005.github.io/zvedej/).
+1. V **Safari** otevři odkaz na aplikaci (https://zvedej.com/).
 2. Klepni na **Sdílet** (čtverec se šipkou) → **Přidat na plochu** → **Přidat**.
 3. Aplikaci spouštěj vždy z ikony na ploše, ne ze Safari (jinak nefungují upozornění).
 4. Po každé aktualizaci aplikaci úplně zavři (přejetím nahoru v přepínači aplikací) a znovu otevři.

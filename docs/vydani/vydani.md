@@ -77,7 +77,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
       2. Cloudflare → Workers & Pages → Pages → napojit repozitář, produkční větev `web`, příkaz pro sestavení prázdný, náhledy
          ostatních větví vypnuté. Potom Custom domains → `zvedej.com` a `www.zvedej.com`.
       3. Supabase → Authentication: Site URL `https://zvedej.com/`, do Redirect URLs přidat `https://zvedej.com/**`, starou nechat.
-         Tajná hodnota `APP_URL`, hostname v Turnstile a CORS v R2 (obě adresy).
+         Hostname v Turnstile a CORS v R2 (obě adresy).
       4. Vyzkoušet na zvedej.com přihlášení, registraci s e-mailem, video a upozornění.
       5. Teprve potom v `deploy-web.yml` u staré adresy zapnout `EXPO_PUBLIC_MOVED_TO=https://zvedej.com/`, v `src/lib/config.ts`
          změnit výchozí adresu a do hlídání přidat obě adresy. Stará adresa pak nepřihlášené pošle na novou, přihlášeným ukáže
