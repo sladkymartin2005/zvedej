@@ -71,7 +71,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "update:clubs": "node scripts/update-clubs.mjs",
-    "build:web": "expo export --platform web && node scripts/seo.mjs && touch dist/.nojekyll && node scripts/licences.mjs dist/licence.txt && node scripts/sw-manifest.mjs && node scripts/size-check.mjs",
+    "build:web": "expo export --platform web && node scripts/assets.mjs && node scripts/seo.mjs && touch dist/.nojekyll && node scripts/licences.mjs dist/licence.txt && node scripts/sw-manifest.mjs && node scripts/size-check.mjs",
     "lint": "expo lint",
     "update:feeds": "node --experimental-strip-types --no-warnings scripts/update-feeds.mts",
     "test": "jest",
