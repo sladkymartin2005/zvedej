@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Název „Zvedej!“ | Vlastní označení | **Ověřit** v databázi ochranných známek ÚPV (isdv.upv.gov.cz) a EUIPO (tmdn.org), třídy 9 a 41. Zatím nehledáno |
 | Slovní logo a ikona | Vlastní kresba z písma Kanit (`scripts/make-wordmark.mjs`, `make-icons.mjs`) | Písmo je pod SIL OFL 1.1, použití v logu dovoluje |
-| Písma Plus Jakarta Sans, Kanit, Jost | SIL OFL 1.1, licence jsou v balíčcích `@expo-google-fonts/*` a v `scripts/fonts/` | V pořádku, písma jsou přibalená a nic se nestahuje od Googlu |
+| Písma Plus Jakarta Sans, Kanit, Saira, Jost | SIL OFL 1.1, licence jsou v balíčcích `@expo-google-fonts/*` a v `scripts/fonts/` | V pořádku, písma jsou přibalená a nic se nestahuje od Googlu |
 | Znak ČSV (lev) | Patří svazu | Od 24. 12. 2026 v aplikaci není, místo něj je zkratka ČSV. Vrátit jen s písemným souhlasem svazu |
 | Loga klubů | Patří klubům | Od 24. 12. 2026 v aplikaci nejsou, místo nich jsou iniciály. Vrátit jen logo klubu s písemným souhlasem a zapsat ho sem |
 | Kalendář, výsledky, novinky | Veřejné kanály vzpirani.cz, u každého odkaz na zdroj | Vhodný písemný souhlas, návrh dopisu je v `docs/svaz/email.md` |

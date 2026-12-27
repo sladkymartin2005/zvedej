@@ -11,6 +11,7 @@ import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-san
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
 import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
+import { Saira_700Bold } from '@expo-google-fonts/saira/700Bold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplash, SPLASH_BG } from '../components/AnimatedSplash';
 import { DesktopSidebar } from '../components/DesktopSidebar';
@@ -61,7 +62,7 @@ function App() {
   const desktop = useIsDesktop();
   const [splashDone, setSplashDone] = useState(false);
   const [splashLeaving, setSplashLeaving] = useState(false);
-  // písmo Plus Jakarta Sans a písmo loga (Kanit); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
+  // písmo Plus Jakarta Sans, písmo loga (Kanit) a zlaté karty (Saira); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_200ExtraLight,
     PlusJakartaSans_500Medium,
@@ -69,6 +70,7 @@ function App() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
     Kanit_800ExtraBold_Italic,
+    Saira_700Bold,
   });
   const allReady = ready && auth.ready && (fontsLoaded || !!fontError);
 
