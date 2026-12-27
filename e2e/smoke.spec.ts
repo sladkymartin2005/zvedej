@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { expect } from '@playwright/test';
 import { emailLink, login, openLogin, test } from './app';
@@ -25,6 +26,14 @@ test('písma a ikony se načtou', async ({ page }) => {
   });
   expect(failed).toEqual([]);
   expect(missing).toEqual([]);
+});
+
+test('název hlavního skriptu odpovídá obsahu', async ({ page, request }) => {
+  // prohlížeče si skript pamatují rok, změna pod starým názvem by se k nim nedostala
+  await openLogin(page);
+  const src = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => /\/entry-/.test(s)));
+  const body = await (await request.get(src!)).body();
+  expect(src).toContain(`/entry-${createHash('md5').update(body).digest('hex')}.js`);
 });
 
 test('zapsaný trénink zůstane i po novém načtení', async ({ page, backend }) => {
