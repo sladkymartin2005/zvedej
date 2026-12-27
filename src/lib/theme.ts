@@ -88,7 +88,7 @@ export const GOLD_CARD = {
   colors: ['#C98F12', '#EDB330', '#FFDC78', '#F3BE3E', '#D49A18', '#E9B436'],
   locations: [0, 0.22, 0.44, 0.62, 0.84, 1],
   ink: '#00335C',
-  /** tmavá linka broušení a spodní hrany */
+  /** tmavá linka spodní hrany */
   groove: '#784B00',
 } as const;
 
