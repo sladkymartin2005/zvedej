@@ -37,7 +37,15 @@ export const test = base.extend<{ backend: Backend }>({
   backend: [
     async ({ context, page }, use) => {
       const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
+      // Aplikace na staré adrese odejde na novou sama, na to waitBeforeLeaving nestačí. Safari pak nedočtená písma hlásí
+      // jako „NetworkError“, ale stránka, které by chyběla, už neexistuje.
+      let left = false;
+      page.on('request', (r) => {
+        if (r.isNavigationRequest() && r.frame() === page.mainFrame()) left = !r.url().startsWith('http://localhost');
+      });
+      page.on('pageerror', (e) => {
+        if (!left) errors.push(e.message);
+      });
       page.on('console', (m) => {
         // odpovědi 4xx patří ke zkouškám (špatné heslo, stránka se stavem 404), hlídají se chyby aplikace a zákazy CSP
         if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());

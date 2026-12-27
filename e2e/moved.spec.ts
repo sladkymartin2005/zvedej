@@ -1,5 +1,6 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { login, test } from './app';
+import { USER_ID } from './backend';
 
 /** Web sestavený pro starou adresu (EXPO_PUBLIC_MOVED_TO): posílá lidi na novou, ale nikomu nevezme tréninky. */
 const NEW = process.env.EXPO_PUBLIC_MOVED_TO ?? '';
@@ -20,24 +21,32 @@ test('odkaz z e-mailu se dokončí na staré adrese', async ({ page }) => {
   expect(page.url()).not.toContain(NEW);
 });
 
+/** Kdo přichází na starou adresu, Zvedej už zná. Nového člověka by úvodní průvodce po přihlášení odvedl jinam. */
+const knowsApp = (page: Page) => page.addInitScript((key) => localStorage.setItem(key, '1'), `zvedej:welcomeSeen:${USER_ID}`);
+
+/** Upozornění je na Svazu i v Trénincích a další záložka se chystá na pozadí, takže ve stránce může být dvakrát. */
+const seen = (l: Locator) => l.first();
+
 test('přihlášený vidí, kde Zvedej najde, a může tu dál trénovat', async ({ page, context }) => {
+  await knowsApp(page);
   // přihlášení uložené v zařízení z dřívějška
   await page.goto('./#error_code=otp_expired&error_description=x');
   await page.getByRole('button', { name: 'OK' }).click();
   await login(page, false);
-  await expect(page.getByText('Zvedej je teď na zvedej.com')).toBeVisible();
+  await expect(seen(page.getByText('Zvedej je teď na zvedej.com'))).toBeVisible();
   const opened = context.waitForEvent('page');
-  await page.getByRole('button', { name: 'Otevřít novou adresu' }).click();
+  await seen(page.getByRole('button', { name: 'Otevřít novou adresu' })).click();
   await expect.poll(async () => (await opened).url()).toBe(NEW);
   await page.goto('./training');
-  await expect(page.getByText('Zvedej je teď na zvedej.com')).toBeVisible();
+  await expect(seen(page.getByText('Zvedej je teď na zvedej.com'))).toBeVisible();
 });
 
 test('host si nejdřív vytvoří účet, na novou adresu ho aplikace nepošle', async ({ page, backend }) => {
   backend.guest = true;
+  await knowsApp(page);
   await page.goto('./#error_code=otp_expired&error_description=x');
   await page.getByRole('button', { name: 'OK' }).click();
   await login(page, false);
-  await expect(page.getByText('Nejdřív si tady vytvoř účet')).toBeVisible();
+  await expect(seen(page.getByText('Nejdřív si tady vytvoř účet'))).toBeVisible();
   await expect(page.getByRole('button', { name: 'Otevřít novou adresu' })).toHaveCount(0);
 });
