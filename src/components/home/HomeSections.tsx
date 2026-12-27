@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { isSafeWebUrl } from '../../lib/safePath';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useToday } from '../../hooks/useToday';
@@ -15,7 +16,9 @@ import { PressScale, Skeleton, SkeletonGroup, T, type IconName } from '../ui';
 import { HitArea } from '../HitArea';
 import { CountdownLine } from './CountdownLine';
 
-const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
+const open = (url: string) => {
+  if (isSafeWebUrl(url)) void WebBrowser.openBrowserAsync(url).catch(() => {});
+};
 
 function SectionTitle({ title, link, onLink, first }: { title: string; link?: string; onLink?: () => void; first?: boolean }) {
   const { colors } = useSettings();

@@ -152,7 +152,7 @@ select t.denied('zablokovaný nečte moje závody', $$select 1 where public.frie
 select t.denied('nezjistím, že mě někdo zablokoval', $$select 1 from public.user_blocks$$);
 
 -- ---------------------------------------------------------------- host
-select t.logout();
+select t.login('teen');
 select t.checked('r2:challenge/' || t.id('teen') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('teen'), t.id('teen') || '/v1.mp4', 'r2:challenge/' || t.id('teen') || '/v1.mp4');
 select t.login('host');
