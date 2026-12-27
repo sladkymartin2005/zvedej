@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { TrainingHero } from '../../components/home/TrainingHero';
 import { CompetitionsSection, FoldersSection } from '../../components/home/HomeSections';
+import { MovedNotice } from '../../components/MovedNotice';
 import { ClubBadge, CsvBadge } from '../../components/ClubBadge';
 import { Sections, usePager } from '../../components/Sections';
 import { Avatar, Columns, ListItem, Loading, Row, Screen, SearchBar, Segmented, T } from '../../components/ui';
@@ -95,6 +96,7 @@ export default function CsvScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
         >
+          <MovedNotice />
           <Columns
             gap={0}
             main={

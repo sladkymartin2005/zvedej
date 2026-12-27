@@ -1,11 +1,12 @@
-// Malý webový server pro zkoušky: chová se jako GitHub Pages (adresa /zvedej/, gzip, neznámá adresa = 404.html).
+// Malý webový server pro zkoušky: chová se jako GitHub Pages i Cloudflare Pages (gzip, neznámá adresa = 404.html).
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { createGzip } from 'node:zlib';
 
 const root = 'dist';
-const base = '/zvedej';
+// adresa, pod kterou web běží: /zvedej/ nebo / (posílá playwright.config.ts)
+const base = (process.env.BASE ?? '/').replace(/\/$/, '');
 const types = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',

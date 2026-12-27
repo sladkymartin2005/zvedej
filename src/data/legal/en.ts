@@ -54,7 +54,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'A hidden profile is visible only to friends, people you send a friend request to, your coach or athletes, people you message with and the administrator.',
         'Friends also see your competition history. They see bodyweight and Sinclair only if you allow it.',
         'A coach you connect with: training diary, maxes, plans, competition results and training videos. Bodyweight and recovery only with separate consent. You end the connection in Settings → My coaches.',
-        'Providers processing data for us: Supabase (database, sign-in, photos; servers in Ireland), Cloudflare (videos, encrypted database backups and bot protection), GitHub (web version and running the backups) and Expo (delivering notifications in the mobile app). They may use the data only on our instructions and under a data processing agreement.',
+        'Providers processing data for us: Supabase (database, sign-in, photos; servers in Ireland), Cloudflare (web version, videos, encrypted database backups and bot protection), GitHub (building the web version, its old address and running the backups), Resend (account confirmation and password reset e-mails) and Expo (delivering notifications in the mobile app). They may use the data only on our instructions and under a data processing agreement.',
         'A message notification contains the sender’s name and the beginning of the message and passes through Apple, Google or your browser vendor. You can turn message notifications off in Settings.',
         'We hand data to authorities only when the law requires it.',
       ],

@@ -71,10 +71,17 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Zálohy zapnuté
 - [ ] Nový bucket R2 s jurisdikcí EU: Cloudflare → R2 → Create bucket → Specify jurisdiction → European Union, stejné CORS,
       nový klíč, do tajných hodnot `R2_BUCKET` a `R2_JURISDICTION=eu`. Stará videa předem zkopírovat (`rclone copy`)
-- [ ] Vlastní doména a hosting, který umí bezpečnostní hlavičky (třeba Cloudflare Pages). GitHub Pages podle svých podmínek nemají
-      sloužit stránkám, přes které se posílají hesla. Změnit `baseUrl`, adresy v `public/index.html` (canonical, og) a
-      `WEB_URL` v `hlidani.yml` a `deploy-web.yml`, Site URL a Redirect URL v Supabase, `APP_URL`, hostname
-      v Turnstile a CORS v R2. Ikona na ploše telefonu zůstane na staré adrese, lidi upozornit předem
+- [ ] Vlastní doména **zvedej.com** (koupená 27. 12. 2026) na Cloudflare Pages, který umí bezpečnostní hlavičky (`public/_headers`).
+      GitHub Pages podle svých podmínek nemají sloužit stránkám, přes které se posílají hesla. Postup přesunu:
+      1. Sloučit úpravu: každé nasazení sestaví web dvakrát, do větve `web` pro zvedej.com a do `gh-pages` pro starou adresu.
+      2. Cloudflare → Workers & Pages → Pages → napojit repozitář, produkční větev `web`, příkaz pro sestavení prázdný, náhledy
+         ostatních větví vypnuté. Potom Custom domains → `zvedej.com` a `www.zvedej.com`.
+      3. Supabase → Authentication: Site URL `https://zvedej.com/`, do Redirect URLs přidat `https://zvedej.com/**`, starou nechat.
+         Tajná hodnota `APP_URL`, hostname v Turnstile a CORS v R2 (obě adresy).
+      4. Vyzkoušet na zvedej.com přihlášení, registraci s e-mailem, video a upozornění.
+      5. Teprve potom v `deploy-web.yml` u staré adresy zapnout `EXPO_PUBLIC_MOVED_TO=https://zvedej.com/`, v `src/lib/config.ts`
+         změnit výchozí adresu a do hlídání přidat obě adresy. Stará adresa pak nepřihlášené pošle na novou, přihlášeným ukáže
+         odkaz a hosta nejdřív požádá o vytvoření účtu. Ikonu na ploše si každý přidá znovu.
 - [ ] Supabase → Authentication: kontrola uniklých hesel (Leaked password protection, jen v tarifu Pro)
 
 - [ ] Vyhledávače: dokud web běží na `github.io`, má zákaz indexování. S vlastní doménou se sám vypne (`scripts/seo.mjs`). Pak

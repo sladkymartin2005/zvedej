@@ -12,7 +12,9 @@ const kb = (f) => {
   const b = readFileSync(join(dist, f));
   return (/\.(png|jpe?g|woff2)$/.test(f) ? b.length : gzipSync(b).length) / 1024;
 };
-const entry = [...readFileSync(join(dist, 'index.html'), 'utf8').matchAll(/<script src="\/zvedej\/([^"?]+)/g)].map((m) => m[1]);
+const html = readFileSync(join(dist, 'index.html'), 'utf8');
+const root = new URL(html.match(/<link rel="canonical" href="([^"]+)"/)[1]).pathname;
+const entry = [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => m[1].slice(root.length));
 const offline = JSON.parse(readFileSync(join(dist, 'sw-assets.json'), 'utf8')).files.filter((f) => f !== './');
 const sum = (files) => Math.round(files.reduce((n, f) => n + kb(f), 0));
 const size = { 'skripty při prvním otevření': sum(entry), 'nová verze včetně uložení pro práci bez signálu': sum(offline) };

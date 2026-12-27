@@ -19,10 +19,10 @@ const user = {
   app_metadata: {},
   created_at: '2026-01-01T00:00:00Z',
 };
-export const session = () => {
+export const session = (guest = false) => {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER_ID, exp, aal: 'aal1', role: 'authenticated', amr: [] })}.c2ln`;
-  return { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user };
+  return { access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: exp, user: { ...user, is_anonymous: guest } };
 };
 const profile = {
   id: USER_ID,
@@ -57,6 +57,8 @@ export type Backend = {
   admin?: boolean;
   /** účet ještě nemá potvrzený e-mail */
   unconfirmed?: boolean;
+  /** přihlášený je host bez účtu */
+  guest?: boolean;
   /** heslo uložené přes odkaz z e-mailu nebo v Nastavení */
   newPassword?: string;
   /** e-mail, na který se účet mění */
@@ -125,7 +127,7 @@ export async function fakeBackend(context: BrowserContext, termsVersion: string)
     if (pathname === '/auth/v1/token') {
       if (state.unconfirmed) return json(400, { code: 'email_not_confirmed', message: 'Email not confirmed' });
       const ok = req.postDataJSON()?.password === PASSWORD || req.url().includes('refresh_token');
-      return ok ? json(200, session()) : json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
+      return ok ? json(200, session(state.guest)) : json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
     }
     if (pathname === '/auth/v1/user') {
       if (method === 'PUT') {

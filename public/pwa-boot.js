@@ -1,4 +1,6 @@
 // Úpravy pro aplikaci na ploše iPhonu, kontrola nové verze a service worker. Načítá se na konci <body>.
+// kořen webu podle adresy tohoto souboru: / na vlastní doméně, /zvedej/ na GitHub Pages
+var BASE = new URL('./', document.currentScript.src).pathname;
 // starší iOS nezná display-mode: standalone – rozpoznáme aplikaci na ploše podle navigator.standalone
 if (window.navigator.standalone) document.documentElement.classList.add('ios-pwa');
 // Některé iPhony (např. iPhone 8) i se 100vh počítají výšku aplikace na ploše bez stavového řádku –
@@ -89,7 +91,7 @@ if (window.navigator.standalone) document.documentElement.classList.add('ios-pwa
   var checkUpdate = function () {
     var mine = current();
     if (!mine || !window.fetch) return;
-    fetch('/zvedej/?v=' + Date.now(), { cache: 'no-store' })
+    fetch(BASE + '?v=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
       .then(function (html) {
         var m = html.match(/src="([^"]*\/entry-[^"]*)"/);
@@ -105,13 +107,13 @@ if (window.navigator.standalone) document.documentElement.classList.add('ios-pwa
   // service worker: aplikace se otevře i bez signálu (v posilovně)
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/zvedej/sw.js', { scope: '/zvedej/' }).catch(function () {});
+      navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).catch(function () {});
       // soubory načtené před spuštěním service workeru (balík aplikace, písma) mu předáme k uložení
       var send = function () {
         navigator.serviceWorker.ready.then(function (reg) {
           if (!reg.active || !window.performance) return;
           var urls = performance.getEntriesByType('resource').map(function (r) { return r.name; });
-          urls.push(location.origin + '/zvedej/');
+          urls.push(location.origin + BASE);
           reg.active.postMessage({ type: 'cache-urls', urls: urls });
         });
       };

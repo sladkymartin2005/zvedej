@@ -67,8 +67,8 @@ export const openLogin = async (page: Page, start = true) => {
   await expect(field).toBeVisible();
 };
 
-export const login = async (page: Page) => {
-  await openLogin(page);
+export const login = async (page: Page, start = true) => {
+  await openLogin(page, start);
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByLabel('Heslo', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Přihlásit se', exact: true }).last().click();
