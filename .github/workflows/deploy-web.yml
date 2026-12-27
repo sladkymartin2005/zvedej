@@ -1,6 +1,6 @@
 # Po každém pushi do main proběhne kontrola (ci.yml) a teprve když projde, sestaví webovou verzi (PWA) dvakrát:
 #   větev web       → zvedej.com, bere si ji Cloudflare Pages (bez sestavování, složka /)
-#   větev gh-pages  → sladkymartin2005.github.io/zvedej, GitHub: Settings → Pages → Deploy from a branch → gh-pages / (root)
+#   větev gh-pages  → sladkymartin2005.github.io/zvedej, jen odkaz na zvedej.com, GitHub: Settings → Pages → Deploy from a branch → gh-pages / (root)
 name: Deploy web (GitHub Pages)
 
 on:
@@ -39,7 +39,7 @@ jobs:
         run: |
           EXPO_PUBLIC_WEB_URL=https://zvedej.com/ npm run build:web
           mv dist dist-domena
-          EXPO_PUBLIC_WEB_URL=https://sladkymartin2005.github.io/zvedej/ npm run build:web
+          EXPO_PUBLIC_WEB_URL=https://sladkymartin2005.github.io/zvedej/ EXPO_PUBLIC_MOVED_TO=https://zvedej.com/ npm run build:web
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
