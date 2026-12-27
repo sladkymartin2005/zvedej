@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { WEB_URL } from './config';
+import { MOVED_TO, WEB_URL } from './config';
 import { addDays, parseISODate, startOfWeek, toISODate, todayISO, weekdayMon0 } from './date';
 import { readiness, readinessLevel } from './wellness';
 import { logSetCount, logTonnage, maxLiftIds } from './training';
@@ -7,7 +7,7 @@ import type { TeamMember, TrainingData, WellnessEntry, WorkoutLog } from './type
 
 /** Odkaz, kterým se svěřenec připojí k trenérovi. Vždy na web: ten otevře i telefon, ve kterém aplikace ještě není. */
 export function joinLink(coachId: string) {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && !MOVED_TO) {
     const base = window.location.pathname.startsWith('/zvedej') ? '/zvedej' : '';
     return `${window.location.origin}${base}/join/${coachId}`;
   }

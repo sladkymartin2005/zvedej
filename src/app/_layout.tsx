@@ -25,6 +25,7 @@ import { MeetPrBridge } from '../components/MeetPrBridge';
 import { InviteGate } from '../components/InviteGate';
 import { WelcomeGate } from '../components/WelcomeGate';
 import { EmailLinkGate } from '../components/EmailLinkGate';
+import { MovedGate } from '../components/MovedNotice';
 import { HomeWidgetBridge } from '../components/HomeWidgetBridge';
 import { useIsDesktop } from '../lib/layout';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
@@ -184,6 +185,7 @@ function App() {
       {allReady && <InviteGate splashDone={splashDone} />}
       {allReady && splashDone && <WelcomeGate />}
       {allReady && splashDone && <EmailLinkGate />}
+      {allReady && <MovedGate />}
       {allReady && splashDone && signedIn && <InboxToast />}
       {!splashDone && <AnimatedSplash ready={allReady} fontsReady={fontsLoaded || !!fontError} onLeave={leaving} onDone={done} />}
     </InboxProvider>

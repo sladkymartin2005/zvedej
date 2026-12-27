@@ -117,10 +117,10 @@ test('neznámá adresa má českou stránku a cestu zpátky', async ({ page }) =
   await expect(page.getByText('Zaregistruj se').first()).toBeVisible();
 });
 
-test('otevřená aplikace si po nasazení sama načte novou verzi', async ({ page }) => {
+test('otevřená aplikace si po nasazení sama načte novou verzi', async ({ page, baseURL }) => {
   // pwa-boot.js, sw.js i hlidani.sh poznají verzi podle názvu hlavního souboru „entry-…“
-  await page.route('**/zvedej/?v=*', (r) =>
-    r.fulfill({ contentType: 'text/html', body: '<script src="/zvedej/_expo/static/js/web/entry-novaverze.js"></script>' }),
+  await page.route(`${baseURL}?v=*`, (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<script src="/_expo/static/js/web/entry-novaverze.js"></script>' }),
     { times: 1 },
   );
   await page.goto('./');
@@ -145,16 +145,17 @@ test('zásady jdou otevřít bez přihlášení a mají vlastní titulek', async
   await expect(page.getByText('Ochrana osobních údajů').first()).toBeVisible();
 });
 
-test('zkušební adresa se nemá ukazovat ve vyhledávačích, mapa webu je připravená', async ({ request }) => {
+test('ve vyhledávačích je jen vlastní doména, mapa webu je připravená', async ({ request, baseURL }) => {
   const html = await (await request.get('./')).text();
-  expect(html).toContain('<meta name="robots" content="noindex" />');
+  const trial = new URL(html.match(/<link rel="canonical" href="([^"]+)"/)![1]).hostname.endsWith('.github.io');
+  expect(html.includes('<meta name="robots" content="noindex" />')).toBe(trial);
   const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
   expect(data['@type']).toBe('WebApplication');
   const map = await (await request.get('./sitemap.xml')).text();
   const urls = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  expect(urls).toContain('/zvedej/legal/privacy/');
+  expect(urls).toContain(`${new URL(baseURL!).pathname}legal/privacy/`);
   for (const u of urls) expect((await request.get(u)).status(), u).toBe(200);
-  expect(await (await request.get('./robots.txt')).text()).toContain('/zvedej/sitemap.xml');
+  expect(await (await request.get('./robots.txt')).text()).toContain(`${new URL(baseURL!).pathname}sitemap.xml`);
 });
 
 test.describe('bez signálu', () => {

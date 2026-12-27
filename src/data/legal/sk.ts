@@ -54,7 +54,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Skrytý profil uvidia len priatelia, ľudia, ktorým pošleš žiadosť o priateľstvo, tvoj tréner alebo zverenci, ľudia, s ktorými si píšeš, a správca.',
         'Priatelia uvidia aj históriu pretekov. Telesnú hmotnosť a Sinclair uvidia len vtedy, keď to povolíš.',
         'Tréner, ku ktorému sa pripojíš: denník tréningov, maximá, plány, výsledky pretekov a tréningové videá. Hmotnosť a regeneráciu len so zvláštnym súhlasom. Spojenie zrušíš v Nastavenia → Moji tréneri.',
-        'Dodávatelia, ktorí pre nás údaje spracúvajú: Supabase (databáza, prihlásenie, fotky; servery v Írsku), Cloudflare (videá, šifrované zálohy databázy a ochrana proti robotom), GitHub (webová verzia a spúšťanie záloh) a Expo (doručenie upozornení v mobilnej aplikácii). Údaje smú použiť len podľa našich pokynov a na základe zmluvy o spracúvaní.',
+        'Dodávatelia, ktorí pre nás údaje spracúvajú: Supabase (databáza, prihlásenie, fotky; servery v Írsku), Cloudflare (webová verzia, videá, šifrované zálohy databázy a ochrana proti robotom), GitHub (zostavenie webovej verzie, jej stará adresa a spúšťanie záloh), Resend (e-maily s potvrdením účtu a obnovou hesla) a Expo (doručenie upozornení v mobilnej aplikácii). Údaje smú použiť len podľa našich pokynov a na základe zmluvy o spracúvaní.',
         'Upozornenie na správu obsahuje meno odosielateľa a začiatok správy a prechádza cez Apple, Google alebo výrobcu prehliadača. Upozornenia na správy vypneš v Nastaveniach.',
         'Úradom údaje odovzdáme, len keď nám to ukladá zákon.',
       ],

@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -5,7 +6,10 @@ import { defineConfig, devices } from '@playwright/test';
  *   npm run e2e:build && npm run e2e
  */
 const PORT = 8130;
-const cz = { locale: 'cs-CZ', timezoneId: 'Europe/Prague', baseURL: `http://localhost:${PORT}/zvedej/` };
+// web v dist běží pod adresou, se kterou se sestavil: / (vlastní doména) nebo /zvedej/ (GitHub Pages)
+const html = existsSync('dist/index.html') ? readFileSync('dist/index.html', 'utf8') : '';
+const BASE = new URL(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? 'http://localhost/').pathname;
+const cz = { locale: 'cs-CZ', timezoneId: 'Europe/Prague', baseURL: `http://localhost:${PORT}${BASE}` };
 
 export default defineConfig({
   testDir: 'e2e',
@@ -15,7 +19,7 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
-  webServer: { command: 'node e2e/server.mjs', url: cz.baseURL, env: { PORT: String(PORT) }, reuseExistingServer: false },
+  webServer: { command: 'node e2e/server.mjs', url: cz.baseURL, env: { PORT: String(PORT), BASE }, reuseExistingServer: false },
   projects: [
     // iPhone má Safari, ta v kontejnerech pro vývoj většinou není; na GitHubu běží vždy
     ...(process.env.CI || process.env.E2E_SAFARI

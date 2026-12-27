@@ -35,11 +35,12 @@ potřeba jen u činností s vysokým rizikem; k 13. 12. ještě nebyla vyhláše
 | Cloudflare R2 | Videa | Bucket **nemá zaručenou EU** | Založit nový bucket s jurisdikcí EU (postup v `vydani.md`), uložit DPA |
 | Cloudflare R2, `zvedej-zalohy` | Zašifrované zálohy databáze (i e-maily a otisky hesel), 29 dní | Jurisdikce EU | Stejná smlouva jako R2, v zásadách uvedeno |
 | Cloudflare Turnstile | Ochrana proti robotům | Celý svět | Stejná smlouva jako R2 |
-| GitHub Pages | Soubory webové verze | USA | Podmínky GitHubu nechtějí stránky, přes které se posílají hesla; plánovat přesun |
+| Cloudflare Pages | Soubory webové verze na zvedej.com | Celý svět | Stejná smlouva jako R2 |
+| GitHub Pages | Stará adresa webu, posílá lidi na zvedej.com | USA | Vypnout, až ji nikdo nebude používat |
 | GitHub Actions | Noční záloha: databáze je pár minut na dočasném počítači, kde se šifruje a zkouší obnova; nic tam nezůstává | USA | V zásadách uvedeno |
 | Expo | Předání upozornění do mobilní aplikace, sestavení | USA | DPA před prvním sestavením pro obchody |
 | Apple, Google, Mozilla, Microsoft | Doručení upozornění | USA a jinde | Samostatní správci, uvedeni v zásadách |
-| E-mailová služba (připravený je Resend) | Potvrzení účtu, obnova hesla | **[doplnit]** | Zatím nezapojeno. Před zapnutím DPA a ověřená doména |
+| Resend (Plus Five Five, Inc.) | Potvrzení účtu, obnova hesla | USA | DPA platí přijetím podmínek při registraci, kopii stáhnout z nastavení účtu Resend a uložit **[doplnit datum]** |
 
 Smlouvy se nepovažují za uzavřené, dokud u nich není datum a uložená kopie. Pro předání mimo EU slouží standardní
 smluvní doložky v těchto DPA, u certifikovaných firem rozhodnutí o rámci EU a USA (čl. 45 a 46 GDPR).

@@ -6,6 +6,7 @@ import { LogView } from '../../components/training/LogView';
 import { TodayView } from '../../components/training/TodayView';
 import { ToolsView } from '../../components/training/ToolsView';
 import { OfflineBadge } from '../../components/OfflineBadge';
+import { MovedNotice } from '../../components/MovedNotice';
 import { Button, Header, Screen, Segmented, T } from '../../components/ui';
 import { Sections, usePager } from '../../components/Sections';
 import { TourTarget } from '../../components/tour/TourTarget';
@@ -69,6 +70,7 @@ export default function TrainingScreen() {
       )}
       <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
         <OfflineBadge />
+        <MovedNotice />
         <TourTarget id="tr-seg" style={desktop && { maxWidth: 520 }}>
           <Segmented
             pager={pager}

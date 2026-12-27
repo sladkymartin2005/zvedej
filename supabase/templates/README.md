@@ -8,4 +8,4 @@ Vložit v Supabase → **Authentication → Emails → Templates** (až bude nas
 | Reset password | `recovery.html` | Obnova hesla – Zvedej! |
 | Change email address | `email_change.html` | Potvrď nový e-mail – Zvedej! |
 
-Proměnné `{{ .ConfirmationURL }}` a `{{ .NewEmail }}` doplní Supabase. Barvy: modrá `#11457E`, červená `#D7141A`.
+Proměnné `{{ .ConfirmationURL }}` a `{{ .NewEmail }}` doplní Supabase. Barvy: modrá `#003E71` jako v aplikaci.

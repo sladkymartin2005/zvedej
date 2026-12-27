@@ -1,5 +1,6 @@
 // Po `expo export`: samostatné soubory pro stránky, které jdou otevřít bez přihlášení (vlastní titulek, popis a adresa),
-// stránka 404, mapa webu a robots.txt. Adresu webu bere z <link rel="canonical"> v public/index.html.
+// stránka 404, mapa webu a robots.txt. Adresu webu bere z EXPO_PUBLIC_WEB_URL, bez ní z <link rel="canonical">
+// v public/index.html. Šablona počítá s adresou /zvedej/, pro jiný web se tu přepíše.
 //
 // Dokud web běží na zkušební adrese *.github.io, vyhledávače ho nemají ukazovat (cizí lidé se zatím nezaregistrují).
 // Na vlastní doméně se to samo zapne, nic dalšího se nepřepíná.
@@ -7,9 +8,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dist = 'dist';
-const html = readFileSync(join(dist, 'index.html'), 'utf8');
-const base = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-if (!base) throw new Error('public/index.html: chybí <link rel="canonical">');
+const template = readFileSync(join(dist, 'index.html'), 'utf8');
+const canonical = template.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+if (!canonical) throw new Error('public/index.html: chybí <link rel="canonical">');
+const base = process.env.EXPO_PUBLIC_WEB_URL || canonical;
+const root = new URL(base).pathname;
+if (!root.endsWith('/')) throw new Error(`EXPO_PUBLIC_WEB_URL má končit lomítkem: ${base}`);
+const html = template.replaceAll(canonical, base).replaceAll(`="${new URL(canonical).pathname}`, `="${root}`);
 const isPublic = !new URL(base).hostname.endsWith('.github.io');
 
 const home = {

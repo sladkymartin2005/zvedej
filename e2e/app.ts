@@ -45,7 +45,11 @@ export const test = base.extend<{ backend: Backend }>({
       waitBeforeLeaving(page);
       const backend = await fakeBackend(context, LEGAL_UPDATED);
       await use(backend);
-      if (!backend.broken) expect(errors, 'chyby v konzoli prohlížeče').toEqual([]);
+      // Aplikace na staré adrese odejde na novou sama, na to waitBeforeLeaving nestačí. Safari pak nedočtené písmo hlásí
+      // touhle chybou, ale stránka, které by chybělo, už neexistuje. Jiné chyby se počítají i tady.
+      const moved = /^https:/.test(page.url());
+      const real = errors.filter((e) => !(moved && /^NetworkError:\s+A network error occurred\.$/.test(e)));
+      if (!backend.broken) expect(real, 'chyby v konzoli prohlížeče').toEqual([]);
     },
     { auto: true },
   ],
@@ -67,8 +71,8 @@ export const openLogin = async (page: Page, start = true) => {
   await expect(field).toBeVisible();
 };
 
-export const login = async (page: Page) => {
-  await openLogin(page);
+export const login = async (page: Page, start = true) => {
+  await openLogin(page, start);
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByLabel('Heslo', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Přihlásit se', exact: true }).last().click();
