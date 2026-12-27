@@ -549,4 +549,7 @@ test('po splnění týdenního cíle je na zlaté kartě velké Cíl splněn a v
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByText('Cíl splněn')).toBeVisible();
   await expect(card.getByText('týden v řadě')).toBeVisible();
+  // tři tréninky v jednom dni, takže je zvýrazněný jen dnešek
+  const day = await page.evaluate(() => new Date().toLocaleDateString('cs', { weekday: 'long' }));
+  await expect(card.getByRole('img', { name: new RegExp(`^${day}$`, 'i') })).toBeVisible();
 });

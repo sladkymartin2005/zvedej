@@ -80,7 +80,7 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
   const done = stats.count;
   const reached = done >= goal;
 
-  if (reached) return <GoldCard streak={streak} text={goalDone(settings.lang, done, goal)} />;
+  if (reached) return <GoldCard streak={streak} text={goalDone(settings.lang, done, goal)} trained={trained} />;
 
   const ink = FLAG.white;
   const soft = { color: withAlpha(ink, 0.95) };

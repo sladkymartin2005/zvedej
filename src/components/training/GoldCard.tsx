@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, G, Path, Pattern, Rect } from 'react-native-svg';
-import { pluralWord } from '../../lib/i18n';
+import { pluralWord, type TKey } from '../../lib/i18n';
 import { withAlpha } from '../../lib/gradient';
 import { FLAG, FONTS, GOLD_CARD, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -32,7 +32,7 @@ const STEMS = [1, -1].map((side) => {
 });
 
 /** Karta týdne po splnění cíle: broušené zlato, velké „Cíl splněn“ a týdny v řadě ve vavřínovém věnci. */
-export function GoldCard({ streak, text }: { streak: number; text: string }) {
+export function GoldCard({ streak, text, trained }: { streak: number; text: string; trained: boolean[] }) {
   const { t, settings } = useSettings();
   const [width, setWidth] = useState(FULL_WIDTH);
   const k = Math.min(1, width / FULL_WIDTH);
@@ -44,6 +44,17 @@ export function GoldCard({ streak, text }: { streak: number; text: string }) {
         <View style={styles.left}>
           <Text style={[styles.title, size(36, 44)]}>{t('tr.weekGoalDone')}</Text>
           <Text style={[styles.sub, size(14, 20)]}>{text}</Text>
+          <View
+            role="img"
+            aria-label={trained.flatMap((on, i) => (on ? [t(`tr.weekdayFull.${i}` as TKey)] : [])).join(', ')}
+            style={[styles.days, { gap: 9 * k }]}
+          >
+            {trained.map((on, i) => (
+              <Text key={i} style={[styles.day, on && styles.dayOn, size(12, 16)]}>
+                {t(`tr.weekday.${i}` as TKey).slice(0, 2)}
+              </Text>
+            ))}
+          </View>
         </View>
         <View style={{ width: WREATH * k, height: WREATH * k }}>
           <Svg width="100%" height="100%" viewBox="-68 -68 136 136" aria-hidden>
@@ -104,6 +115,9 @@ const styles = StyleSheet.create({
   left: { flexShrink: 1, gap: 6 },
   title: { color: INK, fontFamily: FONTS.gold, letterSpacing: -0.8 },
   sub: { color: INK, fontFamily: FONTS.semi },
+  days: { flexDirection: 'row', marginTop: 6 },
+  day: { color: withAlpha(INK, 0.5), fontFamily: FONTS.semi },
+  dayOn: { color: INK, fontFamily: FONTS.black },
   inside: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   count: { color: INK, fontFamily: FONTS.gold },
   weeks: { color: INK, fontFamily: FONTS.semi, textAlign: 'center' },
