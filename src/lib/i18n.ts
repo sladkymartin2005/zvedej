@@ -3960,6 +3960,15 @@ export function plural(lang: Lang, word: keyof typeof PLURALS, n: number) {
   return `${n} ${form}`;
 }
 
+/** Splněný týdenní cíl (3 tréninky ze 3); kdo odtrénoval víc, vidí jen počet. */
+export function goalDone(lang: Lang, done: number, goal: number) {
+  if (done > goal) return plural(lang, 'workout', done);
+  if (lang === 'en') return `${done} of ${plural(lang, 'workout', goal)}`;
+  // ze dvou, ze tří, ze šesti, ale z pěti; slovensky zo štyroch, ale z troch
+  const of = lang === 'cs' ? ([2, 3, 4, 6, 7].includes(goal) ? 'ze' : 'z') : [4, 6, 7].includes(goal) ? 'zo' : 'z';
+  return `${plural(lang, 'workout', done)} ${of} ${goal}`;
+}
+
 /** Jen vyskloňované slovo bez čísla (číslo se kreslí zvlášť). */
 export function pluralWord(lang: Lang, word: keyof typeof PLURALS, n: number) {
   return plural(lang, word, n).replace(/^\d+ /, '');
