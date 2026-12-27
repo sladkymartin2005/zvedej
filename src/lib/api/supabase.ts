@@ -8,7 +8,6 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
 import { emailLink } from '../emailLink';
-import { currentMonthKey } from '../date';
 import { fallbackTheme } from '../../data/themes';
 import type {
   AssignedPlan,
@@ -258,6 +257,13 @@ export function createSupabaseBackend(): Backend {
     : null;
 
   const r2 = createR2(sb);
+  let mediaOwner: string | null = null;
+  sb.auth.onAuthStateChange((event, session) => {
+    const owner = session?.user.id ?? null;
+    if (owner !== mediaOwner || event === 'SIGNED_OUT' || event === 'MFA_CHALLENGE_VERIFIED') r2.reset();
+    mediaOwner = owner;
+    if (event === 'SIGNED_OUT') recovering = false;
+  });
 
   /** Videa v R2 mají místo adresy odkaz r2:… – doplní podepsané adresy k přehrání. */
   async function withPlayableUrls<T extends { videoUrl: string; thumbnailUrl: string | null }>(list: T[]) {
@@ -283,45 +289,6 @@ export function createSupabaseBackend(): Backend {
       const url = signed?.[i]?.signedUrl;
       if (url && !signed?.[i]?.error) r.videoUrl = url;
     });
-  }
-
-  /** Nahrání do Supabase Storage (dokud není zapnuté R2). */
-  async function uploadVideoToStorage(userId: string, input: UploadVideoInput, body: Blob | ArrayBuffer) {
-    const month = currentMonthKey();
-    const ext = extFromMime(input.mimeType, 'mp4');
-    const base = `${userId}/${month}-${Date.now()}`;
-    input.onProgress?.(0.2);
-    const up = await sb.storage
-      .from('challenge-videos')
-      .upload(`${base}.${ext}`, body, { contentType: input.mimeType, upsert: false });
-    if (up.error) throw up.error;
-    input.onProgress?.(0.85);
-    let thumbUrl: string | null = null;
-    if (input.thumbnailUri) {
-      try {
-        const tb = await readAsArrayBuffer(input.thumbnailUri);
-        const tu = await sb.storage.from('challenge-videos').upload(`${base}.jpg`, tb, { contentType: 'image/jpeg' });
-        if (!tu.error) thumbUrl = sb.storage.from('challenge-videos').getPublicUrl(`${base}.jpg`).data.publicUrl;
-      } catch {}
-    }
-    const videoUrl = sb.storage.from('challenge-videos').getPublicUrl(`${base}.${ext}`).data.publicUrl;
-    const { data, error } = await sb
-      .from('challenge_videos')
-      .insert({
-        user_id: userId,
-        storage_path: `${base}.${ext}`,
-        video_url: videoUrl,
-        thumbnail_url: thumbUrl,
-        caption: input.caption.trim() || null,
-      })
-      .select(`*, author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`)
-      .single();
-    if (error) {
-      await sb.storage.from('challenge-videos').remove([`${base}.${ext}`, `${base}.jpg`]);
-      throw error;
-    }
-    input.onProgress?.(1);
-    return mapVideo(data, new Set());
   }
 
   const toSession = (
@@ -497,6 +464,7 @@ export function createSupabaseBackend(): Backend {
     async signOut() {
       const me = await myId();
       // jen tohle zařízení: funguje i bez signálu a neodhlásí ostatní
+      r2.reset();
       await sb.auth.signOut({ scope: 'local' });
       await clearLocalUserData(me);
     },
@@ -513,6 +481,7 @@ export function createSupabaseBackend(): Backend {
       }
       const { error } = await sb.rpc('delete_my_account');
       if (error) throw error;
+      r2.reset();
       await sb.auth.signOut({ scope: 'local' });
       await clearLocalUserData(me);
     },
@@ -656,7 +625,6 @@ export function createSupabaseBackend(): Backend {
           thumbSize: thumb ? sizeOf(thumb) || null : null,
         }),
       );
-      if (!up) return step('Supabase', uploadVideoToStorage(userId, input, body));
       // Cloudflare R2
       try {
         await step(
@@ -1058,21 +1026,9 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
     },
     async submitPublicReport(input) {
-      // se zapnutou CAPTCHA jde oznámení přes edge funkci, která token ověří u Cloudflare
-      if (input.captchaToken) {
-        const { data, error } = await sb.functions.invoke('submit-report', { body: input });
-        if (error || data?.error) throw new Error(String(data?.error ?? error?.message ?? 'failed'));
-        return;
-      }
-      const { error } = await sb.rpc('submit_public_report', {
-        p_location: input.location,
-        p_category: input.category,
-        p_explanation: input.explanation,
-        p_name: input.name,
-        p_email: input.email,
-        p_good_faith: input.goodFaith,
-      });
-      if (error) throw new Error(error.message);
+      if (!input.captchaToken) throw new Error('CAPTCHA_FAILED');
+      const { data, error } = await sb.functions.invoke('submit-report', { body: input });
+      if (error || data?.ok !== true) throw new Error(String(data?.error ?? error?.message ?? 'failed'));
     },
     async listReports(status) {
       const { data, error } = await sb.rpc('admin_list_reports', { p_status: status === 'open' ? 'open' : null });
@@ -1387,36 +1343,19 @@ export function createSupabaseBackend(): Backend {
     async uploadTrainingVideo(athleteId, logId, uri, mimeType, file, onProgress) {
       const body = await step('čtení videa', readVideo(uri, file));
       const up = await step('příprava', r2.prepareUpload({ kind: 'training', mimeType, size: sizeOf(body), logId }));
-      if (up) {
-        // Cloudflare R2
-        await step('R2', r2.put(up.url, body, mimeType, { onProgress }));
-        await step('kontrola', r2.check([up.ref]));
-        const { data, error } = await sb
-          .from('training_videos')
-          .insert({ athlete_id: athleteId, log_id: logId, storage_path: up.path, in_r2: true })
-          .select('*')
-          .single();
-        if (error) {
-          await r2.cleanup([up.ref]);
-          throw error;
-        }
-        await r2.sign([up.ref]);
-        return { id: data.id, athleteId, logId, url: r2.url(up.ref), caption: null, createdAt: data.created_at };
-      }
-      const path = `${athleteId}/${logId}-${Date.now()}.${extFromMime(mimeType, 'mp4')}`;
-      const st = await sb.storage.from('training-videos').upload(path, body, { contentType: mimeType });
-      if (st.error) throw new Error(`Supabase: ${st.error.message}`);
+      await step('R2', r2.put(up.url, body, mimeType, { onProgress }));
+      await step('kontrola', r2.check([up.ref]));
       const { data, error } = await sb
         .from('training_videos')
-        .insert({ athlete_id: athleteId, log_id: logId, storage_path: path })
+        .insert({ athlete_id: athleteId, log_id: logId, storage_path: up.path, in_r2: true })
         .select('*')
         .single();
       if (error) {
-        await sb.storage.from('training-videos').remove([path]);
+        await r2.cleanup([up.ref]);
         throw error;
       }
-      const { data: s1 } = await sb.storage.from('training-videos').createSignedUrl(path, 60 * 60);
-      return { id: data.id, athleteId, logId, url: s1?.signedUrl ?? '', caption: null, createdAt: data.created_at };
+      await r2.sign([up.ref]);
+      return { id: data.id, athleteId, logId, url: r2.url(up.ref), caption: null, createdAt: data.created_at };
     },
     async deleteTrainingVideo(video) {
       const { data } = await sb.from('training_videos').select('storage_path, in_r2').eq('id', video.id).maybeSingle();

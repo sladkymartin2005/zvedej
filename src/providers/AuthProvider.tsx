@@ -62,13 +62,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     let current: Session | null = null;
+    let changedDuringStart = false;
     api
       .getSession()
       .then(async (s) => {
-        if (!alive) return;
+        if (!alive || (changedDuringStart && current?.userId !== s?.userId)) return;
         current = s;
         const cached = s ? await readCached(s.userId) : null;
-        if (!alive) return;
+        if (!alive || (changedDuringStart && current?.userId !== s?.userId)) return;
         setSession(s);
         const fresh = loadProfile(s);
         if (cached) setProfile((p) => p ?? cached);
@@ -78,7 +79,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {})
       .finally(() => alive && setReady(true));
     const off = api.onAuthChange((s) => {
+      if (!alive) return;
       const changed = current?.userId !== s?.userId;
+      if (changed || !s) changedDuringStart = true;
       current = s;
       setSession(s);
       if (changed) loadProfile(s);

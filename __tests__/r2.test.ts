@@ -62,20 +62,39 @@ describe('R2 videa', () => {
     expect((await r2.resolve([ref], true))[ref]).toBe('https://signed/2');
   });
 
-  it('bez nastaveného R2 vrátí null (nahrává se postaru) a dál se neptá', async () => {
+  it('při nedostupném R2 nepřejde na jiné úložiště a dovolí nový pokus', async () => {
     let n = 0;
-    const r2 = createR2(
-      fakeSb(async () => {
-        n++;
-        return {
-          data: null,
-          error: { message: 'Edge Function returned a non-2xx status code', context: { json: async () => ({ error: 'r2_not_configured' }) } },
-        };
-      }),
-    );
-    expect(await r2.prepareUpload({ kind: 'challenge', mimeType: 'video/mp4', size: 10 })).toBeNull();
-    expect(await r2.prepareUpload({ kind: 'training', mimeType: 'video/mp4', size: 10 })).toBeNull();
-    expect(n).toBe(1);
+    const r2 = createR2(fakeSb(async () => {
+      if (++n === 1) return { data: null, error: { message: 'r2_not_configured' } };
+      return { data: { ref: 'r2:challenge/a/b.mp4', path: 'a/b.mp4', url: 'https://signed/b' }, error: null };
+    }));
+    const input = { kind: 'challenge' as const, mimeType: 'video/mp4', size: 10 };
+    await expect(r2.prepareUpload(input)).rejects.toThrow('r2_not_configured');
+    await expect(r2.prepareUpload(input)).resolves.toMatchObject({ path: 'a/b.mp4' });
+  });
+
+  it('odhlášení zruší i opožděné odpovědi a nesmaže nový rozpracovaný požadavek', async () => {
+    let release!: () => void;
+    let calls = 0;
+    const ref = 'r2:training/a/b.mp4';
+    const r2 = createR2(fakeSb(async () => {
+      const n = ++calls;
+      if (n === 1) await new Promise<void>((done) => { release = done; });
+      return { data: { urls: { [ref]: 'https://signed/' + n }, expiresIn: 3600 }, error: null };
+    }));
+    const before = r2.sign([ref]);
+    r2.reset();
+    await r2.sign([ref]);
+    release();
+    await before;
+    expect(r2.url(ref)).toBe('https://signed/2');
+    r2.reset();
+    expect(r2.url(ref)).toBe('');
+  });
+
+  it('kontrola vyžaduje výslovné potvrzení serveru', async () => {
+    const r2 = createR2(fakeSb(async () => ({ data: { ok: false }, error: null })));
+    await expect(r2.check(['r2:challenge/a/b.mp4'])).rejects.toThrow('UPLOAD_NOT_CHECKED');
   });
 
   it('jinou chybu serveru (např. limit) ohlásí', async () => {
@@ -99,14 +118,14 @@ describe('R2 videa', () => {
     await expect(bad.check(['r2:challenge/u/1.mp4'])).rejects.toThrow('not_a_video');
   });
 
-  it('když funkce na serveru není nasazená, nahraje se postaru', async () => {
+  it('chybějící funkce na serveru nahrávání zastaví', async () => {
     const r2 = createR2(
       fakeSb(async () => ({
         data: null,
         error: { message: 'x', context: { status: 404, json: async () => ({ code: 'NOT_FOUND', message: 'Requested function was not found' }) } },
       })),
     );
-    expect(await r2.prepareUpload({ kind: 'challenge', mimeType: 'video/mp4', size: 10 })).toBeNull();
+    await expect(r2.prepareUpload({ kind: 'challenge', mimeType: 'video/mp4', size: 10 })).rejects.toThrow();
   });
 
   it('výpadek sítě video potichu nepošle do veřejného úložiště, ale ohlásí chybu', async () => {

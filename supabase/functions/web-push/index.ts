@@ -2,11 +2,12 @@
 // POST /functions/v1/web-push – volá ji databáze (public.send_push) po vložení do fronty.
 //
 // Oznámení si funkce bere z fronty sama (public.take_web_push_outbox), takže z požadavku nic nečte:
-// cizí volání může nanejvýš urychlit odeslání toho, co už ve frontě je.
+// požadavek musí mít platné jednorázové oprávnění z databáze.
 // Klíče VAPID jsou v Supabase Vault; při prvním spuštění je funkce sama vygeneruje a uloží
 // (soukromý klíč tak nikdy neopustí server). Aplikace si veřejný klíč bere z public.web_push_public_key().
+import { checkJob, trustedPushEndpoint } from '../_shared/job.ts';
 import webpush from 'npm:web-push@3.6.7';
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 
 let keys: { publicKey: string; privateKey: string } | null = null;
 const subject = Deno.env.get('VAPID_SUBJECT') ?? 'https://sladkymartin2005.github.io/zvedej/';
@@ -17,7 +18,9 @@ const sb = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABA
 
 type Row = { id: number; endpoint: string; sub: webpush.PushSubscription; payload: Record<string, unknown> };
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const denied = await checkJob(req, 'web-push', (params) => sb.rpc('consume_job_ticket', params));
+  if (denied) return denied;
   if (!keys) keys = await loadKeys();
   if (!keys) return new Response('VAPID keys missing', { status: 500 });
   webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
@@ -27,11 +30,15 @@ Deno.serve(async () => {
   // fronta se může během odesílání doplnit – vybíráme, dokud je co
   for (let round = 0; round < 5; round++) {
     const { data, error } = await sb.rpc('take_web_push_outbox');
-    if (error) return new Response(`outbox: ${error.message}`, { status: 500 });
+    if (error) return new Response(null, { status: 500 });
     const rows = (data ?? []) as Row[];
     if (!rows.length) break;
     await Promise.all(
       rows.map(async (r) => {
+        if (!trustedPushEndpoint(r.endpoint) || r.endpoint !== r.sub?.endpoint) {
+          dropped++;
+          return;
+        }
         try {
           await webpush.sendNotification(r.sub, JSON.stringify(r.payload), { TTL: 60 * 60 * 24, urgency: 'high' });
           sent++;
@@ -42,7 +49,7 @@ Deno.serve(async () => {
             dropped++;
             await sb.rpc('drop_web_push', { p_endpoint: r.endpoint });
           } else {
-            console.error('web push failed', code, (e as Error).message);
+            console.error('web push failed', code);
           }
         }
       }),

@@ -9,7 +9,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DB="${ZVEDEJ_TEST_DB:-zvedej_test}"
 UNTIL="${1:-}"
+# Nepřijímat připojovací řetězec ani název skutečné databáze jako název testu.
+[[ "$DB" =~ ^zvedej_test(_[a-z0-9_]+)?$ && ${#DB} -le 63 ]] || { echo "Neplatná testovací databáze"; exit 1; }
+[[ -z "${PGSERVICE:-}${PGHOSTADDR:-}" ]] || { echo "Pro test nastav jen místní PGHOST"; exit 1; }
 case "${PGHOST:-/tmp}" in
+  *,*) echo 'Jen jedno místní připojení'; exit 1 ;;
   /*|localhost|127.0.0.1) ;;
   *) echo "Odmítám běžet mimo místní počítač (PGHOST=$PGHOST)"; exit 1 ;;
 esac
@@ -24,6 +28,7 @@ for f in ../migrations/*.sql; do
 done
 echo "migrace: v pořádku"
 if [ -z "$UNTIL" ]; then
+  run -f ../security/media_jobs.sql >/dev/null
   for t in *.test.sql; do run -f "$t"; done
   ./hlidani.test.sh "$DB"
 fi

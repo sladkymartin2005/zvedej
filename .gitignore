@@ -44,3 +44,11 @@ yarn-error.*
 
 # env
 .env
+.env.*
+!.env.example
+*.pfx
+*.keystore
+*.mobileconfig
+*.dump
+*.sql.gz
+*.gpg

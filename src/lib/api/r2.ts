@@ -1,6 +1,6 @@
 // Videa v Cloudflare R2: nahrání a přehrání přes Edge Function r2-video (podepsané dočasné adresy).
 // V databázi je místo adresy odkaz 'r2:challenge/<uid>/<soubor>' (výzva) nebo in_r2 = true (videa pro trenéra).
-// Dokud R2 není na serveru nastavené (funkce vrátí 503 r2_not_configured), nahrává se jako dřív do Supabase Storage.
+// Nové soubory smějí jen do soukromého R2. Výpadek nesmí změnit oprávnění videa.
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const R2_PREFIX = 'r2:';
@@ -12,7 +12,6 @@ export const normalizeMime = (mime: string) => mime.split(';')[0].trim().toLower
 
 export type R2Upload = { path: string; ref: string; url: string; thumbRef?: string; thumbUrl?: string };
 
-const NOT_CONFIGURED = 'r2_not_configured';
 // Edge funkce používá odkazy v URL filtrů IN. Neposílat stovky cest v jednom filtru.
 const SIGN_BATCH = 32;
 
@@ -51,51 +50,57 @@ function putOnce(url: string, body: Blob | ArrayBuffer, mimeType: string, { onPr
 }
 
 export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: number } = {}) {
-  let disabled = false;
+  let generation = 0;
   const cache = new Map<string, { url: string; exp: number }>();
   const pending = new Map<string, Promise<void>>();
 
-  async function call<T>(body: Record<string, unknown>): Promise<T | null> {
-    if (disabled) return null;
+  // Změna účtu nebo oprávnění zneplatní i odpovědi, které teprve dorazí.
+  function reset() {
+    generation++;
+    cache.clear();
+    pending.clear();
+  }
+
+  async function call<T>(body: Record<string, unknown>): Promise<T> {
     const { data, error } = await sb.functions.invoke('r2-video', { body });
-    if (!error) return data as T;
+    if (!error) {
+      if (!data || typeof data !== 'object') throw new Error('storage');
+      return data as T;
+    }
     const res = (error as { context?: Response }).context;
     let msg = error.message;
     if (res && typeof res.json === 'function') {
       const j = await res.json().catch(() => null);
       if (j?.error) msg = String(j.error);
     }
-    // R2 není nastavené nebo funkce není nasazená → aplikace jede bez něj
-    if (msg === NOT_CONFIGURED || res?.status === 404) {
-      disabled = true;
-      return null;
-    }
     throw new Error(msg);
   }
 
-  async function signBatch(refs: string[]) {
+  async function signBatch(refs: string[], started: number) {
     try {
       const res = await call<{ urls: Record<string, string>; expiresIn: number }>({ action: 'sign', refs });
-      if (!res) return;
+      if (started !== generation) return;
       const exp = Date.now() + Math.max(60, (res.expiresIn ?? 3600) - 300) * 1000;
       for (const [ref, url] of Object.entries(res.urls ?? {})) cache.set(ref, { url, exp });
     } catch {
       // Selhání jedné dávky nesmí zablokovat seznam ani další pokus.
     } finally {
-      for (const ref of refs) pending.delete(ref);
+      if (started === generation) for (const ref of refs) pending.delete(ref);
     }
   }
 
   /** Překrývající se skupiny videí sdílejí rozpracované požadavky. */
   async function sign(refs: (string | null | undefined)[]) {
+    const started = generation;
     const now = Date.now();
     for (const [ref, entry] of cache) if (entry.exp <= now) cache.delete(ref);
     const need = [...new Set(refs.filter(isR2))].filter((ref) => !cache.has(ref));
     for (let i = 0; i < need.length; i += SIGN_BATCH) {
+      if (generation !== started) return;
       const batch = need.slice(i, i + SIGN_BATCH);
       const missing = batch.filter((ref) => !pending.has(ref) && !cache.has(ref));
       if (missing.length) {
-        const request = signBatch(missing);
+        const request = signBatch(missing, started);
         for (const ref of missing) pending.set(ref, request);
       }
       await Promise.all(batch.map((ref) => pending.get(ref)));
@@ -103,7 +108,11 @@ export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: num
   }
 
   /** Adresa k přehrání: běžná URL beze změny, odkaz r2:… → podepsaná adresa (po sign), jinak ''. */
-  const url = (u: string | null | undefined): string => (isR2(u) ? (cache.get(u)?.url ?? '') : (u ?? ''));
+  function url(u: string | null | undefined): string {
+    if (!isR2(u)) return u ?? '';
+    const entry = cache.get(u);
+    return entry && entry.exp > Date.now() ? entry.url : '';
+  }
 
   /** `fresh` = adresa z mezipaměti nefunguje (vypršela dřív, posunuté hodiny v telefonu) → vyžádat novou */
   async function resolve(refs: string[], fresh = false) {
@@ -112,10 +121,6 @@ export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: num
     return Object.fromEntries(refs.map((ref) => [ref, url(ref)]));
   }
 
-  /**
-   * Adresy pro nahrání; null = R2 na serveru není zapnuté → nahrát postaru do Supabase Storage.
-   * Výpadek sítě null nevrací: video by jinak potichu skončilo ve veřejném úložišti.
-   */
   async function prepareUpload(input: {
     kind: 'challenge' | 'training';
     mimeType: string;
@@ -123,7 +128,9 @@ export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: num
     thumbSize?: number | null;
     logId?: string;
   }) {
-    return call<R2Upload>({ action: 'upload', ...input, mimeType: normalizeMime(input.mimeType) });
+    const upload = await call<R2Upload>({ ...input, action: 'upload', mimeType: normalizeMime(input.mimeType) });
+    if (!upload.path || upload.ref !== 'r2:' + input.kind + '/' + upload.path || !upload.url) throw new Error('storage');
+    return upload;
   }
 
   /** Odešle soubor na podepsanou adresu; při výpadku to zkusí znovu (PUT jde bezpečně opakovat). */
@@ -137,9 +144,10 @@ export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: num
     }
   }
 
-  /** Server přečte začátek nahraných souborů. Co není video, smaže a vyhodí chybu; databáze bez kontroly video nepřijme. */
+  /** Server přečte začátek nahraných souborů. Při nesouladu vrátí chybu; databáze bez kontroly video nepřijme. */
   async function check(refs: (string | null | undefined)[]) {
-    await call({ action: 'check', refs: refs.filter(isR2) });
+    const result = await call<{ ok: boolean }>({ action: 'check', refs: refs.filter(isR2) });
+    if (result.ok !== true) throw new Error('UPLOAD_NOT_CHECKED');
   }
 
   /** Smaže soubory, na které už neodkazuje žádné video (server to ověří). */
@@ -153,5 +161,5 @@ export function createR2(sb: SupabaseClient, { retryMs = 1500 }: { retryMs?: num
     }
   }
 
-  return { sign, url, resolve, prepareUpload, put, check, cleanup };
+  return { sign, url, resolve, prepareUpload, put, check, cleanup, reset };
 }

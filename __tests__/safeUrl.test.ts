@@ -10,6 +10,8 @@ describe('isSafeWebUrl', () => {
     expect(isSafeWebUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
     expect(isSafeWebUrl('http://example.com/video.mp4')).toBe(false);
     expect(isSafeWebUrl('')).toBe(false);
+    expect(isSafeWebUrl('https://user:pass@example.com/')).toBe(false);
+    expect(isSafeWebUrl('https:example.com')).toBe(false);
     expect(isSafeWebUrl(null)).toBe(false);
     expect(isSafeWebUrl('nesmysl')).toBe(false);
   });
@@ -21,6 +23,10 @@ describe('isSafeAppPath', () => {
     expect(isSafeAppPath('//evil.example/chat/')).toBe(false);
     expect(isSafeAppPath('javascript:alert(1)')).toBe(false);
     expect(isSafeAppPath('/admin')).toBe(false);
+    expect(isSafeAppPath('/team/log?athlete=a-1&log=wl2')).toBe(true);
+    for (const path of ['/\\example.test', '/training-other', '/chat/../admin', '/log/%2e%2e', '/user/me#access_token=hidden']) {
+      expect(isSafeAppPath(path)).toBe(false);
+    }
   });
 });
 
@@ -33,6 +39,7 @@ describe('WEB_URL', () => {
 describe('safeMailto', () => {
   it('vytvoří odkaz jen pro obyčejnou adresu', () => {
     expect(safeMailto('jan.novak+dsa@example.cz', 'Re: oznámení')).toBe('mailto:jan.novak+dsa@example.cz?subject=Re%3A%20ozn%C3%A1men%C3%AD');
+    expect(safeMailto('a%0Ab@example.cz', 'S')).toBeNull();
     expect(safeMailto('a@b.cz?bcc=x@y.cz', 'S')).toBeNull();
     expect(safeMailto('a@b.cz&body=ahoj', 'S')).toBeNull();
     expect(safeMailto('a@b.cz,c@d.cz', 'S')).toBeNull();

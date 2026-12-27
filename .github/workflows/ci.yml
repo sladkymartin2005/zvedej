@@ -26,6 +26,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Bezpečnostní kontroly aplikace a serverových funkcí
+        run: node --experimental-strip-types --test scripts/security.test.mjs
       - name: Typy (TypeScript)
         run: npx tsc --noEmit
       - name: Lint

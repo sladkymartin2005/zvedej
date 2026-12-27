@@ -1,7 +1,7 @@
 // Supabase Edge Function: skrytá videa z výzvy přesune z veřejného bucketu do neveřejného (DSA – odstranění obsahu).
 // POST /functions/v1/moderation-sync – volá ji databáze po skrytí videa (trigger) a každou hodinu (cron).
 //
-// Z požadavku nic nečte a řídí se jen stavem databáze, takže cizí volání může nanejvýš urychlit synchronizaci.
+// Vyžaduje jednorázové oprávnění od databáze, tělo požadavku se ignoruje.
 // Drahé procházení celého úložiště (kroky 4 a 5) proto pustí databáze nejvýš jednou za 50 minut (claim_job).
 //   • hidden a ještě nepřesunuté  → soubory do moderated-videos, quarantined_at = now()
 //   • znovu viditelné              → soubory zpět do challenge-videos
@@ -19,7 +19,8 @@
 //   3. odpověď ukazuje copyMissing = 0 → starý bucket smazat ručně v Cloudflare (pak se krok sám vypne;
 //      R2_COPY_FROM jde smazat kdykoli později)
 // Kopíruje se jen to, na co odkazuje databáze, a jen co v cíli chybí, takže opakované volání nic nepokazí.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { checkJob } from '../_shared/job.ts';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { otherBucket, r2Config, r2Copy, r2Delete, r2List, R2_PREFIX, type R2Config } from '../_shared/r2.ts';
 
 const PUB = 'challenge-videos';
@@ -43,8 +44,9 @@ const filesOf = (r: Row) => (r.thumbnail_url ? [r.storage_path, thumbOf(r.storag
 
 async function exists(bucket: string, path: string) {
   const i = path.lastIndexOf('/');
-  const { data } = await sb.storage.from(bucket).list(path.slice(0, i), { search: path.slice(i + 1), limit: 10 });
-  return !!data?.some((f) => f.name === path.slice(i + 1));
+  const { data, error } = await sb.storage.from(bucket).list(path.slice(0, i), { search: path.slice(i + 1), limit: 10 });
+  if (error || !data) throw new Error('storage list');
+  return data.some((f) => f.name === path.slice(i + 1));
 }
 
 /** Přesune soubor mezi buckety; true = soubor je (už) v cíli nebo nikde není (není co přesouvat). */
@@ -52,8 +54,7 @@ async function move(path: string, from: string, to: string): Promise<boolean> {
   const { error } = await sb.storage.from(from).move(path, path, { destinationBucket: to });
   if (!error) return true;
   if (await exists(to, path)) {
-    await sb.storage.from(from).remove([path]);
-    return true;
+    return !(await sb.storage.from(from).remove([path])).error;
   }
   if (!(await exists(from, path))) return true;
   // záložní cesta: stáhnout, nahrát, smazat
@@ -61,8 +62,7 @@ async function move(path: string, from: string, to: string): Promise<boolean> {
   if (!blob) return false;
   const up = await sb.storage.from(to).upload(path, blob, { contentType: blob.type || undefined, upsert: true });
   if (up.error) return false;
-  await sb.storage.from(from).remove([path]);
-  return true;
+  return !(await sb.storage.from(from).remove([path])).error;
 }
 
 async function moveAll(r: Row, from: string, to: string) {
@@ -71,7 +71,9 @@ async function moveAll(r: Row, from: string, to: string) {
   return ok;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const denied = await checkJob(req, 'moderation-sync', (params) => sb.rpc('consume_job_ticket', params));
+  if (denied) return denied;
   const out: Record<string, number> = { quarantined: 0, restored: 0, purged: 0, orphans: 0, failed: 0 };
   const now = new Date();
 
@@ -79,8 +81,8 @@ Deno.serve(async () => {
   if (r2 && (Deno.env.get('R2_COPY_FROM') || Deno.env.get('R2_COPY_TO'))) {
     try {
       Object.assign(out, await copyBetweenBuckets());
-    } catch (e) {
-      console.error('r2 copy', String(e));
+    } catch {
+      console.error('r2 copy failed');
       out.failed++;
     }
   }
@@ -99,35 +101,39 @@ Deno.serve(async () => {
   }
   for (const r of (toHide ?? []) as Row[]) {
     if (inR2(r) || (await moveAll(r, PUB, MOD))) {
-      await sb.from('challenge_videos').update({ quarantined_at: now.toISOString() }).eq('id', r.id);
-      out.quarantined++;
+      const { error } = await sb.from('challenge_videos').update({ quarantined_at: now.toISOString() }).eq('id', r.id);
+      if (error) out.failed++;
+      else out.quarantined++;
     } else out.failed++;
   }
 
   // 2) znovu viditelná → zpět do veřejného bucketu
-  const { data: toShow } = await sb
+  const { data: toShow, error: showError } = await sb
     .from('challenge_videos')
     .select('id, storage_path, video_url, thumbnail_url')
     .eq('hidden', false)
     .not('quarantined_at', 'is', null)
     .is('file_purged_at', null)
     .limit(BATCH);
+  if (showError) return new Response(null, { status: 503 });
   for (const r of (toShow ?? []) as Row[]) {
     if (inR2(r) || (await moveAll(r, MOD, PUB))) {
-      await sb.from('challenge_videos').update({ quarantined_at: null }).eq('id', r.id);
-      out.restored++;
+      const { error } = await sb.from('challenge_videos').update({ quarantined_at: null }).eq('id', r.id);
+      if (error) out.failed++;
+      else out.restored++;
     } else out.failed++;
   }
 
   // 3) skrytá déle než RETAIN_DAYS → smazat soubory (řádek zůstane jako záznam o moderaci)
   const limit = new Date(now.getTime() - RETAIN_DAYS * 86400_000).toISOString();
-  const { data: toPurge } = await sb
+  const { data: toPurge, error: purgeError } = await sb
     .from('challenge_videos')
     .select('id, storage_path, video_url, thumbnail_url')
     .eq('hidden', true)
     .lt('quarantined_at', limit)
     .is('file_purged_at', null)
     .limit(BATCH);
+  if (purgeError) return new Response(null, { status: 503 });
   for (const r of (toPurge ?? []) as Row[]) {
     let ok: boolean;
     if (inR2(r)) {
@@ -135,8 +141,9 @@ Deno.serve(async () => {
       if (r2) for (const k of r2Keys(r)) ok = (await r2Delete(r2, k)) && ok;
     } else ok = !(await sb.storage.from(MOD).remove(filesOf(r))).error;
     if (ok) {
-      await sb.from('challenge_videos').update({ file_purged_at: now.toISOString() }).eq('id', r.id);
-      out.purged++;
+      const { error } = await sb.from('challenge_videos').update({ file_purged_at: now.toISOString() }).eq('id', r.id);
+      if (error) out.failed++;
+      else out.purged++;
     } else out.failed++;
   }
 
@@ -158,8 +165,8 @@ Deno.serve(async () => {
   if (r2) {
     try {
       out.orphans += await sweepR2(now);
-    } catch (e) {
-      console.error('r2 sweep', String(e));
+    } catch {
+      console.error('r2 sweep failed');
       out.failed++;
     }
   }
@@ -183,28 +190,33 @@ async function sweepR2(now: Date) {
 /** Klíče v R2, na které odkazuje databáze (videa ve výzvě, náhledy, videa pro trenéra). */
 async function usedR2Keys() {
   const used = new Set<string>();
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb
+  for (let last = ''; ;) {
+    const query = sb
       .from('challenge_videos')
-      .select('video_url, thumbnail_url')
+      .select('id, video_url, thumbnail_url')
       .like('video_url', `${R2_PREFIX}%`)
-      // bez pevného pořadí by stránka mohla řádek vynechat a úklid by smazal používané video
       .order('id')
-      .range(from, from + 999);
-    if (error) throw error;
+      .limit(500);
+    // Řazení podle posledního ID funguje i při smazání řádku na předchozí stránce.
+    const { data, error } = await (last ? query.gt('id', last) : query);
+    if (error || !data) throw new Error('storage references');
+    if (!data.length) break;
+    last = data[data.length - 1].id;
     for (const r of data ?? []) for (const u of [r.video_url, r.thumbnail_url]) if (u?.startsWith(R2_PREFIX)) used.add(u.slice(R2_PREFIX.length));
-    if ((data ?? []).length < 1000) break;
   }
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb
+  for (let last = ''; ;) {
+    const query = sb
       .from('training_videos')
-      .select('storage_path')
+      .select('id, storage_path')
       .eq('in_r2', true)
       .order('id')
-      .range(from, from + 999);
-    if (error) throw error;
+      .limit(500);
+    // Řazení podle posledního ID funguje i při smazání řádku na předchozí stránce.
+    const { data, error } = await (last ? query.gt('id', last) : query);
+    if (error || !data) throw new Error('storage references');
+    if (!data.length) break;
+    last = data[data.length - 1].id;
     for (const r of data ?? []) used.add(`training/${r.storage_path}`);
-    if ((data ?? []).length < 1000) break;
   }
   return used;
 }
