@@ -33,7 +33,7 @@ export default function LegalScreen() {
       <ScrollView
         // dlouhý text bez tlačítek: bez výběru by ho klávesnice neuměla posouvat
         {...(Platform.OS === 'web' ? { tabIndex: 0 as const } : {})}
-        contentContainerStyle={{ padding: 20, gap: 18, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+        contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 760, width: '100%', alignSelf: 'center' }}
       >
         <T v="small" muted>
           {t('legal.updated')} {updated}

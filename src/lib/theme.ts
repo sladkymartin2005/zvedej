@@ -34,7 +34,7 @@ export interface Palette {
   successText: string;
   /** oranžová pro „pozor“ (nízká připravenost, střední úroveň); bílý text na ní má kontrast 4,6 : 1 */
   warning: string;
-  /** body Sinclairu: tmavě žlutá čitelná na pozadí */
+  /** Sinclair v historii závodů a jeho křivka v grafu (odstín vybral majitel) */
   sinclair: string;
   like: string;
   tabBar: string;
@@ -55,6 +55,20 @@ export const FLAG = { blue: '#003E71', red: '#A50F15', white: '#FFFFFF' };
 /** hlavní barva aplikace: tmavší červená (stejná jako načítací obrazovka) */
 export const BRAND = '#A50F15';
 
+/** Výzva: černá obrazovka přes celý displej a lišta na ní, v obou režimech stejná */
+export const NIGHT = {
+  bg: '#000000',
+  surface: '#1C1C1E',
+  line: '#2C2C2E',
+  on: '#FFFFFF',
+  off: 'rgba(255,255,255,0.62)',
+  /** podklad, než se video načte */
+  backdrop: '#233B59',
+};
+
+/** Zlatá: poháry, první místo a upozornění na tmavém podkladu */
+export const GOLD = '#F1B100';
+
 export const BLUE = {
   50: '#EEF3F9',
   100: '#DCE7F4',
@@ -68,6 +82,15 @@ export const BLUE = {
   900: '#071B35',
   950: '#07142A',
 };
+
+/** Zlatá karta za splněný týdenní cíl: přechod zlaté (odlesk kreslí TiltCard) a barva písma na ní (stejná v obou režimech). */
+export const GOLD_CARD = {
+  colors: ['#C98F12', '#EDB330', '#FFDC78', '#F3BE3E', '#D49A18', '#E9B436'],
+  locations: [0, 0.22, 0.44, 0.62, 0.84, 1],
+  ink: '#00335C',
+  /** tmavá linka spodní hrany */
+  groove: '#784B00',
+} as const;
 
 export const lightPalette: Palette = {
   bg: '#FFFFFF',
@@ -93,7 +116,7 @@ export const lightPalette: Palette = {
   success: '#2E9E4F',
   successText: '#1F7A3A',
   warning: '#B35F00',
-  sinclair: '#8A6700',
+  sinclair: '#FFA000',
   like: FLAG.red,
   tabBar: '#FFFFFF',
   segmentTrack: '#EEF1F5',
@@ -131,7 +154,7 @@ export const darkPalette: Palette = {
   success: '#3FB561',
   successText: '#4CC46E',
   warning: '#B35F00',
-  sinclair: '#E3B341',
+  sinclair: '#FFA000',
   like: '#FF7A7E',
   tabBar: '#121720',
   segmentTrack: '#1F2531',
@@ -153,6 +176,8 @@ export const FONTS = {
   thin: 'PlusJakartaSans_200ExtraLight',
   /** písmo loga Zvedej (Kanit 800 skloněný) */
   logo: 'Kanit_800ExtraBold_Italic',
+  /** hranatější písmo zlaté karty týdne */
+  gold: 'Saira_700Bold',
 };
 
 /**
@@ -164,9 +189,7 @@ export const radius = { xs: 8, sm: 10, md: 14, lg: 20, xl: 24, sheet: 28, pill: 
 
 /** Hladký „squircle“ přechod rohu: iOS přes borderCurve, web přes CSS corner-shape (kde ho prohlížeč umí). */
 const CORNER: ViewStyle =
-  Platform.OS === 'web'
-    ? ({ cornerShape: 'superellipse(1.5)' } as unknown as ViewStyle)
-    : { borderCurve: 'continuous' };
+  Platform.OS === 'web' ? ({ cornerShape: 'superellipse(1.5)' } as unknown as ViewStyle) : { borderCurve: 'continuous' };
 
 /** Zaoblení s plynulým rohem: `...rounded(radius.lg)` */
 export function rounded(r: number): ViewStyle {

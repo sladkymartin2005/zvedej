@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { emitRestEvent } from '../lib/restEvents';
 import { ACTION_DONE, ACTION_EXTEND, Notifications, type RestNotificationData } from '../lib/restNotifications';
+import { withResult } from '../lib/training';
 import { useTraining } from '../providers/TrainingProvider';
 
 /**
@@ -20,7 +21,7 @@ export function RestNotificationBridge() {
       updateActive((w) => ({
         ...w,
         exercises: w.exercises.map((e) =>
-          e.id === d.loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === d.setIndex ? { ...s, done: true } : s)) } : e,
+          e.id === d.loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === d.setIndex ? withResult(s, 'done') : s)) } : e,
         ),
       }));
     });

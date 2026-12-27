@@ -11,6 +11,7 @@ import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-san
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
 import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
+import { Saira_700Bold } from '@expo-google-fonts/saira/700Bold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplash, SPLASH_BG } from '../components/AnimatedSplash';
 import { DesktopSidebar } from '../components/DesktopSidebar';
@@ -21,7 +22,10 @@ import { RestNotificationBridge } from '../components/RestNotificationBridge';
 import { PushBridge } from '../components/PushBridge';
 import { TourOverlay } from '../components/tour/TourOverlay';
 import { MeetPrBridge } from '../components/MeetPrBridge';
+import { InviteGate } from '../components/InviteGate';
 import { WelcomeGate } from '../components/WelcomeGate';
+import { EmailLinkGate } from '../components/EmailLinkGate';
+import { MovedGate } from '../components/MovedNotice';
 import { HomeWidgetBridge } from '../components/HomeWidgetBridge';
 import { useIsDesktop } from '../lib/layout';
 import { AuthProvider, useAuth } from '../providers/AuthProvider';
@@ -59,7 +63,7 @@ function App() {
   const desktop = useIsDesktop();
   const [splashDone, setSplashDone] = useState(false);
   const [splashLeaving, setSplashLeaving] = useState(false);
-  // písmo Plus Jakarta Sans a písmo loga (Kanit); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
+  // písmo Plus Jakarta Sans, písmo loga (Kanit) a zlaté karty (Saira); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_200ExtraLight,
     PlusJakartaSans_500Medium,
@@ -67,6 +71,7 @@ function App() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
     Kanit_800ExtraBold_Italic,
+    Saira_700Bold,
   });
   const allReady = ready && auth.ready && (fontsLoaded || !!fontError);
 
@@ -117,7 +122,7 @@ function App() {
         // na počítači je vlevo stálá navigace, obrazovky se střídají vedle ní
         <View style={{ flex: 1, flexDirection: desktop ? 'row' : 'column', backgroundColor: colors.bg }}>
           {desktop && member ? <DesktopSidebar /> : null}
-          <View style={{ flex: 1 }}>
+          <View role="main" style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
               <Stack.Protected guard={member}>
                 <Stack.Screen name="(tabs)" />
@@ -138,6 +143,7 @@ function App() {
                 <Stack.Screen name="club/[id]" />
                 <Stack.Screen name="videos" options={{ animation: 'fade' }} />
                 <Stack.Screen name="blocked" />
+                <Stack.Screen name="decisions" />
                 <Stack.Screen name="moderation" />
                 <Stack.Screen name="coaches" />
                 <Stack.Screen name="progress" />
@@ -181,7 +187,10 @@ function App() {
       <PushBridge />
       <MeetPrBridge />
       {allReady && splashDone && member && <TourOverlay />}
+      {allReady && <InviteGate splashDone={splashDone} />}
       {allReady && splashDone && member && <WelcomeGate />}
+      {allReady && splashDone && <EmailLinkGate />}
+      {allReady && <MovedGate />}
       {allReady && splashDone && member && <InboxToast />}
       {!splashDone && <AnimatedSplash ready={allReady} fontsReady={fontsLoaded || !!fontError} onLeave={leaving} onDone={done} />}
     </InboxProvider>

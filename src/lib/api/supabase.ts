@@ -3,9 +3,11 @@ import 'react-native-url-polyfill/auto';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import { authStorage } from '../authStorage';
+import { MESSAGES_PAGE } from '../chatMessages';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
+import { emailLink } from '../emailLink';
 import { currentMonthKey } from '../date';
 import { fallbackTheme } from '../../data/themes';
 import type {
@@ -21,6 +23,8 @@ import type {
   FriendStatus,
   Meet,
   Message,
+  ModerationNotice,
+  AdminOverview,
   ModerationAppeal,
   MonthlyWinner,
   Profile,
@@ -154,6 +158,8 @@ function mapAuthor(r: Row | null) {
   };
 }
 
+const mapNotice = (r: Row): ModerationNotice => ({ id: r.id, kind: r.kind, reason: r.reason, createdAt: r.created_at });
+
 function mapMessage(r: Row): Message {
   return {
     id: r.id,
@@ -237,9 +243,20 @@ export function createSupabaseBackend(): Backend {
       storageKey: authStorageKey(SUPABASE_URL),
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: Platform.OS === 'web',
+      detectSessionInUrl: false, // odkazy z e-mailů čte emailLink.ts
     },
   });
+
+  /** přišel z odkazu „obnovit heslo“ a nové heslo ještě neuložil */
+  let recovering = false;
+  const link = typeof emailLink === 'string' ? null : emailLink;
+  /** přihlášení z odkazu v e-mailu; dokud neskončí, neví se, kdo je přihlášený */
+  const linkSignIn = link
+    ? sb.auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken }).then(({ error }) => {
+        recovering = link.recovery && !error;
+      })
+    : null;
+
   const r2 = createR2(sb);
 
   /** Videa v R2 mají místo adresy odkaz r2:… – doplní podepsané adresy k přehrání. */
@@ -316,6 +333,7 @@ export function createSupabaseBackend(): Backend {
           email: s.user.email ?? null,
           isAnonymous: !!s.user.is_anonymous,
           needsPassword: !s.user.is_anonymous && s.user.user_metadata?.needs_password === true,
+          recovery: recovering,
         }
       : null;
 
@@ -346,6 +364,25 @@ export function createSupabaseBackend(): Backend {
     if (error) throw error;
   }
 
+  /** Zadané heslo opravdu patří k přihlášenému účtu? Jinak chyba a nic se nemění. */
+  async function confirmPassword(password: string, captchaToken?: string | null) {
+    const email = (await currentSession())?.email;
+    if (!email) throw new Error('not signed in');
+    const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== 'aal2') return signIn(email, password, captchaToken);
+    // správce s ověřeným kódem: nové přihlášení heslem by o ověření přišlo, zkouší se proto stranou
+    const aside = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'zvedej-overeni' },
+    });
+    const { error } = await aside.auth.signInWithPassword({
+      email,
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
+    if (error) throw error;
+    await aside.auth.signOut({ scope: 'local' }).catch(() => {});
+  }
+
   async function likedSet(videoIds: string[]) {
     if (!videoIds.length) return new Set<string>();
     const me = await myId();
@@ -365,7 +402,10 @@ export function createSupabaseBackend(): Backend {
   return {
     mode: 'supabase',
 
-    getSession: currentSession,
+    async getSession() {
+      await linkSignIn;
+      return currentSession();
+    },
     onAuthChange(cb) {
       const { data } = sb.auth.onAuthStateChange((e, s) => {
         // první událost je bez signálu prázdná, i když přihlášení trvá – skutečné odhlášení je SIGNED_OUT
@@ -421,6 +461,7 @@ export function createSupabaseBackend(): Backend {
     async setPassword(password) {
       const { error } = await sb.auth.updateUser({ password, data: { needs_password: false } });
       if (error) throw error;
+      recovering = false;
       // nové heslo ukončí přihlášení jinde (např. když se k účtu dostal někdo cizí)
       await sb.auth.signOut({ scope: 'others' }).catch(() => {});
       await sb.auth.refreshSession();
@@ -429,6 +470,27 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
         captchaToken: captchaToken ?? undefined,
         redirectTo: webRedirect(),
+      });
+      if (error) throw error;
+    },
+    async changePassword(current, next, captchaToken) {
+      await confirmPassword(current, captchaToken);
+      const { error } = await sb.auth.updateUser({ password: next, current_password: current });
+      if (error) throw error;
+      // nové heslo ukončí přihlášení jinde
+      await sb.auth.signOut({ scope: 'others' }).catch(() => {});
+    },
+    async changeEmail(password, email, captchaToken) {
+      await confirmPassword(password, captchaToken);
+      const redirect = webRedirect();
+      const { error } = await sb.auth.updateUser({ email: email.trim() }, redirect ? { emailRedirectTo: redirect } : undefined);
+      if (error) throw error;
+    },
+    async resendConfirmation(email, captchaToken) {
+      const { error } = await sb.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { captchaToken: captchaToken ?? undefined, emailRedirectTo: webRedirect() },
       });
       if (error) throw error;
     },
@@ -468,7 +530,9 @@ export function createSupabaseBackend(): Backend {
         const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
         if (aal?.nextLevel === 'aal2') p.adminMfa = aal.currentLevel === 'aal2' ? 'on' : 'locked';
         else if (p.isAdmin) p.adminMfa = 'off';
-        const { data: priv } = await sb.from('profile_private').select('*').eq('user_id', id).maybeSingle();
+        const { data: priv, error: e } = await sb.from('profile_private').select('*').eq('user_id', id).maybeSingle();
+        // bez soukromé části by úprava profilu smazala hmotnost
+        if (e) throw e;
         p.bodyweight = priv?.bodyweight === null || priv?.bodyweight === undefined ? null : Number(priv.bodyweight);
         if (priv) {
           const bd = priv.birth_date as string | null;
@@ -667,6 +731,11 @@ export function createSupabaseBackend(): Backend {
         await sb.storage.from('challenge-videos').remove([p, p.replace(/\.[^.]+$/, '.jpg')]);
       }
     },
+    async setVideoCaption(videoId, caption) {
+      const { data, error } = await sb.from('challenge_videos').update({ caption }).eq('id', videoId).select('id');
+      if (error) throw error;
+      if (!data.length) throw new Error('not allowed');
+    },
     async setLike(videoId, liked) {
       const me = await myId();
       if (!me) throw new Error('not signed in');
@@ -727,11 +796,12 @@ export function createSupabaseBackend(): Backend {
     async friendStatus(userId): Promise<FriendStatus> {
       const me = await myId();
       if (!me || me === userId) return 'none';
-      const { data } = await sb
+      const { data, error } = await sb
         .from('friendships')
         .select('*')
         .or(`and(requester_id.eq.${me},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${me})`)
         .maybeSingle();
+      if (error) throw error;
       if (!data) return 'none';
       if (data.status === 'accepted') return 'friends';
       return data.requester_id === me ? 'outgoing' : 'incoming';
@@ -804,18 +874,23 @@ export function createSupabaseBackend(): Backend {
         })
         .sort((a, b) => b.last.createdAt.localeCompare(a.last.createdAt));
     },
-    async listMessages(userId) {
+    async listMessages(userId, before) {
       const me = await myId();
       if (!me) return [];
-      const { data, error } = await sb
+      const query = sb
         .from('messages')
         .select('*')
         .or(`and(sender_id.eq.${me},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${me})`)
-        // posledních 300 zpráv (vzestupné řazení by u dlouhého chatu vrátilo ty nejstarší)
+        // poslední zprávy (vzestupné řazení by u dlouhého chatu vrátilo ty nejstarší)
         .order('created_at', { ascending: false })
-        .limit(300);
+        .limit(MESSAGES_PAGE);
+      const { data, error } = await (before ? query.lte('created_at', before) : query);
       if (error) throw error;
       return (data ?? []).map(mapMessage).reverse();
+    },
+    async deleteMessage(messageId) {
+      const { error } = await sb.from('messages').delete().eq('id', messageId);
+      if (error) throw error;
     },
     async sendMessage(userId, body, replyTo, id) {
       const me = await myId();
@@ -950,18 +1025,20 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
       const ids = (data ?? []).map((r: Row) => r.blocked_id as string);
       if (!ids.length) return [];
-      const { data: ps } = await sb.from('profiles').select(PROFILE_COLS).in('id', ids);
+      const { data: ps, error: e } = await sb.from('profiles').select(PROFILE_COLS).in('id', ids);
+      if (e) throw e;
       return (ps ?? []).map(mapProfile);
     },
     async isBlockedByMe(userId) {
       const me = await myId();
       if (!me) return false;
-      const { data } = await sb
+      const { data, error } = await sb
         .from('user_blocks')
         .select('blocked_id')
         .eq('blocker_id', me)
         .eq('blocked_id', userId)
         .maybeSingle();
+      if (error) throw error;
       return !!data;
     },
     async reportUser(userId, reason) {
@@ -1026,7 +1103,18 @@ export function createSupabaseBackend(): Backend {
         .is('seen_at', null)
         .order('created_at', { ascending: true });
       if (error) return []; // starší databáze bez tabulky – neblokuj aplikaci
-      return (data ?? []).map((r: Row) => ({ id: r.id, kind: r.kind, reason: r.reason, createdAt: r.created_at }));
+      return (data ?? []).map(mapNotice);
+    },
+    async allNotices() {
+      const me = await myId();
+      if (!me) return [];
+      const { data, error } = await sb
+        .from('moderation_notices')
+        .select('*')
+        .eq('user_id', me)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map(mapNotice);
     },
     async markNoticesSeen() {
       await sb.rpc('mark_notices_seen');
@@ -1112,7 +1200,10 @@ export function createSupabaseBackend(): Backend {
       const me = await myId();
       if (!me) throw new Error('not signed in');
       let id = group.id;
-      if (id.startsWith('new')) {
+      const isNew = id.startsWith('new');
+      const members = () => sb.from('coach_group_members');
+      let had: string[] = [];
+      if (isNew) {
         const { data, error } = await sb
           .from('coach_groups')
           .insert({ coach_id: me, name: group.name.trim() })
@@ -1123,12 +1214,23 @@ export function createSupabaseBackend(): Backend {
       } else {
         const { error } = await sb.from('coach_groups').update({ name: group.name.trim() }).eq('id', id);
         if (error) throw error;
-        await sb.from('coach_group_members').delete().eq('group_id', id);
+        const now = await members().select('athlete_id').eq('group_id', id);
+        if (now.error) throw now.error;
+        had = now.data.map((r: Row) => r.athlete_id);
       }
-      if (group.memberIds.length) {
-        const { error } = await sb
-          .from('coach_group_members')
-          .insert(group.memberIds.map((a) => ({ group_id: id, athlete_id: a })));
+      // nejdřív přidat, pak odebrat: výpadek uprostřed nesmí skupinu vyprázdnit
+      const added = group.memberIds.filter((a) => !had.includes(a));
+      const removed = had.filter((a) => !group.memberIds.includes(a));
+      if (added.length) {
+        const { error } = await members().insert(added.map((a) => ({ group_id: id, athlete_id: a })));
+        if (error) {
+          // nová skupina bez členů by po dalším pokusu zůstala navíc
+          if (isNew) await sb.from('coach_groups').delete().eq('id', id);
+          throw error;
+        }
+      }
+      if (removed.length) {
+        const { error } = await members().delete().eq('group_id', id).in('athlete_id', removed);
         if (error) throw error;
       }
       return { ...group, id };
@@ -1149,7 +1251,12 @@ export function createSupabaseBackend(): Backend {
     async planAssignees(sourcePlanId) {
       const me = await myId();
       if (!me) return [];
-      const { data } = await sb.from('assigned_plans').select('athlete_id').eq('coach_id', me).eq('source_plan_id', sourcePlanId);
+      const { data, error } = await sb
+        .from('assigned_plans')
+        .select('athlete_id')
+        .eq('coach_id', me)
+        .eq('source_plan_id', sourcePlanId);
+      if (error) throw error;
       return (data ?? []).map((r: Row) => r.athlete_id as string);
     },
     async unassignPlan(sourcePlanId, athleteId) {
@@ -1166,11 +1273,12 @@ export function createSupabaseBackend(): Backend {
     async updateAssignedPlan(plan) {
       const me = await myId();
       if (!me) return;
-      await sb.from('assigned_plans').update({ plan }).eq('coach_id', me).eq('source_plan_id', plan.id);
+      const { error } = await sb.from('assigned_plans').update({ plan }).eq('coach_id', me).eq('source_plan_id', plan.id);
+      if (error) throw error;
     },
     async myCoaches() {
       const { data, error } = await sb.rpc('my_coaches');
-      if (error) return [];
+      if (error) throw error;
       return (data ?? []).map((r: Row) => ({
         profile: mapProfile(r.profile),
         status: r.status,
@@ -1187,7 +1295,8 @@ export function createSupabaseBackend(): Backend {
       if (error) throw error;
     },
     async getCoach(coachId) {
-      const { data } = await sb.from('profiles').select(PROFILE_COLS).eq('id', coachId).maybeSingle();
+      const { data, error } = await sb.from('profiles').select(PROFILE_COLS).eq('id', coachId).maybeSingle();
+      if (error) throw error;
       return data && data.is_coach ? mapProfile(data) : null;
     },
     async myAssignedPlans() {
@@ -1197,11 +1306,18 @@ export function createSupabaseBackend(): Backend {
         .from('assigned_plans')
         .select('*, coach:profiles!assigned_plans_coach_id_fkey(first_name, last_name)')
         .eq('athlete_id', me);
-      if (error) return [];
+      // prázdný seznam znamená „trenér plán odebral“, výpadek se za něj nesmí vydávat
+      if (error) throw error;
       return (data ?? []).map(mapAssigned);
     },
     async markAssignedPlansSeen() {
       await sb.rpc('mark_assigned_plans_seen');
+    },
+    async dropAssignedPlan(id) {
+      const me = await myId();
+      if (!me) return;
+      const { error } = await sb.from('assigned_plans').delete().eq('id', id).eq('athlete_id', me);
+      if (error) throw error;
     },
     async listComments(athleteId, logId) {
       const { data, error } = await sb
@@ -1233,7 +1349,7 @@ export function createSupabaseBackend(): Backend {
     },
     async unreadComments() {
       const { data, error } = await sb.rpc('unread_comments');
-      if (error) return {};
+      if (error) throw error;
       const out: Record<string, number> = {};
       for (const r of data ?? []) out[`${r.athlete_id}:${r.log_id}`] = Number(r.unread);
       return out;
@@ -1359,6 +1475,20 @@ export function createSupabaseBackend(): Backend {
     },
     async resolveAppeal(id, grant, decision) {
       const { error } = await sb.rpc('admin_resolve_appeal', { p_appeal: id, p_grant: grant, p_decision: decision || null });
+      if (error) throw error;
+    },
+    async adminOverview() {
+      const { data, error } = await sb.rpc('admin_overview');
+      if (error) throw error;
+      return data as AdminOverview;
+    },
+    async reportError(r) {
+      const { error } = await sb.rpc('report_error', {
+        p_message: r.message,
+        p_stack: r.stack,
+        p_screen: r.screen,
+        p_app: r.app,
+      });
       if (error) throw error;
     },
 

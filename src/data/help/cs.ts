@@ -1,20 +1,6 @@
-/**
- * Návod k aplikaci (Nastavení → Návod). Text je v češtině; názvy tlačítek odpovídají aplikaci.
- */
-export interface HelpItem {
-  q: string;
-  a: string;
-  /** jen v aplikaci z obchodu (ne ve webové verzi) */
-  nativeOnly?: boolean;
-}
-export interface HelpSection {
-  id: string;
-  icon: string;
-  title: string;
-  items: HelpItem[];
-}
+import type { HelpSection } from './types';
 
-export const HELP: HelpSection[] = [
+export const HELP_CS: HelpSection[] = [
   {
     id: 'start',
     icon: 'rocket',
@@ -49,7 +35,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Kalendář závodů',
-        a: 'Svaz → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky).',
+        a: 'Svaz → Závody → Kalendář. Ukazuje nadcházející a proběhlé závody a výsledky. Barva u závodu: červená = MČR, modrá = liga, šedá = ostatní soutěže. Klepnutím na závod otevřeš detail s přílohami (propozice, startovky, výsledky). U závodu, na který se chystáš, klepni na přesýpací hodiny: ve Svazu nad závody uvidíš, kolik dní zbývá, a přijde ti upozornění měsíc předem, pak tři, dva a jeden týden předem a den předem. Dalším klepnutím označení zrušíš.',
       },
       {
         q: 'Novinky',
@@ -84,7 +70,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Aktivace a změny',
-        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo „změnit od příštího týdne“ (stará verze zůstane v historii).',
+        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo zvolit „Změnit od příštího týdne“ (stará verze zůstane v historii). Plán v Archivu smažeš košem vpravo na jeho kartě, zapsané tréninky v deníku zůstanou.',
       },
       {
         q: 'Knihovna plánů',
@@ -92,7 +78,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Plán od trenéra',
-        a: 'Když ti trenér pošle plán, objeví se v Tréninky → Dnes s označením „Plán od trenéra“ a dostaneš upozornění. Úpravy od trenéra se ti promítnou automaticky.',
+        a: 'Když ti trenér pošle plán, objeví se v Tréninky → Dnes s označením „Od trenéra“ a dostaneš upozornění. Úpravy od trenéra se ti promítnou automaticky. Starý plán od trenéra smažeš v Archivu. Trenér ti ho pak může poslat znovu.',
       },
     ],
   },
@@ -103,11 +89,11 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Začít trénink',
-        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Bez plánu zvol „Volný trénink“ a cviky přidávej sám. Starší trénink zopakuješ v Deníku: otevři ho a klepni na „Zopakovat“.',
+        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Bez plánu zvol „Volný trénink“ a cviky přidávej sám. Vlastní cvik, který v seznamu není, si založíš přímo při výběru a později ho tam přejmenuješ nebo zvolíš „Odebrat z nabídky“. Starší trénink zopakuješ v Deníku: otevři ho a klepni na „Zopakovat“.',
       },
       {
         q: 'Odškrtávání nástupů',
-        a: 'Klepni na kolečko vpravo u nástupu – odškrtne se a spustí se časovač pauzy. Klepnutím na „opakování × kg“ změníš váhu nebo počet opakování. Ikonou se dvěma fajfkami odškrtneš všechny nástupy cviku najednou.',
+        a: 'Klepni na kolečko vpravo u nástupu – odškrtne se a spustí se časovač pauzy. Když pokus nevyjde, klepni vedle na křížek: nástup se přeškrtne a do tonáže ani rekordů se nepočítá. Druhé klepnutí označení zruší. Klepnutím na „opakování × kg“ změníš váhu nebo počet opakování. Ikonou se dvěma fajfkami odškrtneš všechny nástupy cviku najednou. „Přidat nástup“ přidá další, „Odebrat nástup“ odebere ten poslední. Jiný odebereš klepnutím na jeho váhu a „Smazat“.',
       },
       {
         q: 'Časovač pauzy',
@@ -123,15 +109,15 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Dokončení tréninku',
-        a: 'Hotovo → vyplň náročnost (RPE), pocit, tělesnou hmotnost a poznámku (nepovinné) → Dokončit trénink. Uloží se jen odškrtnuté nástupy. Následuje oslava se shrnutím a případnými novými rekordy.',
+        a: 'Hotovo → vyplň náročnost (RPE), pocit, tělesnou hmotnost a poznámku (nepovinné) → Dokončit trénink. Uloží se jen odškrtnuté nástupy a neúspěšné pokusy. Následuje shrnutí s úspěšností pokusů v procentech.',
       },
       {
         q: 'Sdílení',
-        a: 'Po tréninku nebo v detailu tréninku klepni na „Sdílet“. Vznikne obrázek ve formátu Instagram story – souhrn tréninku, nebo karta nového osobního rekordu.',
+        a: 'Po tréninku nebo v detailu tréninku klepni na „Sdílet“. Vznikne obrázek ve formátu Instagram story – úspěšnost pokusů, tonáž a délka. Když v tréninku padl osobní rekord, v jeho detailu jde sdílet i karta rekordu.',
       },
       {
         q: 'Rychlý zápis (i zpětně)',
-        a: 'Deník → Rychle zapsat trénink: jeden řádek = jeden cvik. Příklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Dřep 5x5 100“, „Nadhoz 3x1@85%“ (z maxima), „Shyby 3x10“. Funguje i diktování z klávesnice. Datum můžeš změnit na dřívější den.',
+        a: 'Deník → Rychle zapsat trénink (i zpětně): jeden řádek = jeden cvik. Příklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Dřep 5x5 100“, „Nadhoz 3x1@85%“ (z maxima), „Shyby 3x10“. Funguje i diktování z klávesnice. Datum můžeš změnit na dřívější den.',
       },
     ],
   },
@@ -142,7 +128,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Deník',
-        a: 'Tréninky → Deník: tréninky po týdnech, nahoře pás dnů s odtrénovanými dny. Karta ukazuje všechny cviky, celkový počet nástupů a tonáž. Klepnutím otevřeš detail, kde jde trénink upravit, sdílet, zopakovat nebo smazat.',
+        a: 'Tréninky → Deník: nahoře pás dnů s odtrénovanými dny. Klepni na den a pod pásem uvidíš jen jeho trénink se všemi cviky a nástupy. „Celý týden“ ukáže stručný přehled všech tréninků v týdnu. Starší týdny jsou níž, klepnutím je otevřeš. Klepnutím na trénink otevřeš detail, kde jde trénink upravit, sdílet, zopakovat nebo smazat. Upravíš v něm nástupy i název, datum, délku, náročnost, pocit a tělesnou hmotnost.',
       },
       {
         q: 'Můj pokrok',
@@ -150,7 +136,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Deník regenerace',
-        a: 'Na kartě „Deník regenerace“ zapíšeš spánek, energii, bolest svalů, náladu a případnou bolest nebo zranění. Aplikace z toho spočítá připravenost 0–100. Údaje o zdraví ukládáme jen s tvým souhlasem; s trenérem je sdílíš jen když to sám zapneš.',
+        a: 'Na kartě „Deník regenerace“ zapíšeš spánek, energii, bolest svalů, náladu a případnou bolest nebo zranění. Aplikace z toho spočítá připravenost 0–100. Údaje o zdraví ukládáme jen s tvým souhlasem; s trenérem je sdílíš jen když to sám zapneš. Otevřený den smažeš tlačítkem „Smazat tento den“.',
       },
     ],
   },
@@ -180,27 +166,27 @@ export const HELP: HelpSection[] = [
   {
     id: 'coach',
     icon: 'people',
-    title: 'Trenér a tým',
+    title: 'Trenér a svěřenci',
     items: [
       {
         q: 'Zapnutí trenérského režimu',
-        a: 'Nastavení → Trenér → Jsem trenér. V Trénincích se objeví tlačítko Tým. Trenérský režim je zdarma.',
+        a: 'Nastavení → Trenér → Jsem trenér. V Trénincích se objeví tlačítko Svěřenci. Pod tlačítkem Plány zůstávají tvoje vlastní plány. Trenérský režim je zdarma.',
       },
       {
         q: 'Pozvání svěřenců',
-        a: 'Tým → ikona přidání: pošli odkaz nebo ukaž QR kód. Svěřenec pozvánku potvrdí a sám rozhodne, jestli trenér uvidí i jeho tělesnou hmotnost a deník regenerace. Nezletilý svěřenec se může připojit jen k trenérovi ze stejného klubu.',
+        a: 'Svěřenci → ikona přidání: pošli odkaz nebo ukaž QR kód. Svěřenec pozvánku potvrdí a sám rozhodne, jestli trenér uvidí i jeho tělesnou hmotnost a deník regenerace. Nezletilý svěřenec se může připojit jen k trenérovi ze stejného klubu.',
       },
       {
-        q: 'Přehled týmu – záložka Dnes',
+        q: 'Přehled svěřenců – záložka Dnes',
         a: 'Kdo dnes trénoval, kdo ještě trénink má, kdo vynechal plánovaný trénink, kdo hlásí bolest nebo má nízkou připravenost a kdo dlouho netrénoval. Klepnutím otevřeš deník svěřence.',
       },
       {
         q: 'Plány pro svěřence',
-        a: 'Vytvoř plán (v procentech, kilech, RPE nebo bez zátěže) a klepni na „Poslat svěřencům“ – vyber jednotlivce nebo skupinu. Plán v kilech je dobré poslat každému zvlášť. Úpravy plánu se svěřencům promítnou.',
+        a: 'Vytvoř plán (v procentech, kilech, RPE nebo bez zátěže) a klepni na „Poslat svěřencům“ – vyber jednotlivce nebo skupinu. Plán v kilech je dobré poslat každému zvlášť. Úpravy plánu se svěřencům promítnou. Plán jen pro jednoho založíš i z jeho stránky tlačítkem „Vytvořit nový plán“.',
       },
       {
         q: 'Skupiny, žebříček, komentáře',
-        a: 'Skupiny (např. Junioři) usnadní posílání plánů. Žebříček řadí tým podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
+        a: 'Svěřenci → Skupiny (např. Junioři) usnadní posílání plánů. Žebříček řadí svěřence podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
       },
     ],
   },
@@ -211,19 +197,19 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Výzva měsíce',
-        a: 'Každý měsíc nové téma. Nahraj video (tlačítko nahrání), prohlížej videa ostatních a lajkuj. Video s nejvíc lajky na konci měsíce vyhrává titul Vzpěrač měsíce. Nahrávej jen videa, ke kterým máš práva (i hudba).',
+        a: 'Každý měsíc nové téma. Nahraj video (tlačítko nahrání), prohlížej videa ostatních a lajkuj. Video s nejvíc lajky na konci měsíce vyhrává titul Vzpěrač měsíce. Nahrávej jen videa, ke kterým máš práva (i hudba). U svého videa přes ⋯ zvolíš „Upravit popisek“ nebo video smažeš.',
       },
       {
         q: 'Přátelé a zprávy',
-        a: 'Profil → ikony vlevo nahoře. Přátele přidáš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost.',
+        a: 'Profil → ikony vlevo nahoře. Vzpěrače najdeš podle jména v hledání nebo v Přátelích tlačítkem „Najít vzpěrače“ a žádost pošleš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost. Svou zprávu smažeš tak, že na ní podržíš prst a zvolíš „Smazat zprávu“. Zmizí i druhému člověku.',
       },
       {
         q: 'Historie závodů',
-        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, hmotnost na vážení, datum, místo a klub, dvojboj a Sinclair se spočítají samy. U ligy se kategorie nevyplňuje. Nejlepší výsledky roku skládají maxima ze všech závodů, slepené výsledky jsou nejlepší dvojboj z jednoho závodu. V záložce Vývoj je graf, křivky trhu, nadhozu, dvojboje a Sinclairu si zaškrtneš pod ním a klepnutím do grafu vybereš závod. Hmotnost uvidí trenér jen s tvým souhlasem. Pod výkony jsou tmavě žlutě Sinclairy a pod nimi hmotnost, kterou jsi navážil(a). Na profilu je ostatním ukážeš nebo skryješ přepínačem dole pod seznamem. U umístění 1.–3. vybereš medaili; v lize jen tam, kde se rozdávají (poslední kolo extraligy a finále ligy juniorů, žáků apod.). Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum a místo se vyplní samy, jiný závod napíšeš ručně. Osobní rekord ze závodu se sám ukáže na profilu, a když závod opravíš nebo smažeš, vrátí se předchozí hodnota. Historii si na tvém profilu můžou otevřít tvoji přátelé, ostatní ne. Tvoje poznámky nevidí nikdo z nich a hmotnost se Sinclairem jen tehdy, když je ukážeš.',
+        a: 'Profil → Historie závodů → Přidat závod. Zapíšeš trh, nadhoz, hmotnost na vážení, datum, pořadatele, místo a klub, dvojboj a Sinclair se spočítají samy. U ligy se kategorie nevyplňuje. Nejlepší výsledky roku skládají maxima ze všech závodů, slepené výsledky jsou nejlepší dvojboj z jednoho závodu. V záložce Kalendář vidíš svoje závody vyznačené v měsících a klepnutím na den závod otevřeš. Přepínač Rok ukáže všech 12 měsíců najednou. V záložce Vývoj je graf s čísly u každého závodu, křivky trhu, nadhozu, dvojboje, Sinclairu a hmotnosti si zaškrtneš pod ním a klepnutím do grafu vybereš závod. Dvěma prsty graf přiblížíš nebo oddálíš, u myši kolečkem s klávesou Ctrl (na Macu Cmd). Hmotnost uvidí trenér jen s tvým souhlasem. Pod výkony jsou tmavě žlutě Sinclairy a pod nimi hmotnost, kterou jsi navážil(a). Na profilu je ostatním ukážeš nebo skryješ přepínačem dole pod seznamem. U umístění 1.–3. vybereš medaili; v lize jen tam, kde se rozdávají (poslední kolo extraligy a finále ligy juniorů, žáků apod.). Závod vybereš z proběhlých závodů svazu (nejnovější nahoře) a datum, pořadatel a místo se vyplní samy, jiný závod napíšeš ručně. Osobní rekord ze závodu se sám ukáže na profilu, a když závod opravíš nebo smažeš, vrátí se předchozí hodnota. Historii si na tvém profilu můžou otevřít tvoji přátelé, ostatní ne. Tvoje poznámky nevidí nikdo z nich a hmotnost se Sinclairem jen tehdy, když je ukážeš.',
       },
       {
         q: 'Nahlášení a blokování',
-        a: 'U profilu, zprávy nebo videa přes ⋯ → Nahlásit. Uživatele můžeš zablokovat; seznam blokovaných je v Nastavení → Soukromí. Při odstranění obsahu dostaneš oznámení s důvodem a můžeš do 6 měsíců požádat o přezkum.',
+        a: 'U profilu, zprávy nebo videa přes ⋯ → Nahlásit. Uživatele můžeš zablokovat; seznam blokovaných je v Nastavení → Soukromí. Při odstranění obsahu dostaneš oznámení s důvodem a můžeš do 6 měsíců požádat o přezkum. Všechna oznámení najdeš v Nastavení → Soukromí → Rozhodnutí správce.',
       },
     ],
   },
@@ -234,7 +220,7 @@ export const HELP: HelpSection[] = [
     items: [
       {
         q: 'Co ti přijde a jak je zapnout',
-        a: 'Nastavení → Upozornění: nový plán a komentáře od trenéra, nové zprávy a žádosti o přátelství. Potřebuješ k nim účet. Na iPhonu (iOS 16.4 a novější) si aplikaci nejdřív přidej na plochu: v Safari Sdílet → Přidat na plochu.',
+        a: 'Nastavení → Upozornění: nový plán a komentáře od trenéra, nové zprávy, žádosti o přátelství a blížící se závody, u kterých máš v kalendáři zapnuté přesýpací hodiny. Potřebuješ k nim účet. Na iPhonu (iOS 16.4 a novější) si aplikaci nejdřív přidej na plochu: v Safari Sdílet → Přidat na plochu.',
       },
       {
         q: 'Připomínka tréninku a závody',
@@ -267,8 +253,12 @@ export const HELP: HelpSection[] = [
         a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání. Hmotnost a Sinclair vidíš jen ty; ostatním je ukážeš v Profil → Upravit profil → Ukázat Sinclair a hmotnost ostatním. Profily nezletilých jsou skryté automaticky.',
       },
       {
+        q: 'Změna hesla a e-mailu',
+        a: 'Nastavení → Účet → Změnit heslo nebo Změnit e-mail. U e-mailu ti pošleme potvrzovací odkaz a do potvrzení platí původní adresa. Zapomenuté heslo obnovíš na přihlašovací obrazovce.',
+      },
+      {
         q: 'Moje data',
-        a: 'Nastavení → Data → Stáhnout všechna moje data (JSON). Účet a všechna data smažeš v Nastavení → Smazat účet, pro jistotu se zeptá na heslo.',
+        a: 'Nastavení → Data → Stáhnout všechna moje data. Účet a všechna data smažeš v Nastavení → Účet → Smazat účet, pro jistotu se zeptá na heslo.',
       },
       {
         q: 'Od kolika let je Zvedej',
@@ -287,7 +277,7 @@ export const HELP: HelpSection[] = [
       },
       {
         q: 'Neukládá se mi trénink',
-        a: 'Uloží se jen odškrtnuté nástupy. Bez signálu se trénink uloží v telefonu a odešle se později – neodinstalovávej aplikaci, dokud se neodešle.',
+        a: 'Uloží se jen odškrtnuté nástupy a neúspěšné pokusy. Bez signálu se trénink uloží v telefonu a odešle se později – neodinstalovávej aplikaci, dokud se neodešle.',
       },
       {
         q: 'Nechodí mi upozornění',

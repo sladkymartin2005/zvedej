@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { welcomeKey } from '../components/WelcomeGate';
 import { createPlanFromTemplate } from '../components/training/planActions';
-import { Button, Field, Row, T } from '../components/ui';
+import { Button, Field, ProgressBar, Row, T } from '../components/ui';
 import { TEMPLATES } from '../data/templates';
 import type { TKey } from '../lib/i18n';
 import { useBottomInset, useTopInset } from '../lib/insets';
@@ -28,14 +28,14 @@ function useWelcomeColors() {
   const { colors, isDark } = useSettings();
   return {
     bg: colors.bg,
-    ink: isDark ? colors.text : '#0A3666',
+    ink: isDark ? colors.text : colors.title,
     muted: colors.textMuted,
-    soft: isDark ? colors.surface : '#F2F5FA',
+    soft: colors.surface,
     line: colors.border,
-    selected: isDark ? colors.primarySoft : '#E8EEF7',
-    selectedBorder: isDark ? colors.primaryText : '#0A3666',
-    off: isDark ? colors.textMuted : '#A9B4C4',
-    okBg: isDark ? '#173323' : '#E7F5EC',
+    selected: colors.primarySoft,
+    selectedBorder: isDark ? colors.primaryText : colors.outline,
+    off: colors.textMuted,
+    okBg: colors.primarySoft,
     ok: colors.success,
     wordmark: isDark ? WORDMARK_WHITE : WORDMARK,
   };
@@ -110,8 +110,8 @@ export default function Welcome() {
             ) : (
               <View style={{ width: 26 }} />
             )}
-            <View style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: c.line, overflow: 'hidden' }}>
-              <View style={{ width: `${(idx / (ORDER.length - 1)) * 100}%`, height: 6, backgroundColor: BRAND }} />
+            <View style={{ flex: 1 }}>
+              <ProgressBar value={idx / (ORDER.length - 1)} color={BRAND} track={c.line} />
             </View>
             {step !== 'done' ? (
               <Pressable accessibilityRole="button" onPress={skip} hitSlop={10}>
@@ -125,7 +125,7 @@ export default function Welcome() {
             )}
           </Row>
 
-          <ScrollView contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             {step === 'hello' && (
               <View style={{ flex: 1, justifyContent: 'center', gap: 16, paddingBottom: 12 }}>
                 {/* stejný nápis jako na přihlášení: Zvedej, Kanit skloněný */}
@@ -134,13 +134,13 @@ export default function Welcome() {
                   accessibilityLabel="Zvedej!"
                   style={{ width: 240, height: 240 / WORDMARK_RATIO, alignSelf: 'center', marginBottom: 4 }}
                 />
-                <T color={c.ink} style={{ fontSize: 30, lineHeight: 36, fontFamily: FONTS.black, textAlign: 'center' }}>
+                <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, textAlign: 'center' }}>
                   {t('wel.hello')}
                 </T>
                 <T color={c.muted} style={{ textAlign: 'center' }}>
                   {t('wel.helloSub')}
                 </T>
-                <View style={{ gap: 10, marginTop: 6 }}>
+                <View style={{ gap: 12, marginTop: 8 }}>
                   <Feature icon="calendar" text={t('wel.f1')} />
                   <Feature icon="stats-chart" text={t('wel.f2')} />
                   <Feature icon="people" text={t('wel.f3')} />
@@ -209,13 +209,17 @@ export default function Welcome() {
                 <Q title={t('wel.maxQ')} sub={t('wel.maxSub')} />
                 {!noMaxes &&
                   MAX_IDS.map((id) => (
-                    <Row key={id} gap={12} style={{ backgroundColor: c.soft, ...rounded(radius.lg), padding: 12 }}>
+                    <Row
+                      key={id}
+                      gap={12}
+                      style={{ backgroundColor: c.soft, ...rounded(radius.lg), paddingVertical: 12, paddingHorizontal: 16 }}
+                    >
                       <T color={c.ink} style={{ flex: 1, fontFamily: FONTS.bold, fontSize: 17 }}>
                         {t(`wel.max.${id}` as TKey)}
                       </T>
                       <Field
                         style={{ width: 110 }}
-                        inputStyle={{ textAlign: 'center', fontSize: 18, fontFamily: FONTS.bold }}
+                        inputStyle={{ textAlign: 'center', fontSize: 17, fontFamily: FONTS.bold }}
                         keyboardType="decimal-pad"
                         placeholder="kg"
                         value={maxes[id] ?? ''}
@@ -236,7 +240,7 @@ export default function Welcome() {
                     borderWidth: 1,
                     borderColor: c.line,
                     ...rounded(radius.lg),
-                    padding: 18,
+                    padding: 16,
                     gap: 8,
                   }}
                 >
@@ -284,7 +288,7 @@ export default function Welcome() {
           </ScrollView>
 
           {/* tlačítka dole */}
-          <View style={{ paddingHorizontal: 20, gap: 10 }}>
+          <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 12 }}>
             {step === 'hello' && <Big title={t('wel.start')} onPress={next} />}
             {step === 'exp' && <Big title={t('tour.next')} onPress={next} disabled={!exp} />}
             {step === 'week' && <Big title={t('tour.next')} onPress={next} disabled={!perWeek} />}
@@ -346,8 +350,8 @@ export default function Welcome() {
 function Q({ title, sub }: { title: string; sub?: string }) {
   const c = useWelcomeColors();
   return (
-    <View style={{ gap: 6, marginBottom: 6 }}>
-      <T color={c.ink} style={{ fontSize: 26, lineHeight: 32, fontFamily: FONTS.black }}>
+    <View style={{ gap: 8, marginBottom: 8 }}>
+      <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black }}>
         {title}
       </T>
       {sub ? <T color={c.muted}>{sub}</T> : null}
@@ -358,7 +362,7 @@ function Q({ title, sub }: { title: string; sub?: string }) {
 function Feature({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }) {
   const c = useWelcomeColors();
   return (
-    <Row gap={12} style={{ backgroundColor: c.soft, ...rounded(radius.lg), padding: 14 }}>
+    <Row gap={12} style={{ backgroundColor: c.soft, ...rounded(radius.lg), padding: 16 }}>
       <Ionicons name={icon} size={22} color={c.ink} />
       <T color={c.ink} style={{ flex: 1 }}>
         {text}

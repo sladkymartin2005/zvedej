@@ -1,7 +1,19 @@
 import { getExercise, MAX_LIFTS } from '../data/exercises';
 import { addDays, parseISODate, startOfWeek, toISODate, todayISO, weekNumberSince, weekdayMon0 } from './date';
 import { uid } from './id';
-import type { AssignedPlan, LoadSpec, LoggedExercise, PlanDay, Routine, SetScheme, TrainingData, TrainingPlan, WorkoutLog } from './types';
+import type {
+  AssignedPlan,
+  CustomExercise,
+  LoadSpec,
+  LoggedExercise,
+  LoggedSet,
+  PlanDay,
+  Routine,
+  SetScheme,
+  TrainingData,
+  TrainingPlan,
+  WorkoutLog,
+} from './types';
 import { roundTo } from './units';
 
 export const EMPTY_TRAINING: TrainingData = {
@@ -45,6 +57,11 @@ export function dayForDate(plan: TrainingPlan, date = new Date()): PlanDay | nul
   return plan.days.find((d) => d.weekdays.includes(wd)) ?? null;
 }
 
+/** Poslední trénink zapsaný k danému dni; když existuje, dnešek už je odtrénovaný. */
+export function logForDate(data: TrainingData, date = todayISO()) {
+  return data.logs.filter((l) => l.date === date).pop() ?? null;
+}
+
 /** Další tréninkový den v týdnu (pro „volno“ dny). */
 export function nextDay(plan: TrainingPlan, date = new Date()) {
   for (let i = 1; i <= 7; i++) {
@@ -71,12 +88,21 @@ export function missingMaxes(day: PlanDay, maxes: Record<string, number>) {
   return [...new Set(of)].filter((id) => !maxes[id]);
 }
 
+/** Nástup už má za sebou pokus, úspěšný nebo neúspěšný. */
+export const isLogged = (s: LoggedSet) => s.done || !!s.failed;
+
+/** Nástup s jiným výsledkem; null = zatím bez pokusu. */
+export function withResult(s: LoggedSet, result: 'done' | 'failed' | null): LoggedSet {
+  const { failed: _, ...rest } = s;
+  return { ...rest, done: result === 'done', ...(result === 'failed' && { failed: true }) };
+}
+
 /** Doplní váhy z plánu tam, kde v tréninku zatím žádná není (po zadání maxima). */
 export function fillMissingWeights(exercises: LoggedExercise[], planned: LoggedExercise[]): LoggedExercise[] {
   return exercises.map((e) => {
     const p = planned.find((x) => x.exerciseId === e.exerciseId);
     if (!p) return e;
-    return { ...e, sets: e.sets.map((s, i) => (s.kg || s.done ? s : { ...s, kg: p.sets[i]?.kg ?? 0 })) };
+    return { ...e, sets: e.sets.map((s, i) => (s.kg || isLogged(s) ? s : { ...s, kg: p.sets[i]?.kg ?? 0 })) };
   });
 }
 
@@ -160,6 +186,40 @@ export function logTonnage(log: WorkoutLog) {
 
 export function logSetCount(log: WorkoutLog) {
   return log.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0);
+}
+
+/** Pokusy v tréninku za sebou: true = úspěšný, false = neúspěšný. Nástupy bez pokusu se nepočítají. */
+export function logAttempts(log: WorkoutLog): boolean[] {
+  return log.exercises.flatMap((e) => e.sets.filter(isLogged).map((s) => s.done));
+}
+
+/** Úspěšnost pokusů v celých procentech; bez pokusů null. 100 a 0 jen když to platí beze zbytku. */
+export function successRate(attempts: boolean[]): number | null {
+  const n = attempts.length;
+  if (!n) return null;
+  const ok = attempts.filter(Boolean).length;
+  if (ok === 0 || ok === n) return ok ? 100 : 0;
+  return Math.min(99, Math.max(1, Math.round((ok / n) * 100)));
+}
+
+export interface SetGroup {
+  count: number;
+  reps: number;
+  kg: number;
+  failed: boolean;
+}
+
+/** Stejné nástupy za sebou jako jedna položka (3 × 2 se 70 kg). Nástupy bez pokusu se vynechají. */
+export function setGroups(sets: LoggedSet[]): SetGroup[] {
+  const groups: SetGroup[] = [];
+  for (const s of sets) {
+    if (!isLogged(s)) continue;
+    const failed = !!s.failed;
+    const last = groups.at(-1);
+    if (last && last.reps === s.reps && last.kg === s.kg && last.failed === failed) last.count++;
+    else groups.push({ count: 1, reps: s.reps, kg: s.kg, failed });
+  }
+  return groups;
 }
 
 export function weekStats(data: TrainingData, ref = new Date()) {
@@ -274,6 +334,37 @@ export function withPlanFrom(d: TrainingData, edited: TrainingPlan, startISO: st
   return { data: { ...d, plans: [...plans, copy] }, id: copy.id };
 }
 
+/* ---------- vlastní cviky ---------- */
+
+const patchExercise = (d: TrainingData, id: string, patch: Partial<CustomExercise>): TrainingData => ({
+  ...d,
+  customExercises: d.customExercises.map((c) => (c.id === id ? { ...c, ...patch, updatedAt: new Date().toISOString() } : c)),
+});
+
+/** vlastní cviky, které se nabízejí k výběru (bez odebraných) */
+export const pickableExercises = (d: TrainingData) => d.customExercises.filter((c) => !c.hidden);
+
+/** Přidá vlastní cvik; stejný název jako u existujícího (i odebraného) vrátí ten původní i s jeho historií. */
+export function withCustomExercise(d: TrainingData, name: string, id = uid('cx')) {
+  const clean = name.trim();
+  const old = d.customExercises.find((c) => c.name.toLowerCase() === clean.toLowerCase());
+  if (old) return { data: old.hidden ? patchExercise(d, old.id, { hidden: false }) : d, id: old.id };
+  return { data: { ...d, customExercises: [...d.customExercises, { id, name: clean }] }, id };
+}
+
+export const withRenamedExercise = (d: TrainingData, id: string, name: string) =>
+  name.trim() ? patchExercise(d, id, { name: name.trim() }) : d;
+
+/** Odebere cvik jen z nabídky, názvy v uložených trénincích a plánech zůstanou. */
+export const withoutCustomExercise = (d: TrainingData, id: string) => patchExercise(d, id, { hidden: true });
+
+/** Smaže jeden den deníku regenerace; čas smazání zabrání návratu z jiného zařízení. */
+export const withoutWellness = (d: TrainingData, date: string): TrainingData => ({
+  ...d,
+  wellness: (d.wellness ?? []).filter((w) => w.date !== date),
+  stamps: { ...d.stamps, [`well:${date}`]: new Date().toISOString() },
+});
+
 export function mergeTraining(local: TrainingData, remote: TrainingData | null): TrainingData {
   if (!remote) return local;
   // Sloučení po záznamech (tréninky a plány se z offline zařízení neztratí):
@@ -295,10 +386,15 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
   const logs = byId(older.logs ?? [], newer.logs ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
   const planAt = (p: TrainingPlan) => ((p.statusAt ?? '') > (p.updatedAt ?? '') ? p.statusAt! : (p.updatedAt ?? ''));
   const plans = byId(older.plans ?? [], newer.plans ?? [], (o, n) => (planAt(o) > planAt(n) ? o : n));
-  const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (_o, n) => n);
-  const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
+  const customExercises = byId(older.customExercises ?? [], newer.customExercises ?? [], (o, n) =>
+    (o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n,
+  );
+  const routines = byId(older.routines ?? [], newer.routines ?? [], (o, n) =>
+    (o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n,
+  );
   const customDrills = byId(older.customDrills ?? [], newer.customDrills ?? [], (_o, n) => n);
   const meets = byId(older.meets ?? [], newer.meets ?? [], (o, n) => ((o.updatedAt ?? '') > (n.updatedAt ?? '') ? o : n));
+  const goingMeets = byId(older.goingMeets ?? [], newer.goingMeets ?? [], (o, n) => (o.updatedAt > n.updatedAt ? o : n));
   const hist = new Map<string, { exerciseId: string; kg: number; date: string }>();
   for (const h of [...(older.maxHistory ?? []), ...(newer.maxHistory ?? [])]) hist.set(`${h.exerciseId}:${h.date}`, h);
   // deník regenerace: jeden záznam na den, platí ten později upravený
@@ -320,7 +416,9 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
   const consentAt = (d: TrainingData) => d.stamps?.consent ?? d.wellnessConsentAt ?? '';
   const stamped = older.stamps?.consent || newer.stamps?.consent;
   const consent = stamped && consentAt(older) > consentAt(newer) ? older : newer;
-  const wellness = consent.wellnessConsentAt === null ? [] : [...well.values()];
+  // den smazaný na jednom zařízení se z druhého nevrátí, pokud ho člověk nevyplnil znovu
+  const wellness =
+    consent.wellnessConsentAt === null ? [] : [...well.values()].filter((w) => (stamps[`well:${w.date}`] ?? '') < w.updatedAt);
   return {
     ...newer,
     maxes,
@@ -335,6 +433,7 @@ export function mergeTraining(local: TrainingData, remote: TrainingData | null):
     routines,
     customDrills,
     meets,
+    ...(goingMeets.length > 0 && { goingMeets }),
     wellness,
     maxHistory: [...hist.values()],
     deleted,
@@ -368,15 +467,23 @@ export function maxLiftIds(data: TrainingData) {
   return Array.from(new Set([...MAX_LIFTS, ...(data.maxLifts ?? []), ...Object.keys(data.maxes)]));
 }
 
+/** id, pod kterým má svěřenec uložený plán od trenéra */
+export const coachPlanId = (a: Pick<AssignedPlan, 'id'>) => `coach-${a.id}`;
+
+/** Plán patří do Archivu: člověk ho tam dal, nebo už skončil. */
+export const isArchivedPlan = (p: TrainingPlan, today = todayISO()) =>
+  p.status === 'archived' || (p.status === 'active' && !!p.endDate && p.endDate < today);
+
 /**
  * Promítne plány od trenéra do tréninkových dat svěřence.
  * Nový plán se přidá jako aktivní, změněný se přepíše (stav a konec ponechá svěřenec),
- * plán, který trenér odebral, se archivuje. Bez změny vrací stejný objekt.
+ * plán, který trenér odebral, se archivuje, a ten, který svěřenec smazal, se nevrátí. Bez změny vrací stejný objekt.
  */
 export function mergeAssignedPlans(data: TrainingData, assigned: AssignedPlan[]): TrainingData {
   let changed = false;
   const today = todayISO();
-  const ids = new Set(assigned.map((a) => `coach-${a.id}`));
+  const deleted = new Set(data.deleted);
+  const ids = new Set(assigned.map(coachPlanId));
   const plans = data.plans.map((p) => {
     if (p.fromCoach && !ids.has(p.id) && p.status === 'active') {
       changed = true;
@@ -385,16 +492,20 @@ export function mergeAssignedPlans(data: TrainingData, assigned: AssignedPlan[])
     return p;
   });
   for (const a of assigned) {
-    const id = `coach-${a.id}`;
+    const id = coachPlanId(a);
+    // svěřenec plán smazal, server o tom ještě neví
+    if (deleted.has(id)) continue;
     const i = plans.findIndex((p) => p.id === id);
     const existing = i >= 0 ? plans[i] : null;
-    if (existing && existing.updatedAt === a.updatedAt) continue;
+    // do archivu ho dal výpadek serveru, ne svěřenec (ten by zanechal statusAt): vrátí se, pokud mezitím nejede jiný plán
+    const lost = existing?.status === 'archived' && !existing.statusAt && !plans.some((p) => p.status === 'active');
+    if (existing && existing.updatedAt === a.updatedAt && !lost) continue;
     changed = true;
     const next: TrainingPlan = {
       ...a.plan,
       id,
-      status: existing ? existing.status : 'active',
-      endDate: existing ? existing.endDate : a.plan.endDate && a.plan.endDate >= today ? a.plan.endDate : null,
+      status: existing && !lost ? existing.status : 'active',
+      endDate: existing && !lost ? existing.endDate : a.plan.endDate && a.plan.endDate >= today ? a.plan.endDate : null,
       fromCoach: { coachId: a.coachId, coachName: a.coachName, assignmentId: a.id },
       updatedAt: a.updatedAt,
       createdAt: existing?.createdAt ?? a.updatedAt,
@@ -449,9 +560,7 @@ export function raisesMax(data: TrainingData, record: { exerciseId: string; kg: 
  * Při úpravě staršího tréninku (`before`) jen cviky, kde se výkon zvedl.
  */
 export function maxOffers(data: TrainingData, log: WorkoutLog, before?: WorkoutLog) {
-  return logRecords(data, log).filter(
-    (r) => raisesMax(data, r) && (!before || r.kg > bestKg(before, r.exerciseId)),
-  );
+  return logRecords(data, log).filter((r) => raisesMax(data, r) && (!before || r.kg > bestKg(before, r.exerciseId)));
 }
 
 /** Doplňkové cviky ze šablony jako cviky tréninku (vlastní položky jako vlastní cvik s názvem). */

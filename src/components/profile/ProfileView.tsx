@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -8,12 +8,12 @@ import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categori
 import { getClub } from '../../lib/clubs';
 import { formatMonth } from '../../lib/date';
 import type { ChallengeVideo, Profile } from '../../lib/types';
-import { formatBodyweight, formatNumber, toDisplay } from '../../lib/units';
+import { formatBodyweight, formatNumber, formatSinclair, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
-import { BLUE, FONTS } from '../../lib/theme';
+import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
-import { Banner, Empty, Row, T } from '../ui';
+import { Banner, Empty, Row, Skeleton, SkeletonGroup, T } from '../ui';
 import { PhotoAvatar } from './PhotoAvatar';
 import { ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
@@ -34,8 +34,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const total = profile.prSnatch && profile.prCleanJerk ? profile.prSnatch + profile.prCleanJerk : null;
   const sinclair =
     total && profile.gender && profile.bodyweight ? sinclairTotal(profile.gender, profile.bodyweight, Math.round(total)) : null;
-  // na počítači jsou videa v pravém sloupci vedle rekordů, jinak přes celou šířku pod nimi
-  const tile = Math.floor(((columns ? width - SIDE_W - 16 : desktop ? width - 32 : width) - 4) / 3);
+  // na počítači jsou videa v pravém sloupci vedle rekordů, jinak pod nimi, zarovnaná s linkami řádků nad nimi
+  const tile = Math.floor((width - (columns ? SIDE_W + 16 : desktop ? 32 : SIDE_PAD * 2) - 4) / 3);
   const category = [
     profile.ageGroup ? ageGroupLabel(profile.ageGroup, profile.gender, settings.lang) : null,
     profile.weightCategory
@@ -47,7 +47,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     .filter(Boolean)
     .join(' ')
     // kategorie se nerozdělí, při dlouhém názvu klubu přejde na další řádek celá
-    .replace(/ /g, '\u00A0');
+    .replace(/ /g, '\u00A0')
+    .replace(/–/g, '\u2060–\u2060');
   const openClub = () => router.push(`/club/${profile.clubId}`);
   const incomplete = own && (!profile.clubId || !profile.weightCategory || !profile.prSnatch);
 
@@ -97,13 +98,13 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
             columns && { width: SIDE_W, paddingRight: 32 },
           ]}
         >
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 8 }}>
             <Row gap={16}>
               <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
               <PhotoAvatar uri={profile.avatarUrl} name={name} size={80} />
             </Row>
             {club || category ? (
-              <Row gap={10}>
+              <Row gap={8}>
                 {club ? (
                   <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
                     <HitArea slop={8} />
@@ -133,7 +134,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           </View>
 
           {/* závodní rekordy mezi dvěma silnými linkami */}
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: 8 }}>
             <T style={styles.heading}>{t('pr.prs')}</T>
             <View style={[styles.lines, { borderColor: colors.outline }]}>
               <Lift label={t('pr.snatch')} value={profile.prSnatch} />
@@ -142,7 +143,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
               {sinclair !== null ? (
                 <>
                   <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-                  <LiftCell label={t('pr.sinclair')} text={formatNumber(sinclair, 1)} color={colors.nameText} />
+                  <LiftCell label={t('pr.sinclair')} text={formatSinclair(sinclair)} color={colors.nameText} />
                 </>
               ) : null}
             </View>
@@ -185,10 +186,11 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           {videos.length === 0 ? (
             <Empty icon="videocam-outline" text={t('pr.noVideos')} />
           ) : (
-            <View style={styles.grid}>
+            <View style={[styles.grid, !desktop && { paddingHorizontal: SIDE_PAD }]}>
               {videos.map((v, i) => (
                 <Pressable
                   key={v.id}
+                  accessibilityRole="button"
                   style={{ width: tile, height: tile * 1.5, backgroundColor: BLUE[900] }}
                   onPress={() => router.push({ pathname: '/videos', params: { user: profile.id, index: String(i) } })}
                 >
@@ -200,13 +202,13 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
                     </View>
                   )}
                   <View style={styles.tileMeta}>
-                    <Row gap={3}>
-                      <Ionicons name="heart" size={12} color="#FFF" />
-                      <T v="caption" color="#FFF" style={{ fontWeight: '700' }}>
+                    <Row gap={4}>
+                      <Ionicons name="heart" size={12} color={FLAG.white} />
+                      <T v="caption" color={FLAG.white} style={{ fontWeight: '700' }}>
                         {v.likesCount}
                       </T>
                     </Row>
-                    <T v="caption" color="#FFF" numberOfLines={1}>
+                    <T v="caption" color={FLAG.white} numberOfLines={1}>
                       {formatMonth(v.month, locale)}
                     </T>
                   </View>
@@ -251,14 +253,52 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
   );
 }
 
+/** Kostra profilu: jméno, kolečko s fotkou a rekordy na stejných místech jako v hotovém profilu. */
+export function ProfileLoading() {
+  const { colors } = useSettings();
+  return (
+    <SkeletonGroup>
+      <View style={styles.body}>
+        <View style={{ gap: 8 }}>
+          <Row gap={16}>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Skeleton width="60%" height={36} />
+              <Skeleton width="75%" height={36} />
+            </View>
+            <Skeleton width={80} height={80} r={40} />
+          </Row>
+          <Row gap={8}>
+            <Skeleton width={26} height={26} r={13} />
+            <Skeleton width="55%" />
+          </Row>
+        </View>
+        <View style={{ gap: 8 }}>
+          <Skeleton width="45%" height={20} />
+          <View style={[styles.lines, { borderColor: colors.border, justifyContent: 'space-around', paddingVertical: 16 }]}>
+            <Skeleton width={56} height={32} />
+            <Skeleton width={56} height={32} />
+            <Skeleton width={56} height={32} />
+          </View>
+        </View>
+        <View style={{ gap: 32, paddingTop: 16 }}>
+          <Skeleton width="50%" />
+          <Skeleton width="40%" />
+        </View>
+      </View>
+    </SkeletonGroup>
+  );
+}
+
 /** šířka levého sloupce se jménem a rekordy na počítači */
 const SIDE_W = 460;
+/** okraj obsahu na telefonu */
+const SIDE_PAD = 16;
 
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16, gap: 16 },
-  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 14, lineHeight: 20 },
+  body: { paddingHorizontal: SIDE_PAD, paddingTop: 16, paddingBottom: 16, gap: 16 },
+  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
   heading: { fontFamily: FONTS.semi, fontSize: 15 },
   lines: { flexDirection: 'row', borderTopWidth: 3, borderBottomWidth: 3 },
   vsep: { width: StyleSheet.hairlineWidth, marginVertical: 8 },
@@ -272,10 +312,10 @@ const styles = StyleSheet.create({
   },
   gridHeader: {
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: SIDE_PAD,
     paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  tileMeta: { position: 'absolute', left: 6, right: 6, bottom: 6, gap: 1 },
+  tileMeta: { position: 'absolute', left: 8, right: 8, bottom: 8 },
 });

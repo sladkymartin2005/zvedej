@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect } from 'react';
-import { ProfileView } from '../../components/profile/ProfileView';
+import { ProfileLoading, ProfileView } from '../../components/profile/ProfileView';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import { useSession } from '../../hooks/useSession';
-import { Empty, Header, IconButton, LoadFailed, Loading, Screen } from '../../components/ui';
+import { Empty, Header, IconButton, LoadFailed, Screen } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useRemote } from '../../hooks/useRemote';
@@ -32,7 +32,7 @@ export default function UserScreen() {
         failed ? (
           <LoadFailed text={failed} onRetry={reload} />
         ) : (
-          <Loading />
+          <ProfileLoading />
         )
       ) : profile ? (
         <ProfileView profile={profile} own={false} />

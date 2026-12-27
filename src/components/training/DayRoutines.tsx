@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { copyRoutine } from '../../lib/training';
@@ -36,7 +36,7 @@ export function DayRoutines({ day, onChange }: { day: PlanDay; onChange: (fn: (d
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          padding: 10,
+          padding: 12,
           ...rounded(radius.md),
           borderWidth: 1,
           borderColor: colors.primary,

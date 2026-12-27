@@ -25,4 +25,5 @@ done
 echo "migrace: v pořádku"
 if [ -z "$UNTIL" ]; then
   for t in *.test.sql; do run -f "$t"; done
+  ./hlidani.test.sh "$DB"
 fi

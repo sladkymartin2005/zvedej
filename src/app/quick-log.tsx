@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
@@ -12,7 +12,8 @@ import { confirm, notify, toast } from '../lib/dialog';
 import type { TKey } from '../lib/i18n';
 import { uid } from '../lib/id';
 import { logToText, parseQuickLog } from '../lib/quickLog';
-import { radius, rounded } from '../lib/theme';
+import { pickableExercises } from '../lib/training';
+import { FONTS, radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
 import { formatWeight } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
@@ -31,7 +32,7 @@ export default function QuickLogScreen() {
   const [calendar, setCalendar] = useState(false);
   const [title, setTitle] = useState('');
   const allowLeave = useUnsavedGuard(!!(text.trim() || title.trim()));
-  const parsed = parseQuickLog(text, data.customExercises, data.maxes, settings.unit);
+  const parsed = parseQuickLog(text, pickableExercises(data), data.maxes, settings.unit);
   const valid = parsed.filter((p) => !p.error && p.sets.length);
   const last = [...data.logs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   const nameOf = (e: LoggedExercise) => exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName);
@@ -76,7 +77,7 @@ export default function QuickLogScreen() {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-          <Row gap={6} style={{ flexWrap: 'wrap' }}>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
             {dates.map((d, i) => (
               <Chip key={d} label={t(`ql.day.${i}` as TKey)} on={date === d} onPress={() => setDate(d)} />
             ))}
@@ -111,7 +112,7 @@ export default function QuickLogScreen() {
                 borderColor: colors.border,
                 backgroundColor: colors.surface,
                 color: colors.text,
-                padding: 14,
+                padding: 16,
                 fontSize: 17,
                 lineHeight: 25,
                 textAlignVertical: 'top',
@@ -135,12 +136,12 @@ export default function QuickLogScreen() {
           ) : null}
 
           {parsed.length > 0 && (
-            <Card style={{ gap: 10 }}>
+            <Card style={{ gap: 12 }}>
               <T v="label" muted>
                 {t('ql.preview')}
               </T>
               {parsed.map((p, i) => (
-                <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+                <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
                   <Ionicons
                     name={p.error ? 'alert-circle' : 'checkmark-circle'}
                     size={20}
@@ -148,7 +149,7 @@ export default function QuickLogScreen() {
                     style={{ marginTop: 2 }}
                   />
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '800' }}>
+                    <T style={{ fontFamily: FONTS.bold }}>
                       {p.exerciseId ? exerciseName(p.exerciseId, settings.lang, data.customExercises) : p.name}
                       {!p.exerciseId && !p.error ? (
                         <T v="caption" muted>

@@ -6,6 +6,7 @@
 - [ ] Doplnit provozovatele a kontaktní e-mail (`OPERATOR` v `src/data/legal/index.ts`) a schránku opravdu číst.
 - [ ] Zapnout dvoufázové ověření: Nastavení → Správa (oba správci) a účty Supabase, Cloudflare, GitHub, Expo, Apple a Google.
 - [ ] Zálohy běží (GitHub → Actions → Záloha databáze je zelená), nebo Supabase Pro.
+- [ ] Cloudflare → Billing → Budget alerts: upozornění na útratu, stačí 1 $. Je to jen e-mail, platby nezastaví.
 - [ ] Projít [vydani.md](vydani.md) od začátku.
 
 **První den**
@@ -32,7 +33,7 @@
 
 | Prostředí | K čemu | Data |
 | --- | --- | --- |
-| Místní testy | `npx jest`, `supabase/tests/run.sh` | Vymyšlená |
+| Místní testy | `npx jest`, `supabase/tests/run.sh`, `npm run e2e:build && npm run e2e` | Vymyšlená |
 | Ukázka v prohlížeči | Aplikace bez `.env` běží bez serveru | Jen v zařízení |
 | Ostré | Web z větve `main`, projekt Supabase, bucket `zvedej-videa` | Skutečná |
 
@@ -83,19 +84,30 @@ které lidé zrušili až po pořízení zálohy.
 
 ## 4. Sledování
 
-Aplikace nemá analytiku a nic se nezapíná samo. Kontroluje se ručně:
+**Samo hlídá** `.github/workflows/hlidani.yml` osmkrát denně a po každém nasazení webu. Když něco nesedí, úloha skončí chybou a GitHub
+pošle e-mail tomu, kdo naposledy měnil její rozvrh (GitHub → Settings → Notifications → Actions, „Only notify for failed workflows“).
 
-- **Supabase → Logs a Usage:** chyby 5xx, databáze nad 400 MB, přenos nad 4 GB (limity bezplatného tarifu jsou 500 MB a 5 GB).
-- **Naplánované úlohy** (SQL Editor), všude má být `succeeded`:
-  ```sql
-  select j.jobname, r.status, r.return_message, r.start_time
-    from cron.job_run_details r join cron.job j using (jobid)
-   order by r.start_time desc limit 30;
-  ```
-- **Nevyřízené věci:** `select status, count(*) from public.content_reports group by 1;`
-- **Nasazení webu:** GitHub → Actions, zelené „Deploy web“.
+| Co hlídá | Kdy se ozve | Co s tím |
+| --- | --- | --- |
+| Web | Nejde otevřít nebo na něm po nasazení není nová verze | GitHub → Actions → Deploy web, případně návrat podle [vydani.md](vydani.md) |
+| Supabase | Neodpovídá přihlašovací server | status.supabase.com, probudit uspaný projekt |
+| Naplánované úlohy | Některá za poslední den selhala, nebo tři hodiny žádná neběžela | Správa → Provoz ukáže která, důvod je v `cron.job_run_details` |
+| Edge Functions | Aspoň dvě chyby za 6 hodin u těch, které volá databáze | Supabase → Edge Functions → Logs |
+| Velikost databáze | Přes 400 MB z 500 MB | Supabase Pro, nebo promazat |
+| Nahlášení ve Správě | Nejstarší čeká déle než den | Vyřídit, viz [moderace.md](moderace.md) |
+| Zálohy | Poslední povedená je starší než 26 hodin | Actions → Záloha databáze → Run workflow |
+| Použité balíčky | Známá kritická chyba | `npm audit`, aktualizovat |
 
-Když bude potřeba hlídání pádů, vybrat službu s daty v EU, vypnout posílání obsahu a doplnit ji do zásad dřív, než se zapne.
+GitHub plánované běhy zpožďuje a občas vynechá, o výpadku se tedy dozvíme do několika hodin, ne hned. Hlášení po minutách by
+uměla až placená nebo další služba. Úloha má k databázi jen čtení a do veřejných záznamů nevypisuje počty ani data.
+
+**Správa → Provoz** (jen správce) ukazuje součty: účty, nové a aktivní lidi, videa, velikost databáze, nepovedené úlohy a nahlášené
+chyby. Aktivní je ten, kdo za tu dobu aplikaci přihlášený otevřel. Kdo to je, v přehledu není.
+
+**Hlášení chyb:** když aplikace spadne, člověk může klepnout na „Nahlásit chybu“. Odejde technický popis, obrazovka bez čísel
+z adresy a verze aplikace, ne kdo to poslal. Nic se neposílá samo a po 30 dnech se hlášení smaže. Jeden účet pošle nejvýš 20 za den.
+
+**Ručně jednou týdně:** Supabase → Usage, přenos do 4 GB (limit bezplatného tarifu je 5 GB), a Logs, jestli se neopakují chyby 5xx.
 
 ## 5. Když něco nejde
 
@@ -158,15 +170,15 @@ K tomu Apple Developer Program 99 $ ročně (asi 2 260 Kč) a Google Play jednou
 - **Kdyby videa byla větší** (50 MB, nahrává každý třetí): 10 000 lidí nahraje asi 150 GB za měsíc, po roce úložiště asi 33 $ měsíčně.
 - **Strop výdajů:** v Supabase nechat zapnutý Spend Cap, v Cloudflare nastavit upozornění na útratu.
 - **GitHub Pages** má orientační limit 100 GB přenosu měsíčně. Nová verze webu má i s uložením pro práci bez signálu asi
-  3,8 MB, takže 10 000 lidí při čtyřech vydáních za měsíc limit překročí.
+  1,8 MB, takže 10 000 lidí při čtyřech vydáních za měsíc je těsně pod limitem.
 
 ## 8. Výkonový rozpočet
 
 | Co | Cíl | Naměřeno 23. 12. 2026 |
 | --- | --- | --- |
-| Skripty webu při prvním otevření | do 1 MB po kompresi | 0,8 MB |
+| Skripty webu při prvním otevření | do 850 kB po kompresi, hlídá `scripts/size-check.mjs` | 770 kB (24. 12. 2026) |
 | Celé první otevření i s písmy a obrázky | do 2 MB | 1,4 MB |
-| Nová verze i s uložením pro práci bez signálu | do 5 MB | 3,8 MB |
+| Nová verze i s uložením pro práci bez signálu | do 2,6 MB, hlídá `scripts/size-check.mjs` | 1,8 MB (24. 12. 2026) |
 | Přehrávaná videa najednou | 1 | 1 při 200 videích |
 | Paměť při listování 200 videi | neroste | 22 MB na začátku i na konci |
 | Hledání mezi 10 000 profily | do 50 ms v databázi | 2,6 ms (před úpravou 1 879 ms) |

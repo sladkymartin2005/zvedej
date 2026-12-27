@@ -1,32 +1,23 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBottomInset } from '../lib/insets';
 import { WeightSheet } from '../components/training/ToolsView';
 import { WorkoutEditor } from '../components/training/WorkoutEditor';
-import { Celebration, type CelebrationData } from '../components/training/Celebration';
+import { Celebration } from '../components/training/Celebration';
+import { FeelingChips, RPE_VALUES } from '../components/training/LogDetails';
 import { MissingMaxes } from '../components/training/MissingMaxes';
 import { RestOverScreen } from '../components/training/RestOverScreen';
 import { WarmupCard } from '../components/training/WarmupCard';
 import { FormBanner } from '../components/training/FormBanner';
-import { formatTonnage } from '../components/training/format';
-import {
-  fillMissingWeights,
-  logRecords,
-  logSetCount,
-  logTonnage,
-  missingMaxes,
-  weekStreak,
-  workoutFromDay,
-} from '../lib/training';
-import { Button, Chip, Empty, Field, Header, IconButton, Row, Screen, Sheet, T } from '../components/ui';
-import { ITEM_H, range, Wheel } from '../components/WheelPicker';
+import { fillMissingWeights, isLogged, missingMaxes, withResult, workoutFromDay } from '../lib/training';
+import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR } from '../components/ui';
+import { ITEM_H, Wheel } from '../components/WheelPicker';
 import { exerciseName } from '../data/exercises';
-import { toast, undoToast } from '../lib/dialog';
+import { confirm, notify, toast, undoToast } from '../lib/dialog';
 import { parseISODate } from '../lib/date';
-import type { TKey } from '../lib/i18n';
 import { endRestActivity, markRestOver, onLiveActivityDone, startRestActivity } from '../lib/liveActivity';
 import {
   cancelRestNotification,
@@ -37,7 +28,7 @@ import {
   showRestOngoing,
 } from '../lib/restNotifications';
 import { keepAwake } from '../lib/keepAwake';
-import { radius, rounded } from '../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
 import { formatBodyweight, formatNumber, formatWeight, ROUND_KG, type Unit } from '../lib/units';
 import { useAuth } from '../providers/AuthProvider';
@@ -47,22 +38,30 @@ import { OfflineBadge } from '../components/OfflineBadge';
 import { onRestEvent } from '../lib/restEvents';
 import { easedGradient } from '../lib/gradient';
 
-const RPE = range(1, 10, 0.5);
-
 /** Modrý pruh, který plynule ubíhá zprava doleva; jeho pravý okraj je měkký jako mlha. */
 function RestFill({ until, total, color }: { until: number; total: number; color: string }) {
   const [w, setW] = useState(0);
-  const [prog] = useState(() => new Animated.Value(1));
+  const [x] = useState(() => new Animated.Value(0));
+  const bar = useRef<React.ComponentRef<typeof View>>(null);
   const FOG = 70;
   useEffect(() => {
     if (!w) return;
     const left = Math.max(0, until - Date.now());
-    prog.setValue(Math.min(1, left / total));
-    const anim = Animated.timing(prog, { toValue: 0, duration: left, easing: Easing.linear, useNativeDriver: true });
+    const end = -(w + FOG);
+    const start = end * (1 - Math.min(1, left / total));
+    if (Platform.OS === 'web') {
+      // celou pauzu ho posouvá prohlížeč sám, nic se přitom nepočítá ani nepřekresluje
+      const anim = (bar.current as unknown as HTMLElement).animate(
+        [{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }],
+        { duration: left, fill: 'forwards' },
+      );
+      return () => anim.cancel();
+    }
+    x.setValue(start);
+    const anim = Animated.timing(x, { toValue: end, duration: left, easing: Easing.linear, useNativeDriver: true });
     anim.start();
     return () => anim.stop();
-  }, [until, total, w, prog]);
-  const translateX = prog.interpolate({ inputRange: [0, 1], outputRange: [-(w + FOG), 0] });
+  }, [until, total, w, x]);
   // mlha na okraji slábne po plynulé křivce (bez viditelné hrany)
   const eased = easedGradient(color, 1, 0, w / (w + FOG || 1), 1);
   const fog = {
@@ -72,19 +71,19 @@ function RestFill({ until, total, color }: { until: number; total: number; color
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
-        <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: w + FOG, transform: [{ translateX }] }}>
-          <LinearGradient
-            {...fog}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
+        <Animated.View
+          ref={bar}
+          style={[
+            { position: 'absolute', top: 0, bottom: 0, left: 0, width: w + FOG },
+            Platform.OS !== 'web' && { transform: [{ translateX: x }] },
+          ]}
+        >
+          <LinearGradient {...fog} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       )}
     </View>
   );
 }
-const FEELINGS = ['easy', 'ok', 'hard', 'bad'] as const;
 
 function useNow(ms: number, enabled: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -132,10 +131,11 @@ function findNext(exs: LoggedExercise[], fromEx: string, fromSet: number, nameOf
   });
   // nejdřív další série stejného cviku, potom první nedokončená série dalších cviků
   const cur = exs[exIdx];
-  if (cur) for (let i = fromSet + 1; i < cur.sets.length; i++) if (!cur.sets[i].done) return pick(cur, i);
+  if (cur) for (let i = fromSet + 1; i < cur.sets.length; i++) if (!isLogged(cur.sets[i])) return pick(cur, i);
   for (let k = exIdx + 1; k < exs.length; k++)
-    for (let i = 0; i < exs[k].sets.length; i++) if (!exs[k].sets[i].done) return pick(exs[k], i);
-  for (let k = 0; k <= exIdx; k++) for (let i = 0; i < exs[k].sets.length; i++) if (!exs[k].sets[i].done) return pick(exs[k], i);
+    for (let i = 0; i < exs[k].sets.length; i++) if (!isLogged(exs[k].sets[i])) return pick(exs[k], i);
+  for (let k = 0; k <= exIdx; k++)
+    for (let i = 0; i < exs[k].sets.length; i++) if (!isLogged(exs[k].sets[i])) return pick(exs[k], i);
   return null;
 }
 
@@ -153,7 +153,7 @@ export default function WorkoutScreen() {
   const now = useNow(250, !!rest && !rest.over);
   const clock = useNow(1000, true);
   const [finishing, setFinishing] = useState(false);
-  const [celebrate, setCelebrate] = useState<CelebrationData | null>(null);
+  const [celebrate, setCelebrate] = useState<WorkoutLog | null>(null);
   const [notes, setNotes] = useState('');
   const [feeling, setFeeling] = useState<WorkoutLog['feeling']>(null);
   const [rpe, setRpe] = useState(7);
@@ -245,12 +245,33 @@ export default function WorkoutScreen() {
     [],
   );
 
+  /** Úprava nebo odebrání nástupu, na který pauza čeká: lišta i oznámení musí ukazovat ten správný. */
+  const followNext = (exs: LoggedExercise[]) => {
+    const r = restRef.current;
+    if (!r?.next || !active) return;
+    // všechno je zapsané (třeba přes dvě fajfky), pauza už nemá na co čekat
+    if (exs.every((e) => e.sets.every(isLogged))) return stopRest();
+    const n = r.next;
+    const sets = exs.find((e) => e.id === n.loggedExId)?.sets;
+    const count = active.exercises.find((e) => e.id === n.loggedExId)?.sets.length;
+    let next: NextSet | null = n;
+    if (sets?.length !== count) next = findNext(exs, n.loggedExId, -1, nameOf);
+    else if (sets?.[n.setIndex]) next = { ...n, kg: sets[n.setIndex].kg, reps: sets[n.setIndex].reps };
+    if (!next) return stopRest();
+    if (next.loggedExId === n.loggedExId && next.setIndex === n.setIndex && next.kg === n.kg && next.reps === n.reps) return;
+    if (r.over) return setRest({ ...r, next });
+    startRest(Math.max(1000, r.until - Date.now()), next).then(() => setRest((x) => (x ? { ...x, total: r.total } : x)));
+  };
+
   const onSetDone = (loggedExId: string, setIndex: number) => {
     // odškrtnutá série u připraveného volného tréninku ho rovnou spustí
     if (active?.notStarted) training.beginWorkout();
     if (settings.restSec <= 0 || !active) return;
-    const next = findNext(active.exercises, loggedExId, setIndex, nameOf);
-    // série zrovna odškrtnutá není ještě v „active“ jako done, ale findNext hledá až další
+    // právě označený nástup je v „active“ pořád bez výsledku; bez téhle úpravy by se po posledním našel znovu on sám
+    const exs = active.exercises.map((e) =>
+      e.id === loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === setIndex ? withResult(s, 'done') : s)) } : e,
+    );
+    const next = findNext(exs, loggedExId, setIndex, nameOf);
     if (!next) return stopRest();
     startRest(settings.restSec * 1000, next);
   };
@@ -260,7 +281,7 @@ export default function WorkoutScreen() {
     if (!r?.next || !active) return setRest(null);
     const n = r.next;
     const exs = active.exercises.map((e) =>
-      e.id === n.loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === n.setIndex ? { ...s, done: true } : s)) } : e,
+      e.id === n.loggedExId ? { ...e, sets: e.sets.map((s, i) => (i === n.setIndex ? withResult(s, 'done') : s)) } : e,
     );
     training.updateActive((w) => ({ ...w, exercises: exs }));
     tap('success');
@@ -301,12 +322,27 @@ export default function WorkoutScreen() {
     [],
   );
 
+  /** Bez jediné odškrtnuté série by se uložil prázdný trénink (samotná rozcvička stačí). */
+  const finish = async () => {
+    if (!active) return;
+    const sets = active.exercises.flatMap((e) => e.sets);
+    if (!sets.some(isLogged) && !active.warmup?.done.length) {
+      if (!sets.length) return notify(t('tr.finishNoExercise'));
+      if (!(await confirm(t('tr.finishNoneQ'), { ok: t('tr.tickAll'), cancel: t('tr.backToWorkout') }))) return;
+      training.updateActive((w) => ({
+        ...w,
+        exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: true })) })),
+      }));
+    }
+    setFinishing(true);
+  };
+
   // po dokončení tréninku: oslava (aktivní trénink už neexistuje)
   if (celebrate) {
     return (
       <Screen>
         <Celebration
-          data={celebrate}
+          log={celebrate}
           onClose={() => {
             setCelebrate(null);
             router.back();
@@ -319,8 +355,11 @@ export default function WorkoutScreen() {
   if (!active) {
     return (
       <Screen>
-        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} />} title={t('tab.training')} />
-        <Empty icon="barbell-outline" text={t('tr.noLogs')} />
+        <Header
+          left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+          title={t('tab.training')}
+        />
+        <Empty icon="barbell-outline" text={t('tr.noActive')} />
       </Screen>
     );
   }
@@ -329,9 +368,12 @@ export default function WorkoutScreen() {
   // trénink z plánu, kterému chybí maxima: váhy jdou doplnit bez odchodu z tréninku
   const plan = training.data.plans.find((p) => p.id === active.planId);
   const planDay = plan?.days.find((d) => d.id === active.dayId);
-  const noWeight = active.exercises.some((e) => e.sets.some((s) => !s.kg && !s.done));
+  const noWeight = active.exercises.some((e) => e.sets.some((s) => !s.kg && !isLogged(s)));
   const lifts = planDay && noWeight ? missingMaxes(planDay, training.data.maxes) : [];
-  const left = rest && !rest.over ? Math.max(0, rest.until - now) : 0;
+  // hodiny mimo pauzu stojí: první překreslení po odškrtnutí by jinak ukázalo víc, než kolik pauza má
+  const left = rest && !rest.over ? Math.min(rest.total, Math.max(0, rest.until - now)) : 0;
+  // vedle červené lišty pauzy je tlačítko světlé, aby s ní nesplývalo
+  const doneButton = <Button kind={rest ? 'secondary' : 'primary'} icon="checkmark" title={t('common.done')} onPress={finish} />;
 
   return (
     <Screen>
@@ -347,7 +389,6 @@ export default function WorkoutScreen() {
             </T>
           </View>
         }
-        right={active.notStarted ? undefined : <Button small title={t('common.done')} onPress={() => setFinishing(true)} />}
       />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 170, gap: 12 }}>
         <OfflineBadge compact />
@@ -365,10 +406,15 @@ export default function WorkoutScreen() {
         <WorkoutEditor
           suggestDate={active.date}
           exercises={active.exercises}
-          onChange={(exercises) => training.updateActive((w) => ({ ...w, exercises }))}
+          onChange={(exercises) => {
+            training.updateActive((w) => ({ ...w, exercises }));
+            followNext(exercises);
+          }}
           onSetDone={onSetDone}
           focus
         />
+        {/* během pauzy je dole její lišta, „Hotovo“ je proto až za posledním cvikem */}
+        {!active.notStarted && rest && doneButton}
         <Button
           kind="ghost"
           icon="trash-outline"
@@ -399,22 +445,24 @@ export default function WorkoutScreen() {
         </View>
       )}
 
+      {!active.notStarted && !rest && <View style={[styles.restWrap, { bottom: bottom + 12 }]}>{doneButton}</View>}
+
       {rest && (
         <View style={[styles.restWrap, { bottom: bottom + 12 }]}>
           <View style={[styles.rest, { backgroundColor: rest.over ? colors.primary : colors.supportFill }]}>
             {/* modrý podklad, červená plynule ubíhá zprava doleva a její okraj se rozplývá */}
             {!rest.over && <RestFill until={rest.until} total={rest.total} color={colors.primary} />}
             {rest.over ? (
-              <Row style={{ padding: 14 }} gap={12}>
+              <Row style={{ padding: 16 }} gap={12}>
                 <View style={{ flex: 1 }}>
                   <T v="caption" color="rgba(255,255,255,0.85)">
                     {t('tr.upNext')}
                   </T>
-                  <T color="#FFF" style={{ fontSize: 26, fontWeight: '900', lineHeight: 32 }} numberOfLines={2}>
+                  <T color={FLAG.white} style={{ fontSize: 28, fontFamily: FONTS.black, lineHeight: 34 }} numberOfLines={2}>
                     {rest.next ? rest.next.name : t('tr.restOver')}
                   </T>
                   {rest.next && (
-                    <T color="#FFF" style={{ fontSize: 17, fontWeight: '700' }}>
+                    <T color={FLAG.white} style={{ fontSize: 17, fontWeight: '700' }}>
                       {loadOf(rest.next, settings.unit)}
                     </T>
                   )}
@@ -426,32 +474,32 @@ export default function WorkoutScreen() {
                     onPress={checkNext}
                     style={styles.bigCheck}
                   >
-                    <Ionicons name="checkmark" size={34} color="#FFF" />
+                    <Ionicons name="checkmark" size={34} color={FLAG.white} />
                   </Pressable>
                 )}
-                <IconButton name="close" color="#FFF" onPress={stopRest} />
+                <IconButton name="close" color={FLAG.white} onPress={stopRest} label={t('common.close')} />
               </Row>
             ) : (
-              <Row style={{ padding: 14, justifyContent: 'space-between' }} gap={10}>
+              <Row style={{ padding: 16, justifyContent: 'space-between' }} gap={12}>
                 <View style={{ flex: 1 }}>
                   <T v="caption" color="rgba(255,255,255,0.9)">
                     {t('tr.rest')}
                   </T>
-                  <T color="#FFF" style={{ fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+                  <T color={FLAG.white} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, ...TABULAR }}>
                     {mmss(Math.ceil(left / 1000))}
                   </T>
                   {rest.next && (
-                    <T v="small" color="#FFF" numberOfLines={1} style={{ fontWeight: '700' }}>
+                    <T v="small" color={FLAG.white} numberOfLines={1} style={{ fontWeight: '700' }}>
                       {rest.next.name}, {formatWeight(rest.next.kg, settings.unit)}
                     </T>
                   )}
                 </View>
-                <View style={{ gap: 6, alignItems: 'flex-end' }}>
-                  <Row gap={6}>
+                <View style={{ gap: 8, alignItems: 'flex-end' }}>
+                  <Row gap={8}>
                     <Button small kind="secondary" title="−30 s" onPress={() => shift(-30000)} />
                     <Button small kind="secondary" title="+30 s" onPress={() => shift(30000)} />
                   </Row>
-                  <IconButton name="close" color="#FFF" onPress={stopRest} />
+                  <IconButton name="close" color={FLAG.white} onPress={stopRest} label={t('common.close')} />
                 </View>
               </Row>
             )}
@@ -476,22 +524,13 @@ export default function WorkoutScreen() {
           <T v="label" muted>
             {t('tr.feelingTitle')}
           </T>
-          <Row style={{ flexWrap: 'wrap' }} gap={8}>
-            {FEELINGS.map((f) => (
-              <Chip
-                key={f}
-                label={t(`tr.feeling.${f}` as TKey)}
-                on={feeling === f}
-                onPress={() => setFeeling(feeling === f ? null : f)}
-              />
-            ))}
-          </Row>
+          <FeelingChips value={feeling} onChange={setFeeling} />
           {/* náročnost a tělesná hmotnost vedle sebe, aby se vše vešlo bez posouvání */}
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Wheel
                 label={t('tr.rpe')}
-                values={RPE}
+                values={RPE_VALUES}
                 value={rpe}
                 onChange={setRpe}
                 width={130}
@@ -501,7 +540,7 @@ export default function WorkoutScreen() {
             </View>
             {/* políčko hmotnosti v jedné rovině s vybraným řádkem náročnosti */}
             <Pressable accessibilityRole="button" onPress={() => setBwSheet(true)} style={{ flex: 1, alignItems: 'center' }}>
-              <T v="label" muted style={{ marginBottom: 6 + ITEM_H }}>
+              <T v="label" muted style={{ marginBottom: 8 + ITEM_H }}>
                 {t('tr.bodyweight')}
               </T>
               <View
@@ -515,12 +554,14 @@ export default function WorkoutScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 6,
+                  gap: 8,
                   paddingHorizontal: 12,
                 }}
               >
                 <Ionicons name="scale-outline" size={18} color={colors.primaryText} />
-                <T style={{ fontSize: 18, fontWeight: '800' }}>{bw ? formatBodyweight(bw, settings.unit) : '—'}</T>
+                <T tabular style={{ fontSize: 17, fontFamily: FONTS.black }}>
+                  {bw ? formatBodyweight(bw, settings.unit) : '—'}
+                </T>
               </View>
             </Pressable>
           </Row>
@@ -530,11 +571,11 @@ export default function WorkoutScreen() {
             onChangeText={setNotes}
             multiline
             placeholder={t('tr.notesPh')}
-            inputStyle={{ minHeight: 44, paddingTop: 9, paddingBottom: 9, fontSize: 15 }}
+            inputStyle={{ minHeight: 44, paddingTop: 8, paddingBottom: 8, fontSize: 15 }}
           />
         </ScrollView>
         {/* tlačítko je mimo posuvnou část, takže je vždy vidět */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
           <Button
             style={{ minHeight: 54, ...rounded(radius.md) }}
             icon="checkmark-circle-outline"
@@ -548,18 +589,8 @@ export default function WorkoutScreen() {
                 router.back();
                 return;
               }
-              // stav po uložení (data v kontextu se aktualizují až po překreslení)
-              const after = { ...training.data, logs: [log, ...training.data.logs.filter((l) => l.id !== log.id)] };
               tap();
-              setCelebrate({
-                sets: logSetCount(log),
-                tonnage: formatTonnage(logTonnage(log), settings.unit),
-                minutes: log.durationMin ?? null,
-                streak: weekStreak(after),
-                log,
-                records: logRecords(training.data, log),
-                customExercises: training.data.customExercises,
-              });
+              setCelebrate(log);
             }}
           />
         </View>
@@ -586,7 +617,7 @@ const styles = StyleSheet.create({
     height: 62,
     borderRadius: radius.pill,
     borderWidth: 3,
-    borderColor: '#FFF',
+    borderColor: FLAG.white,
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',

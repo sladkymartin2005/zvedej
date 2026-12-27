@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -95,7 +95,7 @@ export default function AccountScreen() {
       <Header title={t('guest.createAccount')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {sent ? (
-          <View style={{ padding: 28, gap: 14, alignItems: 'center' }}>
+          <View style={{ padding: 28, gap: 16, alignItems: 'center' }}>
             <Ionicons name="mail-open-outline" size={56} color={colors.primaryText} />
             <T v="h2" style={{ textAlign: 'center' }}>
               {t('guest.checkEmailTitle')}
@@ -107,9 +107,9 @@ export default function AccountScreen() {
             <Button kind="ghost" title={t('guest.otherEmail')} onPress={() => setSent(false)} />
           </View>
         ) : (
-          <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
             <Banner icon="cloud-done-outline" text={t('guest.keepData')} />
-            <Row gap={10}>
+            <Row gap={12}>
               <Field
                 label={t('auth.firstName')}
                 value={firstName}
@@ -125,18 +125,18 @@ export default function AccountScreen() {
                 autoComplete="family-name"
               />
             </Row>
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <T v="label" muted>
                 {t('auth.birthDate')}
               </T>
-              <Row gap={10}>
+              <Row gap={12}>
                 {num(bDay, setBDay, t('auth.dd'), 2, 1)}
                 {num(bMonth, setBMonth, t('auth.mm'), 2, 1)}
                 {num(bYear, setBYear, t('auth.yyyy'), 4, 1.6)}
               </Row>
               <AgeNote day={bDay} month={bMonth} year={bYear} country={country} />
             </View>
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <T v="label" muted>
                 {t('auth.country')}
               </T>
@@ -162,7 +162,7 @@ export default function AccountScreen() {
               accessibilityRole="checkbox"
               aria-checked={consent}
               onPress={() => setConsent(!consent)}
-              style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 4 }}
+              style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 4 }}
             >
               <Ionicons
                 name={consent ? 'checkbox' : 'square-outline'}

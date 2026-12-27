@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Gone } from '../../components/Gone';
 import { CalendarPicker } from '../../components/CalendarPicker';
 import { DayExercises } from '../../components/training/DayExercises';
 import { DayRoutines } from '../../components/training/DayRoutines';
@@ -9,10 +10,10 @@ import { Banner, Button, Card, Chip, Field, Header, IconButton, ListItem, Row, S
 import { range, Wheel } from '../../components/WheelPicker';
 import { newPlan } from '../../data/templates';
 import { formatDate, nextMonday, toISODate, todayISO } from '../../lib/date';
-import { confirm, undoToast } from '../../lib/dialog';
+import { confirm, notify, undoToast } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/id';
-import { dayLabel, planWeek } from '../../lib/training';
+import { dayLabel, isArchivedPlan, planWeek } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatNumber, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -21,14 +22,29 @@ import { useAuth } from '../../providers/AuthProvider';
 import { api } from '../../lib/api';
 import { exerciseName } from '../../data/exercises';
 import { schemeLabel } from '../../components/training/format';
-import { radius } from '../../lib/theme';
+import { FONTS, radius } from '../../lib/theme';
 
 const WEEKS: number[] = [0, ...range(1, 24)];
 const INCREMENTS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
 const WD = [0, 1, 2, 3, 4, 5, 6];
 
-export default function PlanEditor() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+export default function PlanScreen() {
+  const { id, for: athlete } = useLocalSearchParams<{ id: string; for?: string }>();
+  const { t } = useSettings();
+  const { data } = useTraining();
+  const found = data.plans.some((p) => p.id === id);
+  // otevřený plán zůstane na obrazovce i při odjezdu po smazání
+  const [opened, setOpened] = useState(found);
+  if (found && !opened) setOpened(true);
+  return opened || id === 'new' ? (
+    <PlanEditor key={id} id={id} athlete={athlete} />
+  ) : (
+    <Gone icon="calendar-outline" text={t('tr.planGone')} />
+  );
+}
+
+/** `athlete` = plán se tvoří pro konkrétního svěřence, při posílání už bude vybraný */
+function PlanEditor({ id, athlete }: { id: string; athlete?: string }) {
   const { t, colors } = useSettings();
   const training = useTraining();
   const existing = training.data.plans.find((p) => p.id === id) ?? null;
@@ -58,11 +74,12 @@ export default function PlanEditor() {
     setSavedSnap(JSON.stringify(final));
     if (leave) allowLeave();
     // už poslaný plán se svěřencům aktualizuje
-    if (isCoach && !final.fromCoach) api.updateAssignedPlan(final).catch(() => {});
+    if (isCoach && !final.fromCoach) api.updateAssignedPlan(final).catch(() => notify(t('coach.planNotUpdated')));
     return final;
   };
 
-  if (existing?.fromCoach) return <CoachPlanView plan={existing} />;
+  // smazaný plán zůstane na obrazovce, než se zavře
+  if (plan.fromCoach) return <CoachPlanView plan={existing ?? plan} />;
 
   /* ---------------------------- průvodce ---------------------------- */
   if (wizard) {
@@ -106,7 +123,7 @@ export default function PlanEditor() {
           title={t('tr.newPlan')}
         />
         <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
-          <Row gap={6}>
+          <Row gap={8}>
             {[1, 2, 3].map((n) => (
               <View
                 key={n}
@@ -129,13 +146,13 @@ export default function PlanEditor() {
           </Row>
         </View>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
             {step === 1 && <BasicsSection plan={plan} patch={patch} />}
             {step === 2 && (
               <>
                 <T v="h2">{t('tr.whichDays')}</T>
                 <T muted>{t('tr.whichDaysHint')}</T>
-                <View style={{ gap: 10 }}>
+                <View style={{ gap: 12 }}>
                   {WD.map((w) => {
                     const on = plan.days.some((d) => d.weekdays.includes(w));
                     return (
@@ -156,7 +173,7 @@ export default function PlanEditor() {
                 <T muted>{t('tr.addExercisesHint')}</T>
                 {plan.days.map((d) => (
                   <Card key={d.id}>
-                    <T style={{ fontSize: 22, fontWeight: '800' }}>{dayLabel(d, wdName)}</T>
+                    <T v="h2">{dayLabel(d, wdName)}</T>
                     <DayExercises plan={plan} day={d} onChange={(fn) => patchDay(d.id, fn)} />
                     <DayRoutines day={d} onChange={(fn) => patchDay(d.id, fn)} />
                   </Card>
@@ -165,7 +182,7 @@ export default function PlanEditor() {
             )}
           </ScrollView>
         </KeyboardAvoidingView>
-        <View style={{ padding: 16, gap: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
           {step < 3 ? (
             <Button
               title={t('tr.next')}
@@ -183,7 +200,7 @@ export default function PlanEditor() {
                   title={t('coach.saveAndSend')}
                   onPress={() => {
                     const p = save();
-                    router.replace(`/team/assign/${p.id}`);
+                    router.replace(`/team/assign/${p.id}${athlete ? `?for=${athlete}` : ''}`);
                   }}
                 />
               )}
@@ -213,13 +230,14 @@ export default function PlanEditor() {
         }
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <BasicsSection plan={plan} patch={patch} />
           <DaysSection plan={plan} setPlan={setPlan} patchDay={patchDay} wdName={wdName} />
 
-          <View style={{ gap: 10, marginTop: 10 }}>
+          <View style={{ gap: 12, marginTop: 12 }}>
             {isCoach && (
               <Button
+                kind="secondary"
                 icon="paper-plane-outline"
                 title={t('coach.sendToAthletes')}
                 onPress={() => {
@@ -230,6 +248,7 @@ export default function PlanEditor() {
             )}
             {!isRunning && (
               <Button
+                kind="secondary"
                 icon="play-outline"
                 title={t('tr.activate')}
                 onPress={() => {
@@ -266,7 +285,7 @@ export default function PlanEditor() {
             />
             {plan.status !== 'archived' && (
               <Button
-                kind="ghost"
+                kind="secondary"
                 icon="archive-outline"
                 title={t('tr.archive')}
                 onPress={() => {
@@ -305,7 +324,7 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
   const chip = (iso: string) => formatDate(iso, locale, { weekday: 'short', day: 'numeric', month: 'numeric' });
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <Field
         label={t('tr.planName')}
         placeholder={t('tr.planNamePh')}
@@ -317,7 +336,7 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
           {t('tr.startDate')}
         </T>
         <T v="h3">{formatDate(plan.startDate, locale, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</T>
-        <Row style={{ flexWrap: 'wrap' }} gap={6}>
+        <Row style={{ flexWrap: 'wrap' }} gap={8}>
           <Chip label={t('common.today')} on={plan.startDate === today} onPress={() => patch({ startDate: today })} />
           <Chip label={chip(nextMon)} on={plan.startDate === nextMon} onPress={() => patch({ startDate: nextMon })} />
           <Chip
@@ -329,7 +348,7 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
         </Row>
         {calendar && <CalendarPicker value={plan.startDate} onChange={(iso) => patch({ startDate: iso })} />}
         {/* řádky mají vlastní okraj, zarovnají se s obsahem karty */}
-        <View style={{ marginHorizontal: -14, marginBottom: -8 }}>
+        <View style={{ marginHorizontal: -16, marginBottom: -8 }}>
           <ListItem
             icon="time-outline"
             title={t('tr.blockLength')}
@@ -406,14 +425,14 @@ function DaysSection({
       {plan.days.map((d) => {
         const label = dayLabel(d, wdName);
         return (
-          <Card key={d.id} style={{ gap: 10 }}>
+          <Card key={d.id} style={{ gap: 12 }}>
             <Row>
               <Field
                 value={label}
                 onChangeText={(name) => patchDay(d.id, (x) => ({ ...x, name, nameAuto: false }))}
                 style={{ flex: 1 }}
                 placeholder={t('tr.dayName2')}
-                inputStyle={{ fontSize: 20, fontWeight: '800' }}
+                inputStyle={{ fontSize: 22, fontFamily: FONTS.black }}
               />
               <IconButton
                 name="trash-outline"
@@ -492,7 +511,7 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
         title={plan.name}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
         <Banner icon="person-circle-outline" text={t('coach.readOnlyPlan', { name: plan.fromCoach?.coachName ?? '' })} />
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="small" muted>
@@ -506,7 +525,7 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
         </Row>
         {plan.days.map((d) => (
           <Card key={d.id} style={{ gap: 8 }}>
-            <T style={{ fontSize: 20, fontWeight: '800' }}>{dayLabel(d, wdName)}</T>
+            <T v="h2">{dayLabel(d, wdName)}</T>
             {d.exercises.length === 0 && <T muted>{t('tr.noExercises')}</T>}
             {d.exercises.map((e, i) => (
               <View
@@ -545,6 +564,18 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
             onPress={() => {
               training.activatePlan(plan.id);
               router.back();
+            }}
+          />
+        )}
+        {isArchivedPlan(plan, today) && (
+          <Button
+            kind="ghost"
+            icon="trash-outline"
+            title={t('common.delete')}
+            onPress={() => {
+              const undo = training.removeWithUndo('plan', plan.id);
+              router.back();
+              undoToast(t('undo.plan'), t('common.undo'), undo);
             }}
           />
         )}

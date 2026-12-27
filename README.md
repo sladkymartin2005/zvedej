@@ -120,7 +120,7 @@ v simulátoru nebo v prohlížeči (`w`).
    Pro webovou verzi na GitHub Pages patří obě hodnoty do *Settings → Secrets and variables → Actions*
    (workflow `deploy-web.yml` je při sestavení vloží do aplikace). Bez nich web běží v demo režimu.
 5. V *Authentication → URL Configuration* nastav **Site URL** a **Redirect URLs** na adresu webu
-   (`https://sladkymartin2005.github.io/zvedej/`), jinak odkazy z potvrzovacích e-mailů nefungují.
+   (`https://zvedej.com/`), jinak odkazy z potvrzovacích e-mailů nefungují.
 6. Témata výzvy přidávej do tabulky `monthly_challenges` (příklad v `supabase/seed.sql`). Uživatelům se zobrazí
    až 1. den daného měsíce.
 
@@ -226,7 +226,7 @@ update public.profiles set is_admin = true
 
 ## Trenérský režim (verze 1.4)
 
-- **Zapnutí:** Nastavení → Trenér → „Jsem trenér“. V Trénincích přibude tlačítko **Tým**.
+- **Zapnutí:** Nastavení → Trenér → „Jsem trenér“. V Trénincích přibude tlačítko **Svěřenci**.
 - **Pozvání svěřenců:** odkazem, QR kódem (vytisknout do posilovny) nebo podle jména. Svěřenec musí souhlasit a vidí přesně,
   co trenér uvidí; tělesnou hmotnost sdílí jen se zvláštním souhlasem. Svěřenci do 18 let se mohou připojit jen k trenérovi
   ze svého klubu (hlídá databáze).
@@ -288,9 +288,11 @@ update public.profiles set is_admin = true
 
 - Automatické testy (`npm test`, Jest + jest-expo, složka `__tests__/`): Sinclair, kotouče na ose, rychlý zápis,
   slučování dat při synchronizaci, plány od trenéra, regenerace, věková hranice, úplnost překladů.
-- GitHub Actions (`.github/workflows/ci.yml`) při každém pushi spustí kontrolu typů, lint a testy.
+- Proklikání hotového webu v Safari a Chromu proti vymyšlenému serveru (`npm run e2e:build && npm run e2e`, složka `e2e/`).
+- GitHub Actions (`.github/workflows/ci.yml`) při každém pushi spustí kontrolu typů, lint, všechny testy a hlídá velikost webu.
+- Provoz hlídá `.github/workflows/hlidani.yml`, přehled má správce v aplikaci (Správa → Provoz), viz [provoz.md](docs/vydani/provoz.md).
 - Když se v aplikaci něco pokazí, místo bílé obrazovky se ukáže chybová stránka s tlačítkem „Zkusit znovu“
-  a možností poslat hlášení e-mailem (`src/components/ErrorScreen.tsx`).
+  a možností poslat hlášení správci (`src/components/ErrorScreen.tsx`).
 
 ## Sdílení, upozornění, knihovna plánů, rozcvičky, přehled týmu (verze 1.8)
 
@@ -306,7 +308,7 @@ update public.profiles set is_admin = true
   (začátečník, technika, síla, příprava na závod, podle RPE…), náhled a převzetí jedním klepnutím.
 - **Rozcvičky a doplňky** (Nástroje → Rozcvičky a doplňky): vlastní seznamy i předlohy. V tréninku rozcvička
   k odškrtání a doplňky přidané na konec; ke dni plánu se ukládá kopie (vidí ji i svěřenec).
-- **Trenér – přehled týmu** (Tým → Dnes): kdo dnes trénoval, kdo vynechal plánovaný trénink, kdo hlásí bolest
+- **Trenér – přehled týmu** (Svěřenci → Dnes): kdo dnes trénoval, kdo vynechal plánovaný trénink, kdo hlásí bolest
   nebo má nízkou připravenost a kdo dlouho netrénoval.
 
 ## Průvodce, návod a návrh vah (verze 1.9)

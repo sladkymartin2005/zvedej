@@ -1,4 +1,6 @@
+import type { ErrorReport } from '../errorReport';
 import type {
+  AdminOverview,
   Country,
   ModerationAppeal,
   AssignedPlan,
@@ -33,6 +35,8 @@ export interface Session {
   isAnonymous?: boolean;
   /** host potvrdil e-mail, ale ještě si nenastavil heslo */
   needsPassword?: boolean;
+  /** přišel z odkazu „obnovit heslo“ a nové si ještě nenastavil */
+  recovery?: boolean;
 }
 
 export interface UpgradeInput {
@@ -107,6 +111,12 @@ export interface Backend {
   /** nastaví heslo (po potvrzení e-mailu u převedeného hosta) */
   setPassword(password: string): Promise<void>;
   resetPassword(email: string, captchaToken?: string | null): Promise<void>;
+  /** nové heslo přihlášeného; nejdřív se ověří to současné */
+  changePassword(current: string, next: string, captchaToken?: string | null): Promise<void>;
+  /** pošle potvrzovací odkaz, e-mail se změní až po jeho otevření */
+  changeEmail(password: string, email: string, captchaToken?: string | null): Promise<void>;
+  /** potvrzovací e-mail po registraci nedorazil nebo vypršel */
+  resendConfirmation(email: string, captchaToken?: string | null): Promise<void>;
   signOut(): Promise<void>;
   /** heslo je potřeba u účtu, který ho má (dosavadní host ne); bez něj server účet nesmaže */
   deleteAccount(password?: string, captchaToken?: string | null): Promise<void>;
@@ -127,6 +137,8 @@ export interface Backend {
   resolveVideoRefs?(refs: string[], fresh?: boolean): Promise<Record<string, string>>;
   uploadVideo(userId: string, input: UploadVideoInput): Promise<ChallengeVideo>;
   deleteVideo(video: ChallengeVideo): Promise<void>;
+  /** opraví popisek vlastního videa */
+  setVideoCaption(videoId: string, caption: string): Promise<void>;
   setLike(videoId: string, liked: boolean): Promise<void>;
   reportVideo(videoId: string, reason: string): Promise<void>;
   /** správce: skrýt video bez nahlášení, autor dostane odůvodnění */
@@ -152,7 +164,10 @@ export interface Backend {
 
   // zprávy
   listConversations(): Promise<Conversation[]>;
-  listMessages(userId: string): Promise<Message[]>;
+  /** posledních MESSAGES_PAGE zpráv od nejstarší; `before` = čas zprávy, před kterou se dotahují starší */
+  listMessages(userId: string, before?: string): Promise<Message[]>;
+  /** smaže moji zprávu, zmizí i druhému člověku */
+  deleteMessage(messageId: string): Promise<void>;
   /** `id` = označení zprávy z telefonu; stejné id se neuloží dvakrát, i když se odesílá znovu */
   sendMessage(userId: string, body: string, replyTo: string | null, id: string): Promise<Message>;
   markRead(userId: string): Promise<void>;
@@ -188,6 +203,8 @@ export interface Backend {
   unbanUser(userId: string): Promise<void>;
   listNotices(): Promise<ModerationNotice[]>;
   markNoticesSeen(): Promise<void>;
+  /** všechna rozhodnutí správce o mém obsahu a nahlášeních, od nejnovějšího */
+  allNotices(): Promise<ModerationNotice[]>;
   /** Všechna moje data jako JSON (GDPR) */
   exportMyData(): Promise<unknown>;
 
@@ -230,6 +247,8 @@ export interface Backend {
   getCoach(coachId: string): Promise<Profile | null>;
   myAssignedPlans(): Promise<AssignedPlan[]>;
   markAssignedPlansSeen(): Promise<void>;
+  /** svěřenec smaže plán, který mu poslal trenér */
+  dropAssignedPlan(id: string): Promise<void>;
   // komentáře a videa k tréninkům
   listComments(athleteId: string, logId: string): Promise<WorkoutComment[]>;
   addComment(athleteId: string, logId: string, body: string): Promise<WorkoutComment>;
@@ -257,6 +276,10 @@ export interface Backend {
   mfaVerify(id: string | null, code: string): Promise<void>;
   listAppeals(status: 'open' | 'all'): Promise<ModerationAppeal[]>;
   resolveAppeal(id: string, grant: boolean, decision: string): Promise<void>;
+  /** součty a nahlášené chyby pro správce */
+  adminOverview(): Promise<AdminOverview>;
+  /** chyba, kterou člověk sám nahlásil z chybové obrazovky (bez údaje, kdo to byl) */
+  reportError(report: ErrorReport): Promise<void>;
 
   // ČSV
   fetchFeed(kind: 'calendar' | 'news'): Promise<FeedItem[]>;

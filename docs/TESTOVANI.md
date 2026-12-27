@@ -2,11 +2,11 @@
 
 Návod pro testery. Každý scénář má kroky a co se má stát. Když se stane něco jiného, napiš to (viz konec dokumentu).
 
-> **Než pozveš testery:** dokud není nastavený Resend (plán, kroky 8–11), Supabase posílá potvrzovací e-maily **jen členům týmu projektu**. Kamarádi by se tedy nezaregistrovali a bez účtu se do aplikace nedostanou.
+> Potvrzovací e-maily chodí všem z adresy noreply@zvedej.com (Resend, zdarma nejvýš 100 za den, Supabase pustí 30 za hodinu). Bez účtu se do aplikace nikdo nedostane.
 
 ## 0. Instalace na iPhone
 
-1. V **Safari** otevři odkaz na aplikaci (zatím https://sladkymartin2005.github.io/zvedej/).
+1. V **Safari** otevři odkaz na aplikaci (https://zvedej.com/).
 2. Klepni na **Sdílet** (čtverec se šipkou) → **Přidat na plochu** → **Přidat**.
 3. Aplikaci spouštěj vždy z ikony na ploše, ne ze Safari (jinak nefungují upozornění).
 4. Po každé aktualizaci aplikaci úplně zavři (přejetím nahoru v přepínači aplikací) a znovu otevři.
@@ -39,7 +39,7 @@ Android: otevři odkaz v Chrome → menu ⋮ → **Přidat na plochu / Instalova
 
 | # | Kroky | Očekávaný výsledek |
 |---|---|---|
-| 3.1 | Trenér: Tým → Pozvat; svěřenec odkaz přijme | Svěřenec je v týmu trenéra |
+| 3.1 | Trenér: Svěřenci → Pozvat; svěřenec odkaz přijme | Svěřenec je v týmu trenéra |
 | 3.2 | Trenér přiřadí plán | Svěřenec plán vidí (a dostane upozornění) |
 | 3.3 | Svěřenec zapíše trénink, přidá video nástupu | Trenér trénink i video vidí, může komentovat |
 | 3.4 | Svěřenec vypne sdílení tělesné hmotnosti | Trenér hmotnost nevidí |

@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { DICTS } from '../src/lib/i18n';
+import { DICTS, goalDone } from '../src/lib/i18n';
 
 describe('Překlady', () => {
   const cs = Object.keys(DICTS.cs).sort();
@@ -20,5 +20,12 @@ describe('Překlady', () => {
         if (v !== undefined && vars(String(v)) !== c) throw new Error(`${lang}: ${k} (${vars(String(v))} ≠ ${c})`);
       }
     }
+  });
+  test('splněný týdenní cíl', () => {
+    expect(goalDone('cs', 3, 3)).toBe('3 tréninky ze 3');
+    expect(goalDone('cs', 5, 5)).toBe('5 tréninků z 5');
+    expect(goalDone('sk', 4, 4)).toBe('4 tréningy zo 4');
+    expect(goalDone('en', 1, 1)).toBe('1 of 1 workout');
+    expect(goalDone('cs', 4, 3)).toBe('4 tréninky');
   });
 });

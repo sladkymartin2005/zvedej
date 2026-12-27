@@ -6,7 +6,8 @@ import type { LoadSpec, SetScheme } from '../../lib/types';
 import { formatNumber, formatWeight, ROUND_KG, roundTo, toDisplay, toStoredKg } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button, Chip, Row, Segmented, Sheet, T } from '../ui';
+import { ChipScroller } from '../ChipScroller';
+import { Button, Row, Segmented, Sheet, T } from '../ui';
 import { range, Wheel } from '../WheelPicker';
 
 const SETS = range(1, 20);
@@ -67,7 +68,7 @@ function SchemeBody({ scheme, exerciseId, onClose, onSave, onDelete }: SchemeShe
   };
 
   return (
-    <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 8 }}>
+    <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
       <Segmented
         value={type}
         onChange={setType}
@@ -80,7 +81,7 @@ function SchemeBody({ scheme, exerciseId, onClose, onSave, onDelete }: SchemeShe
       />
       <Row style={{ justifyContent: 'space-around' }} gap={0}>
         <Wheel label={t('tr.sets')} values={SETS} value={sets} onChange={setSets} />
-        <T v="h2" muted style={{ marginTop: 22 }}>
+        <T v="h2" muted style={{ marginTop: 24 }}>
           ×
         </T>
         <Wheel label={t('tr.reps')} values={REPS} value={reps} onChange={setReps} />
@@ -105,11 +106,11 @@ function SchemeBody({ scheme, exerciseId, onClose, onSave, onDelete }: SchemeShe
           <T v="label" muted>
             {t('tr.fromMyMax')}
           </T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {lifts.map((l) => (
-              <Chip key={l} label={maxName(l, settings.lang, data.customExercises)} on={of === l} onPress={() => setOf(l)} />
-            ))}
-          </ScrollView>
+          <ChipScroller
+            items={lifts.map((l) => ({ key: l, label: maxName(l, settings.lang, data.customExercises) }))}
+            value={of}
+            onChange={setOf}
+          />
           <T v="small" muted>
             {max
               ? `${maxName(of, settings.lang, data.customExercises)}: ${formatWeight(max, unit)} → ${pct} % = ${formatWeight(
@@ -165,10 +166,10 @@ function SetBody({ reps, kg, onClose, onSave, onDelete }: SetSheetProps) {
   const [w, setW] = useState(() => Math.round(toDisplay(kg, unit)));
 
   return (
-    <View style={{ paddingHorizontal: 16, gap: 14 }}>
+    <View style={{ paddingHorizontal: 16, gap: 16 }}>
       <Row style={{ justifyContent: 'space-evenly' }}>
         <Wheel label={t('tr.reps')} values={REPS} value={r} onChange={setR} />
-        <T v="h2" muted style={{ marginTop: 22 }}>
+        <T v="h2" muted style={{ marginTop: 24 }}>
           ×
         </T>
         <Wheel

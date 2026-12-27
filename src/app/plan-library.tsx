@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -8,9 +8,9 @@ import { Banner, Button, Chip, Header, IconButton, PressScale, Row, Screen, Shee
 import { exerciseName } from '../data/exercises';
 import { TEMPLATES, type PlanTemplate, type TemplateGoal, type TemplateLevel } from '../data/templates';
 import { confirm, toast } from '../lib/dialog';
-import { useColumns, useIsDesktop } from '../lib/layout';
+import { useColumns } from '../lib/layout';
 import type { TKey } from '../lib/i18n';
-import { BRAND, FONTS, lightPalette, radius, rounded } from '../lib/theme';
+import { BRAND, FLAG, FONTS, lightPalette, radius, rounded } from '../lib/theme';
 import { activePlan, dayLabel } from '../lib/training';
 import { formatNumber } from '../lib/units';
 import { useSettings } from '../providers/SettingsProvider';
@@ -36,7 +36,6 @@ const GOAL_ICON: Record<TemplateGoal, React.ComponentProps<typeof Ionicons>['nam
 export default function PlanLibrary() {
   const { t, settings, colors } = useSettings();
   const training = useTraining();
-  const desktop = useIsDesktop();
   const columns = useColumns();
   const [filter, setFilter] = useState<TemplateLevel | null>(null);
   const [open, setOpen] = useState<PlanTemplate | null>(null);
@@ -48,13 +47,7 @@ export default function PlanLibrary() {
     <Screen wide>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={desktop ? t('lib.title') : undefined}
-        // dlouhý nadpis: menší písmo, aby se vešel na jeden řádek i na iPhonu
-        center={
-          <T v="h3" style={{ fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
-            {t('lib.title')}
-          </T>
-        }
+        title={t('lib.title')}
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -67,7 +60,7 @@ export default function PlanLibrary() {
             />
           ))}
         </ScrollView>
-        <View style={columns ? { flexDirection: 'row', flexWrap: 'wrap', margin: -6 } : { gap: 12 }}>
+        <View style={columns ? { flexDirection: 'row', flexWrap: 'wrap', margin: -8 } : { gap: 12 }}>
           {list.map((tp) => {
             const built = tp.build(settings.lang);
             return (
@@ -96,7 +89,7 @@ export default function PlanLibrary() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Ionicons name={GOAL_ICON[tp.goal]} size={22} color="#FFF" />
+                      <Ionicons name={GOAL_ICON[tp.goal]} size={22} color={FLAG.white} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <T v="h3">{built.name}</T>
@@ -126,13 +119,13 @@ export default function PlanLibrary() {
 /** na počítači dvě karty vedle sebe, stejně vysoké */
 function LibraryCell({ children }: { children: React.ReactNode }) {
   const columns = useColumns();
-  return <View style={columns ? { width: '50%', padding: 6 } : undefined}>{children}</View>;
+  return <View style={columns ? { width: '50%', padding: 8 } : undefined}>{children}</View>;
 }
 
 function Tag({ color, text }: { color: string; text: string }) {
   return (
-    <View style={{ borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: color }}>
-      <T v="caption" color="#FFF" style={{ fontFamily: FONTS.bold }}>
+    <View style={{ borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: color }}>
+      <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
         {text}
       </T>
     </View>
@@ -194,7 +187,7 @@ function Preview({
           </Row>
         ) : null}
         {built.days.map((d) => (
-          <View key={d.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 14, gap: 6 }}>
+          <View key={d.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <T v="h3">{dayLabel(d, wdName)}</T>
               <T v="caption" muted>
@@ -202,7 +195,7 @@ function Preview({
               </T>
             </Row>
             {d.exercises.map((e) => (
-              <Row key={e.id} style={{ justifyContent: 'space-between', gap: 10 }}>
+              <Row key={e.id} style={{ justifyContent: 'space-between', gap: 12 }}>
                 <T v="small" style={{ flex: 1, fontFamily: FONTS.semi }}>
                   {exerciseName(e.exerciseId, settings.lang)}
                 </T>

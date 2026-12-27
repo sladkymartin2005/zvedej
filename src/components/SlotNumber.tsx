@@ -1,94 +1,91 @@
-import React, { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
-import { useReducedMotion } from '../lib/motion';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import { Glide } from '../lib/glide';
+import { slotCells, slotDirection } from '../lib/slot';
+import { GlideView, type Track } from './GlideView';
 import { T } from './ui';
 
-// kotouč má číslice 0–9 čtyřikrát pod sebou, aby se mohl protočit víckrát dokola
-const STRIP = Array.from({ length: 40 }, (_, i) => i % 10);
+/** hodnota doplněná hned po otevření (načtení) se ukáže rovnou, točí se až změny od člověka */
+const SETTLE_MS = 400;
 
-/** Číslo, jehož číslice se při změně protočí jako válce výherního automatu a zastavují se zleva. */
+/**
+ * Číslo, které se při změně přetočí: změněné číslice odjedou a nové přijedou, nahoru při zvýšení, dolů při snížení.
+ * Nezměněné číslice stojí. Další změna naváže tam, kde číslice právě jsou. Celé trvá do půl vteřiny.
+ */
 export function SlotNumber({ text, height, style }: { text: string; height: number; style?: StyleProp<TextStyle> }) {
-  // hodnota uložená dřív se při otevření ukáže rovnou, točí se až změny
-  const [opened, setOpened] = useState(false);
+  const [last, setLast] = useState({ text, up: true });
+  const [live, setLive] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setOpened(true), 0);
-    return () => clearTimeout(id);
+    const timer = setTimeout(() => setLive(true), SETTLE_MS);
+    return () => clearTimeout(timer);
   }, []);
+  // směr platí pro celé číslo, ne pro jednotlivé číslice (z 199 na 200 jede všechno nahoru)
+  if (last.text !== text) setLast({ text, up: slotDirection(last.text, text) });
   const line = [style, { height, lineHeight: height }];
-  const chars = [...text];
   return (
     <View accessible accessibilityLabel={text} style={styles.row}>
-      {chars.map((c, i) => {
-        // klíč podle místa od konce: jednotky zůstanou jednotkami, i když číslice přibude
-        const key = chars.length - i;
-        return /\d/.test(c) ? (
-          <Reel key={`d${key}`} digit={Number(c)} order={i} spinIn={opened} text={text} height={height} style={line} />
+      {slotCells(text).map(({ key, char, digit }) =>
+        digit ? (
+          <Reel key={key} char={char} up={last.up} live={live} height={height} style={line} />
         ) : (
-          <T key={`c${key}`} style={line}>
-            {c === ' ' ? '\u00a0' : c}
+          <T key={key} style={line}>
+            {char}
           </T>
-        );
-      })}
+        ),
+      )}
     </View>
   );
 }
 
-function Reel({
-  digit,
-  order,
-  spinIn,
-  text,
-  height,
-  style,
-}: {
-  digit: number;
-  order: number;
-  spinIn: boolean;
-  text: string;
+interface ReelProps {
+  char: string;
+  up: boolean;
+  /** false = číslo se teprve otevřelo, nic se netočí */
+  live: boolean;
   height: number;
   style: StyleProp<TextStyle>;
-}) {
-  const reduced = useReducedMotion();
-  const [pos] = useState(() => new Animated.Value(spinIn ? 0 : digit));
-  const [first] = useState(spinIn ? null : text);
+}
 
-  useEffect(() => {
-    if (text === first && !spinIn) return;
-    if (reduced) {
-      pos.setValue(digit);
-      return;
+/** Jedna číslice. Místa jsou pod sebou, `at` je to, na kterém má číslice skončit. */
+function Reel({ char, up, live, height, style }: ReelProps) {
+  const [glide] = useState(() => new Glide(0, 0.004));
+  const [reel, setReel] = useState(() => {
+    // číslice, která k číslu přibyla, přijede z prázdného místa
+    const at = live ? (up ? 1 : -1) : 0;
+    return { char, at, places: [{ at, char }] };
+  });
+
+  if (reel.char !== char) {
+    if (!live) {
+      setReel({ char, at: reel.at, places: [{ at: reel.at, char }] });
+    } else {
+      const x = glide.value;
+      const at = up ? Math.ceil(x) + 1 : Math.floor(x) - 1;
+      setReel({ char, at, places: [...reel.places.filter((p) => Math.abs(p.at - x) < 1), { at, char }] });
     }
-    let live = true;
-    // změna uprostřed točení naváže tam, kde válec právě je
-    pos.stopAnimation((v) => {
-      if (!live) return;
-      pos.setValue(v % 10);
-      Animated.timing(pos, {
-        toValue: digit + 10 * Math.min(order + 1, 2) + (order > 1 ? 10 : 0),
-        duration: 650 + order * 280,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: Platform.OS !== 'web',
-      }).start();
-    });
-    return () => {
-      live = false;
-    };
-    // spinIn jen říká, jak začít, sám točení nespouští
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, digit, order, reduced, pos, first]);
+  }
 
-  const translateY = pos.interpolate({ inputRange: [0, 39], outputRange: [0, -39 * height] });
+  useLayoutEffect(() => glide.to(reel.at, { response: 0.32 }), [glide, reel.at]);
+
+  const track: Track = { input: [0, 1], translateY: [0, -height], extend: true };
   return (
-    <View style={{ height, overflow: 'hidden' }} aria-hidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={{ transform: [{ translateY }] }}>
-        {STRIP.map((n, i) => (
-          <T key={i} style={style}>
-            {n}
+    <View style={styles.window} aria-hidden importantForAccessibility="no-hide-descendants">
+      {/* drží šířku a výšku číslice */}
+      <T style={[style, styles.ghost]}>{char}</T>
+      <GlideView glide={glide} track={track} style={StyleSheet.absoluteFill}>
+        {reel.places.map((p) => (
+          <T key={p.at} style={[style, styles.place, { top: p.at * height }]}>
+            {p.char}
           </T>
         ))}
-      </Animated.View>
+      </GlideView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row' } });
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row' },
+  window: { overflow: 'hidden' },
+  ghost: { opacity: 0 },
+  place: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
+});

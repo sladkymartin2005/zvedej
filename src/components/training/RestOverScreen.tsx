@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { spring, useReducedMotion } from '../../lib/motion';
-import { FONTS } from '../../lib/theme';
+import { Glide } from '../../lib/glide';
+import { useReducedMotion } from '../../lib/motion';
+import { FLAG, FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
+import { GlideView, MOVE_Y, type Track } from '../GlideView';
 
 /**
  * Konec pauzy: červená vyjede ze spodní lišty přes celou obrazovku a zůstane,
@@ -14,26 +16,18 @@ export function RestOverScreen({ name, load, onClose }: { name?: string; load?: 
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
-  const [y] = useState(() => new Animated.Value(height));
-  useEffect(() => {
-    spring(y, 0, { response: 0.4 }).start();
-  }, [y]);
-  const close = () => spring(y, height, { response: 0.35 }).start(({ finished }) => finished && onClose());
+  const [y] = useState(() => new Glide(height));
+  useEffect(() => y.to(0, { response: 0.4, fade: true }), [y]);
+  const close = () => y.to(height, { response: 0.35, fade: true, onEnd: onClose });
+  const track: Track = reduce ? { input: [0, height], opacity: [1, 0] } : MOVE_Y;
 
-  const shown = y.interpolate({ inputRange: [0, height], outputRange: [1, 0], extrapolate: 'clamp' });
   // heslo ve dvou řádcích, ať je vidět i od osy
   const size = Math.min(width * 0.35, height * 0.24, 240);
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={close} statusBarTranslucent>
       {/* barva patří sem, ne na tlačítko: to pod myší zprůsvitní a prosvítal by trénink */}
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: colors.primary },
-          reduce ? { opacity: shown } : { transform: [{ translateY: y }] },
-        ]}
-      >
+      <GlideView glide={y} track={track} style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={name ? `${t('tr.go')} ${name}, ${load}` : t('tr.go')}
@@ -50,15 +44,15 @@ export function RestOverScreen({ name, load, onClose }: { name?: string; load?: 
             </View>
           ) : null}
         </Pressable>
-      </Animated.View>
+      </GlideView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 28 },
-  go: { color: '#FFF', fontFamily: FONTS.logo, textAlign: 'center' },
+  go: { color: FLAG.white, fontFamily: FONTS.logo, textAlign: 'center' },
   next: { alignItems: 'center', gap: 4, paddingHorizontal: 24 },
-  name: { color: '#FFF', fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32, textAlign: 'center' },
-  load: { color: '#FFF', fontFamily: FONTS.black, fontSize: 34, lineHeight: 42, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  name: { color: FLAG.white, fontFamily: FONTS.bold, fontSize: 28, lineHeight: 34, textAlign: 'center' },
+  load: { color: FLAG.white, fontFamily: FONTS.black, fontSize: 34, lineHeight: 42, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

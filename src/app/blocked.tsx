@@ -23,7 +23,7 @@ export default function BlockedScreen() {
         failed ? (
           <LoadFailed text={failed} onRetry={load} />
         ) : (
-          <Loading />
+          <Loading like="group" />
         )
       ) : list.length === 0 ? (
         <Empty icon="shield-checkmark-outline" text={t('safety.blockedEmpty')} />

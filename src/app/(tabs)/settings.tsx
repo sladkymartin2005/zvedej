@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { DeleteAccountSheet } from '../../components/DeleteAccountSheet';
+import { AccountSheets, type AccountSheet } from '../../components/AccountSheets';
 import { AppIcon } from '../../components/Logo';
 import { NotificationSettings } from '../../components/NotificationSettings';
 import { Banner, Button, Columns, Header, ListGroup, ListItem, Row, Screen, Segmented, Sheet, T } from '../../components/ui';
@@ -36,7 +36,9 @@ export default function SettingsScreen() {
   const desktop = useIsDesktop();
   const { data, saveEverything } = useTraining();
   const [restSheet, setRestSheet] = useState(false);
-  const [deleteSheet, setDeleteSheet] = useState(false);
+  const [accountSheet, setAccountSheet] = useState<AccountSheet | null>(null);
+  // bez hesla není čím změnu účtu potvrdit; nastavuje se tlačítkem nahoře
+  const hasPassword = !!session?.email && !session.isAnonymous && !session.needsPassword;
   const [rest, setRest] = useState(settings.restSec);
 
   const exportData = async () => {
@@ -89,7 +91,7 @@ export default function SettingsScreen() {
                 </TourTarget>
 
                 <ListGroup title={t('st.appearance')}>
-                  <View style={{ padding: 12, gap: 8 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                     <T v="small" muted>
                       {t('st.theme')}
                     </T>
@@ -102,7 +104,7 @@ export default function SettingsScreen() {
                       ]}
                     />
                   </View>
-                  <View style={{ padding: 12, gap: 8 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                     <T v="small" muted>
                       {t('st.language')}
                     </T>
@@ -112,7 +114,7 @@ export default function SettingsScreen() {
                       options={(Object.keys(LANG_LABELS) as Lang[]).map((l) => ({ key: l, label: LANG_LABELS[l] }))}
                     />
                   </View>
-                  <View style={{ padding: 12, gap: 8 }}>
+                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                     <T v="small" muted>
                       {t('st.units')}
                     </T>
@@ -138,7 +140,7 @@ export default function SettingsScreen() {
 
                 <ListGroup title={t('st.training')}>
                   {settings.unit === 'kg' && (
-                    <View style={{ padding: 12, gap: 8 }}>
+                    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                       <T v="small" muted>
                         {t('st.barWeight')}
                       </T>
@@ -212,6 +214,11 @@ export default function SettingsScreen() {
                     onToggle={(showActivity) => attempt(saveProfile({ showActivity }))}
                   />
                   <ListItem icon="ban-outline" title={t('safety.blockedUsers')} onPress={() => router.push('/blocked')} />
+                  <ListItem
+                    icon="shield-checkmark-outline"
+                    title={t('notice.listTitle')}
+                    onPress={() => router.push('/decisions')}
+                  />
                 </ListGroup>
 
                 <ListGroup title={t('coach.section')}>
@@ -251,6 +258,16 @@ export default function SettingsScreen() {
 
                 <ListGroup title={t('st.account')}>
                   {session?.email ? <ListItem icon="mail-outline" title={t('st.signedInAs')} value={session.email} /> : null}
+                  {hasPassword && (
+                    <ListItem icon="at-outline" title={t('st.changeEmail')} onPress={() => setAccountSheet('email')} />
+                  )}
+                  {hasPassword && (
+                    <ListItem
+                      icon="lock-closed-outline"
+                      title={t('st.changePassword')}
+                      onPress={() => setAccountSheet('password')}
+                    />
+                  )}
                   <ListItem
                     icon="log-out-outline"
                     title={t('st.logout')}
@@ -273,7 +290,7 @@ export default function SettingsScreen() {
                     icon="trash-outline"
                     danger
                     title={t('st.deleteAccount')}
-                    onPress={() => setDeleteSheet(true)}
+                    onPress={() => setAccountSheet('delete')}
                   />
                 </ListGroup>
 
@@ -306,7 +323,7 @@ export default function SettingsScreen() {
           />
           {api.mode === 'demo' && <Banner text={t('common.demo')} />}
 
-          <View style={{ alignItems: 'center', gap: 6, marginTop: 8 }}>
+          <View style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
             <AppIcon size={64} />
             <T v="h3">Zvedej!</T>
             <T v="small" muted>
@@ -322,7 +339,7 @@ export default function SettingsScreen() {
         </Screen>
       </View>
 
-      <DeleteAccountSheet visible={deleteSheet} onClose={() => setDeleteSheet(false)} />
+      <AccountSheets open={accountSheet} onClose={() => setAccountSheet(null)} />
 
       <Sheet visible={restSheet} onClose={() => setRestSheet(false)} title={t('st.restTimer')}>
         <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>

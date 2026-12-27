@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { View } from 'react-native';
 import { adjustUndone, DOWN_PCT, lighter, lowReadiness } from '../../lib/suggest';
+import { isLogged } from '../../lib/training';
 import { FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
@@ -15,7 +16,7 @@ export function FormBanner() {
   if (!a || a.formAdjusted !== undefined) return null;
   const score = lowReadiness(training.data, a.date);
   if (score === null) return null;
-  const hasWeights = a.exercises.some((e) => e.sets.some((s) => !s.done && s.kg > 0));
+  const hasWeights = a.exercises.some((e) => e.sets.some((s) => !isLogged(s) && s.kg > 0));
   if (!hasWeights) return null;
 
   return (
@@ -24,12 +25,12 @@ export function FormBanner() {
         ...rounded(radius.lg),
         borderWidth: 1.5,
         borderColor: colors.warning,
-        padding: 14,
-        gap: 10,
+        padding: 16,
+        gap: 12,
         backgroundColor: 'rgba(179,95,0,0.08)',
       }}
     >
-      <Row gap={10} style={{ alignItems: 'flex-start' }}>
+      <Row gap={12} style={{ alignItems: 'flex-start' }}>
         <Ionicons name="battery-half" size={22} color={colors.warning} />
         <View style={{ flex: 1, gap: 2 }}>
           <T style={{ fontFamily: FONTS.bold }}>{t('sug.lowTitle', { n: score })}</T>

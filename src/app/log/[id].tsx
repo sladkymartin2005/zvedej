@@ -1,29 +1,44 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, useWindowDimensions } from 'react-native';
 import { formatTonnage } from '../../components/training/format';
 import { offerMaxes } from '../../components/training/maxToast';
 import { WorkoutEditor } from '../../components/training/WorkoutEditor';
 import { LogFeedback } from '../../components/coach/LogFeedback';
 import { api } from '../../lib/api';
 import { useAuth } from '../../providers/AuthProvider';
-import { Button, Card, Empty, Field, Header, IconButton, Row, Screen, Stat } from '../../components/ui';
-import { todayISO, formatDate, parseISODate } from '../../lib/date';
-import { undoToast } from '../../lib/dialog';
+import { Gone } from '../../components/Gone';
+import { LogDetails } from '../../components/training/LogDetails';
+import { Button, Card, Field, Header, IconButton, Row, Screen, Stat } from '../../components/ui';
+import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
+import { dayTitle, todayISO } from '../../lib/date';
+import { confirm, undoToast } from '../../lib/dialog';
 import { pluralWord } from '../../lib/i18n';
+import { formatNumber } from '../../lib/units';
 import { uid } from '../../lib/id';
-import { logRecords, logSetCount, logTonnage, weekStreak } from '../../lib/training';
+import { logRecords, logSetCount, logTonnage, withResult } from '../../lib/training';
 import { ShareSheet } from '../../components/share/ShareSheet';
 import type { WorkoutLog } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 
-export default function LogDetail() {
+export default function LogScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useSettings();
+  const { data } = useTraining();
+  const found = data.logs.find((l) => l.id === id);
+  // otevřený trénink zůstane na obrazovce i při odjezdu po smazání
+  const [opened, setOpened] = useState(found);
+  if (found && !opened) setOpened(found);
+  return opened ? <LogDetail key={opened.id} orig={opened} /> : <Gone icon="barbell-outline" text={t('log.gone')} />;
+}
+
+function LogDetail({ orig }: { orig: WorkoutLog }) {
   const { t, settings, locale } = useSettings();
   const training = useTraining();
-  const orig = training.data.logs.find((l) => l.id === id);
-  const [log, setLog] = useState<WorkoutLog | null>(orig ?? null);
+  const { width } = useWindowDimensions();
+  const [log, setLog] = useState<WorkoutLog>(orig);
+  const allowLeave = useUnsavedGuard(JSON.stringify(log) !== JSON.stringify(orig));
   const [sharing, setSharing] = useState(false);
   const { session } = useAuth();
   // komentáře a videa ukážeme, když má svěřenec trenéra
@@ -35,41 +50,63 @@ export default function LogDetail() {
       .catch(() => {});
   }, []);
 
-  if (!log) {
-    return (
-      <Screen>
-        <Header left={<IconButton name="chevron-back" onPress={() => router.back()} />} />
-        <Empty text={t('tr.noLogs')} />
-      </Screen>
-    );
-  }
+  const repeat = async () => {
+    if (
+      training.active &&
+      !(await confirm(t('tr.replaceActiveQ'), { ok: t('tr.replaceActive'), cancel: t('tr.keepActive'), destructive: true }))
+    )
+      return router.push('/workout');
+    training.startWorkout({
+      date: todayISO(),
+      planId: log.planId,
+      dayId: log.dayId,
+      title: log.title,
+      exercises: log.exercises.map((e) => ({ ...e, id: uid('le'), sets: e.sets.map((s) => withResult(s, null)) })),
+    });
+    router.replace('/workout');
+  };
 
   return (
     <Screen>
       <Header
         left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={formatDate(log.date, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+        title={dayTitle(log.date, locale, width < 360)}
         right={
           <Button
             small
             title={t('common.save')}
             onPress={() => {
-              training.saveLog(log);
-              offerMaxes({ data: training.data, log, before: orig, lang: settings.lang, unit: settings.unit, t, setMax: training.setMax });
+              training.saveLog({ ...log, title: log.title.trim() || orig.title });
+              offerMaxes({
+                data: training.data,
+                log,
+                before: orig,
+                lang: settings.lang,
+                unit: settings.unit,
+                t,
+                setMax: training.setMax,
+              });
+              allowLeave();
               router.back();
             }}
           />
         }
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Field value={log.title} onChangeText={(title) => setLog({ ...log, title })} />
+        <Field
+          value={log.title}
+          onChangeText={(title) => setLog({ ...log, title })}
+          placeholder={t('log.title')}
+          accessibilityLabel={t('log.title')}
+        />
         <Card style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
           <Stat value={logSetCount(log)} label={pluralWord(settings.lang, 'set', logSetCount(log))} />
-          <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('tr.tonnage')} />
-          {log.durationMin ? <Stat value={log.durationMin} label="min" /> : null}
-          {log.rpe ? <Stat value={log.rpe} label="RPE" /> : null}
+          <Stat value={formatTonnage(logTonnage(log), settings.unit)} label={t('log.weekTonnage')} />
+          {log.durationMin ? <Stat value={log.durationMin} label={pluralWord(settings.lang, 'minute', log.durationMin)} /> : null}
+          {log.rpe ? <Stat value={formatNumber(log.rpe)} label="RPE" /> : null}
         </Card>
         <WorkoutEditor exercises={log.exercises} onChange={(exercises) => setLog({ ...log, exercises })} />
+        <LogDetails log={log} onChange={(p) => setLog({ ...log, ...p })} />
         <Field
           label={t('tr.workoutNotes')}
           value={log.notes ?? ''}
@@ -85,28 +122,14 @@ export default function LogDetail() {
             style={{ flex: 1 }}
             onPress={() => setSharing(true)}
           />
-          <Button
-            kind="secondary"
-            icon="repeat-outline"
-            title={t('tr.repeatLast')}
-            style={{ flex: 1 }}
-            onPress={() => {
-              training.startWorkout({
-                date: todayISO(),
-                planId: log.planId,
-                dayId: log.dayId,
-                title: log.title,
-                exercises: log.exercises.map((e) => ({ ...e, id: uid('le'), sets: e.sets.map((s) => ({ ...s, done: false })) })),
-              });
-              router.replace('/workout');
-            }}
-          />
+          <Button kind="secondary" icon="repeat-outline" title={t('tr.repeatLast')} style={{ flex: 1 }} onPress={repeat} />
         </Row>
         <Button
           kind="ghost"
           icon="trash-outline"
           title={t('common.delete')}
           onPress={() => {
+            allowLeave();
             const undo = training.removeWithUndo('log', log.id);
             router.back();
             undoToast(t('undo.log'), t('common.undo'), undo);
@@ -118,7 +141,6 @@ export default function LogDetail() {
         onClose={() => setSharing(false)}
         log={log}
         records={logRecords(training.data, log)}
-        streak={weekStreak(training.data, parseISODate(log.date))}
         customExercises={training.data.customExercises}
       />
     </Screen>

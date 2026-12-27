@@ -49,6 +49,9 @@ AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v) => {
   listeners.forEach((l) => l(reduced));
 });
 
+/** Omezení pohybu mimo vykreslování (v obsluze gest a animací). */
+export const isReducedMotion = () => reduced;
+
 /** Uživatel si v systému zapnul omezení pohybu: místo posouvání a pružin jen krátké prolnutí. */
 export function useReducedMotion() {
   const [v, setV] = useState(reduced);
@@ -59,4 +62,23 @@ export function useReducedMotion() {
     };
   }, []);
   return v;
+}
+
+/**
+ * Spustí náročnou práci (vykreslení nové obrazovky) až po snímku, ve kterém se rozjela animace,
+ * jinak by pohyb do dokončení práce stál. V nativní aplikaci běží animace zvlášť, tam se nečeká.
+ */
+export function afterPaint(run: () => void): () => void {
+  if (Platform.OS !== 'web' || document.hidden) {
+    run();
+    return () => {};
+  }
+  let timer: ReturnType<typeof setTimeout>;
+  const frame = requestAnimationFrame(() => {
+    timer = setTimeout(run);
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
 }

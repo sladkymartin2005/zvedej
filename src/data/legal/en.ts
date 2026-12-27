@@ -21,11 +21,12 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       p: [
         'Account: e-mail, password (encrypted only, we cannot read it), first and last name, date of birth, country because of the age limit, and when you accepted the terms. An account cannot be created without these.',
         'Profile, filled in voluntarily: photo, motto, club, gender, year of birth, age group and weight category, personal records, bodyweight and visibility settings.',
-        'Training: plans, logged sets, maxes, notes, workout ratings and competition history.',
+        'Training: plans, logged sets, maxes, notes, workout ratings, competition history and competitions you plan to attend.',
         'Recovery diary, only if you turn it on: sleep, energy, muscle fatigue, mood, pain or injury. This is health data. Please do not write health information into workout notes, they do not have the same protection.',
         'Challenge and videos: uploaded videos and their previews, captions, likes and reports.',
         'Communication: friendships, coach connections, messages, blocks and reports. We do not read messages. The exception is a message somebody reports: the administrator handling the report will see it.',
         'Technical data: device identifier for notifications, time of last activity, language. Our providers’ servers briefly log the IP address and browser type for security.',
+        'Error report, only when you tap it after the app crashes: a technical description of the error, the screen and the app version, we do not store who sent it with the report. The operator also sees totals (how many people use the app), not who they are.',
       ],
     },
     {
@@ -53,7 +54,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'A hidden profile is visible only to friends, people you send a friend request to, your coach or athletes, people you message with and the administrator.',
         'Friends also see your competition history. They see bodyweight and Sinclair only if you allow it.',
         'A coach you connect with: training diary, maxes, plans, competition results and training videos. Bodyweight and recovery only with separate consent. You end the connection in Settings → My coaches.',
-        'Providers processing data for us: Supabase (database, sign-in, photos; servers in Ireland), Cloudflare (videos, encrypted database backups and bot protection), GitHub (web version and running the backups) and Expo (delivering notifications in the mobile app). They may use the data only on our instructions and under a data processing agreement.',
+        'Providers processing data for us: Supabase (database, sign-in, photos; servers in Ireland), Cloudflare (web version, videos, encrypted database backups and bot protection), GitHub (building the web version, its old address and running the backups), Resend (account confirmation and password reset e-mails) and Expo (delivering notifications in the mobile app). They may use the data only on our instructions and under a data processing agreement.',
         'A message notification contains the sender’s name and the beginning of the message and passes through Apple, Google or your browser vendor. You can turn message notifications off in Settings.',
         'We hand data to authorities only when the law requires it.',
       ],
@@ -71,6 +72,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Workouts from the time when Zvedej could be used without registration: if you do not create an account for them, they are deleted automatically after 90 days without an entry.',
         'Resolved reports, notices of action and appeals: 1 year. Longer only because of an ongoing dispute or an authority.',
         'Device identifier for notifications: until you sign out, at most 180 days without use.',
+        'Error report: 30 days. Record used to limit the number of attempts (which account, what action and when): at most 3 days.',
       ],
     },
     {
@@ -92,7 +94,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '10. E-mails and changes',
       p: [
-        'We send only necessary e-mails: registration confirmation, password reset and outcomes of reports. We send no marketing.',
+        'We send only necessary e-mails: registration confirmation, password reset, e-mail change and outcomes of reports. We send no marketing.',
         'If we change this text substantially, we will tell you in the app before the change takes effect.',
       ],
     },

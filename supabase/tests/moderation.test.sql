@@ -188,3 +188,14 @@ select t.eq('úklid najde jen starou fotku, soubor smazaného účtu a video bez
 select t.login('r1');
 select t.denied('seznam osiřelých souborů uživatel nedostane', $$select * from public.storage_orphans(10)$$, 'permission denied');
 select t.logout();
+
+-- ---------------------------------------------------------------- úklid videí občas trvá déle než 5 s, databáze na něj musí počkat
+truncate net.sent;
+do $$ begin execute (select command from cron.job where jobname = 'zvedej-moderation-sync'); end $$;
+select t.eq('hodinový úklid videí má na odpověď 30 sekund',
+  $$select string_agg(timeout_milliseconds::text, ',') from net.sent where url like '%/moderation-sync'$$, '30000');
+truncate net.sent;
+update public.challenge_videos set hidden = not hidden where id = t.video('autor2');
+select t.eq('přesun skrytého videa má na odpověď 30 sekund',
+  $$select string_agg(timeout_milliseconds::text, ',') from net.sent where url like '%/moderation-sync'$$, '30000');
+update public.challenge_videos set hidden = not hidden where id = t.video('autor2');

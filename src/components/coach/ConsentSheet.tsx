@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { api } from '../../lib/api';
@@ -30,7 +30,7 @@ export function ConsentSheet({ coach, onClose, onDone }: { coach: Profile | null
 
   return (
     <Sheet visible={!!coach} onClose={onClose} title={t('coach.joinTitle')}>
-      <View style={{ paddingHorizontal: 16, gap: 14 }}>
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
         <Row gap={12}>
           <Avatar uri={coach?.avatarUrl} name={name} size={48} />
           <View style={{ flex: 1 }}>
@@ -70,7 +70,7 @@ export function ConsentSheet({ coach, onClose, onDone }: { coach: Profile | null
 function Item({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }) {
   const { colors } = useSettings();
   return (
-    <Row gap={10} style={{ alignItems: 'flex-start' }}>
+    <Row gap={12} style={{ alignItems: 'flex-start' }}>
       <Ionicons name={icon} size={18} color={colors.success} style={{ marginTop: 2 }} />
       <T style={{ flex: 1 }}>{text}</T>
     </Row>

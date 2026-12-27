@@ -2,8 +2,8 @@
 
 ## 1. Co spouští nasazení
 
-- Sloučení do `main` samo sestaví a nasadí web (`deploy-web.yml`). Nově nejdřív proběhnou typy, lint, testy aplikace a testy
-  databáze; když něco neprojde, web se nenasadí.
+- Sloučení do `main` samo sestaví a nasadí web (`deploy-web.yml`). Nejdřív proběhnou typy, lint, testy aplikace, testy databáze a
+  proklikání webu v prohlížečích; když něco neprojde, web se nenasadí. Po nasazení se ověří, že na webu nová verze opravdu běží.
 - Migrace databáze a Edge Functions se samy **nenasazují**.
 - Sestavení pro iPhone a Android se spouští jen ručně přes EAS.
 
@@ -27,7 +27,7 @@ Navazující vydání (hesla u mazání účtu, kontrola videí, soukromí upozo
 
 Mezi kroky a do obnovení stránky nejde ve staré verzi aplikace nahrát video ani smazat účet, ostatní funguje.
 
-Konec vstupu bez registrace, **až budou potvrzovací e-maily chodit všem z vlastní domény** (jinak se nikdo nový nedostane dovnitř):
+Konec vstupu bez registrace (potvrzovací e-maily chodí všem z vlastní domény od 27. 12. 2026, bez nich by se nikdo nový nedostal dovnitř):
 
 1. Do `LEGAL_UPDATED` (`src/data/legal/index.ts`) dát den vydání.
 2. **Aplikace:** sloučit pull request a počkat na zelené „Deploy web“.
@@ -36,6 +36,9 @@ Konec vstupu bez registrace, **až budou potvrzovací e-maily chodit všem z vla
 
 Věková hranice 15 a 16 let: nejdřív **aplikace**, potom **databáze** `20261226100000_min_age.sql`, nakonec smazat Edge Function
 `parent-consent-mail` (Supabase → Edge Functions). Migrace se sama zastaví, kdyby našla údaje o souhlasu rodičů nebo mladší účet.
+
+Hlášení chyb a Správa → Provoz: **databáze** `20261228100000_provoz.sql` a sloučení **aplikace** v libovolném pořadí. Bez migrace
+aplikace jen řekne, že se hlášení nebo přehled nepovedly.
 
 Na co se připravit u prvního vydání:
 - Všichni přihlášení dostanou nové znění podmínek k odsouhlasení (změnilo se datum `LEGAL_UPDATED`).
@@ -65,6 +68,7 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Soubor přejmenovaný na video se nenahraje a aplikace řekne proč
 - [ ] „píše…“ se ukáže druhému účtu v otevřené konverzaci
 - [ ] Upozornění na zprávu s vypnutou volbou „Ukázat text zprávy“ ukáže jen jméno
+- [ ] „Zapomenuté heslo“: odkaz z e-mailu se zeptá na nové heslo a v adrese po otevření nezůstane nic za `#`
 - [ ] Export dat a smazání testovacího účtu: se špatným heslem se nesmaže nic
 - [ ] Supabase → Advisors bez červených položek, Logs bez chyb
 
@@ -74,10 +78,21 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
 - [ ] Zálohy zapnuté
 - [ ] Nový bucket R2 s jurisdikcí EU: Cloudflare → R2 → Create bucket → Specify jurisdiction → European Union, stejné CORS,
       nový klíč, do tajných hodnot `R2_BUCKET` a `R2_JURISDICTION=eu`. Stará videa předem zkopírovat (`rclone copy`)
-- [ ] Vlastní doména a hosting, který umí bezpečnostní hlavičky (třeba Cloudflare Pages). GitHub Pages podle svých podmínek nemají
-      sloužit stránkám, přes které se posílají hesla. Změnit `baseUrl`, Site URL a Redirect URL v Supabase, `APP_URL`, hostname
-      v Turnstile a CORS v R2. Ikona na ploše telefonu zůstane na staré adrese, lidi upozornit předem
+- [x] Vlastní doména **zvedej.com** (koupená 27. 12. 2026) na Cloudflare Pages, který umí bezpečnostní hlavičky (`public/_headers`).
+      GitHub Pages podle svých podmínek nemají sloužit stránkám, přes které se posílají hesla. Postup přesunu:
+      1. Sloučit úpravu: každé nasazení sestaví web dvakrát, do větve `web` pro zvedej.com a do `gh-pages` pro starou adresu.
+      2. Cloudflare → Workers & Pages → Pages → napojit repozitář, produkční větev `web`, příkaz pro sestavení prázdný, náhledy
+         ostatních větví vypnuté. Potom Custom domains → `zvedej.com` a `www.zvedej.com`.
+      3. Supabase → Authentication: Site URL `https://zvedej.com/`, do Redirect URLs přidat `https://zvedej.com/**`, starou nechat.
+         Hostname v Turnstile a CORS v R2 (obě adresy).
+      4. Vyzkoušet na zvedej.com přihlášení, registraci s e-mailem, video a upozornění.
+      5. Teprve potom v `deploy-web.yml` u staré adresy zapnout `EXPO_PUBLIC_MOVED_TO=https://zvedej.com/`, v `src/lib/config.ts`
+         změnit výchozí adresu a do hlídání přidat obě adresy. Stará adresa pak nepřihlášené pošle na novou, přihlášeným ukáže
+         odkaz a dřívější host si nejdřív založí účet. Ikonu na ploše si každý přidá znovu.
 - [ ] Supabase → Authentication: kontrola uniklých hesel (Leaked password protection, jen v tarifu Pro)
+
+- [ ] Vyhledávače: dokud web běží na `github.io`, má zákaz indexování. S vlastní doménou se sám vypne (`scripts/seo.mjs`). Pak
+      přidat web do Google Search Console a poslat `sitemap.xml`
 
 ## 6. iPhone
 

@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { radius } from '../../lib/theme';
 import { ConsentSheet } from '../../components/coach/ConsentSheet';
-import { Avatar, Button, Empty, Header, IconButton, LoadFailed, Loading, Screen, T } from '../../components/ui';
+import { Avatar, Button, Empty, Header, IconButton, LoadFailed, Screen, Skeleton, SkeletonGroup, T } from '../../components/ui';
 import { api } from '../../lib/api';
 import { toast } from '../../lib/dialog';
 import { useAuth } from '../../providers/AuthProvider';
@@ -32,7 +33,14 @@ export default function JoinCoachScreen() {
         failed ? (
           <LoadFailed text={failed} onRetry={reload} />
         ) : (
-          <Loading />
+          <SkeletonGroup>
+            <View style={{ padding: 24, gap: 16, alignItems: 'center' }}>
+              <Skeleton width={88} height={88} r={44} />
+              <Skeleton width="55%" height={27} />
+              <Skeleton width="85%" height={36} />
+              <Skeleton height={48} r={radius.md} />
+            </View>
+          </SkeletonGroup>
         )
       ) : !coach || coach.id === session?.userId ? (
         <Empty icon="alert-circle-outline" text={t('coach.badLink')} />

@@ -59,7 +59,7 @@ export interface Profile {
   isMinor?: boolean;
   /** jen vlastní profil: odsouhlasená verze podmínek */
   termsVersion?: string | null;
-  /** Trenér: má záložku Tým */
+  /** Trenér: má záložku Svěřenci */
   isCoach?: boolean;
   /** Správce: vidí přehled nahlášení */
   isAdmin?: boolean;
@@ -258,6 +258,8 @@ export interface LoggedSet {
   reps: number;
   kg: number;
   done: boolean;
+  /** neúspěšný pokus: zapsaný, ale done je false, takže se nepočítá do tonáže ani rekordů */
+  failed?: boolean;
 }
 
 export interface LoggedExercise {
@@ -300,7 +302,10 @@ export interface Meet {
   /** YYYY-MM-DD */
   date: string;
   name: string;
+  /** město */
   place: string;
+  /** pořádající klub; undefined = zapsaný dřív, než se ukládal */
+  organizer?: string;
   /** klub, za který závodil (id ze seznamu ČSV, nebo vlastní název) */
   clubId: number | null;
   clubName: string | null;
@@ -317,6 +322,20 @@ export interface Meet {
   updatedAt: string;
 }
 
+/** Závod z kalendáře svazu, u kterého si člověk zapnul odpočet. Čte ho i databáze (remind_meets) kvůli upozorněním. */
+export interface GoingMeet {
+  /** id akce v kalendáři svazu */
+  id: string;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  endDate: string | null;
+  place: string | null;
+  /** false = označení zrušené */
+  going: boolean;
+  updatedAt: string;
+}
+
 export type PrOrigin = Partial<Record<'snatch' | 'cleanJerk', { own: number; shown: number }>>;
 
 export interface CustomDrill {
@@ -325,13 +344,21 @@ export interface CustomDrill {
   group: 'warm' | 'mobility' | 'stretch' | 'activation';
 }
 
+export interface CustomExercise {
+  id: string;
+  name: string;
+  /** odebraný z nabídky; zůstává kvůli názvům ve starých trénincích a plánech */
+  hidden?: boolean;
+  updatedAt?: string;
+}
+
 export interface TrainingData {
   version: 1;
   plans: TrainingPlan[];
   logs: WorkoutLog[];
   /** tréninková maxima v kg dle exerciseId */
   maxes: Record<string, number>;
-  customExercises: { id: string; name: string }[];
+  customExercises: CustomExercise[];
   /** cviky přidané uživatelem do sekce „Moje maxima“ (i bez zadané hodnoty) */
   maxLifts?: string[];
   /** deník regenerace (zdravotní údaje – jen s výslovným souhlasem) */
@@ -350,9 +377,11 @@ export interface TrainingData {
   customDrills?: CustomDrill[];
   /** historie vlastních závodů */
   meets?: Meet[];
+  /** závody, na které jede (odpočet a upozornění) */
+  goingMeets?: GoingMeet[];
   /** osobáky v profilu převzaté ze závodů: co tam bylo předtím (own) a co jsme zapsali (shown) */
   prOrigin?: PrOrigin;
-  /** kdy se naposled změnila jedna položka (max:<cvik>, consent, share) – pro spojení dvou zařízení */
+  /** kdy se naposled změnila jedna položka (max:<cvik>, consent, share) nebo smazal den deníku (well:<datum>) – pro spojení dvou zařízení */
   stamps?: Record<string, string>;
   updatedAt: string;
 }
@@ -476,6 +505,22 @@ export interface ModerationAppeal {
   userBanned: boolean;
   /** video, kterého se rozhodnutí týkalo (dočasný odkaz jen pro správce) */
   videoUrl?: string | null;
+}
+
+/** Přehled provozu pro správce: jen součty, žádná jména. */
+export interface AdminOverview {
+  accounts: number;
+  guests: number;
+  newAccounts7: number;
+  active7: number;
+  active30: number;
+  videos30: number;
+  openReports: number;
+  dbMb: number;
+  /** naplánované úlohy, které za poslední den aspoň jednou selhaly */
+  failedJobs: string[];
+  /** nahlášené chyby aplikace, stejné dohromady */
+  errors: { message: string; count: number; last: string; screen: string | null; app: string | null; stack: string | null }[];
 }
 
 /** Denní záznam regenerace. Škály 1–5: čím víc, tím lépe (5 = výborně / nic nebolí). */

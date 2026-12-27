@@ -1,35 +1,48 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ErrorBoundaryProps } from 'expo-router';
-import * as Linking from 'expo-linking';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { FEEDBACK_EMAIL } from '../lib/config';
+import Constants from 'expo-constants';
+import React, { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api } from '../lib/api';
+import { HAS_BACKEND } from '../lib/config';
+import { currentLang } from '../lib/currentLang';
+import { errorReport } from '../lib/errorReport';
+import { translate, type TKey } from '../lib/i18n';
 import { radius, rounded } from '../lib/theme';
 
 /**
  * Obrazovka při neočekávané chybě (místo prázdné stránky). Nesmí záviset na providerech
- * (mohly spadnout i ony), proto má vlastní styly a text česky i anglicky.
+ * (mohly spadnout i ony), proto má vlastní styly a jazyk si bere mimo ně.
  */
 export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
+  const [sent, setSent] = useState<'no' | 'busy' | 'yes' | 'failed'>('no');
+  // adresu si pamatujeme hned: po pádu ji router přepíše na úvodní
+  const [path] = useState(() => (Platform.OS === 'web' && typeof location !== 'undefined' ? location.pathname : ''));
+  const t = (key: TKey) => translate(currentLang(), key);
+  // posílá se jen po klepnutí a bez údaje, kdo to byl
   const report = () => {
-    if (!FEEDBACK_EMAIL) return;
-    const body = encodeURIComponent(`${error?.name}: ${error?.message}\n\n${String(error?.stack ?? '').slice(0, 1500)}`);
-    Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Zvedej – chyba aplikace')}&body=${body}`);
+    setSent('busy');
+    api
+      .reportError(errorReport(error, path, Platform.OS, Constants.expoConfig?.version ?? ''))
+      .then(() => setSent('yes'))
+      .catch(() => setSent('failed'));
   };
   return (
     <View style={styles.wrap}>
       <Ionicons name="barbell-outline" size={44} color="#A50F15" style={styles.icon} />
-      <Text style={styles.title}>Něco se pokazilo</Text>
-      <Text style={styles.text}>Tvoje tréninky jsou v bezpečí – ukládají se průběžně. Zkus to prosím znovu.</Text>
-      <Text style={styles.sub}>Something went wrong. Your workouts are safe – please try again.</Text>
+      <Text style={styles.title}>{t('common.error')}</Text>
+      <Text style={styles.text}>{t('crash.text')}</Text>
       <Pressable accessibilityRole="button" onPress={retry} style={styles.btn}>
-        <Text style={styles.btnText}>Zkusit znovu</Text>
+        <Text style={styles.btnText}>{t('common.retry')}</Text>
       </Pressable>
-      {FEEDBACK_EMAIL ? (
-        <Pressable accessibilityRole="button" onPress={report} style={styles.link}>
-          <Text style={styles.linkText}>Nahlásit chybu</Text>
+      {!HAS_BACKEND ? null : sent === 'yes' ? (
+        <Text style={styles.sub}>{t('crash.reported')}</Text>
+      ) : (
+        <Pressable accessibilityRole="button" onPress={report} disabled={sent === 'busy'} style={styles.link}>
+          <Text style={styles.linkText}>{t('crash.report')}</Text>
         </Pressable>
-      ) : null}
+      )}
+      {sent === 'failed' ? <Text style={styles.sub}>{t('crash.reportFailed')}</Text> : null}
       <Text style={styles.detail} numberOfLines={3}>
         {error?.message}
       </Text>
@@ -47,5 +60,5 @@ const styles = StyleSheet.create({
   btnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   link: { padding: 10 },
   linkText: { color: '#A50F15', fontWeight: '700' },
-  detail: { marginTop: 12, fontSize: 12, color: '#9DB0CC', textAlign: 'center' },
+  detail: { marginTop: 12, fontSize: 12, color: '#51617E', textAlign: 'center' },
 });

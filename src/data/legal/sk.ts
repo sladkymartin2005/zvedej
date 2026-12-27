@@ -21,11 +21,12 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
       p: [
         'Účet: e-mail, heslo (len v zašifrovanej podobe, nevieme ho prečítať), meno, priezvisko, dátum narodenia, krajina kvôli vekovej hranici a čas súhlasu s podmienkami. Bez nich sa účet založiť nedá.',
         'Profil, ktorý vyplníš dobrovoľne: fotka, motto, klub, pohlavie, ročník, veková a hmotnostná kategória, osobáky, telesná hmotnosť a nastavenie viditeľnosti.',
-        'Tréningy: plány, zapísané nástupy, maximá, poznámky, hodnotenie tréningu a história pretekov.',
+        'Tréningy: plány, zapísané nástupy, maximá, poznámky, hodnotenie tréningu, história pretekov a preteky, na ktoré ideš.',
         'Denník regenerácie, len keď ho zapneš: spánok, energia, únava svalov, nálada, bolesť alebo zranenie. To sú údaje o zdraví. Zdravotné údaje prosím nepíš do poznámok k tréningu, tie takú ochranu nemajú.',
         'Výzva a videá: nahrané videá a ich náhľady, popisky, lajky a nahlásenia.',
         'Komunikácia: priateľstvá, spojenie s trénerom, správy, blokovanie a nahlásenia. Správy nečítame. Výnimkou je správa, ktorú niekto nahlási: tú uvidí správca, ktorý nahlásenie rieši.',
         'Technické údaje: identifikátor zariadenia pre upozornenia, čas poslednej aktivity, jazyk. Servery našich dodávateľov si kvôli bezpečnosti krátko zaznamenajú IP adresu a typ prehliadača.',
+        'Hlásenie chyby, len keď naň po páde aplikácie klepneš: technický popis chyby, obrazovka a verzia aplikácie, pri hlásení neukladáme, kto ho poslal. Prevádzkovateľ vidí aj súčty (koľko ľudí aplikáciu používa), nie kto to je.',
       ],
     },
     {
@@ -53,7 +54,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Skrytý profil uvidia len priatelia, ľudia, ktorým pošleš žiadosť o priateľstvo, tvoj tréner alebo zverenci, ľudia, s ktorými si píšeš, a správca.',
         'Priatelia uvidia aj históriu pretekov. Telesnú hmotnosť a Sinclair uvidia len vtedy, keď to povolíš.',
         'Tréner, ku ktorému sa pripojíš: denník tréningov, maximá, plány, výsledky pretekov a tréningové videá. Hmotnosť a regeneráciu len so zvláštnym súhlasom. Spojenie zrušíš v Nastavenia → Moji tréneri.',
-        'Dodávatelia, ktorí pre nás údaje spracúvajú: Supabase (databáza, prihlásenie, fotky; servery v Írsku), Cloudflare (videá, šifrované zálohy databázy a ochrana proti robotom), GitHub (webová verzia a spúšťanie záloh) a Expo (doručenie upozornení v mobilnej aplikácii). Údaje smú použiť len podľa našich pokynov a na základe zmluvy o spracúvaní.',
+        'Dodávatelia, ktorí pre nás údaje spracúvajú: Supabase (databáza, prihlásenie, fotky; servery v Írsku), Cloudflare (webová verzia, videá, šifrované zálohy databázy a ochrana proti robotom), GitHub (zostavenie webovej verzie, jej stará adresa a spúšťanie záloh), Resend (e-maily s potvrdením účtu a obnovou hesla) a Expo (doručenie upozornení v mobilnej aplikácii). Údaje smú použiť len podľa našich pokynov a na základe zmluvy o spracúvaní.',
         'Upozornenie na správu obsahuje meno odosielateľa a začiatok správy a prechádza cez Apple, Google alebo výrobcu prehliadača. Upozornenia na správy vypneš v Nastaveniach.',
         'Úradom údaje odovzdáme, len keď nám to ukladá zákon.',
       ],
@@ -71,6 +72,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Tréningy z čias, keď sa Zvedej dalo používať bez registrácie: ak si k nim nezaložíš účet, po 90 dňoch bez zápisu sa zmažú samy.',
         'Vybavené nahlásenia, oznámenia o zásahu a odvolania: 1 rok. Dlhšie len kvôli prebiehajúcemu sporu alebo úradu.',
         'Identifikátor zariadenia pre upozornenia: do odhlásenia, najdlhšie 180 dní bez použitia.',
+        'Hlásenie chyby: 30 dní. Záznam na obmedzenie počtu pokusov (ktorý účet, aká akcia a kedy): najdlhšie 3 dni.',
       ],
     },
     {
@@ -92,7 +94,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '10. E-maily a zmeny',
       p: [
-        'Posielame len nutné e-maily: potvrdenie registrácie, obnovu hesla a vybavenie nahlásenia. Reklamu neposielame.',
+        'Posielame len nutné e-maily: potvrdenie registrácie, obnovu hesla, zmenu e-mailu a vybavenie nahlásenia. Reklamu neposielame.',
         'Keď tento text podstatne zmeníme, dáme ti vedieť v aplikácii skôr, ako zmena začne platiť.',
       ],
     },

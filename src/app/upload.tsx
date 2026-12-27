@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
-import { Banner, Button, Card, Field, Header, IconButton, Row, Screen, T } from '../components/ui';
+import { Banner, Button, Card, Field, Header, IconButton, ProgressBar, Row, Screen, T } from '../components/ui';
 import { api } from '../lib/api';
 import { ABORTED } from '../lib/api/r2';
 import { toast } from '../lib/dialog';
@@ -15,7 +15,7 @@ import { currentMonthKey, formatMonth } from '../lib/date';
 import type { ChallengeTheme } from '../lib/types';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
-import { radius, rounded } from '../lib/theme';
+import { NIGHT, radius, rounded } from '../lib/theme';
 
 /** Největší video, které se na webu smí nahrát bez zmenšení (větší má moc vysoký datový tok). */
 const RAW_MAX_MB = 20;
@@ -166,7 +166,7 @@ function UploadScreenInner() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Header left={<IconButton name="close" onPress={() => router.back()} label={t('common.close')} />} title={t('ch.upload')} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
         {theme && (
           <Card>
             <T v="label" muted>
@@ -219,13 +219,13 @@ function UploadScreenInner() {
             <T v="small" muted>
               {t('ch.rightsHint')}
             </T>
-            {error && <Banner icon="alert-circle-outline" text={error} />}
+            {error && <Banner error text={error} />}
             {uploading && (
-              <View style={{ gap: 6 }}>
+              <View style={{ gap: 8 }}>
                 <T v="small" muted>
                   {compressing ? t('ch.compressing') : t('ch.uploading')} {Math.round(progress * 100)} %
                 </T>
-                <ProgressBar value={progress} />
+                <ProgressBar value={progress} height={8} />
               </View>
             )}
             {uploading ? (
@@ -251,21 +251,8 @@ function Preview({ uri, playing }: { uri: string; playing: boolean }) {
     else player.pause();
   }, [playing, player]);
   return (
-    <View style={{ height: 380, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: '#000' }}>
+    <View style={{ height: 380, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: NIGHT.bg }}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />
-    </View>
-  );
-}
-
-function ProgressBar({ value }: { value: number }) {
-  const { colors } = useSettings();
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
-      style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.primarySoft, overflow: 'hidden' }}
-    >
-      <View style={{ width: `${Math.round(value * 100)}%`, height: 8, backgroundColor: colors.primary }} />
     </View>
   );
 }

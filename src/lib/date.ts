@@ -106,6 +106,12 @@ export function formatDate(iso: string | null | undefined, locale: string, opts?
   return new Intl.DateTimeFormat(locale, opts ?? { day: 'numeric', month: 'numeric', year: 'numeric' }).format(d);
 }
 
+/** Den do nadpisu: „Pondělí 21. prosince“, na úzkém displeji „Po 21. prosince“. */
+export function dayTitle(iso: string, locale: string, narrow = false) {
+  const s = formatDate(iso, locale, { weekday: narrow ? 'short' : 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function relativeDays(iso: string) {
   const d = parseISODate(iso);
   const t = parseISODate(todayISO());

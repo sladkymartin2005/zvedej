@@ -1,20 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { api } from '../../lib/api';
+import { VIDEO_MAX_MB as MAX_MB, VIDEO_MAX_SECONDS } from '../../lib/config';
 import { canCompressVideo, compressVideo, lastCompressFailure } from '../../lib/compressVideo';
 import { confirm, notify } from '../../lib/dialog';
-import { FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, NIGHT, radius, rounded } from '../../lib/theme';
 import type { TrainingVideo, WorkoutComment } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Avatar, Button, Card, LoadFailed, Row, T, WEB_ONE_ROW, webNoOutline } from '../ui';
 import { errorText } from '../../lib/errors';
+import { AnimatedRows } from '../AnimatedRows';
+import { HitArea } from '../HitArea';
 import { useAttempt } from '../../hooks/useRemote';
-
-const MAX_MB = 80;
 
 /**
  * Zpětná vazba k tréninku: komentáře svěřence a trenéra a videa nástupů.
@@ -66,7 +67,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
   };
 
   const addVideo = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: 60 });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: VIDEO_MAX_SECONDS });
     if (r.canceled || !r.assets?.[0]) return;
     const a = r.assets[0];
     const pickLimit = canCompressVideo() ? 4 * MAX_MB : MAX_MB; // na webu se větší video nejdřív zmenší
@@ -103,7 +104,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
   return (
     <View style={{ gap: 12 }}>
       {/* videa nástupů */}
-      <Card style={{ gap: 10 }}>
+      <Card style={{ gap: 12 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={8}>
             <Ionicons name="videocam" size={18} color={colors.primaryText} />
@@ -119,7 +120,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
           </T>
         ) : (
           videos.map((v) => (
-            <View key={v.id} style={{ gap: 6 }}>
+            <View key={v.id} style={{ gap: 8 }}>
               <VideoBox uri={v.url} />
               <Row style={{ justifyContent: 'space-between' }}>
                 <T v="caption" muted>
@@ -168,61 +169,67 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
             {isAthlete ? t('coach.commentsEmptyAthlete') : t('coach.commentsEmptyCoach')}
           </T>
         ) : (
-          comments.map((c) => {
-            const mine = c.authorId === me;
-            return (
-              <View key={c.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-                <Avatar uri={c.authorAvatar} name={c.authorName} size={32} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Row gap={6}>
-                    <T v="small" style={{ fontFamily: FONTS.bold }}>
-                      {c.authorName}
+          <AnimatedRows style={{ gap: 12 }}>
+            {comments.map((c) => {
+              const mine = c.authorId === me;
+              return (
+                <View key={c.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                  <Avatar uri={c.authorAvatar} name={c.authorName} size={32} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Row gap={8}>
+                      <T v="small" style={{ fontFamily: FONTS.bold }}>
+                        {c.authorName}
+                      </T>
+                      {c.authorId !== athleteId && (
+                        <View
+                          style={{
+                            backgroundColor: colors.primarySoft,
+                            ...rounded(radius.xs),
+                            paddingHorizontal: 8,
+                            paddingVertical: 1,
+                          }}
+                        >
+                          <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold, fontSize: 12 }}>
+                            {t('coach.coachBadge')}
+                          </T>
+                        </View>
+                      )}
+                      <T v="caption" muted>
+                        {time(c.createdAt)}
+                      </T>
+                    </Row>
+                    <T style={{ lineHeight: 21 }} selectable>
+                      {c.body}
                     </T>
-                    {c.authorId !== athleteId && (
-                      <View
-                        style={{
-                          backgroundColor: colors.primarySoft,
-                          ...rounded(radius.xs),
-                          paddingHorizontal: 6,
-                          paddingVertical: 1,
+                    {mine && (
+                      <Pressable
+                        accessibilityRole="button"
+                        hitSlop={14}
+                        style={{ alignSelf: 'flex-start' }}
+                        onPress={async () => {
+                          if (
+                            !(await confirm(t('common.confirmDelete'), {
+                              ok: t('common.delete'),
+                              cancel: t('common.cancel'),
+                              destructive: true,
+                            }))
+                          )
+                            return;
+                          if (!(await attempt(api.deleteComment(c.id)))) return;
+                          setComments((l) => (l ?? []).filter((x) => x.id !== c.id));
                         }}
                       >
-                        <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold, fontSize: 12 }}>
-                          {t('coach.coachBadge')}
+                        <HitArea slop={14} />
+                        <T v="caption" muted>
+                          {t('common.delete')}
                         </T>
-                      </View>
+                      </Pressable>
                     )}
-                    <T v="caption" muted>
-                      {time(c.createdAt)}
-                    </T>
-                  </Row>
-                  <T style={{ lineHeight: 21 }} selectable>
-                    {c.body}
-                  </T>
-                  {mine && (
-                    <Pressable
-                      onPress={async () => {
-                        if (
-                          !(await confirm(t('common.confirmDelete'), {
-                            ok: t('common.delete'),
-                            cancel: t('common.cancel'),
-                            destructive: true,
-                          }))
-                        )
-                          return;
-                        if (!(await attempt(api.deleteComment(c.id)))) return;
-                        setComments((l) => (l ?? []).filter((x) => x.id !== c.id));
-                      }}
-                    >
-                      <T v="caption" muted>
-                        {t('common.delete')}
-                      </T>
-                    </Pressable>
-                  )}
+                  </View>
                 </View>
-              </View>
-            );
-          })
+              );
+            })}
+          </AnimatedRows>
         )}
         <Row gap={8} style={{ alignItems: 'flex-end' }}>
           <TextInput
@@ -244,9 +251,9 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                 borderColor: colors.border,
                 backgroundColor: colors.bg,
                 color: colors.text,
-                paddingHorizontal: 14,
-                paddingTop: 11,
-                paddingBottom: 11,
+                paddingHorizontal: 16,
+                paddingTop: 12,
+                paddingBottom: 12,
                 fontSize: 16,
               },
               webNoOutline,
@@ -266,7 +273,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="send" size={19} color="#FFF" />
+            <Ionicons name="send" size={19} color={FLAG.white} />
           </Pressable>
         </Row>
       </Card>
@@ -279,7 +286,7 @@ function VideoBox({ uri }: { uri: string }) {
     p.loop = false;
   });
   return (
-    <View style={{ height: 260, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: '#000' }}>
+    <View style={{ height: 260, ...rounded(radius.lg), overflow: 'hidden', backgroundColor: NIGHT.bg }}>
       <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />
     </View>
   );

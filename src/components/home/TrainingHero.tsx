@@ -1,14 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
 import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
-import { plural, type TKey } from '../../lib/i18n';
+import type { TKey } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
-import { BRAND, FONTS, radius, rounded } from '../../lib/theme';
-import { activePlan, copyRoutine, dayForDate, dayLabel, planWeek, weekStreak, workoutFromDay } from '../../lib/training';
+import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { activePlan, copyRoutine, dayForDate, dayLabel, logForDate, planWeek, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatWeight, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -28,7 +28,7 @@ function nextDay(plan: TrainingPlan, now: Date) {
 
 /**
  * Červená karta nahoře na úvodní stránce: co mě dnes čeká a tlačítko pro start.
- * Stavy: rozpracovaný trénink / dnešní trénink / volno / bez plánu.
+ * Stavy: rozpracovaný trénink / dnes už hotovo / dnešní trénink / volno / bez plánu.
  */
 export function TrainingHero() {
   const { t, settings, locale } = useSettings();
@@ -39,8 +39,8 @@ export function TrainingHero() {
   const now = parseISODate(today);
   const plan = activePlan(data);
   const day = plan ? dayForDate(plan, now) : null;
+  const done = logForDate(data, today);
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
-  const streak = weekStreak(data);
   const date = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const start = (p: TrainingPlan, d: PlanDay) => {
@@ -54,6 +54,11 @@ export function TrainingHero() {
       warmup: d.warmup ? { name: d.warmup.name, items: copyRoutine(d.warmup).items, done: [] } : null,
     });
     router.push('/workout');
+  };
+
+  const nextText = (p: TrainingPlan) => {
+    const next = nextDay(p, now);
+    return next ? <Text style={styles.sub}>{t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) })}</Text> : null;
   };
 
   let eyebrow: string;
@@ -70,6 +75,20 @@ export function TrainingHero() {
         title={t('tr.continue')}
         onPress={() => router.push('/workout')}
         style={styles.start}
+        textColor={BRAND}
+      />
+    );
+  } else if (plan && done) {
+    eyebrow = date;
+    title = t('home.doneTitle');
+    body = nextText(plan);
+    action = (
+      <Button
+        kind="secondary"
+        icon="checkmark-circle-outline"
+        title={t('home.openLog')}
+        onPress={() => router.push(`/log/${done.id}`)}
+        style={styles.light}
         textColor={BRAND}
       />
     );
@@ -102,10 +121,9 @@ export function TrainingHero() {
     );
     action = <Button icon="play" title={t('tr.start')} onPress={() => start(plan, day)} style={styles.start} textColor={BRAND} />;
   } else if (plan) {
-    const next = nextDay(plan, now);
     eyebrow = date;
     title = t('tr.restTitle');
-    body = next ? <Text style={styles.sub}>{t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) })}</Text> : null;
+    body = nextText(plan);
     action = (
       <Button
         kind="secondary"
@@ -131,15 +149,7 @@ export function TrainingHero() {
     );
   }
 
-  const footer =
-    plan && !active
-      ? [
-          plan.weeks ? t('tr.weekOfTotal', { n: planWeek(plan, now), total: plan.weeks }) : null,
-          streak > 0 ? `${plural(settings.lang, 'week', streak)} ${t('cel.inRow')}` : null,
-        ]
-          .filter(Boolean)
-          .join(', ')
-      : null;
+  const footer = plan?.weeks && !active ? t('tr.weekOfTotal', { n: planWeek(plan, now), total: plan.weeks }) : null;
 
   return (
     <View style={styles.card}>
@@ -166,23 +176,23 @@ export function TrainingHero() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 22, paddingTop: 20 },
-  eyebrow: { color: 'rgba(255,255,255,0.72)', fontSize: 14, fontWeight: '500' },
-  title: { color: '#FFF', fontFamily: FONTS.black, fontSize: 30, lineHeight: 36, letterSpacing: -0.5, marginTop: 4 },
+  card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 24, paddingTop: 20 },
+  eyebrow: { color: 'rgba(255,255,255,0.78)', fontSize: 13, fontWeight: '500' },
+  title: { color: FLAG.white, fontFamily: FONTS.black, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, marginTop: 4 },
   sub: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21, marginTop: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   chip: {
     backgroundColor: 'rgba(255,255,255,0.13)',
     borderRadius: radius.pill,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     maxWidth: '100%',
   },
-  chipText: { color: '#FFF', fontSize: 13.5, fontWeight: '600' },
+  chipText: { color: FLAG.white, fontSize: 13, fontWeight: '600' },
   chipMuted: { color: 'rgba(255,255,255,0.78)', fontWeight: '500' },
   actionDesktop: { alignSelf: 'flex-start', minWidth: 240 },
-  start: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
-  light: { minHeight: 52, ...rounded(radius.md), backgroundColor: '#FFFFFF' },
-  footer: { color: 'rgba(255,255,255,0.78)', fontSize: 12.5, textAlign: 'center', marginTop: 12 },
-  link: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 2, marginBottom: -12, paddingVertical: 12 },
+  start: { minHeight: 52, ...rounded(radius.md), backgroundColor: FLAG.white },
+  light: { minHeight: 52, ...rounded(radius.md), backgroundColor: FLAG.white },
+  footer: { color: 'rgba(255,255,255,0.78)', fontSize: 12, textAlign: 'center', marginTop: 12 },
+  link: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 2, marginBottom: -12, paddingVertical: 12 },
 });

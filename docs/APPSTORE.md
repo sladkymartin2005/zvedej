@@ -7,13 +7,13 @@ jako další lokalizace). Při změně názvu aplikace je potřeba upravit náze
 
 | Pole v App Store Connect | URL |
 | --- | --- |
-| Zásady ochrany osobních údajů (Privacy Policy URL) | https://sladkymartin2005.github.io/zvedej/legal/privacy |
-| Podpora (Support URL) | https://sladkymartin2005.github.io/zvedej/legal/contact |
-| Marketingová stránka (nepovinné) | https://sladkymartin2005.github.io/zvedej/ |
-| Podmínky použití (do popisu / EULA) | https://sladkymartin2005.github.io/zvedej/legal/terms |
+| Zásady ochrany osobních údajů (Privacy Policy URL) | https://zvedej.com/legal/privacy |
+| Podpora (Support URL) | https://zvedej.com/legal/contact |
+| Marketingová stránka (nepovinné) | https://zvedej.com/ |
+| Podmínky použití (do popisu / EULA) | https://zvedej.com/legal/terms |
 
-Google Play navíc chce odkaz na smazání účtu: https://sladkymartin2005.github.io/zvedej/legal/deletion (v aplikaci Nastavení → Smazat účet).
-Pravidla komunity a výzvy: https://sladkymartin2005.github.io/zvedej/legal/rules
+Google Play navíc chce odkaz na smazání účtu: https://zvedej.com/legal/deletion (v aplikaci Nastavení → Smazat účet).
+Pravidla komunity a výzvy: https://zvedej.com/legal/rules
 
 ## Název a podtitul
 
@@ -99,7 +99,7 @@ měsíční výzva s videi a hlasováním. Při registraci se podle země a data
 Obsah od uživatelů (profily, zprávy, videa) lze nahlásit (⋯ → Nahlásit) a uživatele zablokovat.
 Nahlášení vyřizuje správce v Nastavení → Správa. Smazání účtu: Nastavení → Smazat účet.
 
-Režim trenéra: Tréninky → Tým. Trenér pozve svěřence odkazem/QR kódem a přiřazuje plány.
+Režim trenéra: Tréninky → Svěřenci. Trenér pozve svěřence odkazem/QR kódem a přiřazuje plány.
 
 Aplikace není oficiální aplikací Českého svazu vzpírání; kalendář závodů a novinky přebírá
 z veřejných RSS webu vzpirani.cz s odkazem na zdroj.

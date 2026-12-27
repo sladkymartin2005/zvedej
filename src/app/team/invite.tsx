@@ -3,14 +3,14 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, Share, View } from 'react-native';
 import { QrCode } from '../../components/coach/QrCode';
-import { Avatar, Banner, Button, Card, Header, IconButton, Row, Screen, SearchBar, T } from '../../components/ui';
+import { Avatar, Banner, Button, Card, Empty, Header, IconButton, Row, Screen, SearchBar, T } from '../../components/ui';
 import { api } from '../../lib/api';
 import { joinLink } from '../../lib/coach';
 import { notify, toast } from '../../lib/dialog';
 import type { Profile } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
-import { radius, rounded } from '../../lib/theme';
+import { FLAG, radius, rounded } from '../../lib/theme';
 import { errorText } from '../../lib/errors';
 
 /** Pozvání svěřenců: odkaz, QR kód do posilovny a vyhledání podle jména. */
@@ -20,7 +20,8 @@ export default function InviteScreen() {
   const me = session?.userId ?? '';
   const link = joinLink(me);
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<Profile[]>([]);
+  /** null = ještě se nehledalo */
+  const [results, setResults] = useState<Profile[] | null>(null);
   const [linked, setLinked] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function InviteScreen() {
           <T v="small" muted style={{ textAlign: 'center' }}>
             {t('coach.qrHint')}
           </T>
-          <View style={{ padding: 10, backgroundColor: '#FFF', ...rounded(radius.lg) }}>
+          <View style={{ padding: 12, backgroundColor: FLAG.white, ...rounded(radius.lg) }}>
             <QrCode value={link} size={210} />
           </View>
           <Row style={{ alignSelf: 'stretch' }}>
@@ -86,11 +87,12 @@ export default function InviteScreen() {
           </Row>
         </Card>
 
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 12 }}>
           <T v="h3">{t('coach.findAthlete')}</T>
           <SearchBar value={q} onChangeText={setQ} placeholder={t('coach.searchPh')} />
+          {q.trim().length >= 2 && results?.length === 0 ? <Empty icon="search-outline" text={t('csv.noResults')} /> : null}
           {q.trim().length >= 2 &&
-            results.map((p) => {
+            results?.map((p) => {
               const name = `${p.firstName} ${p.lastName}`.trim();
               const done = linked.has(p.id);
               return (

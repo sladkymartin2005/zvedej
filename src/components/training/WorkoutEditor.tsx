@@ -1,17 +1,22 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { exerciseName } from '../../data/exercises';
+import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
-import { lastWeightFor } from '../../lib/training';
+import { undoToast } from '../../lib/dialog';
+import { isLogged, lastWeightFor, withResult } from '../../lib/training';
 import type { LoggedExercise } from '../../lib/types';
 import { formatNumber, formatWeight } from '../../lib/units';
 import { adjustUndone, exerciseSuggestion, heavier, lowReadiness } from '../../lib/suggest';
 import { radius, rounded } from '../../lib/theme';
-import { spring, useReducedMotion } from '../../lib/motion';
+import { Glide } from '../../lib/glide';
+import { RowKeys } from '../../lib/rowKeys';
 import { plural } from '../../lib/i18n';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
+import { AnimatedRows } from '../AnimatedRows';
+import { FADE, GlideView, type Track } from '../GlideView';
 import { Button, Card, IconButton, Row, T } from '../ui';
 import { ExercisePicker } from './ExercisePicker';
 import { SetSheet } from './SchemeSheet';
@@ -34,13 +39,46 @@ export function WorkoutEditor({
 }) {
   const { t, colors, settings, tap } = useSettings();
   const { data } = useTraining();
+  // na nejmenších telefonech by se váha vedle dvou koleček zalomila, tužka ustoupí
+  const narrow = useWindowDimensions().width < 360;
   const [edit, setEdit] = useState<{ exId: string; i: number } | null>(null);
   const [picker, setPicker] = useState(false);
   // návrhy, které uživatel použil nebo zavřel
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+  const [rowKeys] = useState(() => new RowKeys());
+  const remove = useUndoRemove(exercises, onChange);
 
   const patchEx = (exId: string, fn: (e: LoggedExercise) => LoggedExercise) =>
     onChange(exercises.map((e) => (e.id === exId ? fn(e) : e)));
+
+  const latest = useRef({ exercises, onChange });
+  useEffect(() => {
+    latest.current = { exercises, onChange };
+  });
+  /** odebere nástup hned, ukliknutí jde vrátit na původní místo */
+  const removeSet = (exId: string, i: number) => {
+    const removed = exercises.find((e) => e.id === exId)?.sets[i];
+    if (!removed) return;
+    rowKeys.remove(exId, i);
+    patchEx(exId, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== i) }));
+    undoToast(t('undo.item', { name: `${t('tr.setN')} ${i + 1}` }), t('common.undo'), () => {
+      const now = latest.current;
+      now.onChange(
+        now.exercises.map((e) => (e.id === exId ? { ...e, sets: [...e.sets.slice(0, i), removed, ...e.sets.slice(i)] } : e)),
+      );
+    });
+  };
+
+  /** druhé klepnutí na stejný výsledek ho zruší */
+  const mark = (exId: string, i: number, result: 'done' | 'failed') => {
+    const set = exercises.find((e) => e.id === exId)?.sets[i];
+    if (!set) return;
+    const off = result === 'done' ? set.done : !!set.failed;
+    tap(off || result === 'failed' ? 'light' : 'success');
+    patchEx(exId, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? withResult(y, off ? null : result) : y)) }));
+    // oprava výsledku už zapsaného pokusu pauzu znovu nespouští
+    if (!isLogged(set)) onSetDone?.(exId, i);
+  };
 
   const editing = edit ? exercises.find((e) => e.id === edit.exId) : null;
   const editingSet = editing && edit ? editing.sets[edit.i] : null;
@@ -49,7 +87,7 @@ export function WorkoutEditor({
   let current: { exId: string; i: number } | null = null;
   if (focus)
     for (const e of exercises) {
-      const i = e.sets.findIndex((s) => !s.done);
+      const i = e.sets.findIndex((s) => !isLogged(s));
       if (i >= 0) {
         current = { exId: e.id, i };
         break;
@@ -57,139 +95,166 @@ export function WorkoutEditor({
     }
 
   return (
-    <View style={{ gap: 12 }}>
-      {exercises.map((e) => {
-        const name = exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName);
-        const doneCount = e.sets.filter((s) => s.done).length;
-        return (
-          <Card key={e.id}>
-            <Row>
-              <View style={{ flex: 1 }}>
-                <T style={{ fontSize: 19, fontWeight: '800', lineHeight: 25 }}>{name}</T>
-                {e.note ? <T v="small">{e.note}</T> : null}
-                <Pulse trigger={doneCount}>
-                  <T
-                    v="caption"
-                    muted={doneCount < e.sets.length}
-                    color={doneCount === e.sets.length && e.sets.length ? colors.success : undefined}
-                  >
-                    {doneCount}/{plural(settings.lang, 'set', e.sets.length)}
-                  </T>
-                </Pulse>
-              </View>
-              {/* rychlé odškrtnutí všech nástupů cviku (např. když se zapisuje až po tréninku) */}
-              {e.sets.length > 0 && doneCount < e.sets.length && (
-                <IconButton
-                  name="checkmark-done"
-                  size={22}
-                  color={colors.success}
-                  label={t('ql.tickAll')}
-                  onPress={() => {
-                    tap('success');
-                    patchEx(e.id, (x) => ({ ...x, sets: x.sets.map((st) => ({ ...st, done: true })) }));
-                  }}
-                />
-              )}
-              <IconButton
-                name="trash-outline"
-                size={20}
-                color={colors.textMuted}
-                onPress={() => onChange(exercises.filter((x) => x.id !== e.id))}
-              />
-            </Row>
-            {suggestDate && !dismissed.has(e.id)
-              ? (() => {
-                  const sug = exerciseSuggestion(data, e, suggestDate);
-                  // při nízké připravenosti nepřidáváme
-                  if (!sug || (sug.kind === 'up' && lowReadiness(data, suggestDate) !== null)) return null;
-                  const close = () => setDismissed((d) => new Set(d).add(e.id));
-                  return (
-                    <Row
-                      gap={8}
-                      style={{
-                        backgroundColor: sug.kind === 'up' ? colors.primarySoft : colors.surface,
-                        ...rounded(radius.md),
-                        paddingVertical: 8,
-                        paddingHorizontal: 10,
-                      }}
+    <>
+      <AnimatedRows style={{ gap: 12 }}>
+        {exercises.map((e) => {
+          const name = exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName);
+          const doneCount = e.sets.filter(isLogged).length;
+          const failedCount = e.sets.filter((s) => s.failed).length;
+          const keys = rowKeys.of(e.id, e.sets.length);
+          return (
+            <Card key={e.id}>
+              <AnimatedRows style={{ gap: 12 }}>
+                <Row>
+                  <View style={{ flex: 1 }}>
+                    <T v="h3" color={colors.text}>
+                      {name}
+                    </T>
+                    {e.note ? <T v="small">{e.note}</T> : null}
+                    <T
+                      v="caption"
+                      tabular
+                      muted={doneCount < e.sets.length}
+                      color={doneCount === e.sets.length && e.sets.length ? colors.successText : undefined}
                     >
-                      <Ionicons
-                        name={sug.kind === 'up' ? 'trending-up' : 'pause-circle-outline'}
-                        size={18}
-                        color={sug.kind === 'up' ? colors.success : colors.textMuted}
-                      />
-                      <T v="small" style={{ flex: 1 }}>
-                        {sug.kind === 'up'
-                          ? t('sug.up', {
-                              what: `${sug.rpe === null ? '' : `RPE ${formatNumber(sug.rpe)}, `}${formatWeight(sug.lastKg, settings.unit)}`,
-                            })
-                          : t('sug.hold', { kg: formatWeight(sug.lastKg, settings.unit) })}
-                      </T>
-                      {sug.kind === 'up' && (
-                        <Button
-                          small
-                          title={`+${formatWeight(sug.deltaKg, settings.unit)}`}
-                          onPress={() => {
-                            tap('success');
-                            patchEx(e.id, (x) => adjustUndone(x, heavier));
-                            close();
+                      {doneCount}/{plural(settings.lang, 'set', e.sets.length)}
+                      {failedCount ? `, ${plural(settings.lang, 'failed', failedCount)}` : ''}
+                    </T>
+                  </View>
+                  {/* rychlé odškrtnutí všech nástupů cviku (např. když se zapisuje až po tréninku) */}
+                  {e.sets.length > 0 && doneCount < e.sets.length && (
+                    <IconButton
+                      name="checkmark-done"
+                      size={22}
+                      color={colors.success}
+                      label={t('ql.tickAll')}
+                      onPress={() => {
+                        tap('success');
+                        patchEx(e.id, (x) => ({ ...x, sets: x.sets.map((st) => (isLogged(st) ? st : withResult(st, 'done'))) }));
+                      }}
+                    />
+                  )}
+                  <IconButton
+                    name="trash-outline"
+                    size={20}
+                    color={colors.textMuted}
+                    label={t('common.delete')}
+                    onPress={() => remove(e.id, name)}
+                  />
+                </Row>
+                {suggestDate && !dismissed.has(e.id)
+                  ? (() => {
+                      const sug = exerciseSuggestion(data, e, suggestDate);
+                      // při nízké připravenosti nepřidáváme
+                      if (!sug || (sug.kind === 'up' && lowReadiness(data, suggestDate) !== null)) return null;
+                      const close = () => setDismissed((d) => new Set(d).add(e.id));
+                      return (
+                        <Row
+                          gap={8}
+                          style={{
+                            backgroundColor: sug.kind === 'up' ? colors.primarySoft : colors.surface,
+                            ...rounded(radius.md),
+                            paddingVertical: 8,
+                            paddingHorizontal: 12,
                           }}
-                        />
-                      )}
-                      <IconButton name="close" size={18} color={colors.textMuted} label={t('common.close')} onPress={close} />
-                    </Row>
-                  );
-                })()
-              : null}
-            {e.sets.map((s, i) => (
-              <SetRow
-                key={i}
-                dim={!!focus && s.done}
-                current={current?.exId === e.id && current.i === i}
-                ring={colors.primary}
-                style={[styles.setRow, { backgroundColor: s.done ? colors.primarySoft : colors.bg, borderColor: colors.border }]}
-              >
-                <T v="small" muted style={{ width: 26 }}>
-                  {i + 1}.
-                </T>
-                <Pressable style={{ flex: 1 }} onPress={() => setEdit({ exId: e.id, i })}>
-                  <Row gap={6}>
-                    <T v="h3" style={{ fontVariant: ['tabular-nums'] }}>
-                      {s.reps} ×
+                        >
+                          <Ionicons
+                            name={sug.kind === 'up' ? 'trending-up' : 'pause-circle-outline'}
+                            size={18}
+                            color={sug.kind === 'up' ? colors.success : colors.textMuted}
+                          />
+                          <T v="small" style={{ flex: 1 }}>
+                            {sug.kind === 'up'
+                              ? t('sug.up', {
+                                  what: `${sug.rpe === null ? '' : `RPE ${formatNumber(sug.rpe)}, `}${formatWeight(sug.lastKg, settings.unit)}`,
+                                })
+                              : t('sug.hold', { kg: formatWeight(sug.lastKg, settings.unit) })}
+                          </T>
+                          {sug.kind === 'up' && (
+                            <Button
+                              small
+                              title={`+${formatWeight(sug.deltaKg, settings.unit)}`}
+                              onPress={() => {
+                                tap('success');
+                                patchEx(e.id, (x) => adjustUndone(x, heavier));
+                                close();
+                              }}
+                            />
+                          )}
+                          <IconButton name="close" size={18} color={colors.textMuted} label={t('common.close')} onPress={close} />
+                        </Row>
+                      );
+                    })()
+                  : null}
+                {e.sets.map((s, i) => (
+                  <SetRow
+                    key={keys[i]}
+                    dim={!!focus && isLogged(s)}
+                    current={current?.exId === e.id && current.i === i}
+                    ring={colors.primary}
+                    style={[
+                      styles.setRow,
+                      { backgroundColor: s.done ? colors.primarySoft : colors.bg, borderColor: colors.border },
+                    ]}
+                  >
+                    <T v="small" muted style={{ width: narrow ? 18 : 26 }}>
+                      {i + 1}.
                     </T>
-                    <T v="h3" color={colors.primaryText} style={{ fontVariant: ['tabular-nums'] }}>
-                      {formatWeight(s.kg, settings.unit)}
-                    </T>
-                    <Ionicons name="create-outline" size={14} color={colors.textMuted} />
-                  </Row>
-                </Pressable>
-                <SetCheck
-                  done={s.done}
-                  color={colors.primary}
-                  onToggle={() => {
-                    tap(s.done ? 'light' : 'success');
-                    patchEx(e.id, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, done: !y.done } : y)) }));
-                    if (!s.done) onSetDone?.(e.id, i);
-                  }}
-                />
-              </SetRow>
-            ))}
-            <Button
-              small
-              kind="ghost"
-              icon="add"
-              title={t('tr.addSet')}
-              onPress={() =>
-                patchEx(e.id, (x) => {
-                  const last = x.sets.at(-1) ?? { reps: 3, kg: lastWeightFor(data, x.exerciseId) ?? 20, done: false };
-                  return { ...x, sets: [...x.sets, { ...last, done: false }] };
-                })
-              }
-            />
-          </Card>
-        );
-      })}
-      <Button kind="secondary" icon="add" title={t('tr.addExercise')} onPress={() => setPicker(true)} />
+                    <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => setEdit({ exId: e.id, i })}>
+                      <Row gap={8}>
+                        <T v="h3" muted={s.failed} style={s.failed && styles.struck}>
+                          {s.reps} ×
+                        </T>
+                        <T v="h3" color={s.failed ? colors.textMuted : colors.primaryText} style={s.failed && styles.struck}>
+                          {formatWeight(s.kg, settings.unit)}
+                        </T>
+                        {!narrow && <Ionicons name="create-outline" size={14} color={colors.textMuted} />}
+                      </Row>
+                    </Pressable>
+                    <SetCheck
+                      kind="failed"
+                      on={!!s.failed}
+                      label={`${t('tr.failed')} ${i + 1}`}
+                      onToggle={() => mark(e.id, i, 'failed')}
+                    />
+                    <SetCheck
+                      kind="done"
+                      on={s.done}
+                      label={`${t('tr.succeeded')} ${i + 1}`}
+                      onToggle={() => mark(e.id, i, 'done')}
+                    />
+                  </SetRow>
+                ))}
+                <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <Button
+                    small
+                    kind="ghost"
+                    icon="add"
+                    title={t('tr.addSet')}
+                    onPress={() =>
+                      patchEx(e.id, (x) => {
+                        const last = x.sets.at(-1) ?? { reps: 3, kg: lastWeightFor(data, x.exerciseId) ?? 20, done: false };
+                        return { ...x, sets: [...x.sets, withResult(last, null)] };
+                      })
+                    }
+                  />
+                  {/* ukliknutý nástup je vždy ten poslední */}
+                  {e.sets.length > 1 && (
+                    <Button
+                      small
+                      kind="ghost"
+                      icon="remove"
+                      title={t('tr.removeSet')}
+                      onPress={() => removeSet(e.id, e.sets.length - 1)}
+                    />
+                  )}
+                </Row>
+              </AnimatedRows>
+            </Card>
+          );
+        })}
+        <Button kind="secondary" icon="add" title={t('tr.addExercise')} onPress={() => setPicker(true)} />
+      </AnimatedRows>
 
       <ExercisePicker
         visible={picker}
@@ -221,13 +286,15 @@ export function WorkoutEditor({
             ...x,
             // změna váhy se propíše i do dalších nezapsaných sérií
             sets: x.sets.map((y, j) =>
-              j === edit.i ? { ...y, reps, kg } : j > edit.i && !y.done && y.kg === x.sets[edit.i].kg ? { ...y, kg } : y,
+              j === edit.i ? { ...y, reps, kg } : j > edit.i && !isLogged(y) && y.kg === x.sets[edit.i].kg ? { ...y, kg } : y,
             ),
           }))
         }
-        onDelete={() => edit && patchEx(edit.exId, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== edit.i) }))}
+        onDelete={() => {
+          if (edit) removeSet(edit.exId, edit.i);
+        }}
       />
-    </View>
+    </>
   );
 }
 
@@ -240,7 +307,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   check: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', top: 0, left: 0, width: 36, height: 36, borderRadius: 18, borderWidth: 2 },
+  struck: { textDecorationLine: 'line-through' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   focusRing: { position: 'absolute', top: -1, left: -1, right: -1, bottom: -1, borderWidth: 2, ...rounded(radius.md + 1) },
   checkFill: {
     position: 'absolute',
@@ -254,85 +322,49 @@ const styles = StyleSheet.create({
   },
 });
 
+/** kroužky jsou 8 px od sebe, jejich dotykové plochy se nesmí překrývat */
+const CHECK_SLOP = { top: 8, bottom: 8, left: 4, right: 4 };
+
+/** kroužek se pod prstem zmáčkne; hodnota = stisk 0–1 */
+const PRESS: Track = { input: [0, 1], scale: [1, 0.88] };
+const MARK: Track = { input: [0, 0.4, 1], opacity: [0, 1, 1], scale: [0.5, 0.7, 1] };
+
 /**
- * Odškrtnutí série: kroužek se při dotyku hned zmáčkne a fajfka „naskočí“ s malým pružným překmitem.
- * Animace jde přerušit (rychlé dvojí klepnutí plynule otočí směr). Bez vibrace navíc.
+ * Výsledek pokusu, úspěšný (fajfka) nebo neúspěšný (křížek): kroužek se při dotyku hned zmáčkne a značka v něm vyroste.
+ * Animace jde přerušit (rychlé dvojí klepnutí plynule otočí směr).
  */
-function SetCheck({ done, color, onToggle }: { done: boolean; color: string; onToggle: () => void }) {
-  const reduce = useReducedMotion();
-  const [press] = useState(() => new Animated.Value(1));
-  const [mark] = useState(() => new Animated.Value(done ? 1 : 0));
-  // potvrzovací puls: po odškrtnutí se od kroužku rozběhne slábnoucí vlna
-  const [wave] = useState(() => new Animated.Value(1));
-  const was = useRef(done);
-  useEffect(() => {
-    const fresh = done && !was.current;
-    was.current = done;
-    if (!fresh || reduce) return;
-    wave.setValue(0);
-    Animated.timing(wave, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start();
-  }, [done, wave, reduce]);
-  useEffect(() => {
-    if (reduce) {
-      Animated.timing(mark, { toValue: done ? 1 : 0, duration: 120, useNativeDriver: true }).start();
-      return;
-    }
-    spring(mark, done ? 1 : 0, done ? { response: 0.32, damping: 0.6 } : { response: 0.2 }).start();
-  }, [done, mark, reduce]);
+function SetCheck({ kind, on, label, onToggle }: { kind: 'done' | 'failed'; on: boolean; label: string; onToggle: () => void }) {
+  const { colors } = useSettings();
+  const failed = kind === 'failed';
+  // povedený pokus zeleně, nepovedený červeně
+  const fill = failed ? colors.primary : colors.success;
+  const line = failed ? colors.primaryText : colors.success;
+  const [press] = useState(() => new Glide(0, 0.01));
+  const [mark] = useState(() => new Glide(on ? 1 : 0, 0.005));
+  useEffect(() => mark.to(on ? 1 : 0, { response: on ? 0.28 : 0.2, fade: true }), [on, mark]);
   return (
     <Pressable
       accessibilityRole="checkbox"
-      aria-checked={done}
-      hitSlop={10}
-      onPressIn={() => !reduce && spring(press, 0.86, { response: 0.15 }).start()}
-      onPressOut={() => !reduce && spring(press, 1, { response: 0.3 }).start()}
+      aria-checked={on}
+      accessibilityLabel={label}
+      hitSlop={CHECK_SLOP}
+      onPressIn={() => press.to(1, { response: 0.15 })}
+      onPressOut={() => press.to(0, { response: 0.28 })}
       onPress={onToggle}
     >
-      <HitArea slop={10} />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.ring,
-          {
-            borderColor: color,
-            opacity: wave.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
-            transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [1, 2] }) }],
-          },
-        ]}
-      />
-      <Animated.View style={[styles.check, { borderColor: color, transform: [{ scale: press }] }]}>
-        <Animated.View
-          style={[
-            styles.checkFill,
-            {
-              backgroundColor: color,
-              opacity: mark.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }),
-              transform: [{ scale: reduce ? 1 : mark.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
-            },
-          ]}
-        >
-          <Ionicons name="checkmark" size={20} color="#FFF" />
-        </Animated.View>
-      </Animated.View>
+      <HitArea slop={CHECK_SLOP} />
+      <GlideView glide={press} track={PRESS} style={[styles.check, { borderColor: line }]}>
+        {/* prázdný křížek je vidět i před klepnutím, aby se kroužky nepletly */}
+        {failed && <Ionicons name="close" size={20} color={line} />}
+        <GlideView glide={mark} track={MARK} style={[styles.checkFill, { backgroundColor: fill }]}>
+          <Ionicons name={failed ? 'close' : 'checkmark'} size={20} color={failed ? colors.onPrimary : colors.bg} />
+        </GlideView>
+      </GlideView>
     </Pressable>
   );
 }
 
-const NATIVE = Platform.OS !== 'web';
-
-/** Při změně hodnoty prvek krátce „pulzne“ (zvětší se a pružně vrátí) – potvrzení, že se něco započítalo. */
-function Pulse({ trigger, children }: { trigger: number; children: React.ReactNode }) {
-  const reduce = useReducedMotion();
-  const [s] = useState(() => new Animated.Value(1));
-  const first = useRef(trigger);
-  useEffect(() => {
-    if (first.current === trigger || reduce) return;
-    first.current = trigger;
-    s.setValue(1.12);
-    spring(s, 1, { response: 0.35, damping: 0.55 }).start();
-  }, [trigger, s, reduce]);
-  return <Animated.View style={{ alignSelf: 'flex-start', transform: [{ scale: s }] }}>{children}</Animated.View>;
-}
+const DIM: Track = { input: [0, 1], opacity: [1, 0.75] };
 
 /**
  * Řádek série při tréninku: hotové ustoupí (ztlumí se), aktuální dostane obrys,
@@ -351,19 +383,17 @@ function SetRow({
   style: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
-  const reduce = useReducedMotion();
-  const [o] = useState(() => new Animated.Value(dim ? 0.55 : 1));
-  const [f] = useState(() => new Animated.Value(current ? 1 : 0));
-  useEffect(() => {
-    Animated.timing(o, { toValue: dim ? 0.55 : 1, duration: reduce ? 0 : 260, useNativeDriver: NATIVE }).start();
-  }, [dim, o, reduce]);
-  useEffect(() => {
-    Animated.timing(f, { toValue: current ? 1 : 0, duration: reduce ? 0 : 220, useNativeDriver: NATIVE }).start();
-  }, [current, f, reduce]);
+  const [away] = useState(() => new Glide(dim ? 1 : 0, 0.005));
+  const [focus] = useState(() => new Glide(current ? 1 : 0, 0.005));
+  useEffect(() => away.to(dim ? 1 : 0, { response: 0.3, fade: true }), [dim, away]);
+  useEffect(() => focus.to(current ? 1 : 0, { response: 0.3, fade: true }), [current, focus]);
   return (
-    <Animated.View style={[style, { flexDirection: 'row', alignItems: 'center', gap: 8, opacity: o }]}>
-      <Animated.View pointerEvents="none" style={[styles.focusRing, { borderColor: ring, opacity: f }]} />
-      {children}
-    </Animated.View>
+    // vnější obal patří posunu v seznamu, ztlumení má vlastní vrstvu
+    <View>
+      <GlideView glide={away} track={DIM} style={[style, styles.line]}>
+        <GlideView glide={focus} track={FADE} pointerEvents="none" style={[styles.focusRing, { borderColor: ring }]} />
+        {children}
+      </GlideView>
+    </View>
   );
 }

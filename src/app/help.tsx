@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, Header, IconButton, Row, Screen, SearchBar, SwapIcon, T } from '../components/ui';
-import { HELP } from '../data/help';
-import { BRAND, FONTS, radius, rounded } from '../lib/theme';
+import { helpFor } from '../data/help';
+import { BRAND, FLAG, FONTS, radius, rounded } from '../lib/theme';
 import { startTour } from '../lib/tour';
 import { useSettings } from '../providers/SettingsProvider';
 
@@ -12,16 +12,18 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 /** Nastavení → Návod: kompletní návod k ovládání aplikace + spuštění prohlídky. */
 export default function HelpScreen() {
-  const { t, colors } = useSettings();
+  const { t, colors, settings } = useSettings();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>('start');
   const nq = norm(q.trim());
-  const sections = HELP.map((s) => ({
-    ...s,
-    items: s.items.filter(
-      (i) => !(i.nativeOnly && Platform.OS === 'web') && (!nq || norm(`${s.title} ${i.q} ${i.a}`).includes(nq)),
-    ),
-  })).filter((s) => s.items.length > 0);
+  const sections = helpFor(settings.lang)
+    .map((s) => ({
+      ...s,
+      items: s.items.filter(
+        (i) => !(i.nativeOnly && Platform.OS === 'web') && (!nq || norm(`${s.title} ${i.q} ${i.a}`).includes(nq)),
+      ),
+    }))
+    .filter((s) => s.items.length > 0);
 
   return (
     <Screen>
@@ -30,10 +32,10 @@ export default function HelpScreen() {
         title={t('help.title')}
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 10 }}>
-          <Row gap={10}>
-            <Ionicons name="compass" size={26} color="#FFF" />
-            <T v="h3" color="#FFF" style={{ flex: 1 }}>
+        <View style={{ backgroundColor: colors.primary, ...rounded(radius.lg), padding: 16, gap: 12 }}>
+          <Row gap={12}>
+            <Ionicons name="compass" size={26} color={FLAG.white} />
+            <T v="h3" color={FLAG.white} style={{ flex: 1 }}>
               {t('help.tourTitle')}
             </T>
           </Row>
@@ -48,16 +50,11 @@ export default function HelpScreen() {
               router.back();
               setTimeout(() => startTour(1), 400);
             }}
-            style={{ backgroundColor: '#FFF' }}
+            style={{ backgroundColor: FLAG.white }}
             textColor={BRAND}
           />
         </View>
-        <Button
-          kind="secondary"
-          icon="refresh"
-          title={t('help.welcomeAgain')}
-          onPress={() => router.push('/welcome')}
-        />
+        <Button kind="secondary" icon="refresh" title={t('help.welcomeAgain')} onPress={() => router.push('/welcome')} />
         <SearchBar value={q} onChangeText={setQ} placeholder={t('help.search')} />
         {sections.map((s) => {
           const isOpen = !!nq || open === s.id;
@@ -70,7 +67,7 @@ export default function HelpScreen() {
                 accessibilityRole="button"
                 aria-expanded={isOpen}
                 onPress={() => setOpen(isOpen ? null : s.id)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}
               >
                 <View
                   style={{
@@ -90,9 +87,9 @@ export default function HelpScreen() {
                 <SwapIcon name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
               </Pressable>
               {isOpen && (
-                <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 12 }}>
+                <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
                   {s.items.map((i) => (
-                    <View key={i.q} style={{ gap: 3 }}>
+                    <View key={i.q} style={{ gap: 4 }}>
                       <T style={{ fontFamily: FONTS.bold }}>{i.q}</T>
                       <T v="small" muted style={{ lineHeight: 20 }}>
                         {i.a}

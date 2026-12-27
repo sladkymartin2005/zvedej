@@ -1,14 +1,21 @@
 import { sinclairTotal } from './categories';
 import { categorize } from './rss';
-import type { Gender, Meet, Profile, PrOrigin } from './types';
-import { formatNumber, formatWeight, type Unit } from './units';
+import type { FeedItem, Gender, Meet, Profile, PrOrigin } from './types';
+import { organizer, shortPlace } from './place';
+import { formatFixed, formatNumber, formatSinclair, formatWeight, toDisplay, type Unit } from './units';
 
 export type MeetLift = 'snatch' | 'cleanJerk' | 'total';
-/** Výkony a body Sinclairu, křivky grafu. */
-export type MeetMetric = MeetLift | 'sinclair';
+/** Výkony, body Sinclairu a tělesná hmotnost, křivky grafu. */
+export type MeetMetric = MeetLift | 'sinclair' | 'weight';
 export const MEET_LIFTS: MeetLift[] = ['snatch', 'cleanJerk', 'total'];
-export const MEET_METRICS: MeetMetric[] = [...MEET_LIFTS, 'sinclair'];
-export const LIFT_LABEL = { snatch: 'pr.snatch', cleanJerk: 'pr.cj', total: 'pr.total', sinclair: 'pr.sinclair' } as const;
+export const MEET_METRICS: MeetMetric[] = [...MEET_LIFTS, 'sinclair', 'weight'];
+export const LIFT_LABEL = {
+  snatch: 'pr.snatch',
+  cleanJerk: 'pr.cj',
+  total: 'pr.total',
+  sinclair: 'pr.sinclair',
+  weight: 'meet.weight',
+} as const;
 
 /** Dvojboj = trh + nadhoz. Bez platného pokusu v jedné disciplíně dvojboj není. */
 export function meetTotal(m: Pick<Meet, 'snatch' | 'cleanJerk'>): number | null {
@@ -36,15 +43,15 @@ export function meetPoints(m: Meet, gender: Gender | null): Lifts {
 
 export function meetValue(m: Meet, metric: MeetMetric, gender: Gender | null): number | null {
   if (metric === 'sinclair') return meetSinclair(m, gender);
+  if (metric === 'weight') return m.bodyweight ?? null;
   return metric === 'total' ? meetTotal(m) : m[metric];
 }
 
-/** Sinclair má vždy jedno desetinné místo (308,0), aby čísla ve sloupci lícovala. */
 export function formatMetric(v: number | null, metric: MeetMetric, unit: Unit, opts?: { suffix?: boolean }) {
   if (!v) return '–';
-  return metric === 'sinclair'
-    ? formatNumber(v, 1).replace(/^\d+$/, `$&${formatNumber(0.5, 1)[1]}0`)
-    : formatWeight(v, unit, opts);
+  // hmotnost na setiny jako na vážení, výkony na celá kila
+  if (metric === 'weight') return `${formatNumber(toDisplay(v, unit), 2)}${opts?.suffix === false ? '' : ` ${unit}`}`;
+  return metric === 'sinclair' ? formatSinclair(v) : formatWeight(v, unit, opts);
 }
 
 export function metricText(m: Meet, metric: MeetMetric, gender: Gender | null, unit: Unit) {
@@ -80,6 +87,18 @@ export function yearBests(meets: Meet[]): Record<'snatch' | 'cleanJerk', string 
     return best?.id ?? null;
   };
   return { snatch: top('snatch'), cleanJerk: top('cleanJerk') };
+}
+
+/** U kterých závodů má graf při rozestupu `step` číslo, aby se nepřekrývala. Vybraný (`cur`) ho má vždy, jinak se počítá od nejnovějšího. */
+export function chartLabels(count: number, step: number, cur: number, width = 50): boolean[] {
+  const every = Math.max(1, Math.ceil(width / step));
+  return Array.from({ length: count }, (_, i) => i === cur || ((count - 1 - i) % every === 0 && Math.abs(i - cur) >= every));
+}
+
+/** Číslo do grafu: bez jednotky, hmotnost jen na jedno desetinné místo, ať se v něm dá vyznat. */
+export function chartValue(v: number, metric: MeetMetric, unit: Unit) {
+  if (metric === 'sinclair') return formatSinclair(v);
+  return metric === 'weight' ? formatFixed(toDisplay(v, unit), 1) : formatWeight(v, unit, { suffix: false });
 }
 
 /** Sinclairy k maximům roku: každý výkon podle hmotnosti ze závodu, kde padl, dvojboj je jejich součet. */
@@ -150,4 +169,16 @@ export function profilePrs(profile: Pick<Profile, 'prSnatch' | 'prCleanJerk'>, m
     next[lift] = { own, shown };
   }
   return { patch, origin: next };
+}
+
+/** Závody vybrané z kalendáře dřív, než se ukládal pořádající klub: doplní ho. Kde pořadatele někdo smazal, zůstane prázdný. */
+export function fillOrganizers(meets: Meet[], events: FeedItem[]): Meet[] {
+  return meets.flatMap((m) => {
+    if (m.organizer !== undefined) return [];
+    const e = events.find((x) => x.title === m.name && x.date === m.date);
+    const club = organizer(e?.place);
+    if (!club) return [];
+    // u některých adres se dřív jako místo uložil celý název klubu
+    return [{ ...m, organizer: club, place: m.place === club ? (shortPlace(e?.place) ?? m.place) : m.place }];
+  });
 }

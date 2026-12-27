@@ -7,10 +7,16 @@ import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import {
   clonePlan,
+  coachPlanId,
+  isLogged,
   mergeAssignedPlans,
   withActivePlan,
   withArchivedPlan,
+  withCustomExercise,
+  withoutCustomExercise,
+  withoutWellness,
   withPlanFrom,
+  withRenamedExercise,
   lastActivity,
   workoutMinutes,
 } from '../lib/training';
@@ -18,6 +24,7 @@ import { TrainingStore } from '../lib/trainingStore';
 import type {
   CustomDrill,
   LoggedExercise,
+  GoingMeet,
   Meet,
   PrOrigin,
   Routine,
@@ -74,6 +81,9 @@ interface Ctx {
   /** odebere přidaný cvik z maxim (včetně zadané hodnoty) */
   removeMaxLift: (exerciseId: string) => void;
   addCustomExercise: (name: string) => string;
+  renameCustomExercise: (id: string, name: string) => void;
+  /** odebere cvik z nabídky; vrací funkci, která ho vrátí zpátky */
+  removeCustomExercise: (id: string) => () => void;
   startWorkout: (w: Omit<ActiveWorkout, 'id' | 'startedAt' | 'lastAt'>) => void;
   updateActive: (fn: (w: ActiveWorkout) => ActiveWorkout) => void;
   /** spustí čas připraveného tréninku (notStarted) */
@@ -86,6 +96,8 @@ interface Ctx {
   syncCoachPlans: () => Promise<void>;
   /** deník regenerace */
   saveWellness: (e: WellnessEntry) => void;
+  /** smaže jeden den; vrací funkci, která ho vrátí zpátky */
+  deleteWellness: (date: string) => () => void;
   /** souhlas se zpracováním údajů o zdraví; odvolání smaže všechny záznamy */
   setWellnessConsent: (on: boolean) => void;
   setWellnessShareCoach: (on: boolean) => void;
@@ -97,6 +109,8 @@ interface Ctx {
   deleteCustomDrill: (id: string) => void;
   /** historie vlastních závodů */
   saveMeet: (m: Meet) => void;
+  /** závody z kalendáře se zapnutým odpočtem */
+  saveGoing: (change: (list: GoingMeet[] | undefined) => GoingMeet[]) => void;
   setPrOrigin: (o: PrOrigin) => void;
   /**
    * Smazání s možností vrátit: záznam hned zmizí, opravdu se smaže až po pár sekundách.
@@ -148,7 +162,11 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
     if (userId === 'anon') return;
     try {
       const assigned = await api.myAssignedPlans();
-      if (store.loadedFor === userId) store.mutate((d) => mergeAssignedPlans(d, assigned));
+      if (store.loadedFor !== userId) return;
+      // plány, které svěřenec smazal, se smažou i na serveru (bez signálu to vyjde příště)
+      const deleted = new Set(store.getSnapshot().data.deleted);
+      for (const a of assigned) if (deleted.has(coachPlanId(a))) api.dropAssignedPlan(a.id).catch(() => {});
+      store.mutate((d) => mergeAssignedPlans(d, assigned));
     } catch {
       // bez signálu – plány od trenéra se stáhnou příště
     }
@@ -269,6 +287,11 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         n.delete(id);
         return n;
       });
+    const saveWellness = (e: WellnessEntry) =>
+      mutate((d) => ({
+        ...d,
+        wellness: [...(d.wellness ?? []).filter((w) => w.date !== e.date), { ...e, updatedAt: new Date().toISOString() }],
+      }));
     return {
       data: visible,
       syncState,
@@ -333,9 +356,17 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           };
         }),
       addCustomExercise: (name) => {
-        const id = uid('cx');
-        mutate((d) => ({ ...d, customExercises: [...d.customExercises, { id, name: name.trim() }] }));
+        const { id } = withCustomExercise(store.getSnapshot().data, name);
+        mutate((d) => withCustomExercise(d, name, id).data);
         return id;
+      },
+      renameCustomExercise: (id, name) => mutate((d) => withRenamedExercise(d, id, name)),
+      removeCustomExercise: (id) => {
+        const before = data.customExercises.find((c) => c.id === id);
+        mutate((d) => withoutCustomExercise(d, id));
+        return () => {
+          if (before) mutate((d) => withCustomExercise(d, before.name).data);
+        };
       },
       startWorkout: (w) => {
         const now = new Date().toISOString();
@@ -360,7 +391,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           planId: active.planId,
           dayId: active.dayId,
           title: active.title,
-          exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length > 0),
+          exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter(isLogged) })).filter((e) => e.sets.length > 0),
           warmup: active.warmup && active.warmup.done.length > 0 ? active.warmup.name : undefined,
           durationMin: workoutMinutes(active),
           createdAt: new Date().toISOString(),
@@ -398,6 +429,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           ...d,
           meets: [...(d.meets ?? []).filter((x) => x.id !== m.id), { ...m, updatedAt: new Date().toISOString() }],
         })),
+      saveGoing: (change) => mutate((d) => ({ ...d, goingMeets: change(d.goingMeets) })),
       setPrOrigin: (prOrigin) => mutate((d) => ({ ...d, prOrigin })),
       saveLog: (log) =>
         mutate((d) => ({
@@ -405,11 +437,14 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
           logs: [...d.logs.filter((l) => l.id !== log.id), { ...log, updatedAt: new Date().toISOString() }],
         })),
       deleteLog: (id) => mutate((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id), deleted: [...(d.deleted ?? []), id] })),
-      saveWellness: (e) =>
-        mutate((d) => ({
-          ...d,
-          wellness: [...(d.wellness ?? []).filter((w) => w.date !== e.date), { ...e, updatedAt: new Date().toISOString() }],
-        })),
+      saveWellness,
+      deleteWellness: (date) => {
+        const before = data.wellness?.find((w) => w.date === date);
+        mutate((d) => withoutWellness(d, date));
+        return () => {
+          if (before) saveWellness(before);
+        };
+      },
       setWellnessConsent: (on) =>
         mutate((d) =>
           on
@@ -419,10 +454,12 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       setWellnessShareCoach: (on) => mutate((d) => ({ ...d, wellnessShareCoach: on, stamps: stamped(d, 'share') })),
       removeWithUndo: (kind, id) => {
         setHidden((h) => new Set(h).add(id));
+        const fromCoach = kind === 'plan' && data.plans.some((p) => p.id === id && p.fromCoach);
         const run = () => {
           removals.current.delete(id);
           remove(kind, id);
           unhide(id);
+          if (fromCoach) syncCoachPlans();
         };
         removals.current.set(id, { timer: setTimeout(run, UNDO_MS), run });
         return () => {
@@ -441,7 +478,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       },
       syncCoachPlans,
     };
-  }, [visible, syncState, ready, active, mutate, setActivePersist, store, syncCoachPlans, commitRemovals]);
+  }, [data, visible, syncState, ready, active, mutate, setActivePersist, store, syncCoachPlans, commitRemovals]);
 
   return <TrainingContext.Provider value={value}>{children}</TrainingContext.Provider>;
 }

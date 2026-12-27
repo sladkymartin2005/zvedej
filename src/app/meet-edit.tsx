@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
@@ -18,7 +18,7 @@ import { ClubBadge } from '../components/ClubBadge';
 import { ClubSheet } from '../components/ClubSheet';
 import { isMedal, Medal, MEDALS } from '../components/Medal';
 import { SlotNumber } from '../components/SlotNumber';
-import { Button, Empty, Header, IconButton, ListItem, Loading, Row, Screen, SearchBar, Sheet, T } from '../components/ui';
+import { Banner, Button, Empty, Header, IconButton, ListItem, Loading, Row, Screen, SearchBar, Sheet, T } from '../components/ui';
 import { useFeed } from '../hooks/useFeed';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { categoriesFor, formatCategory } from '../lib/categories';
@@ -28,7 +28,7 @@ import { toast, undoToast } from '../lib/dialog';
 import { uid } from '../lib/id';
 import { formatMetric, givesMedals, MAX_KG, meetSinclair, meetTotal } from '../lib/meets';
 import { matchesSearch } from '../lib/search';
-import { shortPlace } from '../lib/place';
+import { organizer, shortPlace } from '../lib/place';
 import { categorize, isNonCompetition } from '../lib/rss';
 import { FONTS } from '../lib/theme';
 import type { FeedItem, Meet, Profile } from '../lib/types';
@@ -53,7 +53,7 @@ export default function MeetEdit() {
   const [orig, setOrig] = useState<Meet | null>(null);
   const saved = ready && id && !orig ? data.meets?.find((m) => m.id === id) : undefined;
   if (saved) setOrig(saved);
-  if (!ready || !profile || saved) return <Loading />;
+  if (!ready || !profile || saved) return <Loading like="line" />;
   if (id && !orig)
     return (
       <Screen>
@@ -135,6 +135,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       rank: medals || !isMedal(m.rank) ? m.rank : null,
       name,
       place,
+      organizer: m.organizer?.trim() ?? '',
       note: m.note?.trim() || undefined,
     });
     allowLeave();
@@ -162,11 +163,11 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {err ? (
-          <T color={colors.accentText} style={{ paddingHorizontal: 20, paddingTop: 12 }}>
-            {err}
-          </T>
+          <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
+            <Banner error text={err} />
+          </View>
         ) : null}
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <InputLine
             label={t('pr.snatch')}
             unit={unit}
@@ -209,6 +210,12 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
               {m.name || t('meet.pick')}
             </T>
           </Line>
+          <InputLine
+            label={t('meet.organizer')}
+            value={m.organizer ?? ''}
+            maxLength={120}
+            onChangeText={(organizer) => set({ organizer })}
+          />
           <InputLine label={t('meet.place')} value={m.place} maxLength={120} onChangeText={(place) => set({ place })} />
           <Line label={t('meet.date')} onPress={() => setSheet('date')}>
             <T style={styles.value}>{formatDate(m.date, locale)}</T>
@@ -220,7 +227,7 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           >
             <View style={{ flex: 1, gap: 8 }}>
               <T muted>{t(profile.gender === 'F' ? 'meet.clubF' : 'meet.club')}</T>
-              <Row gap={10}>
+              <Row gap={12}>
                 {badge ? <ClubBadge club={badge} size={32} /> : null}
                 <T style={[styles.value, { flex: 1 }]}>{club ?? t('pr.noClub')}</T>
               </Row>
@@ -261,18 +268,18 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
           <InputLine label={t('meet.note')} value={m.note ?? ''} maxLength={500} onChangeText={(note) => set({ note })} />
 
           {orig ? (
-            <Pressable
-              accessibilityRole="button"
-              style={[styles.link, { marginTop: 12 }]}
+            <Button
+              kind="ghost"
+              icon="trash-outline"
+              title={t('common.delete')}
+              style={{ marginTop: 16 }}
               onPress={() => {
                 const undo = training.removeWithUndo('meet', orig.id);
                 allowLeave();
                 close();
                 undoToast(t('undo.meet'), t('common.undo'), undo);
               }}
-            >
-              <T color={colors.danger}>{t('common.delete')}</T>
-            </Pressable>
+            />
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -325,7 +332,12 @@ function MeetForm({ orig, profile }: { orig: Meet | null; profile: Profile }) {
               setSheet(null);
             }}
             onPick={(e) => {
-              set({ name: e.title, date: e.date ?? m.date, place: shortPlace(e.place) ?? '' });
+              set({
+                name: e.title,
+                date: e.date ?? m.date,
+                place: shortPlace(e.place) ?? '',
+                organizer: organizer(e.place) ?? '',
+              });
               setSheet(null);
             }}
           />
@@ -371,7 +383,7 @@ function InputLine({ label, unit, ...props }: TextInputProps & { label: string; 
   const { colors } = useSettings();
   const [focused, setFocused] = useState(false);
   return (
-    <Line label={unit ? `${label}, ${unit}` : label} active={focused}>
+    <Line label={unit ? `${label} (${unit})` : label} active={focused}>
       <TextInput
         accessibilityLabel={label}
         {...props}
@@ -409,7 +421,11 @@ function PastEvents({ onPick, onCustom }: { onPick: (e: FeedItem) => void; onCus
           custom ? <ListItem title={t('meet.useOwn', { name: custom })} onPress={() => onCustom(custom)} /> : undefined
         }
         ListEmptyComponent={
-          feed.loading ? <Loading /> : custom ? undefined : <Empty icon="calendar-outline" text={t('meet.noPast')} />
+          feed.loading ? (
+            <Loading like="line" inset={false} />
+          ) : custom ? undefined : (
+            <Empty icon="calendar-outline" text={t('meet.noPast')} />
+          )
         }
         renderItem={({ item }) => (
           <View style={{ borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
@@ -435,8 +451,7 @@ const styles = StyleSheet.create({
   input: { fontSize: 16, fontFamily: FONTS.bold, height: 50, padding: 0 },
   value: { fontSize: 16, fontFamily: FONTS.bold },
   total: { fontSize: 22, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
-  club: { paddingVertical: 14 },
-  link: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', marginBottom: 12 },
-  medal: { alignItems: 'center', gap: 5 },
+  club: { paddingVertical: 16 },
+  medal: { alignItems: 'center', gap: 4 },
   mark: { width: 18, height: 2, borderRadius: 1 },
 });
