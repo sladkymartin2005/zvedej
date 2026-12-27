@@ -7,13 +7,13 @@ jako další lokalizace). Při změně názvu aplikace je potřeba upravit náze
 
 | Pole v App Store Connect | URL |
 | --- | --- |
-| Zásady ochrany osobních údajů (Privacy Policy URL) | https://sladkymartin2005.github.io/zvedej/legal/privacy |
-| Podpora (Support URL) | https://sladkymartin2005.github.io/zvedej/legal/contact |
-| Marketingová stránka (nepovinné) | https://sladkymartin2005.github.io/zvedej/ |
-| Podmínky použití (do popisu / EULA) | https://sladkymartin2005.github.io/zvedej/legal/terms |
+| Zásady ochrany osobních údajů (Privacy Policy URL) | https://zvedej.com/legal/privacy |
+| Podpora (Support URL) | https://zvedej.com/legal/contact |
+| Marketingová stránka (nepovinné) | https://zvedej.com/ |
+| Podmínky použití (do popisu / EULA) | https://zvedej.com/legal/terms |
 
-Google Play navíc chce odkaz na smazání účtu: https://sladkymartin2005.github.io/zvedej/legal/deletion (v aplikaci Nastavení → Smazat účet).
-Pravidla komunity a výzvy: https://sladkymartin2005.github.io/zvedej/legal/rules
+Google Play navíc chce odkaz na smazání účtu: https://zvedej.com/legal/deletion (v aplikaci Nastavení → Smazat účet).
+Pravidla komunity a výzvy: https://zvedej.com/legal/rules
 
 ## Název a podtitul
 

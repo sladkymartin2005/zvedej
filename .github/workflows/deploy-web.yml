@@ -61,7 +61,12 @@ jobs:
           publish dist gh-pages
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Ověřit, že nová verze na webu běží
+      - name: Ověřit, že nová verze běží na zvedej.com
+        run: scripts/hlidani.sh web "$(grep -oE 'zvedej-[0-9a-f]{10}' dist-domena/sw.js | head -1)"
+        env:
+          WEB_URL: https://zvedej.com/
+      - name: Ověřit, že nová verze běží na staré adrese
+        if: ${{ !cancelled() }}
         run: scripts/hlidani.sh web "$(grep -oE 'zvedej-[0-9a-f]{10}' dist/sw.js | head -1)"
         env:
           WEB_URL: https://sladkymartin2005.github.io/zvedej/

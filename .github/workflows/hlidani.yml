@@ -26,6 +26,11 @@ jobs:
       - name: Web
         run: scripts/hlidani.sh web
         env:
+          WEB_URL: https://zvedej.com/
+      - name: Web na staré adrese
+        if: ${{ !cancelled() }}
+        run: scripts/hlidani.sh web
+        env:
           WEB_URL: https://sladkymartin2005.github.io/zvedej/
       - name: Server Supabase
         if: ${{ !cancelled() }}

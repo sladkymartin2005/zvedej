@@ -27,7 +27,7 @@ export const MOVED_TO = process.env.EXPO_PUBLIC_MOVED_TO ?? '';
 
 /** veřejná adresa webové aplikace (pozvánky) */
 export const WEB_URL =
-  MOVED_TO || process.env.EXPO_PUBLIC_WEB_URL || 'https://sladkymartin2005.github.io/zvedej/';
+  MOVED_TO || process.env.EXPO_PUBLIC_WEB_URL || 'https://zvedej.com/';
 
 export const FEEDBACK_EMAIL = process.env.EXPO_PUBLIC_FEEDBACK_EMAIL ?? '';
 

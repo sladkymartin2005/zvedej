@@ -23,7 +23,8 @@ createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   let file = path.startsWith(`${base}/`) ? join(root, normalize(path.slice(base.length))) : '';
   if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-  const found = file !== '' && existsSync(file);
+  // Cloudflare Pages složky node_modules nezveřejní
+  const found = file !== '' && existsSync(file) && !path.includes('/node_modules/');
   if (!found) file = join(root, '404.html');
   const type = types[extname(file)] ?? 'application/octet-stream';
   const zip = /text|json|javascript|xml|ttf/.test(type);

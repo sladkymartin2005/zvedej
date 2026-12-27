@@ -12,6 +12,21 @@ test('špatné heslo aplikace srozumitelně odmítne', async ({ page }) => {
   await expect(page.getByText('E-mail nebo heslo nesedí')).toBeVisible();
 });
 
+test('písma a ikony se načtou', async ({ page }) => {
+  const missing: string[] = [];
+  page.on('response', (r) => {
+    if (r.status() === 404 && /\.(ttf|png)/.test(r.url())) missing.push(r.url());
+  });
+  await login(page);
+  // čeká na všechna písma, o která si aplikace řekla
+  const failed = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family);
+  });
+  expect(failed).toEqual([]);
+  expect(missing).toEqual([]);
+});
+
 test('zapsaný trénink zůstane i po novém načtení', async ({ page, backend }) => {
   await login(page);
   await page.goto('./quick-log');
