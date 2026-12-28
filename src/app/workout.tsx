@@ -7,14 +7,14 @@ import { useBottomInset } from '../lib/insets';
 import { WeightSheet } from '../components/training/ToolsView';
 import { WorkoutEditor } from '../components/training/WorkoutEditor';
 import { Celebration } from '../components/training/Celebration';
-import { FeelingChips, RPE_VALUES } from '../components/training/LogDetails';
+import { formatSet } from '../components/training/format';
+import { FeelingChips, NumberSheet, RPE_VALUES } from '../components/training/LogDetails';
 import { MissingMaxes } from '../components/training/MissingMaxes';
 import { RestOverScreen } from '../components/training/RestOverScreen';
 import { WarmupCard } from '../components/training/WarmupCard';
 import { FormBanner } from '../components/training/FormBanner';
 import { fillMissingWeights, isLogged, missingMaxes, withResult, workoutFromDay } from '../lib/training';
-import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR } from '../components/ui';
-import { ITEM_H, Wheel } from '../components/WheelPicker';
+import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR, type IconName } from '../components/ui';
 import { exerciseName } from '../data/exercises';
 import { confirm, notify, toast, undoToast } from '../lib/dialog';
 import { parseISODate } from '../lib/date';
@@ -116,8 +116,7 @@ interface Rest {
   seen?: boolean;
 }
 
-/** „3 × 80 kg“; bez zadané váhy jen „3×“ */
-const loadOf = (n: NextSet, unit: Unit) => (n.kg ? `${n.reps} × ${formatWeight(n.kg, unit)}` : `${n.reps}×`);
+const loadOf = (n: NextSet, unit: Unit) => formatSet(n.reps, n.kg, unit);
 
 function findNext(exs: LoggedExercise[], fromEx: string, fromSet: number, nameOf: (e: LoggedExercise) => string): NextSet | null {
   const exIdx = exs.findIndex((e) => e.id === fromEx);
@@ -156,9 +155,10 @@ export default function WorkoutScreen() {
   const [celebrate, setCelebrate] = useState<WorkoutLog | null>(null);
   const [notes, setNotes] = useState('');
   const [feeling, setFeeling] = useState<WorkoutLog['feeling']>(null);
-  const [rpe, setRpe] = useState(7);
+  const [rpe, setRpe] = useState<number | null>(null);
   const [bw, setBw] = useState<number | null>(profile?.bodyweight ?? null);
   const [bwSheet, setBwSheet] = useState(false);
+  const [rpeSheet, setRpeSheet] = useState(false);
 
   const nameOf = useCallback(
     (e: LoggedExercise) => exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName),
@@ -184,7 +184,7 @@ export default function WorkoutScreen() {
         if (await ensureNotificationPermission()) {
           notifId = await scheduleRestEnd({
             seconds: ms / 1000,
-            title: `${next.name}, ${formatWeight(next.kg, settings.unit)}`,
+            title: next.kg ? `${next.name}, ${formatWeight(next.kg, settings.unit)}` : next.name,
             body: `${t('tr.restOver')} – ${loadOf(next, settings.unit)}`,
             data: { exerciseId: next.exerciseId, loggedExId: next.loggedExId, setIndex: next.setIndex },
           });
@@ -359,7 +359,11 @@ export default function WorkoutScreen() {
           left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
           title={t('tab.training')}
         />
-        <Empty icon="barbell-outline" text={t('tr.noActive')} />
+        <Empty
+          icon="barbell-outline"
+          text={t('tr.noActive')}
+          action={<Button title={t('tr.toTraining')} onPress={() => router.dismissTo('/training')} />}
+        />
       </Screen>
     );
   }
@@ -490,7 +494,7 @@ export default function WorkoutScreen() {
                   </T>
                   {rest.next && (
                     <T v="small" color={FLAG.white} numberOfLines={1} style={{ fontWeight: '700' }}>
-                      {rest.next.name}, {formatWeight(rest.next.kg, settings.unit)}
+                      {rest.next.name}, {loadOf(rest.next, settings.unit)}
                     </T>
                   )}
                 </View>
@@ -526,44 +530,19 @@ export default function WorkoutScreen() {
           </T>
           <FeelingChips value={feeling} onChange={setFeeling} />
           {/* náročnost a tělesná hmotnost vedle sebe, aby se vše vešlo bez posouvání */}
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Wheel
-                label={t('tr.rpe')}
-                values={RPE_VALUES}
-                value={rpe}
-                onChange={setRpe}
-                width={130}
-                rows={3}
-                format={(v) => formatNumber(v)}
-              />
-            </View>
-            {/* políčko hmotnosti v jedné rovině s vybraným řádkem náročnosti */}
-            <Pressable accessibilityRole="button" onPress={() => setBwSheet(true)} style={{ flex: 1, alignItems: 'center' }}>
-              <T v="label" muted style={{ marginBottom: 8 + ITEM_H }}>
-                {t('tr.bodyweight')}
-              </T>
-              <View
-                style={{
-                  minWidth: 120,
-                  height: 44,
-                  ...rounded(radius.md),
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  paddingHorizontal: 12,
-                }}
-              >
-                <Ionicons name="scale-outline" size={18} color={colors.primaryText} />
-                <T tabular style={{ fontSize: 17, fontFamily: FONTS.black }}>
-                  {bw ? formatBodyweight(bw, settings.unit) : '—'}
-                </T>
-              </View>
-            </Pressable>
+          <Row style={{ alignItems: 'flex-start' }} gap={12}>
+            <ValueBox
+              icon="speedometer-outline"
+              label={t('tr.rpe')}
+              value={rpe === null ? '—' : formatNumber(rpe)}
+              onPress={() => setRpeSheet(true)}
+            />
+            <ValueBox
+              icon="scale-outline"
+              label={t('tr.bodyweight')}
+              value={bw ? formatBodyweight(bw, settings.unit) : '—'}
+              onPress={() => setBwSheet(true)}
+            />
           </Row>
           <Field
             label={t('tr.workoutNotes')}
@@ -594,6 +573,15 @@ export default function WorkoutScreen() {
             }}
           />
         </View>
+        <NumberSheet
+          visible={rpeSheet}
+          title={t('log.rpe')}
+          values={RPE_VALUES}
+          value={rpe ?? 7}
+          onClose={() => setRpeSheet(false)}
+          onSave={setRpe}
+          onClear={rpe === null ? undefined : () => setRpe(null)}
+        />
         <WeightSheet
           visible={bwSheet}
           title={t('tr.bodyweight')}
@@ -609,7 +597,26 @@ export default function WorkoutScreen() {
   );
 }
 
+/** Nepovinný údaj v dokončení tréninku: popisek a políčko, které otevře výběr. */
+function ValueBox({ icon, label, value, onPress }: { icon: IconName; label: string; value: string; onPress: () => void }) {
+  const { colors } = useSettings();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ flex: 1, gap: 8 }}>
+      <T v="label" muted numberOfLines={1}>
+        {label}
+      </T>
+      <Row gap={8} style={[styles.valueBox, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Ionicons name={icon} size={18} color={colors.primaryText} />
+        <T tabular style={{ fontSize: 17, fontFamily: FONTS.black }}>
+          {value}
+        </T>
+      </Row>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  valueBox: { height: 48, ...rounded(radius.md), borderWidth: 1, justifyContent: 'center', paddingHorizontal: 12 },
   restWrap: { position: 'absolute', left: 12, right: 12 },
   rest: { ...rounded(radius.lg), overflow: 'hidden' },
   bigCheck: {

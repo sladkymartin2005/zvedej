@@ -5,7 +5,7 @@ import { exerciseName } from '../../data/exercises';
 import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
 import { undoToast } from '../../lib/dialog';
-import { isLogged, lastWeightFor, withResult } from '../../lib/training';
+import { firstSet, isLogged, withResult } from '../../lib/training';
 import type { LoggedExercise } from '../../lib/types';
 import { formatNumber, formatWeight } from '../../lib/units';
 import { adjustUndone, exerciseSuggestion, heavier, lowReadiness } from '../../lib/suggest';
@@ -203,11 +203,13 @@ export function WorkoutEditor({
                     <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => setEdit({ exId: e.id, i })}>
                       <Row gap={8}>
                         <T v="h3" muted={s.failed} style={s.failed && styles.struck}>
-                          {s.reps} ×
+                          {s.kg ? `${s.reps} ×` : `${s.reps}×`}
                         </T>
-                        <T v="h3" color={s.failed ? colors.textMuted : colors.primaryText} style={s.failed && styles.struck}>
-                          {formatWeight(s.kg, settings.unit)}
-                        </T>
+                        {s.kg > 0 && (
+                          <T v="h3" color={s.failed ? colors.textMuted : colors.primaryText} style={s.failed && styles.struck}>
+                            {formatWeight(s.kg, settings.unit)}
+                          </T>
+                        )}
                         {!narrow && <Ionicons name="create-outline" size={14} color={colors.textMuted} />}
                       </Row>
                     </Pressable>
@@ -233,7 +235,7 @@ export function WorkoutEditor({
                     title={t('tr.addSet')}
                     onPress={() =>
                       patchEx(e.id, (x) => {
-                        const last = x.sets.at(-1) ?? { reps: 3, kg: lastWeightFor(data, x.exerciseId) ?? 20, done: false };
+                        const last = x.sets.at(-1) ?? firstSet(data, x.exerciseId);
                         return { ...x, sets: [...x.sets, withResult(last, null)] };
                       })
                     }
@@ -265,7 +267,7 @@ export function WorkoutEditor({
             {
               id: uid('le'),
               exerciseId,
-              sets: [{ reps: 3, kg: lastWeightFor(data, exerciseId) ?? 20, done: false }],
+              sets: [firstSet(data, exerciseId)],
             },
           ])
         }

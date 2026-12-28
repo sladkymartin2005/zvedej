@@ -4,7 +4,7 @@ import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { addDays, dayTitle, formatDate, parseISODate, startOfWeek, toISODate } from '../../lib/date';
+import { addDays, capital, dayTitle, formatDate, parseISODate, startOfWeek, toISODate } from '../../lib/date';
 import { Glide } from '../../lib/glide';
 import { plural, pluralWord, type TKey } from '../../lib/i18n';
 import { useColumns } from '../../lib/layout';
@@ -222,17 +222,7 @@ function useWeekRange(monday: string) {
 }
 
 /** Starší týden na jednom řádku */
-function ClosedWeek({
-  week,
-  label,
-  unread,
-  onPress,
-}: {
-  week: Week;
-  label: string | null;
-  unread: number;
-  onPress: () => void;
-}) {
+function ClosedWeek({ week, label, unread, onPress }: { week: Week; label: string | null; unread: number; onPress: () => void }) {
   const { settings, colors } = useSettings();
   const range = useWeekRange(week.monday);
   return (
@@ -319,12 +309,7 @@ function OpenWeek({
         <Chip icon="list" label={t('log.wholeWeek')} on={whole} onPress={() => onPick({ whole: !whole })} />
       </View>
 
-      <WeekStrip
-        week={week}
-        selected={whole ? null : day}
-        onSelect={(d) => onPick({ day: d, whole: false })}
-        unread={unread}
-      />
+      <WeekStrip week={week} selected={whole ? null : day} onSelect={(d) => onPick({ day: d, whole: false })} unread={unread} />
 
       <FadeOnChange id={whole ? 'whole' : day}>
         {whole ? (
@@ -392,10 +377,7 @@ function WeekStrip({
               key={iso}
               accessibilityRole="button"
               aria-pressed={picked}
-              accessibilityLabel={[
-                dayTitle(iso, locale),
-                on ? plural(settings.lang, 'workout', logs.length) : null,
-              ]
+              accessibilityLabel={[dayTitle(iso, locale), on ? plural(settings.lang, 'workout', logs.length) : null]
                 .filter(Boolean)
                 .join(', ')}
               onPress={() => {
@@ -492,9 +474,7 @@ function WeekOverview({
       }}
     >
       {[...week.logs].reverse().map((l, i) => {
-        const names = l.exercises
-          .map((e) => exerciseName(e.exerciseId, settings.lang, customExercises, e.customName))
-          .join(', ');
+        const names = l.exercises.map((e) => exerciseName(e.exerciseId, settings.lang, customExercises, e.customName)).join(', ');
         // trénink pojmenovaný jen podle dne („Pátek“) by opakoval datum vedle
         const named = l.title.toLowerCase() !== formatDate(l.date, locale, { weekday: 'long' }).toLowerCase();
         const count = unread?.(l) ?? 0;
@@ -540,8 +520,6 @@ function WeekOverview({
     </View>
   );
 }
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Dvě čísla pod sebou u pravého okraje řádku */
 function Totals({ top, bottom }: { top: string; bottom: string }) {
@@ -596,8 +574,7 @@ function WeekNum({ value, label }: { value: string; label: string }) {
 }
 
 /** „3 × 2 @ 70 kg“, bez zátěže jen „3 × 10“ */
-const groupLabel = (g: SetGroup, unit: Unit) =>
-  `${g.count} × ${g.reps}${g.kg ? ` @ ${formatWeight(g.kg, unit)}` : ''}`;
+const groupLabel = (g: SetGroup, unit: Unit) => `${g.count} × ${g.reps}${g.kg ? ` @ ${formatWeight(g.kg, unit)}` : ''}`;
 
 /** Karta jednoho tréninku */
 const LogCard = React.memo(function LogCard({
@@ -667,11 +644,7 @@ const LogCard = React.memo(function LogCard({
             {log.feeling ? <Meta text={t(`tr.feeling.${log.feeling}` as TKey)} /> : null}
           </View>
         </View>
-        {unread > 0 ? (
-          <Unread count={unread} />
-        ) : (
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-        )}
+        {unread > 0 ? <Unread count={unread} /> : <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
       </View>
 
       {/* cviky a co se v nich udělalo; neúspěšné pokusy přeškrtnuté */}

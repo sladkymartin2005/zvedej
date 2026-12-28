@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { teamToday, type TeamTodayRow } from '../../lib/coach';
 import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
-import { plural, type TKey } from '../../lib/i18n';
+import { daysAgo, plural, type TKey } from '../../lib/i18n';
 import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import { logSetCount, logTonnage } from '../../lib/training';
 import type { TeamMember } from '../../lib/types';
@@ -16,7 +16,7 @@ import { Avatar, PressScale, Row, T, type IconName } from '../ui';
 
 /** Trenér: celý tým na jedné obrazovce – bolest, nízká připravenost, vynechané tréninky, dnešní tréninky. */
 export function TeamOverview({ team }: { team: TeamMember[] }) {
-  const { t, colors, settings, locale } = useSettings();
+  const { t, colors, settings, locale, isDark } = useSettings();
   const today = useToday();
   const o = teamToday(team);
   const name = (r: TeamTodayRow) => `${r.member.profile.firstName} ${r.member.profile.lastName}`.trim();
@@ -31,7 +31,9 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
       {/* souhrn dne */}
-      <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.lg), padding: 16, gap: 12 }}>
+      <View
+        style={{ backgroundColor: isDark ? colors.primarySoft : colors.supportFill, ...rounded(radius.lg), padding: 16, gap: 12 }}
+      >
         <T v="caption" color="rgba(255,255,255,0.95)" style={{ fontFamily: FONTS.bold, letterSpacing: 0.6 }}>
           {formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}
         </T>
@@ -101,7 +103,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
       <Section icon="moon" color={colors.textMuted} title={t('team.inactive')} rows={o.inactive}>
         {(r) => (
           <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.textMuted}>
-            {r.days === null ? t('team.noRecent') : t('coach.daysAgo', { n: r.days })}
+            {r.days === null ? t('team.noRecent') : daysAgo(settings.lang, r.days)}
           </Item>
         )}
       </Section>

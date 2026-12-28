@@ -5,7 +5,7 @@ import { ScrollView } from 'react-native';
 import { AnimatedRows } from '../components/AnimatedRows';
 import { RoutineEditor, newRoutine } from '../components/training/RoutineEditor';
 import { routineItemName } from '../components/training/RoutineSheet';
-import { Button, Header, IconButton, PressScale, Row, Screen, SectionTitle, T } from '../components/ui';
+import { Button, Header, IconButton, PressScale, Row, Screen, T } from '../components/ui';
 import { ROUTINE_PRESETS, isLegacyRoutine, routineFromPreset } from '../data/routines';
 import { FONTS, radius, rounded } from '../lib/theme';
 import type { Routine } from '../lib/types';
@@ -24,7 +24,6 @@ export default function RoutinesScreen() {
     const presets = ROUTINE_PRESETS.filter((p) => p.kind === kind && !mine.some((r) => r.name === p.build(settings.lang).name));
     return (
       <AnimatedRows style={{ gap: 12 }}>
-        <SectionTitle>{kind === 'warmup' ? t('rt.warmups') : t('rt.accessories')}</SectionTitle>
         {list.map((r) => (
           <PressScale
             key={r.id}

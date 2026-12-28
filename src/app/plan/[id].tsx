@@ -459,6 +459,7 @@ function DaysSection({
                 return (
                   <Chip
                     key={w}
+                    fill
                     label={t(`tr.weekday.${w}` as TKey)}
                     on={on}
                     onPress={() =>

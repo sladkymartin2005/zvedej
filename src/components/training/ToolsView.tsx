@@ -7,6 +7,7 @@ import { maxLiftIds } from '../../lib/training';
 import { FONTS } from '../../lib/theme';
 import type { Gender } from '../../lib/types';
 import {
+  editedKg,
   formatBodyweight,
   formatNumber,
   formatSinclair,
@@ -19,7 +20,6 @@ import {
   PLATES_LB,
   platesPerSide,
   toDisplay,
-  toStoredKg,
 } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -169,7 +169,7 @@ function WholeWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0 }: 
           title={t('common.done')}
           style={{ flex: 1 }}
           onPress={() => {
-            onSave(toStoredKg(v, unit));
+            onSave(editedKg(kg, v, unit));
             onClose();
           }}
         />

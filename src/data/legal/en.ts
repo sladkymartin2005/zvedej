@@ -235,7 +235,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     },
     {
       h: 'Notice',
-      p: ['Zvedej is not an official app of the Czech Weightlifting Federation. Club and federation logos belong to their owners.'],
+      p: ['Zvedej is not an official app of the Czech Weightlifting Federation.'],
     },
   ],
 });

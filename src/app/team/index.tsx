@@ -27,7 +27,7 @@ import { AnimatedRows } from '../../components/AnimatedRows';
 import { ageGroupLabel, sinclairTotal } from '../../lib/categories';
 import { api } from '../../lib/api';
 import { memberSummary, monthStats } from '../../lib/coach';
-import { addDays, toISODate } from '../../lib/date';
+import { addDays, capital, toISODate } from '../../lib/date';
 import { readiness } from '../../lib/wellness';
 import { confirm } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
@@ -211,7 +211,15 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
             <Row style={{ backgroundColor: colors.bg, ...rounded(radius.md), paddingVertical: 8 }} gap={0}>
               <Mini
                 label={t('coach.lastWorkout')}
-                value={s.days === null ? '—' : s.days === 0 ? t('common.today') : t('coach.daysAgo', { n: s.days })}
+                value={
+                  s.days === null
+                    ? '—'
+                    : s.days === 0
+                      ? t('common.today')
+                      : s.days === 1
+                        ? capital(t('team.yesterday'))
+                        : plural(settings.lang, 'day', s.days)
+                }
                 danger={stale}
               />
               <Mini label={t('coach.thisWeek')} value={String(s.thisWeek)} />

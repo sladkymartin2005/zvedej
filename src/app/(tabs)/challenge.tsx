@@ -12,6 +12,7 @@ import { ReelsPager } from '../../components/reels/ReelsPager';
 import { Avatar, Button, Chip, Row, Sheet, T, type IconName } from '../../components/ui';
 import { api, type VideoSort } from '../../lib/api';
 import { clubName } from '../../lib/clubs';
+import { plural } from '../../lib/i18n';
 import { currentMonthKey, formatMonth, timeLeftInMonth } from '../../lib/date';
 import { notify, toast } from '../../lib/dialog';
 import { easedGradient } from '../../lib/gradient';
@@ -449,7 +450,11 @@ export default function ChallengeScreen() {
             <Row style={{ flexWrap: 'wrap' }}>
               <Chip
                 icon="time-outline"
-                label={left.days > 0 ? t('ch.endsIn', { d: left.days, h: left.hours }) : t('ch.endsToday')}
+                label={
+                  left.days > 0
+                    ? t('ch.endsIn', { d: plural(settings.lang, 'day', left.days), h: left.hours })
+                    : t('ch.endsToday')
+                }
               />
             </Row>
             {!myVideo && (

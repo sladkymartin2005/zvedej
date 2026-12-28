@@ -79,9 +79,10 @@ export default function Welcome() {
   const recBuilt = rec.build(settings.lang);
 
   const saveMaxes = () => {
+    if (noMaxes) return;
     for (const id of MAX_IDS) {
       const v = Number((maxes[id] ?? '').replace(',', '.'));
-      if (v > 0 && v < 500) training.setMax(id, v);
+      if (v > 0 && v < 500) training.setMax(id, Math.round(v));
     }
   };
 

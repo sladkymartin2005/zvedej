@@ -21,7 +21,7 @@ export default function SetPasswordScreen() {
 
   const save = async () => {
     if (busy) return;
-    if (pw.length < PASSWORD_MIN) return notify(t('auth.invalid', { n: PASSWORD_MIN }));
+    if (pw.length < PASSWORD_MIN) return notify(t('auth.passwordShort', { n: PASSWORD_MIN }));
     if (pw !== pw2) return notify(t('guest.passwordMismatch'));
     setBusy(true);
     try {

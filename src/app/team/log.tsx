@@ -2,14 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 import { LogFeedback } from '../../components/coach/LogFeedback';
-import { formatTonnage } from '../../components/training/format';
+import { formatSet, formatTonnage } from '../../components/training/format';
 import { Card, Empty, Header, IconButton, LoadFailed, Loading, Row, Screen, Stat, T } from '../../components/ui';
 import { exerciseName } from '../../data/exercises';
 import { api } from '../../lib/api';
 import { dayTitle } from '../../lib/date';
 import { pluralWord, type TKey } from '../../lib/i18n';
 import { logSetCount, logTonnage } from '../../lib/training';
-import { formatBodyweight, formatNumber, formatWeight } from '../../lib/units';
+import { formatBodyweight, formatNumber } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { radius, rounded } from '../../lib/theme';
 import { useRemote } from '../../hooks/useRemote';
@@ -38,7 +38,7 @@ export default function CoachLogScreen() {
           <Loading like="event" />
         )
       ) : !log ? (
-        <Empty text={t('tr.noLogs')} />
+        <Empty icon="barbell-outline" text={t('log.goneAthlete')} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           <T v="h2">{log.title}</T>
@@ -75,9 +75,7 @@ export default function CoachLogScreen() {
                 {e.sets.map((s, i) => (
                   <View
                     key={i}
-                    accessibilityLabel={
-                      s.failed ? `${s.reps} × ${formatWeight(s.kg, settings.unit)}, ${t('tr.failed')}` : undefined
-                    }
+                    accessibilityLabel={s.failed ? `${formatSet(s.reps, s.kg, settings.unit)}, ${t('tr.failed')}` : undefined}
                     style={{
                       backgroundColor: colors.bg,
                       ...rounded(radius.sm),
@@ -92,7 +90,7 @@ export default function CoachLogScreen() {
                       muted={s.failed}
                       style={{ fontWeight: '700', textDecorationLine: s.failed ? 'line-through' : 'none' }}
                     >
-                      {s.reps} × {formatWeight(s.kg, settings.unit)}
+                      {formatSet(s.reps, s.kg, settings.unit)}
                     </T>
                   </View>
                 ))}

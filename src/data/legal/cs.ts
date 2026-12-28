@@ -235,7 +235,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     },
     {
       h: 'Upozornění',
-      p: ['Zvedej není oficiální aplikace Českého svazu vzpírání. Loga klubů a svazu patří jejich vlastníkům.'],
+      p: ['Zvedej není oficiální aplikace Českého svazu vzpírání.'],
     },
   ],
 });

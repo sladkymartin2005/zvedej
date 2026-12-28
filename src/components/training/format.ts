@@ -22,6 +22,9 @@ export function schemeLabel(
   return base;
 }
 
+/** Jeden nástup: „3 × 80 kg“, bez zátěže jen „10×“. */
+export const formatSet = (reps: number, kg: number, unit: Unit) => (kg ? `${reps} × ${formatWeight(kg, unit)}` : `${reps}×`);
+
 export function formatTonnage(kg: number, unit: Unit) {
   if (unit === 'lb') {
     const lb = kg / 0.45359237;

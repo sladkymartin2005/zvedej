@@ -67,6 +67,12 @@ export default function ModerationScreen() {
       new Date(iso),
     );
 
+  // odůvodnění rozepsané u jednoho nahlášení se nesmí přenést k jinému člověku
+  const start = (report: ContentReport, action: ModerationAction) => {
+    setReason('');
+    setAct({ report, action });
+  };
+
   const resolve = async () => {
     if (!act) return;
     if (act.action !== 'dismiss' && !reason.trim()) return notify(t('mod.reasonRequired'));
@@ -264,14 +270,14 @@ export default function ModerationScreen() {
                               kind="secondary"
                               title={t('mod.dismiss')}
                               style={{ flexGrow: 1 }}
-                              onPress={() => setAct({ report: r, action: 'dismiss' })}
+                              onPress={() => start(r, 'dismiss')}
                             />
                             <Button
                               small
                               kind="secondary"
                               title={t('mod.remove')}
                               style={{ flexGrow: 1 }}
-                              onPress={() => setAct({ report: r, action: 'remove' })}
+                              onPress={() => start(r, 'remove')}
                             />
                             {!r.targetBanned && r.targetUserId ? (
                               <Button
@@ -281,7 +287,7 @@ export default function ModerationScreen() {
                                 textColor={colors.danger}
                                 title={t('mod.ban')}
                                 style={{ flexGrow: 1 }}
-                                onPress={() => setAct({ report: r, action: 'ban' })}
+                                onPress={() => start(r, 'ban')}
                               />
                             ) : null}
                           </Row>
@@ -313,7 +319,14 @@ export default function ModerationScreen() {
           )
         }
       </Sections>
-      <Sheet visible={!!act} onClose={() => setAct(null)} title={act ? t(`mod.${act.action}` as TKey) : ''}>
+      <Sheet
+        visible={!!act}
+        onClose={() => {
+          setAct(null);
+          setReason('');
+        }}
+        title={act ? t(`mod.${act.action}` as TKey) : ''}
+      >
         <View style={{ gap: 12, paddingHorizontal: 16 }}>
           <T v="small" muted>
             {act ? t(`mod.${act.action}Hint` as TKey) : ''}

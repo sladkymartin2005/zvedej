@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { exerciseName } from '../../data/exercises';
 import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
-import { defaultPctOf, planWeek } from '../../lib/training';
+import { defaultScheme, labelWeek } from '../../lib/training';
 import type { PlanDay, PlanExercise, SetScheme, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -31,7 +31,7 @@ export function DayExercises({
 }) {
   const { t, colors, settings } = useSettings();
   const training = useTraining();
-  const week = planWeek(plan);
+  const week = labelWeek(plan);
   const [picker, setPicker] = useState(false);
   const [edit, setEdit] = useState<{ exId: string; scheme: SetScheme | null } | null>(null);
 
@@ -53,11 +53,7 @@ export function DayExercises({
   const editing = edit ? day.exercises.find((e) => e.id === edit.exId) : null;
   const fallback = editing
     ? {
-        ...(editing.schemes.at(-1) ?? {
-          sets: 3,
-          reps: 3,
-          load: { type: 'percent' as const, value: 70, of: defaultPctOf(editing.exerciseId) },
-        }),
+        ...(editing.schemes.at(-1) ?? defaultScheme(editing.exerciseId)),
         id: '',
       }
     : null;
@@ -138,9 +134,7 @@ export function DayExercises({
               {
                 id: uid('pe'),
                 exerciseId,
-                schemes: [
-                  { id: uid('ss'), sets: 3, reps: 3, load: { type: 'percent', value: 70, of: defaultPctOf(exerciseId) } },
-                ],
+                schemes: [{ id: uid('ss'), ...defaultScheme(exerciseId) }],
               },
             ],
           }))
@@ -150,6 +144,8 @@ export function DayExercises({
         visible={!!edit}
         scheme={edit?.scheme ?? fallback}
         exerciseId={editing?.exerciseId ?? 'snatch'}
+        plan={plan}
+        week={week}
         onClose={() => setEdit(null)}
         onDelete={
           edit?.scheme

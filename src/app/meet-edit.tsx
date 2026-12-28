@@ -58,7 +58,7 @@ export default function MeetEdit() {
     return (
       <Screen>
         <Header left={<IconButton name="close" onPress={close} label={t('common.close')} />} />
-        <Empty icon="trophy-outline" text={t('meet.empty')} />
+        <Empty icon="trophy-outline" text={t('meet.gone')} />
       </Screen>
     );
   return <MeetForm orig={orig} profile={profile} />;

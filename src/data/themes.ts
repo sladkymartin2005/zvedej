@@ -48,9 +48,9 @@ const FALLBACK: Omit<ChallengeTheme, 'month'>[] = [
   {
     title: { cs: 'Letní PR', en: 'Summer PR', sk: 'Letný PR' },
     description: {
-      cs: 'Překonal(a) jsi osobák? Ukaž ho.',
+      cs: 'Máš nový osobák? Ukaž ho.',
       en: 'Hit a PR? Show it.',
-      sk: 'Prekonal(a) si osobák? Ukáž ho.',
+      sk: 'Máš nový osobák? Ukáž ho.',
     },
   },
   {

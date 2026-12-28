@@ -33,7 +33,6 @@ export function MessageRow({
   caption,
   onMenu,
   onReply,
-  onHeight,
   onQuotePress,
   marked,
   rowRef,
@@ -48,7 +47,6 @@ export function MessageRow({
   onMenu?: () => void;
   /** chybí = na zprávu se odpovědět nedá */
   onReply?: () => void;
-  onHeight: (height: number) => void;
   /** přesun na původní zprávu; chybí, když už není v načtené historii */
   onQuotePress?: () => void;
   /** zvýrazněná zpráva: právě na ni odpovídám, nebo jsem na ni přišel z citace */
@@ -93,8 +91,13 @@ export function MessageRow({
   );
 
   return (
-    <View ref={rowRef} onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
-      {marked && <View pointerEvents="none" style={[styles.mark, { backgroundColor: colors.primarySoft, borderLeftColor: colors.support }]} />}
+    <View ref={rowRef}>
+      {marked && (
+        <View
+          pointerEvents="none"
+          style={[styles.mark, { backgroundColor: colors.primarySoft, borderLeftColor: colors.support }]}
+        />
+      )}
       {onReply && (
         <GlideView
           glide={x}
@@ -107,69 +110,74 @@ export function MessageRow({
         </GlideView>
       )}
       <View ref={dragRef} {...panHandlers}>
-      <GlideView glide={x} track={MOVE_X}>
-        <GlideView
-          glide={enter}
-          track={ENTER}
-          style={{ alignItems: mine ? 'flex-end' : 'flex-start', transformOrigin: 'bottom right' }}
-        >
-          <Pressable
-            onLongPress={onMenu}
-            // detail 0 = stisk klávesy nebo čtečka, běžné klepnutí nabídku neotvírá
-            onPress={(e) => (e.nativeEvent as { detail?: number }).detail === 0 && onMenu?.()}
-            accessibilityHint={onMenu ? t('soc.messageMenu') : undefined}
-            delayLongPress={450}
-            accessibilityActions={onReply ? [{ name: 'reply' }] : undefined}
-            onAccessibilityAction={() => onReply?.()}
-            style={{
-              maxWidth: '82%',
-              paddingHorizontal: 16,
-              paddingVertical: 8,
-              ...rounded(radius.lg),
-              // roh, kterým zpráva ukazuje na odesílatele
-              ...(mine ? { borderBottomRightRadius: 4 } : { borderBottomLeftRadius: 4 }),
-              backgroundColor: mine ? colors.primary : colors.surface,
-              borderWidth: mine ? 0 : 1,
-              borderColor: colors.border,
-            }}
+        <GlideView glide={x} track={MOVE_X}>
+          <GlideView
+            glide={enter}
+            track={ENTER}
+            style={{ alignItems: mine ? 'flex-end' : 'flex-start', transformOrigin: 'bottom right' }}
           >
-            {quote && (
-              <Pressable
-                onPress={onQuotePress}
-                disabled={!onQuotePress}
-                style={[
-                  styles.quote,
-                  mine
-                    ? { backgroundColor: 'rgba(255,255,255,0.16)', borderLeftColor: FLAG.white }
-                    : { backgroundColor: colors.surfaceAlt, borderLeftColor: colors.support },
-                ]}
-              >
-                {quote.name ? (
-                  <T v="caption" numberOfLines={1} color={mine ? FLAG.white : colors.support} style={{ fontFamily: FONTS.bold }}>
-                    {quote.name}
+            <Pressable
+              onLongPress={onMenu}
+              // detail 0 = stisk klávesy nebo čtečka, běžné klepnutí nabídku neotvírá
+              onPress={(e) => (e.nativeEvent as { detail?: number }).detail === 0 && onMenu?.()}
+              accessibilityHint={onMenu ? t('soc.messageMenu') : undefined}
+              delayLongPress={450}
+              accessibilityActions={onReply ? [{ name: 'reply' }] : undefined}
+              onAccessibilityAction={() => onReply?.()}
+              style={{
+                maxWidth: '82%',
+                paddingHorizontal: 16,
+                paddingVertical: 8,
+                ...rounded(radius.lg),
+                // roh, kterým zpráva ukazuje na odesílatele
+                ...(mine ? { borderBottomRightRadius: 4 } : { borderBottomLeftRadius: 4 }),
+                backgroundColor: mine ? colors.primary : colors.surface,
+                borderWidth: mine ? 0 : 1,
+                borderColor: colors.border,
+              }}
+            >
+              {quote && (
+                <Pressable
+                  onPress={onQuotePress}
+                  disabled={!onQuotePress}
+                  style={[
+                    styles.quote,
+                    mine
+                      ? { backgroundColor: 'rgba(255,255,255,0.16)', borderLeftColor: FLAG.white }
+                      : { backgroundColor: colors.surfaceAlt, borderLeftColor: colors.support },
+                  ]}
+                >
+                  {quote.name ? (
+                    <T
+                      v="caption"
+                      numberOfLines={1}
+                      color={mine ? FLAG.white : colors.support}
+                      style={{ fontFamily: FONTS.bold }}
+                    >
+                      {quote.name}
+                    </T>
+                  ) : null}
+                  <T v="small" numberOfLines={2} color={mine ? 'rgba(255,255,255,0.88)' : colors.textMuted}>
+                    {quote.body}
+                  </T>
+                </Pressable>
+              )}
+              <T color={mine ? FLAG.white : undefined} selectable>
+                {item.body}
+              </T>
+            </Pressable>
+            {caption || pending ? (
+              <View style={styles.caption}>
+                {caption ? (
+                  <T v="caption" muted>
+                    {caption}
                   </T>
                 ) : null}
-                <T v="small" numberOfLines={2} color={mine ? 'rgba(255,255,255,0.88)' : colors.textMuted}>
-                  {quote.body}
-                </T>
-              </Pressable>
-            )}
-            <T color={mine ? FLAG.white : undefined} selectable>
-              {item.body}
-            </T>
-          </Pressable>
-          {caption || pending ? (
-            <View style={styles.caption}>
-              {caption ? (
-                <T v="caption" muted>
-                  {caption}
-                </T>
-              ) : null}
-              {pending && <Ionicons name="time-outline" size={12} color={colors.textMuted} />}
-            </View>
-          ) : null}
+                {pending && <Ionicons name="time-outline" size={12} color={colors.textMuted} />}
+              </View>
+            ) : null}
+          </GlideView>
         </GlideView>
-      </GlideView>
       </View>
     </View>
   );

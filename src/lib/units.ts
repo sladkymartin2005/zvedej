@@ -23,6 +23,11 @@ export function toStoredKg(value: number, unit: Unit) {
   return unit === 'kg' ? Math.round(value) : Math.round(lbToKg(value) * 100) / 100;
 }
 
+/** Váha po výběru na kolečku: když se kolečko neposunulo, zůstane přesná (62,5 kg se ukazuje jako 63). */
+export function editedKg(kg: number, picked: number, unit: Unit) {
+  return picked === Math.round(toDisplay(kg, unit)) ? kg : toStoredKg(picked, unit);
+}
+
 export function roundTo(value: number, step: number) {
   return Math.round(value / step) * step;
 }
