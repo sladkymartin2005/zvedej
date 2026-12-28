@@ -15,7 +15,7 @@ describe('Právní texty', () => {
   });
   test('zásady vyjmenují každého dodavatele, kterému aplikace posílá údaje', () => {
     for (const lang of ['cs', 'sk', 'en'] as const)
-      for (const who of ['Supabase', 'Cloudflare', 'GitHub', 'Resend', 'Expo', 'Apple', 'Google', 'Turnstile']) expect(text('privacy', lang)).toContain(who);
+      for (const who of ['Supabase', 'Cloudflare', 'GitHub', 'Resend', 'Expo', 'Apple', 'Google', 'Turnstile', 'Have I Been Pwned']) expect(text('privacy', lang)).toContain(who);
   });
   test('texty tykají a nic neslibují navíc', () => {
     for (const doc of LEGAL_DOCS) {

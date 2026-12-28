@@ -55,6 +55,7 @@ export const sk = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
         'Priatelia uvidia aj históriu pretekov. Telesnú hmotnosť a Sinclair uvidia len vtedy, keď to povolíš.',
         'Tréner, ku ktorému sa pripojíš: denník tréningov, maximá, plány, výsledky pretekov a tréningové videá. Hmotnosť a regeneráciu len so zvláštnym súhlasom. Spojenie zrušíš v Nastavenia → Moji tréneri.',
         'Dodávatelia, ktorí pre nás údaje spracúvajú: Supabase (databáza, prihlásenie, fotky; servery v Írsku), Cloudflare (webová verzia, videá, šifrované zálohy databázy a ochrana proti robotom), GitHub (zostavenie webovej verzie, jej stará adresa a spúšťanie záloh), Resend (e-maily s potvrdením účtu a obnovou hesla) a Expo (doručenie upozornení v mobilnej aplikácii). Údaje smú použiť len podľa našich pokynov a na základe zmluvy o spracúvaní.',
+        'Keď pri registrácii, obnove alebo zmene odošleš nové heslo, zariadenie overí, či sa objavilo v známych únikoch. Službe Have I Been Pwned pošle prvých päť znakov odtlačku hesla. Služba pri spojení vidí IP adresu. Nedostane tvoje heslo, celý odtlačok ani e-mail. Porovnanie prebehne v zariadení.',
         'Upozornenie na správu obsahuje meno odosielateľa a začiatok správy a prechádza cez Apple, Google alebo výrobcu prehliadača. Upozornenia na správy vypneš v Nastaveniach.',
         'Úradom údaje odovzdáme, len keď nám to ukladá zákon.',
       ],

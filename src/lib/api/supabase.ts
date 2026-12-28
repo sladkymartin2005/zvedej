@@ -8,6 +8,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { blobForUrl } from '../compressVideo';
 import { ageOn } from '../age';
 import { emailLink } from '../emailLink';
+import { checkNewPassword } from '../checkPassword';
 import { fallbackTheme } from '../../data/themes';
 import type {
   AssignedPlan,
@@ -322,6 +323,14 @@ export function createSupabaseBackend(): Backend {
   const currentSession = async () => (await storedSession()) ?? toSession((await sb.auth.getSession()).data.session);
   const myId = async () => (await currentSession())?.userId ?? null;
 
+  // Během čekání na službu se účet mohl změnit třeba v jiné kartě.
+  async function checkPasswordForAccount(password: string) {
+    const owner = await myId();
+    if (!owner) throw new Error('not signed in');
+    await checkNewPassword(password);
+    if ((await myId()) !== owner) throw new Error('not signed in');
+  }
+
   async function signIn(email: string, password: string, captchaToken?: string | null) {
     const { error } = await sb.auth.signInWithPassword({
       email: email.trim(),
@@ -383,6 +392,7 @@ export function createSupabaseBackend(): Backend {
     },
     signIn,
     async signUp({ email, password, firstName, lastName, birthDate, termsAcceptedAt, country, termsVersion, captchaToken }) {
+      await checkNewPassword(password);
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
@@ -426,6 +436,7 @@ export function createSupabaseBackend(): Backend {
       return !!data.user && !data.user.is_anonymous;
     },
     async setPassword(password) {
+      await checkPasswordForAccount(password);
       const { error } = await sb.auth.updateUser({ password, data: { needs_password: false } });
       if (error) throw error;
       recovering = false;
@@ -442,6 +453,7 @@ export function createSupabaseBackend(): Backend {
     },
     async changePassword(current, next, captchaToken) {
       await confirmPassword(current, captchaToken);
+      await checkPasswordForAccount(next);
       const { error } = await sb.auth.updateUser({ password: next, current_password: current });
       if (error) throw error;
       // nové heslo ukončí přihlášení jinde
