@@ -1,14 +1,16 @@
 import { describe, expect, test } from '@jest/globals';
 import { CATALOG } from '../src/data/exercises';
+import { fullProblemName, MAX_PROBLEMS, PROBLEM_AREAS, toggleProblem } from '../src/data/problems';
+import { WARMUP_DRILLS } from '../src/data/warmupDrills';
 import { parseISODate, weekdayMon0 } from '../src/lib/date';
-import { asksMaxes, buildTailored, dayLimit, startFor, suggestWeak, weakOptions, type TailorAnswers, type TailorGoal } from '../src/lib/tailor';
+import { asksMaxes, buildTailored, dayLimit, startFor, suggestWeak, type TailorAnswers, type TailorGoal } from '../src/lib/tailor';
 import { effectivePercent, EMPTY_TRAINING, newPlan, workoutFromDay } from '../src/lib/training';
 
 const monday = new Date('2026-11-02T12:00:00');
 const maxes = { snatch: 80, clean_jerk: 100, back_squat: 140, front_squat: 120 };
 const me: TailorAnswers = {
   goal: 'total', level: 'mid', gender: 'M', age: 28, heightCm: 178, weightKg: 80,
-  weekdays: [0, 2, 4], minutes: 60, maxes, weak: 'none', sore: 'none',
+  weekdays: [0, 2, 4], minutes: 60, maxes, weak: [],
 };
 const build = (p: Partial<TailorAnswers> = {}) => buildTailored({ ...me, ...p }, 'cs', monday);
 const exs = (b: ReturnType<typeof build>) => b.plan.days.flatMap((d) => d.exercises);
@@ -17,6 +19,10 @@ const sets = (b: ReturnType<typeof build>) => exs(b).reduce((a, e) => a + e.sche
 const GOALS: TailorGoal[] = ['basics', 'casual', 'comeback', 'power', 'total', 'snatch', 'cj', 'technique', 'strength', 'competition'];
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 
+const PROBLEMS = PROBLEM_AREAS.flatMap((a) => [a, ...a.items]);
+/** nic a trojice napříč oblastmi (každý problém v nich je; zvlášť je má vlastní test) */
+const WEAK: string[][] = [[], ...PROBLEMS.map((_, i) => [0, 7, 15].map((k) => PROBLEMS[(i + k) % PROBLEMS.length].id))];
+
 /** všechny rozumné kombinace odpovědí */
 function* all() {
   for (const goal of GOALS)
@@ -24,9 +30,8 @@ function* all() {
       for (const n of DAYS.slice(dayLimit(goal, level)[0], dayLimit(goal, level)[1] + 1))
         for (const minutes of [45, 60, 90, 120] as const)
           for (const age of [15, 28, 48, 70])
-            for (const sore of ['none', 'shoulder', 'knee', 'back'] as const)
-              for (const weak of weakOptions(goal, level).length ? weakOptions(goal, level) : (['none'] as const))
-                yield { ...me, goal, level, weekdays: DAYS.slice(0, n), minutes, age, sore, weak, weeksToMeet: 5 } as TailorAnswers;
+            for (const weak of WEAK)
+              yield { ...me, goal, level, weekdays: DAYS.slice(0, n), minutes, age, weak, weeksToMeet: 5 } as TailorAnswers;
 }
 
 describe('Trénink na míru', () => {
@@ -36,7 +41,7 @@ describe('Trénink na míru', () => {
     for (const a of all()) {
       const b = buildTailored(a, 'cs', monday);
       const p = newPlan(b.plan);
-      const fail = (why: string) => bad.push(`${why}: ${[a.goal, a.level, a.weekdays.length, a.minutes, a.age, a.sore, a.weak].join(' ')}`);
+      const fail = (why: string) => bad.push(`${why}: ${[a.goal, a.level, a.weekdays.length, a.minutes, a.age, a.weak].join(' ')}`);
       if (p.days.length !== a.weekdays.length) fail('dny');
       if (b.minutes.some((m) => m > a.minutes)) fail('čas');
       for (const d of p.days) {
@@ -130,15 +135,37 @@ describe('Trénink na míru', () => {
     expect(bar({ gender: 'F', weightKg: 42 })).toBe('Začni s osou 10 kg');
   });
 
-  test('slabší stránka přidá svoje cviky', () => {
-    expect(ids(build({ weak: 'overhead' }))).toContain('overhead_squat');
-    expect(ids(build({ weak: 'legs' }))).toContain('pause_squat');
-    expect(ids(build({ weak: 'jerk' }))).toContain('jerk_rack');
+  test('každý problém dostane do plánu svůj cvik nebo rozcvičku, i v krátkém tréninku', () => {
+    const drills = new Set(WARMUP_DRILLS.map((d) => d.id));
+    const bad: string[] = [];
+    for (const p of PROBLEMS) {
+      expect((p.drills ?? []).every((d) => drills.has(d))).toBe(true);
+      for (const level of ['new', 'mid', 'pro'] as const)
+        for (const weekdays of [[0, 3], [0, 2, 4], [0, 1, 3, 5]])
+          for (const minutes of [45, 90] as const) {
+            const b = build({ level, weekdays, minutes, weak: [p.id] });
+            const plain = build({ level, weekdays, minutes });
+            const count = (x: typeof b) => ids(x).filter((id) => p.ex.includes(id)).length;
+            if (p.ex.length && count(b) <= count(plain)) bad.push(`${p.id} ${level} ${weekdays.length} ${minutes}`);
+            if (p.drills && !b.plan.days.every((d) => d.warmup?.items.length)) bad.push(`${p.id} rozcvička`);
+            if (!b.reasons.some((r) => r.title === fullProblemName(p, 'cs'))) bad.push(`${p.id} důvod`);
+          }
+    }
+    expect(bad).toEqual([]);
   });
-  test('bolavé rameno: nic nad hlavu', () => {
-    const over = /snatch$|snatch_balance|jerk$|jerk_rack|clean_jerk|press|overhead/;
-    for (const weekdays of [[0, 3], [0, 1, 2, 3, 4, 5]])
-      expect(ids(build({ sore: 'shoulder', level: 'pro', weekdays, minutes: 120 })).filter((x) => over.test(x))).toEqual([]);
+  test('zadek jde brzo od země: mrtvé tahy a hamstringy', () => {
+    const b = build({ weak: ['snatch_hips'], minutes: 90 });
+    expect(ids(b)).toEqual(expect.arrayContaining(['snatch_deadlift', 'rdl']));
+    expect(b.reasons.find((r) => r.title === 'Trh: zadek mi jde od země moc brzo')!.text).toContain('Trhový mrtvý tah, Rumunský mrtvý tah');
+  });
+  test('výběr: celá oblast a její části se vylučují, nejvýš tři', () => {
+    expect(toggleProblem(['snatch'], 'snatch_hips')).toEqual(['snatch_hips']);
+    expect(toggleProblem(['snatch_hips', 'snatch_arms'], 'snatch')).toEqual(['snatch']);
+    expect(toggleProblem(['snatch_hips', 'jerk'], 'jerk')).toEqual(['snatch_hips']);
+    const full = ['snatch_hips', 'jerk', 'legs'];
+    expect(full).toHaveLength(MAX_PROBLEMS);
+    expect(toggleProblem(full, 'pull')).toBe(full);
+    expect(toggleProblem(full, 'snatch')).toEqual(['jerk', 'legs', 'snatch']);
   });
 
   test('poslední týden je lehčí a kratší', () => {
@@ -148,10 +175,8 @@ describe('Trénink na míru', () => {
     expect(at('2026-11-23')[0].kg).toBeLessThan(at('2026-11-16')[0].kg);
   });
   test('v týdnu závodu jsou váhy lehčí než týden předtím', () => {
-    for (const sore of ['none', 'knee'] as const) {
-      const w = build({ goal: 'competition', weeksToMeet: 5, sore }).weekPcts;
-      expect(w.at(-1)!).toBeLessThan(w.at(-2)! - 5);
-    }
+    const w = build({ goal: 'competition', weeksToMeet: 5 }).weekPcts;
+    expect(w.at(-1)!).toBeLessThan(w.at(-2)! - 5);
   });
   test('příprava na závod končí v týdnu závodu', () => {
     expect(build({ goal: 'competition', weeksToMeet: 5 }).plan.weeks).toBe(6);

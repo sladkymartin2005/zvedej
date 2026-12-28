@@ -16,8 +16,7 @@ const answers: TailorAnswers = {
   weekdays: [0, 2, 4],
   minutes: 60,
   maxes: { snatch: 80, clean_jerk: 100, back_squat: 140, front_squat: 120 },
-  weak: 'none',
-  sore: 'none',
+  weak: [],
 };
 const monday = new Date('2026-11-02T12:00:00');
 const pct = (value: number) => ({ type: 'percent' as const, value, of: 'snatch' });

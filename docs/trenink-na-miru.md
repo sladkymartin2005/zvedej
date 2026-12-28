@@ -14,8 +14,7 @@ skládání plánu `src/lib/tailor.ts` (bez serveru, stejné odpovědi dají ste
 | Výška | u techniky a vyšší postavy práce od kolen místo z visu, jinak nic |
 | Dny a čas | rozdělení týdne a kolik cviků se vejde (nástup i s pauzou 2,5 až 3,5 minuty) |
 | Maxima | přesné kilogramy; co chybí, je v RPE |
-| Co brzdí | dva cviky navíc místo doplňků; návrh z poměru maxim je jen nápověda |
-| Bolest | záměna cviků a o 8 procentních bodů nižší váhy; odpověď se nikam neukládá |
+| Co brzdí | nejvýš tři věci: celá oblast, nebo konkrétní problém v ní (`src/data/problems.ts`). Každý má dva cviky navíc, mobilita jde do rozcvičky. Návrh z poměru maxim je jen nápověda |
 
 ## Zaměření
 

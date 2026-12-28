@@ -3,6 +3,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { exerciseName } from '../../data/exercises';
+import { getProblem, problemText } from '../../data/problems';
+import { routineScheme } from '../../data/warmupDrills';
 import { ageGroupLabel, categoryForBodyweight, competitionAge, formatCategory, suggestAgeGroup } from '../../lib/categories';
 import { nextGoing } from '../../lib/countdown';
 import { formatDate, todayISO, weeksBetween } from '../../lib/date';
@@ -13,19 +15,17 @@ import {
   AGE_RANGE,
   buildTailored,
   asksMaxes,
+  asksWeak,
   dayLimit,
   HEIGHT_RANGE,
   MEET_WEEKS,
   suggestWeak,
   validBody,
-  weakOptions,
   type SessionMinutes,
-  type Sore,
   type TailorAnswers,
   type TailoredPlan,
   type TailorGoal,
   type TailorLevel,
-  type WeakPoint,
 } from '../../lib/tailor';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, newPlan } from '../../lib/training';
@@ -37,15 +37,15 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { HitArea } from '../HitArea';
 import { Banner, Button, Chip, Field, type IconName, ProgressBar, Row, StepButton, T, TABULAR } from '../ui';
 import { schemeLabel } from './format';
+import { ProblemPicker } from './ProblemPicker';
 
-type Step = 'goal' | 'meet' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'sore' | 'plan';
+type Step = 'goal' | 'meet' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'plan';
 const MAXES = ['snatch', 'clean_jerk', 'front_squat', 'back_squat'] as const;
 const GOALS: { title: TKey; items: TailorGoal[] }[] = [
   { title: 'tm.group.self', items: ['basics', 'casual', 'comeback', 'power'] },
   { title: 'tm.group.better', items: ['total', 'snatch', 'cj', 'technique', 'strength', 'competition'] },
 ];
 const LEVELS: TailorLevel[] = ['new', 'mid', 'pro'];
-const SORE: Sore[] = ['none', 'shoulder', 'knee', 'back'];
 const MINUTES: SessionMinutes[] = [45, 60, 90, 120];
 const DEFAULT_DAYS: Record<TailorLevel, number[]> = { new: [0, 2, 4], mid: [0, 2, 4], pro: [0, 1, 3, 5] };
 const GOAL_DAYS: Partial<Record<TailorGoal, number[]>> = { basics: [0, 2, 4], casual: [2, 5], comeback: [0, 2, 4], power: [1, 4] };
@@ -89,10 +89,8 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const [maxes, setMaxes] = useState<Record<string, string>>(() =>
     Object.fromEntries(MAXES.map((id) => [id, shown(training.data.maxes[id])])),
   );
-  const [weakPick, setWeak] = useState<WeakPoint | null>(null);
-  const [sore, setSore] = useState<Sore>('none');
+  const [weakPick, setWeak] = useState<string[] | null>(null);
 
-  const weakList = goal && level ? weakOptions(goal, level) : [];
   const steps: Step[] = [
     'goal',
     ...(goal === 'competition' ? (['meet'] as const) : []),
@@ -100,8 +98,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     'body',
     'days',
     ...(goal && level && !asksMaxes(goal, level) ? [] : (['maxes'] as const)),
-    ...(goal && level && !weakList.length ? [] : (['weak'] as const)),
-    'sore',
+    ...(goal && !asksWeak(goal) ? [] : (['weak'] as const)),
     'plan',
   ];
   const idx = steps.indexOf(step);
@@ -112,16 +109,15 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   };
 
   const kgMaxes = Object.fromEntries(MAXES.map((id) => [id, stored(maxes[id])]).filter(([, v]) => v)) as Record<string, number>;
-  const guess = suggestWeak(kgMaxes);
-  const hint = guess && weakList.includes(guess) ? guess : null;
-  const weak = weakPick && weakList.includes(weakPick) ? weakPick : (hint ?? 'none');
+  const hint = suggestWeak(kgMaxes);
+  const weak = weakPick ?? (hint ? [hint] : []);
   const body = { age: parseNum(age) ?? 0, heightCm: parseNum(height) ?? 0, weightKg: stored(weight) };
   const bodyOk = !!gender && validBody(body);
   const [minDays, maxDays] = dayLimit(goal ?? 'total', level ?? 'mid');
 
   const answers: TailorAnswers | null =
     goal && level && gender && bodyOk
-      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, maxes: { ...training.data.maxes, ...kgMaxes }, weak, sore }
+      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, maxes: { ...training.data.maxes, ...kgMaxes }, weak }
       : null;
 
   const ready: Record<Step, boolean> = {
@@ -132,7 +128,6 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     days: weekdays.length >= minDays,
     maxes: true,
     weak: true,
-    sore: true,
     plan: true,
   };
 
@@ -326,23 +321,9 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
             <>
               <Question title={t('tm.weakQ')} sub={t('tm.weakSub')} />
               {hint && (
-                <Banner icon="analytics-outline" text={t('tm.weakHint', { what: t(`tm.weak.${hint}` as TKey) })} />
+                <Banner icon="analytics-outline" text={t('tm.weakHint', { what: problemText(getProblem(hint)!.name, settings.lang) })} />
               )}
-              {weakList.map((w) => (
-                <Option key={w} small on={weak === w} title={t(`tm.weak.${w}` as TKey)} onPress={() => setWeak(w)} />
-              ))}
-            </>
-          )}
-
-          {step === 'sore' && (
-            <>
-              <Question title={t('tm.soreQ')} sub={t('tm.soreSub')} />
-              {SORE.map((s) => (
-                <Option key={s} on={sore === s} title={t(`tm.sore.${s}` as TKey)} onPress={() => setSore(s)} />
-              ))}
-              <T v="small" muted style={{ marginTop: 4 }}>
-                {t('tm.soreWarn')}
-              </T>
+              <ProblemPicker picked={weak} onChange={setWeak} />
             </>
           )}
 
@@ -352,7 +333,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
         {step !== 'plan' && (
           <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
             <Button
-              title={step === 'sore' ? t('tm.build') : t('tm.next')}
+              title={steps[idx + 1] === 'plan' ? t('tm.build') : t('tm.next')}
               onPress={() => go(steps[idx + 1])}
               disabled={!ready[step]}
               style={{ minHeight: 56, ...rounded(radius.md) }}
@@ -431,6 +412,27 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
       </View>
 
       {built.weekPcts.length > 1 && <WeekBars pcts={built.weekPcts} rising={answers.goal === 'comeback'} />}
+
+      {plan.days[0]?.warmup && (
+        <View style={{ gap: 10, marginTop: 12 }}>
+          <T v="h2">{plan.days[0].warmup.name}</T>
+          <T v="small" muted>
+            {t('tm.warmupSub')}
+          </T>
+          <View style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 10 }}>
+            {plan.days[0].warmup.items.map((it) => (
+              <Row key={it.id} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }} gap={12}>
+                <T v="small" style={{ flex: 1, fontFamily: FONTS.semi }}>
+                  {it.text}
+                </T>
+                <T v="small" style={TABULAR}>
+                  {routineScheme(it.sets, it.reps, settings.lang)}
+                </T>
+              </Row>
+            ))}
+          </View>
+        </View>
+      )}
 
       <T v="h2" style={{ marginTop: 12 }}>
         {t('tm.firstWeek')}

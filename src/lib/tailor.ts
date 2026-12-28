@@ -1,8 +1,10 @@
-import { getExercise } from '../data/exercises';
+import { exerciseName, getExercise } from '../data/exercises';
+import { fullProblemName, getProblem, type Problem, problemText } from '../data/problems';
+import { drillName, WARMUP_DRILLS } from '../data/warmupDrills';
 import { nextMonday, toISODate, weekdayMon0 } from './date';
 import type { Lang } from './i18n';
 import { uid } from './id';
-import type { Gender, LoadSpec, PlanDay, TrainingPlan } from './types';
+import type { Gender, LoadSpec, PlanDay, Routine, TrainingPlan } from './types';
 
 /**
  * Trénink na míru: z odpovědí sestaví plán. Bez serveru a bez náhody, stejné odpovědi dají vždy stejný plán.
@@ -11,8 +13,6 @@ import type { Gender, LoadSpec, PlanDay, TrainingPlan } from './types';
 /** zaměření tréninku */
 export type TailorGoal = 'basics' | 'casual' | 'comeback' | 'power' | 'total' | 'snatch' | 'cj' | 'technique' | 'strength' | 'competition';
 export type TailorLevel = 'new' | 'mid' | 'pro';
-export type WeakPoint = 'none' | 'snatch' | 'clean' | 'jerk' | 'legs' | 'pull' | 'overhead';
-export type Sore = 'none' | 'shoulder' | 'knee' | 'back';
 export type SessionMinutes = 45 | 60 | 90 | 120;
 
 export interface TailorAnswers {
@@ -28,11 +28,11 @@ export interface TailorAnswers {
   /** jen u přípravy na závod: za kolik kalendářních týdnů se jede */
   weeksToMeet?: number;
   maxes: Record<string, number>;
-  weak: WeakPoint;
-  sore: Sore;
+  /** co brzdí: oblasti nebo konkrétní problémy z data/problems.ts */
+  weak: string[];
 }
 
-export type ReasonIcon = 'flag' | 'time' | 'person' | 'barbell' | 'fitness' | 'trending-up' | 'medkit' | 'body';
+export type ReasonIcon = 'flag' | 'time' | 'person' | 'barbell' | 'fitness' | 'trending-up' | 'body';
 export interface Reason {
   icon: ReasonIcon;
   title: string;
@@ -56,15 +56,8 @@ const GOAL_DAYS: Partial<Record<TailorGoal, [min: number, max: number]>> = { bas
 export const dayLimit = (g: TailorGoal, l: TailorLevel) => GOAL_DAYS[g] ?? DAY_LIMIT[l];
 /** plány, kde se váha volí slovem: bez procent, RPE a délky bloku */
 const byWords = (a: Pick<TailorAnswers, 'goal' | 'level'>) => a.level === 'new' || a.goal === 'basics' || a.goal === 'casual';
-/** na slabší stránku se ptáme jen tam, kde má plán prostor ji řešit; u jednoho zdvihu bez toho, co už zaměření pokrývá */
-export const weakOptions = (g: TailorGoal, l: TailorLevel): WeakPoint[] =>
-  l === 'new' || GOAL_DAYS[g]
-    ? []
-    : g === 'snatch'
-      ? ['none', 'legs', 'pull', 'overhead']
-      : g === 'cj'
-        ? ['none', 'clean', 'jerk', 'legs', 'pull']
-        : ['none', 'snatch', 'clean', 'jerk', 'legs', 'pull', 'overhead'];
+/** na slabiny se neptáme tam, kde je člověk ještě nezná nebo je plán na jejich řešení moc malý */
+export const asksWeak = (g: TailorGoal) => !GOAL_DAYS[g];
 export const asksMaxes = (g: TailorGoal, l: TailorLevel) => !byWords({ goal: g, level: l });
 export const AGE_RANGE = [15, 90] as const;
 export const HEIGHT_RANGE = [130, 220] as const;
@@ -82,7 +75,7 @@ export const isTall = (g: Gender, cm: number) => cm >= (g === 'M' ? 188 : 175);
  * Co podle poměru maxim nejvíc zaostává. Poměry jsou trenérská zkušenost, ne měření, proto mají širokou toleranci
  * a aplikace výsledek jen nabídne.
  */
-export function suggestWeak(m: Record<string, number>): Exclude<WeakPoint, 'none' | 'jerk' | 'overhead'> | null {
+export function suggestWeak(m: Record<string, number>): 'snatch' | 'clean' | 'legs' | 'pull' | null {
   const { snatch: sn, clean_jerk: cj, front_squat: fs, back_squat: bs } = m;
   if (!cj) return null;
   if ((bs && bs / cj < 1.2) || (fs && cj / fs > 0.95)) return 'legs';
@@ -424,114 +417,86 @@ function slotsFor(role: Role, a: TailorAnswers): Slot[] {
   }
 }
 
-/** Slabší stránka: cviky navíc. Kam patří: první den z `on`, který v týdnu je. */
-const FOCUS: Record<Exclude<WeakPoint, 'none'>, { on: Role[]; id: string; sets: number; reps: number; d: number; kind: Kind }[]> = {
-  snatch: [
-    { on: ['snatch'], id: 'hang_snatch', sets: 3, reps: 2, d: -6, kind: 'lift' },
-    { on: ['jerk', 'cj'], id: 'snatch_balance', sets: 3, reps: 2, d: -14, kind: 'lift' },
-  ],
-  clean: [
-    { on: ['cj'], id: 'hang_clean', sets: 3, reps: 2, d: -6, kind: 'lift' },
-    { on: ['jerk', 'snatch'], id: 'power_clean', sets: 3, reps: 2, d: -8, kind: 'lift' },
-  ],
-  jerk: [
-    { on: ['cj'], id: 'jerk_rack', sets: 3, reps: 2, d: -2, kind: 'lift' },
-    { on: ['jerk', 'snatch'], id: 'power_jerk', sets: 3, reps: 2, d: -8, kind: 'lift' },
-  ],
-  legs: [
-    { on: ['jerk', 'full', 'snatch'], id: 'pause_squat', sets: 3, reps: 3, d: -4, kind: 'squat' },
-    { on: ['speed'], id: 'lunges', sets: 3, reps: 8, d: 0, kind: 'acc' },
-  ],
-  pull: [
-    { on: ['cj'], id: 'clean_deadlift', sets: 3, reps: 3, d: 20, kind: 'pull' },
-    { on: ['jerk', 'full', 'snatch'], id: 'snatch_deadlift', sets: 3, reps: 3, d: 18, kind: 'pull' },
-  ],
-  overhead: [
-    { on: ['snatch'], id: 'overhead_squat', sets: 3, reps: 3, d: -14, kind: 'lift' },
-    { on: ['jerk', 'cj'], id: 'snatch_balance', sets: 3, reps: 2, d: -14, kind: 'lift' },
-  ],
+/** Cviky navíc podle toho, co brzdí: [druh, nástupy, opakování, o kolik % jinak než hlavní cviky]. */
+const EXTRA: Record<string, [kind: Kind, sets: number, reps: number, d?: number]> = {
+  hang_snatch: ['lift', 3, 2, -6],
+  knee_snatch: ['lift', 3, 2, -4],
+  power_snatch: ['lift', 3, 2, -8],
+  snatch_balance: ['lift', 3, 2, -14],
+  overhead_squat: ['lift', 3, 3, -14],
+  hang_clean: ['lift', 3, 2, -6],
+  knee_clean: ['lift', 3, 2, -4],
+  power_clean: ['lift', 3, 2, -8],
+  jerk_rack: ['lift', 3, 2, -2],
+  split_jerk: ['lift', 3, 2, -6],
+  power_jerk: ['lift', 3, 2, -8],
+  push_press: ['lift', 3, 4, -14],
+  jerk_dip: ['pull', 3, 4, 10],
+  jerk_drive: ['pull', 3, 3, 8],
+  strict_press: ['pull', 3, 5, -4],
+  snatch_press: ['pull', 3, 5, -14],
+  snatch_high_pull: ['pull', 3, 3, 5],
+  clean_high_pull: ['pull', 3, 3, 5],
+  snatch_deadlift: ['pull', 3, 3, 18],
+  clean_deadlift: ['pull', 3, 3, 20],
+  pause_squat: ['squat', 3, 3, -4],
+  front_squat: ['squat', 3, 3, 0],
+  box_squat: ['squat', 3, 4, -4],
+  box_jump: ['acc', 3, 4],
+  back_ext: ['acc', 3, 12],
+  core: ['acc', 3, 15],
+  ab_wheel: ['acc', 3, 10],
 };
+/** ostatní doplňky: 3 × 8 */
+const extraFor = (id: string) => EXTRA[id] ?? (['acc', 3, 8] as const);
 
-/** Co cvičit místo cviků, které bolavé místo zatěžují nejvíc; null = vynechat. */
-const SWAP: Record<Exclude<Sore, 'none'>, Record<string, string | null>> = {
-  shoulder: {
-    muscle_snatch: 'snatch_deadlift',
-    snatch: 'power_clean',
-    hang_snatch: 'hang_clean',
-    knee_snatch: 'hang_clean',
-    power_snatch: 'hang_clean',
-    clean_jerk: 'clean',
-    split_jerk: 'jerk_dip',
-    jerk_rack: 'jerk_dip',
-    power_jerk: 'jerk_dip',
-    push_press: 'jerk_dip',
-    overhead_squat: null,
-    snatch_balance: null,
-    snatch_high_pull: 'snatch_deadlift',
-    clean_high_pull: 'clean_deadlift',
-    strict_press: null,
-    pullups: 'back_ext',
-    back_squat: 'front_squat',
-    pause_squat: 'front_squat',
-  },
-  knee: {
-    snatch: 'power_snatch',
-    clean_jerk: 'power_clean_jerk',
-    hang_snatch: 'power_snatch',
-    hang_clean: 'power_clean',
-    knee_snatch: 'power_snatch',
-    knee_clean: 'power_clean',
-    split_jerk: 'push_press',
-    jerk_rack: 'push_press',
-    power_jerk: 'push_press',
-    overhead_squat: null,
-    snatch_balance: null,
-    back_squat: 'box_squat',
-    front_squat: 'box_squat',
-    pause_squat: 'box_squat',
-    lunges: 'hip_thrust',
-    box_jump: null,
-    bulgarian: 'hip_thrust',
-  },
-  back: {
-    snatch: 'hang_snatch',
-    power_snatch: 'hang_snatch',
-    clean_jerk: 'hang_clean',
-    power_clean: 'hang_clean',
-    snatch_high_pull: null,
-    clean_high_pull: null,
-    snatch_deadlift: null,
-    clean_deadlift: null,
-    deadlift: null,
-    muscle_snatch: 'hang_snatch',
-    back_squat: 'front_squat',
-    pause_squat: 'front_squat',
-    row: 'db_row',
-    back_ext: 'core',
-  },
-};
-
-function applySore(slots: Slot[], sore: Sore): Slot[] {
-  if (sore === 'none') return slots;
-  const seen = new Set<string>();
-  return slots.flatMap((s) => {
-    const to = SWAP[sore][s.id];
-    if (to === null) return [];
-    const id = to ?? s.id;
-    if (seen.has(id)) return [];
-    seen.add(id);
-    const acc = getExercise(id)?.group === 'accessory';
-    return [
-      {
-        ...s,
+/**
+ * Rozdělí cviky na slabiny do týdne. Nejdřív dostane každá slabina svůj hlavní cvik, teprve pak druhý, a dny se plní
+ * rovnoměrně. V jednom dni se cvik neopakuje.
+ */
+function addExtras(days: Slot[][], problems: Problem[], a: TailorAnswers): Slot[][] {
+  const out = days.map((d) => [...d]);
+  const added = days.map(() => 0);
+  const b = base(a);
+  for (const round of [0, 1])
+    for (const { ex } of problems) {
+      const id = ex[round];
+      if (!id) continue;
+      const free = out.map((d, i) => ({ d, i })).filter(({ d, i }) => added[i] < 2 && !d.some((s) => s.id === id));
+      if (!free.length) continue;
+      const { i } = free.reduce((x, y) => (added[y.i] < added[x.i] ? y : x));
+      // mrtvý tah nahradí běžné výtahy toho dne, obojí by na záda bylo moc
+      if (id.endsWith('_deadlift')) out[i] = out[i].filter((s) => !(s.id.endsWith('_high_pull') && s.prio >= 3));
+      const [kind, sets, reps, d = 0] = extraFor(id);
+      const pct = kind === 'acc' ? 0 : Math.max(40, (kind === 'squat' ? b.squat : b.lift) + d);
+      out[i].push({
         id,
-        kind: acc ? ('acc' as const) : s.kind,
-        rpe: s.rpe && Math.max(5, s.rpe - 1),
-        hint: s.hint === 'medium' ? ('light' as const) : s.hint,
-        sets: s.sets.map(([n, r, p]): Slot['sets'][number] => [n, acc ? Math.max(8, r) : r, Math.max(40, p - 8)]),
-      },
-    ];
-  });
+        kind,
+        sets: [[sets, reps, pct]],
+        rpe: d <= -6 ? 6 : 7,
+        hint: kind === 'squat' || d > 0 ? 'medium' : 'light',
+        // první cvik má přednost před tahy i dřepem, druhý až po nich
+        prio: added[i] === 0 ? 1.8 : 2.5,
+      });
+      added[i]++;
+    }
+  return out;
+}
+
+/** Mobilita patří do rozcvičky každého tréninku. */
+function warmupFor(problems: Problem[], l: Lang): Routine | null {
+  const ids = [...new Set(problems.flatMap((p) => p.drills ?? []))].slice(0, 6);
+  if (!ids.length) return null;
+  return {
+    id: uid('rt'),
+    kind: 'warmup',
+    name: say(l, 'Rozcvička na míru', 'Your warm-up', 'Rozcvička na mieru'),
+    items: ids.map((id) => {
+      const d = WARMUP_DRILLS.find((x) => x.id === id)!;
+      return { id: uid('ri'), text: drillName(d, l), sets: d.sets, reps: d.reps };
+    }),
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 /** Nechá v tréninku to nejdůležitější, co se vejde do času; pořadí je od nejrychlejších cviků po doplňky. */
@@ -569,7 +534,7 @@ const hintText = (l: Lang, h: Hint) =>
       ? say(l, 'Lehká váha', 'Light weight', 'Ľahká váha')
       : say(l, 'Střední váha', 'Medium weight', 'Stredná váha');
 
-const roleName = (l: Lang, r: Role, sore: Sore) => {
+const roleName = (l: Lang, r: Role) => {
   const own = {
     learnA: say(l, 'Základy trhu', 'Snatch basics', 'Základy trhu'),
     learnB: say(l, 'Základy nadhozu', 'Clean & jerk basics', 'Základy nadhodu'),
@@ -584,21 +549,6 @@ const roleName = (l: Lang, r: Role, sore: Sore) => {
     snatch2: say(l, 'Lehčí trh', 'Lighter snatch', 'Ľahší trh'),
     cj2: say(l, 'Lehčí nadhoz', 'Lighter clean & jerk', 'Ľahší nadhod'),
   };
-  // při bolavém rameni se nezvedá nad hlavu, názvy podle trhu a nadhozu by lhaly
-  if (sore === 'shoulder')
-    return {
-      ...own,
-      learnA: say(l, 'Tahy a dřep', 'Pulls and squat', 'Ťahy a drep'),
-      learnB: say(l, 'Základy přemístění', 'Clean basics', 'Základy premiestnenia'),
-      snatch2: say(l, 'Lehčí tahy a dřep', 'Lighter pulls and squat', 'Ľahšie ťahy a drep'),
-      cj2: say(l, 'Lehčí přemístění', 'Lighter clean', 'Ľahšie premiestnenie'),
-      snatch: say(l, 'Tahy a dřep', 'Pulls and squat', 'Ťahy a drep'),
-      cj: say(l, 'Přemístění', 'Clean', 'Premiestnenie'),
-      jerk: say(l, 'Lehčí den', 'Lighter day', 'Ľahší deň'),
-      full: say(l, 'Přemístění a síla', 'Clean and strength', 'Premiestnenie a sila'),
-      speed: say(l, 'Rychlost', 'Speed', 'Rýchlosť'),
-      easy: say(l, 'Lehký den', 'Easy day', 'Ľahký deň'),
-    }[r];
   return {
     ...own,
     snatch: say(l, 'Trh', 'Snatch', 'Trh'),
@@ -670,14 +620,6 @@ function planNote(a: TailorAnswers, l: Lang) {
 
 /** proč je plán složený podle zvoleného zaměření */
 function goalReason(a: TailorAnswers, l: Lang): string {
-  // s bolavým ramenem se nad hlavu nezvedá, slib lepšího trhu by lhal
-  if (a.sore === 'shoulder')
-    return say(
-      l,
-      'Než se rameno zklidní, trénuješ hlavně tahy, přemístění a nohy. Pak si sestav trénink znovu.',
-      'Until the shoulder settles, you mostly train pulls, cleans and legs. Then build a new plan.',
-      'Kým sa rameno upokojí, trénuješ hlavne ťahy, premiestnenie a nohy. Potom si zostav tréning znova.',
-    );
   const beginner = a.level === 'new';
   const learn = say(
     l,
@@ -776,7 +718,7 @@ function goalReason(a: TailorAnswers, l: Lang): string {
   }
 }
 
-function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words: boolean; loose: boolean; focus: boolean }): Reason[] {
+function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words: boolean; loose: boolean; problems: { p: Problem; ex: string[] }[] }): Reason[] {
   const r: Reason[] = [];
   const add = (icon: ReasonIcon, title: string, text: string) => r.push({ icon, title, text });
 
@@ -786,65 +728,15 @@ function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words:
     goalReason(a, l),
   );
 
-  if (x.focus) {
-    const [title, text] = {
-      snatch: [
-        say(l, 'Důraz na trh', 'Snatch focus', 'Dôraz na trh'),
-        say(l, 'Trh z visu a spády navíc.', 'Extra hang snatches and snatch balances.', 'Trh z visu a spády navyše.'),
-      ],
-      clean: [
-        say(l, 'Důraz na přemístění', 'Clean focus', 'Dôraz na premiestnenie'),
-        say(l, 'Přemístění trénuješ ve víc dnech.', 'You clean on more days.', 'Premiestnenie trénuješ vo viacerých dňoch.'),
-      ],
-      jerk: [
-        say(l, 'Důraz na výraz', 'Jerk focus', 'Dôraz na výraz'),
-        say(l, 'Výraz trénuješ i samostatně ze stojanu.', 'You also jerk separately from the rack.', 'Výraz trénuješ aj samostatne zo stojana.'),
-      ],
-      legs: [
-        say(l, 'Důraz na nohy', 'Leg focus', 'Dôraz na nohy'),
-        say(l, 'Dřep s pauzou navíc.', 'Extra pause squats.', 'Drep s pauzou navyše.'),
-      ],
-      pull: [
-        say(l, 'Důraz na tah', 'Pull focus', 'Dôraz na ťah'),
-        say(l, 'Mrtvé tahy v trhovém i nadhozovém úchopu.', 'Deadlifts with both snatch and clean grip.', 'Mŕtve ťahy v trhovom aj nadhodovom úchope.'),
-      ],
-      overhead: [
-        say(l, 'Jistota nad hlavou', 'Overhead stability', 'Istota nad hlavou'),
-        say(l, 'Dřep s činkou nad hlavou a spády.', 'Overhead squats and snatch balances.', 'Drep s činkou nad hlavou a spády.'),
-      ],
-    }[a.weak as Exclude<WeakPoint, 'none'>];
-    add('fitness', title, text);
+  // u každé slabiny přesně to, co se do plánu opravdu dostalo
+  for (const { p, ex } of x.problems) {
+    const names = ex.map((id) => exerciseName(id, l));
+    const parts = [
+      problemText(p.why, l),
+      names.length ? `${say(l, 'Navíc', 'Added', 'Navyše')}: ${names.join(', ')}.` : '',
+    ];
+    add('fitness', fullProblemName(p, l), parts.filter(Boolean).join(' '));
   }
-
-  if (a.sore !== 'none')
-    add(
-      'medkit',
-      {
-        shoulder: say(l, 'Šetříme rameno', 'Easy on the shoulder', 'Šetríme rameno'),
-        knee: say(l, 'Šetříme koleno', 'Easy on the knee', 'Šetríme koleno'),
-        back: say(l, 'Šetříme záda', 'Easy on the back', 'Šetríme chrbát'),
-      }[a.sore],
-      {
-        shoulder: say(
-          l,
-          'Bez cviků nad hlavu a s nižší vahou. Když bolest nepřejde, zajdi k lékaři.',
-          'No overhead work and lighter weights. If the pain does not go away, see a doctor.',
-          'Bez cvikov nad hlavu a s nižšou váhou. Keď bolesť neprejde, zájdi k lekárovi.',
-        ),
-        knee: say(
-          l,
-          'Pohyby do polodřepu, dřep do sedu a nižší váha. Když bolest nepřejde, zajdi k lékaři.',
-          'Power variations, box squats and lighter weights. If the pain does not go away, see a doctor.',
-          'Pohyby do polodrepu, drep do sedu a nižšia váha. Keď bolesť neprejde, zájdi k lekárovi.',
-        ),
-        back: say(
-          l,
-          'Míň tahů ze země, dřep vpředu a nižší váha. Když bolest nepřejde, zajdi k lékaři.',
-          'Less pulling from the floor, front squats and lighter weights. If the pain does not go away, see a doctor.',
-          'Menej ťahov zo zeme, drep vpredu a nižšia váha. Keď bolesť neprejde, zájdi k lekárovi.',
-        ),
-      }[a.sore],
-    );
 
   const apart = a.weekdays.every((w) => !a.weekdays.includes((w + 1) % 7));
   add(
@@ -958,7 +850,7 @@ function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words:
       ),
     );
 
-  if (isTall(a.gender, a.heightCm) && a.goal === 'technique' && a.level !== 'new' && a.sore === 'none')
+  if (isTall(a.gender, a.heightCm) && a.goal === 'technique' && a.level !== 'new')
     add(
       'body',
       `${a.heightCm} cm`,
@@ -989,34 +881,20 @@ export function buildTailored(a: TailorAnswers, lang: Lang, now = new Date()): T
   const start = startFor(weekdays, now);
   const later = weekdayMon0(start) === 0 && toISODate(start) !== toISODate(now);
 
-  const days = roles.slice(0, weekdays.length).map((role) => {
-    let slots = slotsFor(role, a);
-    // slabší stránka má přednost před doplňky a druhým lehkým pohybem; začátečník se učí všechno
-    if (weakOptions(a.goal, a.level).includes(a.weak) && a.weak !== 'none')
-      for (const f of FOCUS[a.weak]) {
-        if (f.on.find((r) => roles.includes(r)) !== role) continue;
-        const b = base(a);
-        slots = [
-          ...slots.filter((s) => s.id !== f.id),
-          {
-            id: f.id,
-            kind: f.kind,
-            sets: [[f.sets, f.reps, (f.kind === 'squat' ? b.squat : b.lift) + f.d]],
-            rpe: f.d <= -6 ? 6 : 7,
-            hint: 'light',
-            prio: 1.8,
-          },
-        ];
-      }
-    return { role, ...fit(applySore(slots, a.sore), a.minutes, volume) };
-  });
+  const problems = asksWeak(a.goal) ? a.weak.flatMap((id) => getProblem(id) ?? []) : [];
+  const days = addExtras(roles.slice(0, weekdays.length).map((role) => slotsFor(role, a)), problems, a).map((slots, i) => ({
+    role: roles[i],
+    ...fit(slots, a.minutes, volume),
+  }));
+  const warmup = warmupFor(problems, lang);
 
   let loose = false;
   let exact = false;
   const planDays: PlanDay[] = days.map(({ role, slots }, i) => ({
     id: uid('pd'),
-    name: roleName(lang, role, a.sore),
+    name: roleName(lang, role),
     weekdays: [weekdays[i]],
+    ...(warmup ? { warmup } : {}),
     exercises: slots.map((s) => {
       const of = getExercise(s.id)?.pctOf ?? s.id;
       const known = !words && s.kind !== 'acc' && !!a.maxes[of];
@@ -1037,11 +915,12 @@ export function buildTailored(a: TailorAnswers, lang: Lang, now = new Date()): T
   const weeks = meet ? Math.max(1, (a.weeksToMeet ?? 6) + (later ? 0 : 1)) : words ? null : a.age >= 45 && !comeback ? 3 : 4;
   // před závodem se přidá celkem nejvýš 10 %, ať je příprava jakkoli dlouhá
   const inc = words || !weeks ? 0 : meet ? (weeks > 2 ? Math.min(3, Math.floor(20 / (weeks - 2)) / 2) : 0) : comeback ? 4 : a.goal === 'technique' || a.goal === 'power' || a.age < 18 ? 2 : a.level === 'pro' ? 2.5 : 3;
-  const main = base(a).lift - (a.sore === 'none' ? 0 : 8);
+  const main = base(a).lift;
   // odlehčený týden je lehčí než ten první, v týdnu závodu se váhy vrátí na začátek přípravy
   // návrat po pauze naopak končí nejvýš, na běžných vahách
   const cap = comeback ? main + inc * 3 : meet ? main : main - 4;
-  const focus = weakOptions(a.goal, a.level).includes(a.weak) && a.weak !== 'none' && days.some((d) => d.slots.some((s) => FOCUS[a.weak as Exclude<WeakPoint, 'none'>].some((f) => f.id === s.id)));
+  const used = new Set(days.flatMap((d) => d.slots.map((s) => s.id)));
+  const solved = problems.map((p) => ({ p, ex: p.ex.filter((id) => used.has(id)) })).filter(({ p, ex }) => ex.length || p.drills);
   return {
     plan: {
       name: goalName(lang, a.goal),
@@ -1054,6 +933,6 @@ export function buildTailored(a: TailorAnswers, lang: Lang, now = new Date()): T
     minutes: days.map((d) => d.minutes),
     startDate: toISODate(later ? start : now),
     weekPcts: weeks && exact ? Array.from({ length: weeks }, (_, i) => (i === weeks - 1 ? Math.min(cap, main + inc * i) : main + inc * i)) : [],
-    reasons: reasonsFor(a, lang, { weeks, words: words, loose, focus }),
+    reasons: reasonsFor(a, lang, { weeks, words: words, loose, problems: solved }),
   };
 }
