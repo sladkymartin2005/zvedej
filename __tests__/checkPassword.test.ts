@@ -66,11 +66,16 @@ test('selhání výpočtu nepošle nic a chyba neobsahuje citlivé údaje', asyn
 
 test('po osmi sekundách se přeruší spojení a neuvede se adresa dotazu', async () => {
   jest.useFakeTimers();
+  let aborted = false;
   globalThis.fetch = ((url: unknown, init?: RequestInit) => new Promise<Response>((_, reject) => {
-    init?.signal?.addEventListener('abort', () => reject(new Error(String(url))));
+    init?.signal?.addEventListener('abort', () => {
+      aborted = true;
+      reject(new Error(String(url)));
+    });
   })) as typeof fetch;
   const result = expect(checkNewPassword(secret)).rejects.toThrow(/^PASSWORD_CHECK_UNAVAILABLE$/);
   await jest.advanceTimersByTimeAsync(8000);
   await result;
+  expect(aborted).toBe(true);
   expect(jest.getTimerCount()).toBe(0);
 });

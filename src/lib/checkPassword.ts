@@ -5,7 +5,8 @@ const TIMEOUT_MS = 8000;
 
 async function isExposed(password: string): Promise<boolean> {
   // Načíst až při kontrole nového hesla, mimo spuštění aplikace a obnovu přihlášení.
-  const { CryptoDigestAlgorithm, digestStringAsync } = await import('expo-crypto');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { CryptoDigestAlgorithm, digestStringAsync } = require('expo-crypto') as typeof import('expo-crypto');
   const hash = (await digestStringAsync(CryptoDigestAlgorithm.SHA1, password)).toUpperCase();
   if (!/^[0-9A-F]{40}$/.test(hash)) throw new Error();
   const controller = new AbortController();
