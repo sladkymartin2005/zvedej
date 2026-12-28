@@ -1,11 +1,11 @@
-import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
-
 // Pwned Passwords vrací pro prvních 5 znaků SHA-1 seznam koncovek a počtů úniků.
 // SHA-1 je tu jen pro dotaz podle protokolu služby. Hesla dál ukládá Supabase.
 const RANGE_URL = 'https://api.pwnedpasswords.com/range/';
 const TIMEOUT_MS = 8000;
 
 async function isExposed(password: string): Promise<boolean> {
+  // Načíst až při kontrole nového hesla, mimo spuštění aplikace a obnovu přihlášení.
+  const { CryptoDigestAlgorithm, digestStringAsync } = await import('expo-crypto');
   const hash = (await digestStringAsync(CryptoDigestAlgorithm.SHA1, password)).toUpperCase();
   if (!/^[0-9A-F]{40}$/.test(hash)) throw new Error();
   const controller = new AbortController();
