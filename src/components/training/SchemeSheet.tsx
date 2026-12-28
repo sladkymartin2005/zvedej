@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { exerciseName, maxName } from '../../data/exercises';
-import { defaultPctOf, effectivePercent, maxLiftIds } from '../../lib/training';
+import { defaultPctOf, maxLiftIds, schemeAt } from '../../lib/training';
 import type { LoadSpec, SetScheme, TrainingPlan } from '../../lib/types';
 import { editedKg, formatNumber, formatWeight, ROUND_KG, roundTo, toDisplay, toStoredKg } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -62,7 +62,9 @@ function SchemeBody({ scheme, exerciseId, plan, week, onClose, onSave, onDelete 
   const lifts = useMemo(() => Array.from(new Set([defaultPctOf(exerciseId), ...maxLiftIds(data)])), [exerciseId, data]);
   const max = data.maxes[of];
   const pcts = useMemo(() => (l?.type === 'percent' ? withValue(PCT, l.value) : PCT), [l]);
-  const now = effectivePercent({ type: 'percent', value: pct, of }, plan, week) ?? pct;
+  // při změně opakování přestanou platit opakování nastavená po týdnech
+  const byWeek = scheme?.byWeek?.map((r) => (reps === scheme.reps ? r : { pct: r.pct, sets: r.sets }));
+  const now = schemeAt({ id: '', sets, reps, load: { type: 'percent', value: pct, of }, byWeek }, plan, week).pct ?? pct;
 
   const save = () => {
     let load: LoadSpec;
@@ -70,7 +72,7 @@ function SchemeBody({ scheme, exerciseId, plan, week, onClose, onSave, onDelete 
     else if (type === 'kg') load = { type, value: l?.type === 'kg' ? editedKg(l.value, kgDisp, unit) : toStoredKg(kgDisp, unit) };
     else if (type === 'rpe') load = { type, value: rpe };
     else load = { type: 'none' };
-    onSave({ id: scheme?.id ?? '', sets, reps, load });
+    onSave({ id: scheme?.id ?? '', sets, reps, load, ...(byWeek ? { byWeek } : {}) });
     onClose();
   };
 

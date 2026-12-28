@@ -186,6 +186,14 @@ export interface SetScheme {
   sets: number;
   reps: number;
   load: LoadSpec;
+  /** jiné hodnoty po týdnech plánu: posun procent, část nástupů, opakování; po posledním řádku platí poslední */
+  byWeek?: SchemeWeek[];
+}
+
+export interface SchemeWeek {
+  pct?: number;
+  sets?: number;
+  reps?: number;
 }
 
 export interface PlanExercise {

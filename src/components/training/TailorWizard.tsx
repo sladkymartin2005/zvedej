@@ -17,11 +17,12 @@ import {
   asksMaxes,
   asksWeak,
   dayLimit,
-  HEIGHT_RANGE,
   MEET_WEEKS,
   suggestWeak,
   validBody,
+  type Pause,
   type SessionMinutes,
+  type Stage,
   type TailorAnswers,
   type TailoredPlan,
   type TailorGoal,
@@ -39,12 +40,14 @@ import { Banner, Button, Chip, Field, type IconName, ProgressBar, Row, StepButto
 import { schemeLabel } from './format';
 import { ProblemPicker } from './ProblemPicker';
 
-type Step = 'goal' | 'meet' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'plan';
+type Step = 'goal' | 'meet' | 'stage' | 'pause' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'plan';
 const MAXES = ['snatch', 'clean_jerk', 'front_squat', 'back_squat'] as const;
 const GOALS: { title: TKey; items: TailorGoal[] }[] = [
   { title: 'tm.group.self', items: ['basics', 'casual', 'comeback', 'power'] },
   { title: 'tm.group.better', items: ['total', 'snatch', 'cj', 'technique', 'strength', 'competition'] },
 ];
+const STAGES: Stage[] = [1, 2, 3];
+const PAUSES: Pause[] = ['weeks', 'month', 'half', 'year', 'long'];
 const LEVELS: TailorLevel[] = ['new', 'mid', 'pro'];
 const MINUTES: SessionMinutes[] = [45, 60, 90, 120];
 const DEFAULT_DAYS: Record<TailorLevel, number[]> = { new: [0, 2, 4], mid: [0, 2, 4], pro: [0, 1, 3, 5] };
@@ -77,6 +80,8 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const [step, setStep] = useState<Step>('goal');
   const [goal, setGoal] = useState<TailorGoal | null>(null);
   const [weeksToMeet, setWeeksToMeet] = useState(meet ? goingWeeks : 6);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [pause, setPause] = useState<Pause | null>(null);
   const [levelPick, setLevel] = useState<TailorLevel | null>(null);
   // úplné základy jsou vždycky pro začátečníka, na zkušenosti se neptáme
   const level = goal === 'basics' ? 'new' : levelPick;
@@ -94,10 +99,12 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const steps: Step[] = [
     'goal',
     ...(goal === 'competition' ? (['meet'] as const) : []),
+    ...(goal === 'basics' ? (['stage'] as const) : []),
+    ...(goal === 'comeback' ? (['pause'] as const) : []),
     ...(goal === 'basics' ? [] : (['level'] as const)),
     'body',
     'days',
-    ...(goal && level && !asksMaxes(goal, level) ? [] : (['maxes'] as const)),
+    ...(goal && level && !asksMaxes(goal, level, pause ?? undefined) ? [] : (['maxes'] as const)),
     ...(goal && !asksWeak(goal) ? [] : (['weak'] as const)),
     'plan',
   ];
@@ -109,7 +116,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   };
 
   const kgMaxes = Object.fromEntries(MAXES.map((id) => [id, stored(maxes[id])]).filter(([, v]) => v)) as Record<string, number>;
-  const hint = suggestWeak(kgMaxes);
+  const hint = suggestWeak(kgMaxes, gender ?? undefined);
   const weak = weakPick ?? (hint ? [hint] : []);
   const body = { age: parseNum(age) ?? 0, heightCm: parseNum(height) ?? 0, weightKg: stored(weight) };
   const bodyOk = !!gender && validBody(body);
@@ -117,12 +124,14 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
 
   const answers: TailorAnswers | null =
     goal && level && gender && bodyOk
-      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, maxes: { ...training.data.maxes, ...kgMaxes }, weak }
+      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, stage: stage ?? 1, pause: pause ?? 'month', maxes: { ...training.data.maxes, ...kgMaxes }, weak }
       : null;
 
   const ready: Record<Step, boolean> = {
     goal: !!goal,
     meet: true,
+    stage: !!stage,
+    pause: !!pause,
     level: !!level,
     body: bodyOk,
     days: weekdays.length >= minDays,
@@ -220,6 +229,24 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
             </>
           )}
 
+          {step === 'stage' && (
+            <>
+              <Question title={t('tm.stageQ')} sub={t('tm.stageSub')} />
+              {STAGES.map((n) => (
+                <Option key={n} on={stage === n} title={t(`tm.stage.${n}` as TKey)} sub={t(`tm.stage.${n}.sub` as TKey)} onPress={() => setStage(n)} />
+              ))}
+            </>
+          )}
+
+          {step === 'pause' && (
+            <>
+              <Question title={t('tm.pauseQ')} sub={t('tm.pauseSub')} />
+              {PAUSES.map((x) => (
+                <Option key={x} on={pause === x} title={t(`tm.pause.${x}` as TKey)} onPress={() => setPause(x)} />
+              ))}
+            </>
+          )}
+
           {step === 'level' && (
             <>
               <Question title={t(goal === 'comeback' ? 'tm.levelBackQ' : 'tm.levelQ')} sub={t('tm.levelSub')} />
@@ -256,7 +283,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                     {ageGroupLabel(group, gender, settings.lang)}
                   </T>
                 </View>
-              ) : height.length === 3 && (body.heightCm < HEIGHT_RANGE[0] || body.heightCm > HEIGHT_RANGE[1]) ? (
+              ) : height && !bodyOk && gender && validBody({ ...body, heightCm: 0 }) ? (
                 <Banner icon="information-circle-outline" text={t('tm.checkHeight')} />
               ) : null}
             </>
@@ -372,7 +399,7 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
             {[
               t(`tm.gender.${answers.gender}` as TKey),
               `${answers.age} ${t('tm.years')}`,
-              `${answers.heightCm} cm`,
+              ...(answers.heightCm ? [`${answers.heightCm} cm`] : []),
               formatWeight(answers.weightKg, settings.unit),
             ].join(', ')}
           </T>

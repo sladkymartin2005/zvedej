@@ -1,10 +1,12 @@
 import { describe, expect, test } from '@jest/globals';
 import { CATALOG } from '../src/data/exercises';
 import { fullProblemName, MAX_PROBLEMS, PROBLEM_AREAS, toggleProblem } from '../src/data/problems';
+import { exerciseOf, extraFor, MEET } from '../src/data/loading';
 import { WARMUP_DRILLS } from '../src/data/warmupDrills';
 import { parseISODate, weekdayMon0 } from '../src/lib/date';
+import type { TrainingPlan } from '../src/lib/types';
 import { asksMaxes, buildTailored, dayLimit, startFor, suggestWeak, type TailorAnswers, type TailorGoal } from '../src/lib/tailor';
-import { effectivePercent, EMPTY_TRAINING, newPlan, workoutFromDay } from '../src/lib/training';
+import { continuedPlan, EMPTY_TRAINING, newPlan, schemeAt, workoutFromDay } from '../src/lib/training';
 
 const monday = new Date('2026-11-02T12:00:00');
 const maxes = { snatch: 80, clean_jerk: 100, back_squat: 140, front_squat: 120 };
@@ -16,6 +18,12 @@ const build = (p: Partial<TailorAnswers> = {}) => buildTailored({ ...me, ...p },
 const exs = (b: ReturnType<typeof build>) => b.plan.days.flatMap((d) => d.exercises);
 const ids = (b: ReturnType<typeof build>) => exs(b).map((e) => e.exerciseId);
 const sets = (b: ReturnType<typeof build>) => exs(b).reduce((a, e) => a + e.schemes.reduce((x, s) => x + s.sets, 0), 0);
+/** procenta prvního cviku s daným id po týdnech */
+const pcts = (b: ReturnType<typeof build>, id: string) => {
+  const p = newPlan(b.plan);
+  const list = exs(b).find((e) => e.exerciseId === id)!.schemes;
+  return Array.from({ length: p.weeks ?? 1 }, (_, i) => schemeAt(list[list.length - 1], p, i + 1).pct);
+};
 const GOALS: TailorGoal[] = ['basics', 'casual', 'comeback', 'power', 'total', 'snatch', 'cj', 'technique', 'strength', 'competition'];
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -31,7 +39,12 @@ function* all() {
         for (const minutes of [45, 60, 90, 120] as const)
           for (const age of [15, 28, 48, 70])
             for (const weak of WEAK)
-              yield { ...me, goal, level, weekdays: DAYS.slice(0, n), minutes, age, weak, weeksToMeet: 5 } as TailorAnswers;
+              yield {
+                ...me, goal, level, weekdays: DAYS.slice(0, n), minutes, age, weak,
+                weeksToMeet: 1 + ((n + weak.length + age) % 8),
+                stage: 1 + ((n + age) % 3),
+                pause: (['weeks', 'month', 'half', 'year', 'long'] as const)[(n + minutes + age) % 5],
+              } as TailorAnswers;
 }
 
 describe('Trénink na míru', () => {
@@ -52,11 +65,15 @@ describe('Trénink na míru', () => {
         for (const e of d.exercises)
           for (const s of e.schemes) {
             if (s.sets < 1 || s.sets > 8 || !Number.isInteger(s.sets)) fail('nástupy');
-            if (s.load.type !== 'percent') continue;
             for (let w = 1; w <= (p.weeks ?? 1); w++) {
-              const pct = effectivePercent(s.load, p, w)!;
-              const top = e.exerciseId.endsWith('_deadlift') ? 110 : e.exerciseId.endsWith('high_pull') ? 92 : 96;
-              if (pct > top || pct < 40) fail(`${e.exerciseId} ${pct} %`);
+              const at = schemeAt(s, p, w);
+              if (at.sets < 1 || at.reps < 1) fail('prázdný týden');
+              if (at.pct === null) continue;
+              const top = /_deadlift$|jerk_dip|jerk_drive/.test(e.exerciseId) ? 107 : e.exerciseId.endsWith('high_pull') ? 82 : 97;
+              if (at.pct > top || at.pct < 40) fail(`${e.exerciseId} ${at.pct} %`);
+              // pět dřepů nad 80 % nebo tři zdvihy nad 82 % už nejdou odcvičit čistě
+              if (/squat/.test(e.exerciseId) && at.reps >= 5 && at.pct > 82) fail(`${at.reps} dřepů s ${at.pct} %`);
+              if (!/squat|deadlift|high_pull|jerk_d|press/.test(e.exerciseId) && at.reps >= 3 && at.pct > 82) fail(`${at.reps} zdvihy s ${at.pct} %`);
             }
           }
       }
@@ -104,13 +121,50 @@ describe('Trénink na míru', () => {
     expect(exs(build({ goal: 'basics', level: 'new' }))[0].note).toBe('Prázdná osa');
     expect(build({ goal: 'casual', weekdays: [5] }).plan.days).toHaveLength(1);
   });
-  test('návrat po pauze začíná níž a končí na běžných vahách', () => {
-    const b = build({ goal: 'comeback' });
-    expect(b.weekPcts).toEqual([60, 64, 68, 72]);
+  test('základy: tři kroky, od poloh přes vis až na zem', () => {
+    const step = (stage: 1 | 2 | 3, minutes: 45 | 60 = 60) => ids(build({ goal: 'basics', level: 'new', stage, minutes }));
+    expect(step(1)).toContain('overhead_squat');
+    expect(step(1).filter((x) => ['hang_snatch', 'snatch', 'hang_clean', 'clean_jerk'].includes(x))).toEqual([]);
+    expect(step(2)).toEqual(expect.arrayContaining(['overhead_squat', 'hang_snatch', 'hang_clean']));
+    expect(step(2)).not.toContain('snatch');
+    expect(step(3)).toEqual(expect.arrayContaining(['snatch', 'clean_jerk']));
+    // mrtvý tah nevypadne ani v krátkém tréninku
+    for (const n of [1, 2, 3] as const) expect(step(n, 45)).toContain('deadlift');
+    // nácvik polohy jde před zdvihy
+    expect(step(2)[0]).toBe('overhead_squat');
+  });
+  test('návrat po pauze: čím delší pauza, tím níž a déle', () => {
+    const weeks = (pause: TailorAnswers['pause']) => pcts(build({ goal: 'comeback', pause }), 'snatch');
+    expect(weeks('weeks')).toEqual([64, 68, 72]);
+    expect(weeks('month')).toEqual([60, 64, 68, 72]);
+    expect(weeks('half')).toHaveLength(6);
+    expect(weeks('year')[0]).toBe(48);
+    const long = build({ goal: 'comeback', pause: 'long', level: 'pro' });
+    expect(long.plan.weeks).toBeNull();
+    expect(asksMaxes('comeback', 'pro', 'long')).toBe(false);
+    expect(exs(long).flatMap((e) => e.schemes).every((x) => x.load.type === 'none')).toBe(true);
+    // první týden má i míň nástupů
+    const b = build({ goal: 'comeback', pause: 'half' });
     const p = newPlan(b.plan);
-    const load = exs(b)[0].schemes[0].load;
-    expect(effectivePercent(load, p, 4)).toBe(72);
-    expect(sets(b)).toBeLessThan(sets(build()));
+    const all = (w: number) => exs(b).reduce((x, e) => x + schemeAt(e.schemes[0], p, w).sets, 0);
+    expect(all(1)).toBeLessThan(all(6));
+  });
+  test('procenta závisí na opakováních a na týdnu', () => {
+    const b = build({ minutes: 90 });
+    expect(pcts(b, 'snatch')).toEqual([75, 78, 81, 68]);
+    const p = newPlan(b.plan);
+    const sq = exs(b).find((e) => e.exerciseId === 'back_squat')!.schemes[0];
+    expect([1, 2, 3, 4].map((w) => [schemeAt(sq, p, w).pct, schemeAt(sq, p, w).reps])).toEqual([[72, 5], [77, 4], [82, 3], [66, 3]]);
+    // po konci bloku zůstává poslední týden
+    expect(schemeAt(sq, p, 9)).toEqual(schemeAt(sq, p, 4));
+  });
+  test('uložený a znovu puštěný plán pokračuje týdnem, kde skončil', () => {
+    const p = { ...newPlan({ ...build().plan, startDate: '2026-11-02' }), status: 'active' as const };
+    const next = continuedPlan(p, '2026-11-16');
+    const s = (x: TrainingPlan, w: number) => schemeAt(x.days[0].exercises[0].schemes[0], x, w);
+    expect(next.weeks).toBe(2);
+    expect(s(next, 1)).toEqual(s(p, 3));
+    expect(s(next, 2)).toEqual(s(p, 4));
   });
 
   test('chybějící maximum nahradí RPE jen u svých cviků', () => {
@@ -123,8 +177,9 @@ describe('Trénink na míru', () => {
 
   test('věk ubírá nástupy, pohlaví samo o sobě plán nemění', () => {
     expect(sets(build({ age: 66 }))).toBeLessThan(sets(build()));
-    expect(sets(build({ age: 48 }))).toBeLessThan(sets(build()));
-    expect(build({ age: 50 }).plan.weeks).toBe(3);
+    expect(sets(build({ age: 48 }))).toBe(sets(build()));
+    expect(build({ age: 58 }).plan.weeks).toBe(3);
+    expect(ids(build({ heightCm: 0 }))).toEqual(ids(build({ heightCm: 200 })));
     expect(ids(build({ gender: 'F' }))).toEqual(ids(build()));
     expect(sets(build({ gender: 'F' }))).toBe(sets(build()));
   });
@@ -145,18 +200,21 @@ describe('Trénink na míru', () => {
           for (const minutes of [45, 90] as const) {
             const b = build({ level, weekdays, minutes, weak: [p.id] });
             const plain = build({ level, weekdays, minutes });
-            const count = (x: typeof b) => ids(x).filter((id) => p.ex.includes(id)).length;
-            if (p.ex.length && count(b) <= count(plain)) bad.push(`${p.id} ${level} ${weekdays.length} ${minutes}`);
+            // cvik navíc, nebo stejný cvik v jiném provedení
+            const spec = (level === 'new' && p.exNew ? p.exNew : p.ex).map((x) => [exerciseOf(x), extraFor(x).note?.[0] ?? ''] as const);
+            const count = (x: typeof b) => exs(x).filter((e) => spec.some(([id, note]) => e.exerciseId === id && (e.note ?? '').includes(note))).length;
+            if (count(b) <= count(plain)) bad.push(`${p.id} ${level} ${weekdays.length} ${minutes}`);
             if (p.drills && !b.plan.days.every((d) => d.warmup?.items.length)) bad.push(`${p.id} rozcvička`);
             if (!b.reasons.some((r) => r.title === fullProblemName(p, 'cs'))) bad.push(`${p.id} důvod`);
           }
     }
     expect(bad).toEqual([]);
   });
-  test('zadek jde brzo od země: mrtvé tahy a hamstringy', () => {
+  test('zadek jde brzo od země: mrtvý tah s pauzou u kolen a dřep s pauzou', () => {
     const b = build({ weak: ['snatch_hips'], minutes: 90 });
-    expect(ids(b)).toEqual(expect.arrayContaining(['snatch_deadlift', 'rdl']));
-    expect(b.reasons.find((r) => r.title === 'Trh: zadek mi jde od země moc brzo')!.text).toContain('Trhový mrtvý tah, Rumunský mrtvý tah');
+    expect(ids(b)).toEqual(expect.arrayContaining(['snatch_deadlift', 'pause_squat']));
+    expect(exs(b).some((e) => e.exerciseId === 'snatch_deadlift' && e.note?.startsWith('Pauza 2 až 3 sekundy u kolen'))).toBe(true);
+    expect(b.reasons.find((r) => r.title === 'Trh: zadek mi jde od země moc brzo')!.text).toContain('Trhový mrtvý tah');
   });
   test('výběr: celá oblast a její části se vylučují, nejvýš tři', () => {
     expect(toggleProblem(['snatch'], 'snatch_hips')).toEqual(['snatch_hips']);
@@ -178,6 +236,21 @@ describe('Trénink na míru', () => {
     const w = build({ goal: 'competition', weeksToMeet: 5 }).weekPcts;
     expect(w.at(-1)!).toBeLessThan(w.at(-2)! - 5);
   });
+  test('před závodem se vrchol nesnižuje délkou přípravy a řídí se věkem', () => {
+    const top = (p: Partial<TailorAnswers>) => Math.max(...build({ goal: 'competition', minutes: 90, weeksToMeet: 8, ...p }).weekPcts);
+    expect(MEET).toHaveLength(9);
+    expect(top({})).toBe(95);
+    expect(top({ level: 'pro' })).toBe(97);
+    expect(top({ age: 16 })).toBe(90);
+    expect(top({ age: 66 })).toBe(90);
+    expect(top({ weeksToMeet: 2 })).toBe(92);
+    expect(top({ weeksToMeet: 8 })).toBeGreaterThanOrEqual(top({ weeksToMeet: 4 }));
+  });
+  test('příprava na závod nezačíná těžkými jedničkami, ať zbývá kolik chce', () => {
+    for (let n = 1; n <= 8; n++) {
+      expect(build({ goal: 'competition', level: 'pro', weeksToMeet: n }).weekPcts[0]).toBeLessThanOrEqual(86);
+    }
+  });
   test('příprava na závod končí v týdnu závodu', () => {
     expect(build({ goal: 'competition', weeksToMeet: 5 }).plan.weeks).toBe(6);
     // začátek až příští pondělí: o týden kratší
@@ -193,6 +266,9 @@ describe('Trénink na míru', () => {
     expect(suggestWeak({ snatch: 80, clean_jerk: 100, back_squat: 130 })).toBeNull();
     expect(suggestWeak({ snatch: 80, clean_jerk: 100, back_squat: 110 })).toBe('legs');
     expect(suggestWeak({ snatch: 70, clean_jerk: 100 })).toBe('snatch');
+    expect(suggestWeak({ snatch: 80, clean_jerk: 100, back_squat: 150 })).toBe('body_speed');
+    expect(suggestWeak({ snatch: 76, clean_jerk: 100 }, 'M')).toBeNull();
+    expect(suggestWeak({ snatch: 76, clean_jerk: 100 }, 'F')).toBe('snatch');
     expect(suggestWeak({})).toBeNull();
   });
 });

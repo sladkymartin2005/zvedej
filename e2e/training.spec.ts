@@ -623,3 +623,23 @@ test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', as
   const ids = saved(backend).plans.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)));
   expect(ids).toEqual(expect.arrayContaining(['snatch_deadlift', 'jerk_rack']));
 });
+
+test('trénink na míru: úplné základy se zeptají, co už umíš, a výška není povinná', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./tailored');
+  const next = page.getByRole('button', { name: 'Pokračovat' });
+  await page.getByRole('radio', { name: /Úplné základy/ }).click();
+  await next.click();
+  await page.getByRole('radio', { name: /Polohy zvládám/ }).click();
+  await next.click();
+  await page.getByRole('radio', { name: 'Žena' }).click();
+  await page.getByRole('textbox', { name: /Věk/ }).fill('24');
+  await page.getByRole('textbox', { name: /Výška/ }).fill('');
+  await page.getByRole('textbox', { name: /Váha/ }).fill('62');
+  await next.click();
+  await page.getByRole('button', { name: 'Sestavit trénink' }).click();
+  await expect(page.getByText(/Další krok: až budou ve dvou trénincích/)).toBeVisible();
+  await page.getByRole('button', { name: /^Začít/ }).click();
+  await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Úplné základy');
+});
