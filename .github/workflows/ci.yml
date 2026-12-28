@@ -122,3 +122,26 @@ jobs:
         run: |
           npx expo export --platform ios --output-dir dist-ios
           npx expo export --platform android --output-dir dist-android
+
+  expo-dependency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Zvolit verzi podle Expo SDK a ověřit závislosti
+        run: |
+          EXPO_OFFLINE=1 npm_config_ignore_scripts=true npx expo install expo-crypto --npm
+          git diff -- package.json package-lock.json
+          npm audit --package-lock-only --audit-level=high
+      - name: Dostupnost veřejného rozhraní z webu bez uživatelských dat
+        run: |
+          curl -sS -X OPTIONS -i --max-time 10 -H 'Origin: https://zvedej.com' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: add-padding' https://api.pwnedpasswords.com/range/21BD1 | grep -iE '^HTTP|^access-control-' || true
