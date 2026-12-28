@@ -131,7 +131,7 @@ function App() {
                 <Stack.Screen name="upload" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="plan/[id]" />
                 <Stack.Screen name="plans" />
-                <Stack.Screen name="plan-library" />
+                <Stack.Screen name="tailored" />
                 <Stack.Screen name="routines" />
                 <Stack.Screen name="help" />
                 <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

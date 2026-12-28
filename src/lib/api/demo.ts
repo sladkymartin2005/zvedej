@@ -1227,7 +1227,7 @@ export function createDemoBackend(): Backend {
         const us = await users();
         const list = await get<AssignedPlan[]>(K.assigned, []);
         if (!list.some((a) => a.coachId === DEMO_COACH && a.athleteId === me)) {
-          const { newPlan } = await import('../../data/templates');
+          const { newPlan } = await import('../training');
           const base = newPlan({ name: 'Blok před MČR' });
           const day = (name: string, wd: number, ex: [string, number, number, LoadKind][]) => ({
             id: uuid(),

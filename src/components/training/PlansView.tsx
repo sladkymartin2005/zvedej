@@ -14,7 +14,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { AnimatedRows } from '../AnimatedRows';
 import { Button, Card, IconButton, Row, SectionTitle, T } from '../ui';
-import { LibraryLink } from './LibraryLink';
+import { TailorLink } from './TailorLink';
 
 /** pravý sloupec karty v Archivu s košem */
 const TRASH_W = 56;
@@ -93,7 +93,7 @@ export function PlansView() {
           onPress={() => router.push('/plan/new')}
           style={desktop && { alignSelf: 'flex-start', minWidth: 260 }}
         />
-        <LibraryLink />
+        <TailorLink />
         {running.length > 0 && <SectionTitle>{t('tr.active')}</SectionTitle>}
         {running.map((p) => (
           <PlanCard key={p.id} p={p} today={today} />

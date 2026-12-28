@@ -162,13 +162,13 @@ export function TrainingHero() {
       <View style={[{ marginTop: 20 }, desktop && styles.actionDesktop]}>{action}</View>
       {footer ? <Text style={[styles.footer, desktop && { textAlign: 'left' }]}>{footer}</Text> : null}
       {!plan && !active ? (
-        // hlavní je vlastní plán, hotový z knihovny je až druhá možnost
+        // hlavní je vlastní plán, na míru je až druhá možnost
         <Text
           style={[styles.link, desktop && { textAlign: 'left' }]}
-          onPress={() => router.push('/plan-library')}
+          onPress={() => router.push('/tailored')}
           accessibilityRole="link"
         >
-          {t('home.orPickReady')} <Ionicons name="arrow-forward" size={13} color="rgba(255,255,255,0.85)" />
+          {t('home.orTailored')} <Ionicons name="arrow-forward" size={13} color="rgba(255,255,255,0.85)" />
         </Text>
       ) : null}
     </View>

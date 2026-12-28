@@ -12,7 +12,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Welcome guide',
-        a: 'On first launch the app asks a few things (how long you’ve been training, how many times a week, whether you have a coach and what your maxes are) and recommends a plan from the library. You can skip it.',
+        a: 'On first launch the app asks whether you have a coach. If not, it builds a plan for you from a few questions. You can skip it.',
       },
       {
         q: 'App tour',
@@ -73,8 +73,8 @@ export const HELP_EN: HelpSection[] = [
         a: 'Only one plan is active at a time. That’s the one you see in Training → Today. You can edit, duplicate or archive a plan, or choose “Change from next week” (the old version stays in your history). To delete a plan in the Archive, tap the bin on the right of its card. Logged workouts stay in your log.',
       },
       {
-        q: 'Plan library',
-        a: 'Plans → Plan library: ready-made plans for beginners and intermediates. Beginner plans have 2, 3 or 4 workouts a week and you don’t need to know your maxes. Filter by level, open a preview of all days and tap “Start this plan” or “Customize first”.',
+        q: 'Your own plan',
+        a: 'Plans → Your own plan: answer a few questions (goal, experience, age, height, weight, free days and time) and the app builds a plan and explains why it looks the way it does. Beginners don’t need to know their maxes. Then tap “Start this plan” or “Customize first”.',
       },
       {
         q: 'Plan from your coach',

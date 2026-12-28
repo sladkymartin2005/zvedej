@@ -1,6 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { newPlan } from '../src/data/templates';
-import { activePlan, continuedPlan, effectivePercent, EMPTY_TRAINING, mergeTraining, planWeek, withActivePlan, withArchivedPlan, withPlanFrom } from '../src/lib/training';
+import { activePlan, continuedPlan, effectivePercent, EMPTY_TRAINING, mergeTraining, newPlan, planWeek, withActivePlan, withArchivedPlan, withPlanFrom } from '../src/lib/training';
 import type { TrainingData, TrainingPlan } from '../src/lib/types';
 
 const day = (value: number) => ({

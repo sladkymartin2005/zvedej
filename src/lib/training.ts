@@ -25,6 +25,23 @@ export const EMPTY_TRAINING: TrainingData = {
   updatedAt: new Date(0).toISOString(),
 };
 
+export function newPlan(partial?: Partial<TrainingPlan>): TrainingPlan {
+  const now = new Date().toISOString();
+  return {
+    id: uid('pl'),
+    name: '',
+    startDate: todayISO(),
+    endDate: null,
+    status: 'draft',
+    days: [],
+    weeks: null,
+    weeklyIncrementPct: 0,
+    createdAt: now,
+    updatedAt: now,
+    ...partial,
+  };
+}
+
 export function activePlan(data: TrainingData, date = todayISO()) {
   const candidates = data.plans
     .filter((p) => p.status === 'active' && p.startDate <= date && (!p.endDate || p.endDate >= date))
@@ -85,6 +102,11 @@ export function effectivePercent(load: LoadSpec, plan: TrainingPlan | null, week
   const pct = load.value + inc * Math.max(0, w - 1);
   // odlehčený poslední týden (příprava na závod)
   return plan?.lastWeekMaxPct && weeks && w === weeks ? Math.min(pct, plan.lastWeekMaxPct) : pct;
+}
+
+/** Kolik nástupů platí v daném týdnu: odlehčený poslední týden jich má míň. */
+export function effectiveSets(sets: number, plan: TrainingPlan | null, week: number) {
+  return plan?.lastWeekSets && plan.weeks && week >= plan.weeks ? Math.max(1, Math.round(sets * plan.lastWeekSets)) : sets;
 }
 
 /** Cviky, ze kterých den plánu počítá procenta, ale maximum k nim chybí. */
@@ -148,7 +170,7 @@ export function workoutFromDay(
     note: pe.note,
     sets: pe.schemes.flatMap((s) => {
       const kg = schemeKg(s, data.maxes, plan, week, roundingKg) ?? lastWeightFor(data, pe.exerciseId, s.reps) ?? 0;
-      return Array.from({ length: s.sets }, () => ({ reps: s.reps, kg, done: false }));
+      return Array.from({ length: effectiveSets(s.sets, plan, week) }, () => ({ reps: s.reps, kg, done: false }));
     }),
   }));
   return day.accessories ? [...main, ...routineExercises(day.accessories)] : main;
