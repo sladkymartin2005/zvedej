@@ -28,7 +28,10 @@ Co aplikace řeší sama a co je potřeba zapnout v Supabase a Cloudflare po zal
    ```
 
 ### 2. Přihlašování (Supabase → Authentication)
-- **Password security**: minimální délka 8, zapnout „Leaked password protection“ (kontrola uniklých hesel).
+- Minimální délku hesla nastav v Supabase alespoň na 8 znaků. Při registraci, obnově a změně hesla aplikace ověří nové heslo přes [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords).
+  Po odeslání formuláře posílá pouze prvních pět znaků SHA-1 s hlavičkou Add-Padding. Výsledek porovnává v zařízení a neukládá ho.
+  Při známém úniku požádá o jiné heslo. Při výpadku nabídne opakování. Běžné přihlášení ani žádost o e-mail tím neprocházejí.
+  Kontrola ve Zvedej nenahrazuje pravidlo na serveru. Přímé požadavky na Supabase ji mohou obejít. V tarifu Pro lze navíc zapnout Leaked password protection.
 - **Rate limits**: ponechat výchozí, e-maily posílat přes vlastní SMTP (Resend), ne přes vestavěnou službu.
 - **Multi-factor**: zapnout TOTP. **Správci** (účet s `is_admin`) si ho zapnou v aplikaci: Nastavení → Správa. Od té chvíle mají
   správcovská práva až po zadání kódu, hlídá to i databáze.

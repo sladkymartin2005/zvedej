@@ -95,7 +95,8 @@ druhy oznámení a odmítnutý popisek ukáže obecnou chybou.
       5. Teprve potom v `deploy-web.yml` u staré adresy zapnout `EXPO_PUBLIC_MOVED_TO=https://zvedej.com/`, v `src/lib/config.ts`
          změnit výchozí adresu a do hlídání přidat obě adresy. Stará adresa pak nepřihlášené pošle na novou, přihlášeným ukáže
          odkaz a dřívější host si nejdřív založí účet. Ikonu na ploše si každý přidá znovu.
-- [ ] Supabase → Authentication: kontrola uniklých hesel (Leaked password protection, jen v tarifu Pro)
+- [ ] Ověřit odmítnutí hesla ze známého úniku a opakování po výpadku služby na testovacích datech. Kontrola probíhá ve Zvedej i s tarifem Free.
+- [ ] Při případném přechodu na Pro zapnout také serverovou kontrolu Leaked password protection v Supabase → Authentication.
 
 - [ ] Vyhledávače: dokud web běží na `github.io`, má zákaz indexování. S vlastní doménou se sám vypne (`scripts/seo.mjs`). Pak
       přidat web do Google Search Console a poslat `sitemap.xml`

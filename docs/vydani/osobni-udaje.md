@@ -1,6 +1,6 @@
 # Osobní údaje: mapa, záznamy, posouzení vlivu
 
-Stav k 23. 12. 2026. Pracovní podklad, ne právní rada. Místa označené **[doplnit]** zná jen provozovatel.
+Stav k 28. 12. 2026. Pracovní podklad, ne právní rada. Místa označené **[doplnit]** zná jen provozovatel.
 
 ## 1. Mapa údajů a záznamy o činnostech (čl. 30 GDPR)
 
@@ -18,6 +18,7 @@ Správce: **[doplnit jméno, adresu, IČO, e-mail]**. Pověřenec: nejmenován (
 | Upozornění | Identifikátor zařízení, jméno odesílatele, začátek zprávy | Smlouva, zapnutí uživatelem | Supabase, Expo, Apple, Google, Mozilla, Microsoft | Do odhlášení, nejdéle 180 dní bez použití |
 | Nahlášení a moderace | Oznamovatel, obsah, rozhodnutí, odvolání | Právní povinnost (DSA) a oprávněný zájem, čl. 6/1 c), f) | Supabase | 1 rok od vyřízení |
 | Bezpečnost | IP adresa, typ prohlížeče, počty pokusů | Oprávněný zájem, čl. 6/1 f) | Supabase, Cloudflare, GitHub | Podle dodavatele; vlastní počítadla 2 dny |
+| Kontrola nového hesla | Prvních pět znaků otisku SHA-1, IP adresa při spojení | Ochrana účtu, viz bezpečnost výše | Zařízení, Pwned Passwords | Zvedej dotaz ani výsledek neukládá |
 | Dřívější hosté (noví nevznikají) | Tréninky bez jména a e-mailu | Smlouva, čl. 6/1 b) | Zařízení, Supabase | 90 dní bez zápisu |
 
 Pro **oprávněný zájem** (bezpečnost, moderace): zájmem je bezpečný provoz a ochrana ostatních, zásah je malý
@@ -34,6 +35,7 @@ potřeba jen u činností s vysokým rizikem; k 13. 12. ještě nebyla vyhláše
 | Supabase (Supabase Pte. Ltd., Singapur; podpora i z USA) | Databáze, přihlášení, fotky, funkce | Data v Irsku (eu-west-1) | Uzavřít DPA a uložit kopii **[doplnit datum]** |
 | Cloudflare R2 | Videa | Bucket **nemá zaručenou EU** | Založit nový bucket s jurisdikcí EU (postup v `vydani.md`), uložit DPA |
 | Cloudflare R2, `zvedej-zalohy` | Zašifrované zálohy databáze (i e-maily a otisky hesel), 29 dní | Jurisdikce EU | Stejná smlouva jako R2, v zásadách uvedeno |
+| [Have I Been Pwned](https://haveibeenpwned.com/Privacy) | Porovnání s úniky v zařízení, služba poskytne jen seznam pro začátek otisku | Veřejné rozhraní přes Cloudflare | Před spuštěním ověřit podmínky služby a předávání údajů |
 | Cloudflare Turnstile | Ochrana proti robotům | Celý svět | Stejná smlouva jako R2 |
 | Cloudflare Pages | Soubory webové verze na zvedej.com | Celý svět | Stejná smlouva jako R2 |
 | GitHub Pages | Stará adresa webu, posílá lidi na zvedej.com | USA | Vypnout, až ji nikdo nebude používat |

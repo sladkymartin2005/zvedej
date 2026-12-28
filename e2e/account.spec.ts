@@ -22,7 +22,16 @@ test('heslo jde změnit v Nastavení, ale jen se současným heslem', async ({ p
   await save.click();
   await expect(page.getByText('Současné heslo nesedí')).toBeVisible();
   expect(backend.newPassword).toBeUndefined();
+  expect(backend.passwordChecks).toEqual([]);
   await page.getByLabel('Současné heslo').fill(PASSWORD);
+  backend.exposedPassword = 'vymyšlené-uniklé-heslo';
+  await page.getByLabel('Nové heslo', { exact: true }).fill(backend.exposedPassword);
+  await page.getByLabel('Heslo znovu').fill(backend.exposedPassword);
+  await save.click();
+  await expect(page.getByText(/už objevilo v úniku dat/)).toBeVisible();
+  expect(backend.newPassword).toBeUndefined();
+  await page.getByLabel('Nové heslo', { exact: true }).fill('nove-vymyslene-heslo-3');
+  await page.getByLabel('Heslo znovu').fill('nove-vymyslene-heslo-3');
   await save.click();
   await expect(page.getByText('Heslo je změněné')).toBeVisible();
   expect(backend.newPassword).toBe('nove-vymyslene-heslo-3');
