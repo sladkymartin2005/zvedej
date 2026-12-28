@@ -33,6 +33,7 @@ export type TailorLevel = 'new' | 'mid' | 'pro';
 export type Stage = 1 | 2 | 3;
 export type SessionMinutes = 45 | 60 | 90 | 120;
 
+export type TailorLoad = 'kg' | 'rpe' | 'none';
 export interface TailorAnswers {
   goal: TailorGoal;
   level: TailorLevel;
@@ -55,6 +56,8 @@ export interface TailorAnswers {
   /** jen u přípravy na závod: za kolik kalendářních týdnů se jede */
   weeksToMeet?: number;
   maxes: Record<string, number>;
+  /** jak plán píše váhy: kila z maxim (výchozí), náročnost RPE, nebo vůbec */
+  load?: TailorLoad;
   /** co brzdí: oblasti nebo konkrétní problémy z data/problems.ts */
   weak: string[];
 }
@@ -775,6 +778,26 @@ export const goalName = (l: Lang, g: TailorGoal) =>
 /** osa, se kterou člověk začíná */
 export const startBar = (a: Pick<TailorAnswers, 'gender' | 'weightKg'>) => (a.weightKg < 45 ? 10 : a.gender === 'F' ? 15 : 20);
 
+/** Náročnost po týdnech ze stejné tabulky jako procenta. Míň opakování se stejnou váhou je lehčí, proto se s nimi počítá. */
+export function rpeByWeek(at: { pct: number; reps: number }[], base: number, goal: TailorGoal) {
+  if (!at.length) return [base];
+  const back = goal === 'comeback';
+  const effort = (v: { pct: number; reps: number }) => v.pct + v.reps * 2.5;
+  const first = back ? Math.min(6, base) : base;
+  const top = back ? 7.5 : goal === 'competition' ? 9 : 8.5;
+  return at.map((v) => {
+    const x = first + (effort(v) - effort(at[0])) / (back ? 8 : 4);
+    return Math.round(Math.min(top, Math.max(Math.min(first, 6), x)) * 2) / 2;
+  });
+}
+
+const mergeSets = (rows: Slot['sets']): Slot['sets'] =>
+  rows.reduce<Slot['sets']>((out, [sets, reps, d]) => {
+    const last = out[out.length - 1];
+    if (last?.[1] !== reps) return [...out, [sets, reps, d]];
+    return [...out.slice(0, -1), [last[0] + sets, reps, last[2]]];
+  }, []);
+
 function planNote(a: TailorAnswers, l: Lang) {
   const parts: string[] = [];
   if (byWords(a))
@@ -818,7 +841,7 @@ function planNote(a: TailorAnswers, l: Lang) {
         'Počas návratu neskúšaj maximá. Po chorobe alebo úraze sa najprv poraď s lekárom alebo fyzioterapeutom.',
       ),
     );
-  if (a.goal === 'comeback' && !byWords(a) && (a.pause === 'half' || a.pause === 'year'))
+  if (a.goal === 'comeback' && !byWords(a) && (a.load ?? 'kg') === 'kg' && (a.pause === 'half' || a.pause === 'year'))
     parts.push(
       say(
         l,
@@ -1088,6 +1111,43 @@ function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words:
         'Váhu voliš podľa pocitu. Pridávaj až vtedy, keď je každé opakovanie čisté.',
       ),
     );
+  else if (a.load === 'none')
+    add(
+      'barbell',
+      say(l, 'Bez předepsaných vah', 'No set weights', 'Bez predpísaných váh'),
+      say(
+        l,
+        'Plán ti řekne cviky, nástupy a opakování. Váhu volíš podle toho, jak ti to ten den jde.',
+        'The plan gives you exercises, sets and reps. You pick the weight by how the day is going.',
+        'Plán ti povie cviky, nástupy a opakovania. Váhu voliš podľa toho, ako ti to v ten deň ide.',
+      ) +
+        (x.weeks && x.weeks > 1 && a.goal !== 'comeback'
+          ? a.goal === 'competition'
+            ? say(
+                l,
+                ' Směrem k závodu přidávej a v posledním týdnu uber.',
+                ' Go heavier towards the meet and ease off in the last week.',
+                ' Smerom k pretekom pridávaj a v poslednom týždni uber.',
+              )
+            : say(
+              l,
+              ' V posledním týdnu je míň nástupů, uber i na váze.',
+              ' The last week has fewer sets, so go lighter too.',
+              ' V poslednom týždni je menej nástupov, uber aj na váhe.',
+            )
+          : ''),
+    );
+  else if (a.load === 'rpe')
+    add(
+      'barbell',
+      say(l, 'Váhy podle RPE', 'Weights by RPE', 'Váhy podľa RPE'),
+      say(
+        l,
+        'RPE 7 je u trhu a nadhozu rychlá a čistá činka, u dřepů a tahů by šla ještě 3 opakování. Náročnost se mění po týdnech, váhu volíš tak, aby seděla.',
+        'RPE 7 is a fast, clean bar in the snatch and C&J, and 3 reps left in squats and pulls. The effort changes week by week and you pick the weight to match.',
+        'RPE 7 je pri trhu a nadhode rýchla a čistá činka, pri drepoch a ťahoch by išli ešte 3 opakovania. Náročnosť sa mení po týždňoch, váhu voliš tak, aby sedela.',
+      ),
+    );
   else if (x.loose)
     add(
       'barbell',
@@ -1170,8 +1230,8 @@ export function buildTailored(answers: TailorAnswers, lang: Lang, now = new Date
     ...(warmup ? { warmup } : {}),
     exercises: slots.map((s) => {
       const of = s.of ?? getExercise(s.id)?.pctOf ?? s.id;
-      const weighted = !words && s.kind !== 'acc';
-      const known = weighted && !!a.maxes[of];
+      const weighted = !words && s.kind !== 'acc' && a.load !== 'none';
+      const known = weighted && a.load !== 'rpe' && !!a.maxes[of];
       if (weighted && !known && of !== 'strict_press') loose = true;
       const note = [
         words && s.kind !== 'acc' ? hintText(lang, s.hint) : '',
@@ -1180,20 +1240,22 @@ export function buildTailored(answers: TailorAnswers, lang: Lang, now = new Date
       return {
         id: uid('pe'),
         exerciseId: s.id,
-        schemes: s.sets.map(([sets, reps, d]) => {
+        // bez vah se těžší a lehčí nástupy se stejnými opakováními neliší, tak jsou na jednom řádku
+        schemes: (a.load === 'none' ? mergeSets(s.sets) : s.sets).map(([sets, reps, d]) => {
           const at = table.map((row, wi) => {
             const v = valueAt(row, s.load, reps, d, Math.min(cap, s.max ?? 100));
             return isMeetWeek(wi) ? { ...v, pct: Math.min(v.pct, MEET_WEEK_CAP[Math.min(i, MEET_WEEK_CAP.length - 1)]) } : v;
           });
           if (known && s.kind === 'lift') at.forEach((v, wi) => (weekPcts[wi] = Math.max(weekPcts[wi], v.pct)));
+          const rpe = rpeByWeek(at, s.rpe, a.goal);
           const load: LoadSpec = !weighted
             ? { type: 'none' }
             : known
               ? { type: 'percent', value: at[0].pct, of }
-              : { type: 'rpe', value: s.rpe };
+              : { type: 'rpe', value: rpe[0] };
           const first = at[0]?.reps ?? reps;
           const byWeek: SchemeWeek[] = at.map((v, wi) => ({
-            ...(known ? { pct: v.pct - at[0].pct } : {}),
+            ...(known ? { pct: v.pct - at[0].pct } : weighted ? { rpe: rpe[wi] - rpe[0] } : {}),
             sets: table[wi].sets,
             ...(at.some((x) => x.reps !== first) ? { reps: v.reps } : {}),
           }));

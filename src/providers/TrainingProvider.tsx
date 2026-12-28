@@ -6,6 +6,7 @@ import { uid } from '../lib/id';
 import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import {
+  activePlan,
   clonePlan,
   coachPlanId,
   isLogged,
@@ -69,8 +70,11 @@ interface Ctx {
   active: ActiveWorkout | null;
   savePlan: (p: TrainingPlan) => void;
   deletePlan: (id: string) => void;
-  /** `start` = začátek vybraný v průvodci, bez něj se začíná nejdřív dnes */
-  activatePlan: (id: string, start?: string) => void;
+  /**
+   * `start` = začátek vybraný v průvodci, bez něj se začíná nejdřív dnes.
+   * Vrací true, když se přitom do deníku uložil rozdělaný trénink, který k novému plánu nepatří.
+   */
+  activatePlan: (id: string, start?: string) => boolean;
   archivePlan: (id: string) => void;
   /** Upravený plán platí jako kopie od příštího pondělí, uložený doběhne do neděle; vrací id kopie */
   changeFromNextWeek: (edited: TrainingPlan) => string;
@@ -292,6 +296,26 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         ...d,
         wellness: [...(d.wellness ?? []).filter((w) => w.date !== e.date), { ...e, updatedAt: new Date().toISOString() }],
       }));
+    const finishActive = (extra?: Partial<WorkoutLog>) => {
+      // z ref, ne ze stavu: dvojí klepnutí na „Dokončit“ nesmí trénink zapsat dvakrát
+      const active = activeRef.current;
+      if (!active) return null;
+      const log: WorkoutLog = {
+        id: active.id,
+        date: active.date,
+        planId: active.planId,
+        dayId: active.dayId,
+        title: active.title,
+        exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter(isLogged) })).filter((e) => e.sets.length > 0),
+        warmup: active.warmup && active.warmup.done.length > 0 ? active.warmup.name : undefined,
+        durationMin: workoutMinutes(active),
+        createdAt: new Date().toISOString(),
+        ...extra,
+      };
+      mutate((d) => ({ ...d, logs: [...d.logs.filter((l) => l.id !== log.id), log] }));
+      setActivePersist(null);
+      return log;
+    };
     return {
       data: visible,
       syncState,
@@ -300,7 +324,18 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       savePlan: (p) => mutate((d) => replacePlan(d, { ...p, updatedAt: new Date().toISOString() })),
       deletePlan: (id) =>
         mutate((d) => ({ ...d, plans: d.plans.filter((p) => p.id !== id), deleted: [...(d.deleted ?? []), id] })),
-      activatePlan: (id, start) => mutate((d) => withActivePlan(d, id, todayISO(), start)),
+      activatePlan: (id, start) => {
+        mutate((d) => withActivePlan(d, id, todayISO(), start));
+        // nový plán začíná načisto: rozdělaný trénink se nesmí tvářit jako jeho pokračování
+        const w = activeRef.current;
+        const running = activePlan(store.getSnapshot().data)?.id;
+        // když plán začne až později, dnešní trénink podle dosavadního plánu nebo bez plánu ještě platí
+        if (!w || w.planId === running || (running !== id && !w.planId)) return false;
+        const worked = w.exercises.some((e) => e.sets.some(isLogged));
+        if (worked) finishActive();
+        else setActivePersist(null);
+        return worked;
+      },
       archivePlan: (id) => mutate((d) => withArchivedPlan(d, id)),
       changeFromNextWeek: (edited) => {
         let id = edited.id;
@@ -381,26 +416,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
         const w = activeRef.current;
         if (w) setActivePersist({ ...fn(w), lastAt: lastActivity(w) });
       },
-      finishWorkout: (extra) => {
-        // z ref, ne ze stavu: dvojí klepnutí na „Dokončit“ nesmí trénink zapsat dvakrát
-        const active = activeRef.current;
-        if (!active) return null;
-        const log: WorkoutLog = {
-          id: active.id,
-          date: active.date,
-          planId: active.planId,
-          dayId: active.dayId,
-          title: active.title,
-          exercises: active.exercises.map((e) => ({ ...e, sets: e.sets.filter(isLogged) })).filter((e) => e.sets.length > 0),
-          warmup: active.warmup && active.warmup.done.length > 0 ? active.warmup.name : undefined,
-          durationMin: workoutMinutes(active),
-          createdAt: new Date().toISOString(),
-          ...extra,
-        };
-        mutate((d) => ({ ...d, logs: [...d.logs.filter((l) => l.id !== log.id), log] }));
-        setActivePersist(null);
-        return log;
-      },
+      finishWorkout: finishActive,
       discardWorkout: () => setActivePersist(null),
       saveRoutine: (r) =>
         mutate((d) => ({

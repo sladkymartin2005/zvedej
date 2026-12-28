@@ -29,6 +29,7 @@ import {
   type TailoredPlan,
   type TailorGoal,
   type TailorLevel,
+  type TailorLoad,
 } from '../../lib/tailor';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, newPlan } from '../../lib/training';
@@ -42,7 +43,7 @@ import { Banner, Button, Chip, Field, type IconName, ProgressBar, Row, StepButto
 import { schemeLabel } from './format';
 import { ProblemPicker } from './ProblemPicker';
 
-type Step = 'goal' | 'meet' | 'stage' | 'pause' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'notes' | 'plan';
+type Step = 'goal' | 'meet' | 'stage' | 'pause' | 'level' | 'body' | 'days' | 'load' | 'maxes' | 'weak' | 'notes' | 'plan';
 const MAXES = ['snatch', 'clean_jerk', 'front_squat', 'back_squat'] as const;
 const GOALS: { title: TKey; items: TailorGoal[] }[] = [
   { title: 'tm.group.self', items: ['basics', 'casual', 'comeback', 'power'] },
@@ -51,15 +52,17 @@ const GOALS: { title: TKey; items: TailorGoal[] }[] = [
 const STAGES: Stage[] = [1, 2, 3];
 const PAUSES: Pause[] = ['weeks', 'month', 'half', 'year', 'long'];
 const LEVELS: TailorLevel[] = ['new', 'mid', 'pro'];
+const LOADS: TailorLoad[] = ['kg', 'rpe', 'none'];
 const MINUTES: SessionMinutes[] = [45, 60, 90, 120];
 const DEFAULT_DAYS: Record<TailorLevel, number[]> = { new: [0, 2, 4], mid: [0, 2, 4], pro: [0, 1, 3, 5] };
 const GOAL_DAYS: Partial<Record<TailorGoal, number[]>> = { basics: [0, 2, 4], casual: [2, 5], comeback: [0, 2, 4], power: [1, 4] };
 
 /**
  * Trénink na míru: pár otázek, z nich hotový plán i s důvody.
- * `onDone` dostane id plánu; `started` = rovnou se podle něj trénuje, jinak ho chce člověk nejdřív upravit.
+ * `onDone` dostane id plánu; `started` = rovnou se podle něj trénuje, jinak ho chce člověk nejdřív upravit,
+ * `saved` = rozdělaný trénink podle něčeho jiného se uložil do deníku.
  */
-export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => void; onDone: (id: string, started: boolean) => void; closeLabel?: string }) {
+export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => void; onDone: (id: string, started: boolean, saved?: boolean) => void; closeLabel?: string }) {
   const { t, settings, colors, locale } = useSettings();
   const { profile } = useAuth();
   const training = useTraining();
@@ -96,6 +99,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const [maxes, setMaxes] = useState<Record<string, string>>(() =>
     Object.fromEntries(MAXES.map((id) => [id, shown(training.data.maxes[id])])),
   );
+  const [load, setLoad] = useState<TailorLoad>('kg');
   const [weakPick, setWeak] = useState<string[] | null>(null);
 
   const [notesPick, setNotes] = useState<NoteId[]>([]);
@@ -109,7 +113,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     ...(goal === 'basics' ? [] : (['level'] as const)),
     'body',
     'days',
-    ...(goal && level && !asksMaxes(goal, level, pause ?? undefined) ? [] : (['maxes'] as const)),
+    ...(goal && level && !asksMaxes(goal, level, pause ?? undefined) ? [] : load === 'kg' ? (['load', 'maxes'] as const) : (['load'] as const)),
     ...(goal && !asksWeak(goal) ? [] : (['weak'] as const)),
     'notes',
     'plan',
@@ -135,7 +139,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
 
   const answers: TailorAnswers | null =
     goal && level && gender && bodyOk
-      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, stage: stage ?? 1, pause: pause ?? 'month', maxes: { ...training.data.maxes, ...kgMaxes }, weak, notes, noteText }
+      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, load, stage: stage ?? 1, pause: pause ?? 'month', maxes: { ...training.data.maxes, ...kgMaxes }, weak, notes, noteText }
       : null;
 
   const ready: Record<Step, boolean> = {
@@ -146,6 +150,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     level: !!level,
     body: bodyOk,
     days: weekdays.length >= minDays,
+    load: true,
     maxes: true,
     weak: true,
     notes: true,
@@ -170,8 +175,8 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     for (const id of MAXES) if (kgMaxes[id] && steps.includes('maxes') && maxes[id] !== shown(training.data.maxes[id])) training.setMax(id, kgMaxes[id]);
     const plan = newPlan({ ...built.plan, startDate: built.startDate, status: 'draft' });
     training.savePlan(plan);
-    if (start) training.activatePlan(plan.id, built.startDate);
-    onDone(plan.id, start);
+    const saved = start && training.activatePlan(plan.id, built.startDate);
+    onDone(plan.id, start, saved);
   };
 
   const group = suggestAgeGroup(body.age ? new Date().getFullYear() - body.age : null);
@@ -327,6 +332,15 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
               <T v="small" muted>
                 {t(`tm.time.${minutes}` as TKey)}
               </T>
+            </>
+          )}
+
+          {step === 'load' && (
+            <>
+              <Question title={t('tm.loadQ')} sub={t('tm.loadSub')} />
+              {LOADS.map((x) => (
+                <Option key={x} on={load === x} title={t(`tm.load.${x}` as TKey)} sub={t(`tm.load.${x}.sub` as TKey)} onPress={() => setLoad(x)} />
+              ))}
             </>
           )}
 

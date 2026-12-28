@@ -9,7 +9,7 @@ import { DayRoutines } from '../../components/training/DayRoutines';
 import { Banner, Button, Card, Chip, Field, Header, IconButton, ListItem, Row, Screen, Sheet, T } from '../../components/ui';
 import { range, Wheel } from '../../components/WheelPicker';
 import { formatDate, nextMonday, toISODate, todayISO } from '../../lib/date';
-import { confirm, notify, undoToast } from '../../lib/dialog';
+import { confirm, notify, toast, undoToast } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/id';
 import { dayLabel, isArchivedPlan, newPlan, planWeek } from '../../lib/training';
@@ -106,7 +106,7 @@ function PlanEditor({ id, athlete }: { id: string; athlete?: string }) {
     };
     const finish = (activate: boolean) => {
       const p = save();
-      if (activate) training.activatePlan(p.id, p.startDate);
+      if (activate && training.activatePlan(p.id, p.startDate)) toast(t('tr.oldSaved'));
       router.back();
     };
     return (
@@ -252,7 +252,7 @@ function PlanEditor({ id, athlete }: { id: string; athlete?: string }) {
                 title={t('tr.activate')}
                 onPress={() => {
                   const p = save();
-                  training.activatePlan(p.id);
+                  if (training.activatePlan(p.id)) toast(t('tr.oldSaved'));
                   router.back();
                 }}
               />
@@ -564,7 +564,7 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
             icon="play-outline"
             title={t('tr.activate')}
             onPress={() => {
-              training.activatePlan(plan.id);
+              if (training.activatePlan(plan.id)) toast(t('tr.oldSaved'));
               router.back();
             }}
           />

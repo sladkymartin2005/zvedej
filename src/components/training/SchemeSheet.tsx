@@ -63,8 +63,10 @@ function SchemeBody({ scheme, exerciseId, plan, week, onClose, onSave, onDelete 
   const max = data.maxes[of];
   const pcts = useMemo(() => (l?.type === 'percent' ? withValue(PCT, l.value) : PCT), [l]);
   // při změně opakování přestanou platit opakování nastavená po týdnech
-  const byWeek = scheme?.byWeek?.map((r) => (reps === scheme.reps ? r : { pct: r.pct, sets: r.sets }));
+  const byWeek = scheme?.byWeek?.map((r) => (reps === scheme.reps ? r : { pct: r.pct, rpe: r.rpe, sets: r.sets }));
   const now = schemeAt({ id: '', sets, reps, load: { type: 'percent', value: pct, of }, byWeek }, plan, week).pct ?? pct;
+
+  const rpeNow = schemeAt({ id: '', sets, reps, load: { type: 'rpe', value: rpe }, byWeek }, plan, week).rpe ?? rpe;
 
   const save = () => {
     let load: LoadSpec;
@@ -110,6 +112,11 @@ function SchemeBody({ scheme, exerciseId, plan, week, onClose, onSave, onDelete 
         {type === 'rpe' && <Wheel label="RPE" values={RPE} value={rpe} onChange={setRpe} format={(v) => formatNumber(v)} />}
       </Row>
 
+      {type === 'rpe' && rpeNow !== rpe && (
+        <T v="small" muted>
+          {t('tr.rpeWeek', { n: week, rpe: formatNumber(rpeNow) })}
+        </T>
+      )}
       {type === 'percent' && (
         <View style={{ gap: 8 }}>
           <T v="label" muted>

@@ -8,7 +8,7 @@ import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { activePlan, copyRoutine, dayForDate, dayLabel, logForDate, planWeek, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, planWeek, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatWeight, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -39,7 +39,7 @@ export function TrainingHero() {
   const now = parseISODate(today);
   const plan = activePlan(data);
   const day = plan ? dayForDate(plan, now) : null;
-  const done = logForDate(data, today);
+  const done = doneForDate(data, plan, today);
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
   const date = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -72,7 +72,7 @@ export function TrainingHero() {
     action = (
       <Button
         icon="play"
-        title={t('tr.continue')}
+        title={t(active.notStarted ? 'tr.start' : 'tr.continue')}
         onPress={() => router.push('/workout')}
         style={styles.start}
         textColor={BRAND}

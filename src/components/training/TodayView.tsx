@@ -8,7 +8,7 @@ import { dayTitle, formatDate, parseISODate, weekdayMon0 } from '../../lib/date'
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
-import { activePlan, copyRoutine, dayForDate, dayLabel, logForDate, missingMaxes, planFinished, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, missingMaxes, planFinished, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
 import type { AssignedPlan, MyCoach, PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -37,7 +37,7 @@ export function TodayView() {
   const todayWd = weekdayMon0(now);
   const week = plan ? planWeek(plan, now) : 1;
   const todayDay = plan ? dayForDate(plan, now) : null;
-  const done = logForDate(data, today);
+  const done = doneForDate(data, plan, today);
   // výběr jiného dne platí jen do dalšího zapsaného tréninku, pak karta zase ukáže „hotovo“
   const [pick, setPick] = useState<{ id: string; after?: string } | null>(null);
   const picked = pick && pick.after === done?.id ? pick.id : null;
@@ -136,7 +136,7 @@ export function TodayView() {
                 <Row style={{ justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
                     <T v="label" color="rgba(255,255,255,0.85)">
-                      {t('tr.continue')}
+                      {t(active.notStarted ? 'tr.start' : 'tr.continue')}
                     </T>
                     <T v="h3" color={FLAG.white}>
                       {active.title}
@@ -298,7 +298,7 @@ export function TodayView() {
                     )}
                     <Button
                       icon="play"
-                      title={active ? t('tr.continue') : t('tr.start')}
+                      title={active && !active.notStarted ? t('tr.continue') : t('tr.start')}
                       onPress={() => start(plan, day)}
                       style={[
                         { minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent },

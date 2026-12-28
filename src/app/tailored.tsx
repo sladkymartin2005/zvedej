@@ -10,9 +10,9 @@ export default function Tailored() {
   return (
     <TailorWizard
       onClose={() => (router.canGoBack() ? router.back() : router.replace('/training'))}
-      onDone={(id, started) => {
+      onDone={(id, started, saved) => {
         if (!started) return router.replace(`/plan/${id}`);
-        toast(t('tm.started'));
+        toast(t(saved ? 'tr.oldSaved' : 'tm.started'));
         router.dismissTo('/training');
       }}
     />
