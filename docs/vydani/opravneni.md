@@ -1,7 +1,7 @@
 # Kdo smí co
 
-Platí pro databázi se všemi migracemi po `20261227100000_no_guests.sql`.
-Každý řádek hlídá kontrola v `supabase/tests/` (223 kontrol s vymyšlenými účty). Rozhoduje databáze, ne obrazovka
+Platí po všech migracích a následném spuštění `supabase/security/media_jobs.sql` a `supabase/security/private_visibility.sql`.
+Každý řádek hlídá kontrola v `supabase/tests/` (kontroly s vymyšlenými účty). Rozhoduje databáze, ne obrazovka
 aplikace. Druhá vrstva jsou práva tabulek: role dostane jen to, co aplikace opravdu používá.
 
 | | Bez účtu | Dřívější host | Účet bez data narození | Přihlášený (cizí) | Přítel | Trenér svého svěřence | Zablokovaný | Vlastník | Správce |

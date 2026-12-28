@@ -100,7 +100,9 @@ select t.login('r3');
 select t.allowed('vlastní starší video jde smazat', $$delete from public.challenge_videos where user_id = t.id('r3') and month = '2026-01-01'$$);
 select t.denied('druhé video ve stejném měsíci nenahraju', $q$do $$ begin
   for i in 1..2 loop
-    insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('r3'), t.id('r3') || '/v' || i || '.mp4', 'x');
+    perform t.checked('r2:challenge/' || t.id('r3') || '/v' || i || '.mp4');
+    insert into public.challenge_videos (user_id, storage_path, video_url)
+      values (t.id('r3'), t.id('r3') || '/v' || i || '.mp4', 'r2:challenge/' || t.id('r3') || '/v' || i || '.mp4');
   end loop; end $$ $q$, 'duplicate key');
 select t.denied('video do minulého měsíce nenahraju', $$insert into public.challenge_videos (user_id, month, storage_path, video_url) values (t.id('r3'), '2026-01-01', t.id('r3') || '/v9.mp4', 'x')$$);
 

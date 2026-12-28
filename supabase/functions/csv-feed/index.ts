@@ -5,6 +5,9 @@
 // přímé dotazy zbytečně zatěžovaly jejich server. Funkce drží odpověď
 // v paměti a CDN ji cachuje 15 minut.
 
+import { readBytes } from '../_shared/http.ts';
+
+const inflight = new Map<string, Promise<string>>();
 const FEEDS: Record<string, string> = {
   calendar: 'https://www.vzpirani.cz/kalendar?action=atom',
   news: 'https://www.vzpirani.cz/aktuality?action=atom',
@@ -25,9 +28,12 @@ async function fetchWithRetry(url: string, tries = 3): Promise<string> {
   let lastErr: unknown;
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { headers: { 'user-agent': 'Zvedej-App/1.0 (+feed reader)' } });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return await r.text();
+      const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'Zvedej-App/1.0 (+feed reader)' } });
+      if (!r.ok) {
+        await r.body?.cancel();
+        throw new Error('upstream');
+      }
+      return new TextDecoder().decode(await readBytes(r, 4 * 1024 * 1024));
     } catch (e) {
       lastErr = e;
       await new Promise((res) => setTimeout(res, 500 * (i + 1)));
@@ -39,6 +45,7 @@ async function fetchWithRetry(url: string, tries = 3): Promise<string> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
+  if (req.method !== 'GET') return new Response(null, { status: 405, headers: cors });
   const feed = new URL(req.url).searchParams.get('feed') ?? 'news';
   const url = Object.hasOwn(FEEDS, feed) ? FEEDS[feed] : undefined;
   if (!url) return new Response('Unknown feed', { status: 400, headers: cors });
@@ -49,11 +56,16 @@ Deno.serve(async (req) => {
 
   if (!fresh) {
     try {
-      body = await fetchWithRetry(url);
+      let task = inflight.get(feed);
+      if (!task) {
+        task = fetchWithRetry(url).finally(() => inflight.delete(feed));
+        inflight.set(feed, task);
+      }
+      body = await task;
       cache.set(feed, { at: Date.now(), body });
-    } catch (e) {
+    } catch {
       // když web ČSV neodpovídá, vrátíme poslední známou verzi
-      console.error('csv-feed upstream', feed, String(e));
+      console.error('csv-feed upstream', feed);
       if (!body) return new Response('Upstream error', { status: 502, headers: cors });
     }
   }
@@ -61,7 +73,10 @@ Deno.serve(async (req) => {
   return new Response(body, {
     headers: {
       ...cors,
-      'content-type': feed === 'archive' ? 'text/html; charset=utf-8' : 'application/rss+xml; charset=utf-8',
+      // Aplikace čte text. Při otevření v prohlížeči se cizí HTML nesmí spustit.
+      'content-type': 'text/plain; charset=utf-8',
+      'content-security-policy': "default-src 'none'; sandbox; frame-ancestors 'none'",
+      'x-content-type-options': 'nosniff',
       'cache-control': 'public, max-age=900, stale-while-revalidate=3600',
     },
   });

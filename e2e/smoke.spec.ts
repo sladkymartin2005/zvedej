@@ -117,7 +117,8 @@ test('když obrazovka spadne, jde chybu nahlásit a vrátit se', async ({ page, 
   await expect(page.getByText('Něco se pokazilo')).toBeVisible();
   await page.getByRole('button', { name: 'Nahlásit chybu' }).click();
   await expect(page.getByText('Díky, chyba je nahlášená')).toBeVisible();
-  expect(backend.errorReport).toMatchObject({ p_screen: '/team/22222222-2222-4222-8222-222222222222', p_app: 'web 1.0.0' });
+  expect(backend.errorReport).toMatchObject({ p_screen: '/team/[id]', p_app: 'web 1.0.0' });
+  expect(JSON.stringify(backend.errorReport)).not.toContain('22222222-2222-4222-8222-222222222222');
 });
 
 test('chybová obrazovka mluví jazykem aplikace', async ({ page, backend }) => {

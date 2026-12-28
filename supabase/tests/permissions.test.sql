@@ -25,7 +25,7 @@ select t.eq('nepřihlášený spustí jen vyjmenované funkce',
   $$select string_agg(p.proname, ',' order by p.proname) from pg_proc p
      where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')
        and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$$,
-  'current_challenge_month,web_push_public_key');
+  'current_challenge_month');
 select t.eq('přihlášený nemá TRUNCATE, TRIGGER ani REFERENCES',
   $$select count(*)::text from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')$$, '0');
 select t.eq('RLS je zapnuté na všech tabulkách',
@@ -152,7 +152,7 @@ select t.denied('zablokovaný nečte moje závody', $$select 1 where public.frie
 select t.denied('nezjistím, že mě někdo zablokoval', $$select 1 from public.user_blocks$$);
 
 -- ---------------------------------------------------------------- host
-select t.logout();
+select t.login('teen');
 select t.checked('r2:challenge/' || t.id('teen') || '/v1.mp4');
 insert into public.challenge_videos (user_id, storage_path, video_url) values (t.id('teen'), t.id('teen') || '/v1.mp4', 'r2:challenge/' || t.id('teen') || '/v1.mp4');
 select t.login('host');

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
+import { isSafeWebUrl } from '../../lib/safePath';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
@@ -16,7 +17,9 @@ import { Banner, Card, Empty, GridCell, Loading, PressScale, Row, Segmented, T, 
 import { HitArea } from '../HitArea';
 import { Sections, usePager } from '../Sections';
 
-const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
+const open = (url: string) => {
+  if (isSafeWebUrl(url)) void WebBrowser.openBrowserAsync(url).catch(() => {});
+};
 
 function useCategoryStyle() {
   const { colors, t } = useSettings();
@@ -278,7 +281,7 @@ export function NewsList() {
         renderItem={({ item }) => (
           <GridCell>
             <Card onPress={() => open(item.link)} style={{ padding: 0, overflow: 'hidden', gap: 0, flexGrow: 1 }}>
-              {item.image && (
+              {isSafeWebUrl(item.image) && (
                 <Image
                   source={{ uri: item.image }}
                   style={{ width: '100%', height: 170, backgroundColor: colors.surfaceAlt }}

@@ -51,6 +51,6 @@ jobs:
         run: scripts/hlidani.sh zaloha
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Kritické chyby v použitých balíčcích
+      - name: Závažné chyby v použitých balíčcích
         if: ${{ !cancelled() }}
-        run: npm audit --package-lock-only --omit=dev --audit-level=critical > /dev/null || { echo "::error::Některý balíček má kritickou chybu, podrobnosti ukáže npm audit"; exit 1; }
+        run: npm audit --package-lock-only --omit=dev --audit-level=high > /dev/null || { echo "::error::Některý balíček má závažnou chybu nebo se kontrola nezdařila, podrobnosti ukáže npm audit"; exit 1; }

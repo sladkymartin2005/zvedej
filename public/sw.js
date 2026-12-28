@@ -4,6 +4,28 @@
 const CACHE = 'zvedej-v3';
 const SHELL = ['./', './manifest.json', './logo192.png', './logo512.png', './apple-touch-icon.png'];
 
+const BASE = new URL('./', self.location.href).pathname;
+
+// Jen statické zdroje této aplikace. Na GitHub Pages sdílíme původ s dalšími projekty.
+function asset(input) {
+  if (typeof input !== 'string' || input.length > 2000) return null;
+  try {
+    const u = new URL(input, self.location.href);
+    if (u.origin !== self.location.origin || !u.pathname.startsWith(BASE) || u.username || u.password || u.hash) return null;
+    const path = u.pathname.slice(BASE.length);
+    if (/^pwa-[a-z]+\.js$/.test(path) && /^\?r=\d+$/.test(u.search)) u.search = '';
+    if (u.search) return null;
+    return /^(?:(?:_expo\/static|assets)\/.+|(?:logo192|logo512|apple-touch-icon)\.png|manifest\.json|pwa-[a-z]+\.js)?$/.test(path) ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function cacheable(res) {
+  return res.status === 200 && !res.redirected && res.type === 'basic' &&
+    !/(?:no-store|private)/i.test(res.headers.get('cache-control') || '');
+}
+
 // při instalaci uložíme celou aplikaci (seznam vytváří scripts/sw-manifest.mjs při sestavení)
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -16,7 +38,12 @@ self.addEventListener('install', (e) => {
           if (r.ok) files = (await r.json()).files || SHELL;
         } catch (err) {}
         // po jednom – jeden chybějící soubor nesmí zastavit celé uložení
-        await Promise.all(files.map((f) => c.add(new Request(f, { cache: 'reload' })).catch(() => null)));
+        await Promise.all(files.map(asset).filter(Boolean).map(async (url) => {
+          try {
+            const res = await fetch(url, { cache: 'reload', redirect: 'error' });
+            if (cacheable(res)) await c.put(url, res);
+          } catch {}
+        }));
       })
       .then(() => self.skipWaiting()),
   );
@@ -26,7 +53,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => /^zvedej-(?:v\d+|[0-9a-f]{10})$/.test(k) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -35,18 +62,15 @@ self.addEventListener('activate', (e) => {
 // – uložíme je, aby se aplikace příště otevřela i bez signálu
 self.addEventListener('message', (e) => {
   const d = e.data || {};
-  if (d.type !== 'cache-urls' || !Array.isArray(d.urls)) return;
-  e.waitUntil(
-    caches.open(CACHE).then((c) =>
-      Promise.all(
-        d.urls
-          .filter((u) => typeof u === 'string' && new URL(u).origin === self.location.origin && !new URL(u).searchParams.has('v'))
-          .map((u) =>
-            c.match(u).then((hit) => hit || fetch(u).then((res) => (res.ok ? c.put(u, res) : null)).catch(() => null)),
-          ),
-      ),
-    ),
-  );
+  if (d.type !== 'cache-urls' || !Array.isArray(d.urls) || !assetClient(e.source)) return;
+  const urls = [...new Set(d.urls.slice(0, 256).map(asset).filter(Boolean))];
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(urls.map(async (url) => {
+    try {
+      if (await c.match(url)) return;
+      const res = await fetch(url, { redirect: 'error' });
+      if (cacheable(res)) await c.put(url, res);
+    } catch {}
+  }))));
 });
 
 self.addEventListener('fetch', (e) => {
@@ -55,56 +79,42 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // blob:/data: (vybraná fotka či video před nahráním) nechat prohlížeči – v Safari by jinak selhalo „Load failed“
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
-  if (url.origin !== self.location.origin) return;
-
-  // otevření stránky (i hluboký odkaz): síť, bez signálu poslední uložená verze aplikace
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE) || req.headers.has('authorization')) return;
+  const cache = caches.open(CACHE);
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put('./', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('./')),
-    );
+    // Pozvánku, citlivé parametry ani obsah jiné stránky nikdy neukládat pod úvodní adresou.
+    e.respondWith(fetch(req).then((res) => {
+      if (url.pathname === BASE && !url.search && cacheable(res) && /^text\/html/i.test(res.headers.get('content-type') || '')) {
+        const copy = res.clone();
+        e.waitUntil(cache.then((c) => c.put('./', copy)).catch(() => {}));
+      }
+      return res;
+    }).catch(() => cache.then((c) => c.match('./'))));
     return;
   }
-  // kontrola nové verze (index.html ?v=…) jde vždy do sítě
-  if (url.searchParams.has('v')) return;
-
-  e.respondWith(
-    caches.match(req).then(
-      (hit) =>
-        hit ||
-        fetch(req).then((res) => {
-          if (res.ok && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE).then(async (c) => {
-              // starý balík aplikace po nové verzi smažeme, ať mezipaměť neroste
-              if (/\/entry-[^/]+\.js$/.test(url.pathname)) {
-                for (const k of await c.keys()) if (/\/entry-[^/]+\.js$/.test(k.url) && k.url !== req.url) c.delete(k);
-              }
-              c.put(req, copy);
-            });
-          }
-          return res;
-        }),
-    ),
-  );
+  const key = asset(req.url);
+  if (!key || req.headers.has('range')) return;
+  e.respondWith(cache.then(async (c) => {
+    const hit = await c.match(key);
+    if (hit) return hit;
+    const res = await fetch(req);
+    if (cacheable(res)) e.waitUntil(c.put(key, res.clone()).catch(() => {}));
+    return res;
+  }));
 });
 
 /* ------------------------------ Oznámení (Web Push) ------------------------------ */
 // Posílá je Edge Function web-push: { title, body, url, tag }. Na iPhonu jen u aplikace přidané na plochu.
-const BASE = new URL('./', self.location.href).pathname; // „/zvedej/“
+
+function assetClient(client) {
+  if (!client || !client.url) return false;
+  const u = new URL(client.url);
+  return u.origin === self.location.origin && u.pathname.startsWith(BASE);
+}
 
 // jen vnitřní cesty aplikace (stejné pravidlo jako src/lib/safePath.ts)
 function safePath(url) {
-  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !url.includes(':') && url.length <= 300
-    ? url
-    : '/';
+  return typeof url === 'string' && url.length <= 300 && /^\/(?:(?:training|plans|team|friends|messages)|(?:chat|log|user|team)\/[\w-]+|team\/log\?athlete=[\w-]+&log=[\w-]+)?$/.test(url) ? url : '/';
 }
 
 self.addEventListener('push', (e) => {
@@ -114,6 +124,7 @@ self.addEventListener('push', (e) => {
   } catch (err) {
     d = { body: e.data ? e.data.text() : '' };
   }
+  if (!d || typeof d !== 'object') d = {};
   e.waitUntil(
     self.registration.showNotification(d.title || 'Zvedej', {
       body: d.body || '',
@@ -132,7 +143,7 @@ self.addEventListener('notificationclick', (e) => {
   const path = safePath(e.notification.data && e.notification.data.url);
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      const open = list.find((c) => new URL(c.url).pathname.startsWith(BASE));
+      const open = list.find(assetClient);
       if (open) {
         // aplikace běží: přepne obrazovku sama (bez znovunačtení)
         open.postMessage({ type: 'open-url', url: path });

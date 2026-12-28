@@ -48,7 +48,7 @@ vlastní testovací účty. Doporučení: druhý bezplatný projekt Supabase pro
 | Za jak dlouho zase běžíme (RTO) | 4 hodiny | Nevyzkoušeno na ostrém projektu |
 
 **Automatická záloha** (`.github/workflows/zaloha.yml`, `supabase/zaloha/zaloha.sh`): třikrát denně (3:23, 11:23 a 19:23) se stáhnou schémata
-`public`, `auth` a `storage` a naplánované úlohy, zašifrují se a uloží do soukromého bucketu `zvedej-zalohy` na Cloudflare R2 (jurisdikce EU).
+`public`, `auth`, `storage` a `zvedej_internal` (bez jednorázových oprávnění) a naplánované úlohy, zašifrují se a uloží do soukromého bucketu `zvedej-zalohy` na Cloudflare R2 (jurisdikce EU).
 Stejný běh pak soubor stáhne zpátky, dešifruje a obnoví do prázdné databáze, která po skončení zmizí. Zálohy starší než 29 dní
 maže (zásady slibují 30 dní), ale až po ověřené nové. Ručně: GitHub → Actions → Záloha databáze → Run workflow.
 

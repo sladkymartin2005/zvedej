@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { isSafeWebUrl } from '../lib/safePath';
 import React from 'react';
 import { ScrollView } from 'react-native';
 import { Header, IconButton, ListGroup, ListItem, Screen, T } from '../components/ui';
 import { DOC_GROUPS, DOCS_ALL_URL, FORMS_ALL_URL } from '../data/documents';
 import { useSettings } from '../providers/SettingsProvider';
 
-const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
+const open = (url: string) => {
+  if (isSafeWebUrl(url)) void WebBrowser.openBrowserAsync(url).catch(() => {});
+};
 
 export default function DocumentsScreen() {
   const { t } = useSettings();

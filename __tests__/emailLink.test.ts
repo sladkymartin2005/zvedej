@@ -20,6 +20,11 @@ describe('odkaz z e-mailu', () => {
       parseEmailLink('#message=Confirmation+link+accepted.+Please+proceed+to+confirm+link+sent+to+the+other+email&sb='),
     ).toBe('other-mailbox');
   });
+  it('odmítne nejednoznačné a nepodporované odkazy', () => {
+    for (const suffix of ['', '&type=other', '&type=signup&type=recovery', '&type=signup&refresh_token=twice']) {
+      expect(parseEmailLink('#access_token=a&refresh_token=r' + suffix)).toBe('expired');
+    }
+  });
   it('běžné adresy nechá být', () => {
     for (const h of ['', '#', '#kotva', '#access_token=a', '#type=recovery']) expect(parseEmailLink(h)).toBeNull();
   });

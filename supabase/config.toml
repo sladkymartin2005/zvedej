@@ -4,7 +4,7 @@ project_id = "zvedej"
 [functions.csv-feed]
 verify_jwt = false
 
-# volá ji databáze (pg_net) bez přihlášení uživatele; obsah bere jen z fronty
+# volá ji databáze (pg_net) s jednorázovou vstupenkou; obsah bere jen z fronty
 [functions.web-push]
 verify_jwt = false
 
@@ -12,6 +12,6 @@ verify_jwt = false
 [functions.submit-report]
 verify_jwt = false
 
-# volá ji databáze (trigger a cron); z požadavku nic nečte, drahý úklid brzdí claim_job
+# volá ji databáze (trigger a cron); ověří jednorázovou vstupenku, drahý úklid brzdí claim_job
 [functions.moderation-sync]
 verify_jwt = false

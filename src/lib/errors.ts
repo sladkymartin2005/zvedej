@@ -29,7 +29,7 @@ const RULES: [RegExp, TKey][] = [
   [/aal2/i, 'err.mfaFirst'],
   [/invalid totp|mfa.*(verif|invalid|code)|totp code/i, 'err.mfaCode'],
   [/captcha/i, 'err.captcha'],
-  [/RATE_LIMIT|rate limit|only request this after|too many requests/i, 'err.tooMany'],
+  [/^quota$|RATE_LIMIT|rate limit|only request this after|too many requests/i, 'err.tooMany'],
   [/jwt|not signed in|not authenticated|refresh token|session.*(missing|not found)/i, 'err.session'],
   // síť (Chrome, Safari, React Native, supabase-js)
   [/failed to fetch|load failed|network|retryablefetch|timed? ?out|offline/i, 'common.netError'],

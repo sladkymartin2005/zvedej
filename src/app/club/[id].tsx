@@ -19,6 +19,7 @@ import {
   T,
 } from '../../components/ui';
 import { ClubBadge } from '../../components/ClubBadge';
+import { isSafeWebUrl } from '../../lib/safePath';
 import { api } from '../../lib/api';
 import { formatCategory } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
@@ -51,7 +52,7 @@ export default function ClubScreen() {
     if (club.lat === null || club.lng === null) return;
     const url =
       Platform.OS === 'ios'
-        ? `http://maps.apple.com/?ll=${club.lat},${club.lng}&q=${encodeURIComponent(club.name)}`
+        ? `https://maps.apple.com/?ll=${club.lat},${club.lng}&q=${encodeURIComponent(club.name)}`
         : `https://www.google.com/maps/search/?api=1&query=${club.lat},${club.lng}`;
     Linking.openURL(url).catch(() => {});
   };
@@ -78,7 +79,7 @@ export default function ClubScreen() {
             {club.lat !== null && (
               <Button small kind="secondary" icon="navigate-outline" title={t('csv.navigate')} onPress={openMap} />
             )}
-            {club.web && (
+            {isSafeWebUrl(club.web) && (
               <Button
                 small
                 kind="secondary"
@@ -87,7 +88,7 @@ export default function ClubScreen() {
                 onPress={() => WebBrowser.openBrowserAsync(club.web!)}
               />
             )}
-            {club.facebook && (
+            {isSafeWebUrl(club.facebook) && (
               <Button
                 small
                 kind="secondary"
@@ -96,7 +97,7 @@ export default function ClubScreen() {
                 onPress={() => Linking.openURL(club.facebook!)}
               />
             )}
-            {club.instagram && (
+            {isSafeWebUrl(club.instagram) && (
               <Button
                 small
                 kind="secondary"

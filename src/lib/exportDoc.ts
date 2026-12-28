@@ -5,7 +5,7 @@ import { logSetCount, logTonnage } from './training';
 import type { TrainingData } from './types';
 import { formatNumber, formatWeight, type Unit } from './units';
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Sestaví tištěnou podobu tréninků (HTML → PDF). */
 export function trainingDoc(data: TrainingData, lang: Lang, unit: Unit, owner: string) {
@@ -32,11 +32,11 @@ export function trainingDoc(data: TrainingData, lang: Lang, unit: Unit, owner: s
               return s.failed ? `<s>${text}</s>` : text;
             })
             .join(', ');
-          return `<tr><td>${esc(exerciseName(e.exerciseId, lang, data.customExercises, e.customName))}</td><td>${sets} ${unit}</td></tr>`;
+          return `<tr><td>${esc(exerciseName(e.exerciseId, lang, data.customExercises, e.customName))}</td><td>${sets} ${esc(unit)}</td></tr>`;
         })
         .join('');
       return `<section><h3>${esc(l.title)} <span>${esc(formatDate(l.date, locale))}</span></h3>
-        <p class="meta">${esc(t('tr.log.sets'))}: ${logSetCount(l)}, ${esc(t('tr.tonnage'))}: ${esc(formatWeight(logTonnage(l), unit))}${l.rpe ? `, RPE ${l.rpe}` : ''}${l.durationMin ? `, ${l.durationMin} min` : ''}</p>
+        <p class="meta">${esc(t('tr.log.sets'))}: ${esc(logSetCount(l))}, ${esc(t('tr.tonnage'))}: ${esc(formatWeight(logTonnage(l), unit))}${l.rpe ? `, RPE ${esc(l.rpe)}` : ''}${l.durationMin ? `, ${esc(l.durationMin)} min` : ''}</p>
         <table>${exs}</table>${l.notes ? `<p class="note">${esc(l.notes)}</p>` : ''}</section>`;
     })
     .join('');
