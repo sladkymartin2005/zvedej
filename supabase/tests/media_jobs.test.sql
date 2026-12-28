@@ -4,7 +4,13 @@ select t.user('mediaowner', '1993-01-01'), t.user('mediaguest', null, true), t.u
 insert into public.checked_uploads(ref,user_id,created_at) values
   ('r2:training/' || t.id('mediaowner') || '/old.mp4',t.id('mediaowner'),now()-interval '1 hour'),
   ('r2:training/' || t.id('mediaowner') || '/other.mp4',t.id('mediaother'),now());
+select t.eq('pomocné dotazy k blokacím nejsou v rozhraní public',
+  $$select count(*)::text from pg_proc where pronamespace='public'::regnamespace and proname in ('blocked_me','blocked_pairs','can_see_profile')$$,'0');
 select t.login('mediaowner');
+select t.denied('nelze vypsat skryté blokace přímo', 'select * from zvedej_internal.blocked_me()', 'permission denied');
+select t.denied('nelze vypsat dvojice s blokací přímo', 'select * from zvedej_internal.blocked_pairs()', 'permission denied');
+select t.denied('nelze samostatně volat pravidlo viditelnosti profilů',
+  'select zvedej_internal.can_see_profile(auth.uid(), true, false)', 'permission denied');
 select t.denied('nové veřejné video mimo R2 neprojde',
   $$insert into public.challenge_videos(user_id, storage_path, video_url) values(t.id('mediaowner'), t.id('mediaowner') || '/v.mp4','x')$$);
 select t.denied('nové tréninkové video mimo R2 neprojde',

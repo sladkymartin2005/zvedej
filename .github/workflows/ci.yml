@@ -93,6 +93,17 @@ jobs:
         with:
           persist-credentials: false
       - run: supabase/tests/run.sh
+      - name: Zkušební obnova práv bez dočasných oprávnění
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          bash -n supabase/zaloha/zaloha.sh
+          psql -X -v ON_ERROR_STOP=1 -d zvedej_test -c "insert into zvedej_internal.tickets(job) values ('web-push')"
+          createdb zvedej_test_restore
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U postgres -Fc --no-owner --exclude-table-data=zvedej_internal.tickets zvedej_test |
+            docker exec -i "$POSTGRES_CONTAINER" pg_restore -U postgres --exit-on-error --no-owner -d zvedej_test_restore
+          test "$(psql -XAt -v ON_ERROR_STOP=1 -d zvedej_test_restore -c "select to_regprocedure('zvedej_internal.dispatch(text)') is not null and to_regprocedure('zvedej_internal.blocked_me()') is not null and not exists(select 1 from zvedej_internal.tickets)")" = t
 
   # Ověření kompatibility balíčků s oběma mobilními platformami.
   native-bundles:

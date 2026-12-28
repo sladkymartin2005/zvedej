@@ -1,6 +1,6 @@
 # Kdo smí co
 
-Platí po všech migracích a následném spuštění `supabase/security/media_jobs.sql`.
+Platí po všech migracích a následném spuštění `supabase/security/media_jobs.sql` a `supabase/security/private_visibility.sql`.
 Každý řádek hlídá kontrola v `supabase/tests/` (kontroly s vymyšlenými účty). Rozhoduje databáze, ne obrazovka
 aplikace. Druhá vrstva jsou práva tabulek: role dostane jen to, co aplikace opravdu používá.
 

@@ -15,7 +15,7 @@ Dělat v jednom sledu, celé asi za půl hodiny. Nejlépe v době, kdy nikdo net
 2. **Aplikace:** sloučit pull request, počkat na zelené „Deploy web“, otevřít web a přihlásit se.
 3. **Databáze:** Supabase → SQL Editor, spustit celý obsah souborů v tomto pořadí:
    `20261224100000_release_hardening.sql`, `20261224110000_text_filter.sql`.
-   Po základních migracích na nové databázi použij jednou soubor `supabase/security/media_jobs.sql`.
+   Po všech migracích na nové databázi spusť jednou `supabase/security/media_jobs.sql` a potom `supabase/security/private_visibility.sql`.
    Teprve poté nasaď web-push a moderation-sync včetně _shared/job.ts. Obojí spouští databáze jednorázovým
    oprávněním s platností 2 minuty. Ostatní funkce musí obsahovat své importy z _shared.
    Nové video vyžaduje soukromé R2. Výpadek úložiště nahrávání zastaví.

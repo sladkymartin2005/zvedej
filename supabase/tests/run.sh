@@ -29,6 +29,7 @@ done
 echo "migrace: v pořádku"
 if [ -z "$UNTIL" ]; then
   run -f ../security/media_jobs.sql >/dev/null
+  run -f ../security/private_visibility.sql >/dev/null
   for t in *.test.sql; do run -f "$t"; done
   ./hlidani.test.sh "$DB"
 fi

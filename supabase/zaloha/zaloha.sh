@@ -36,6 +36,11 @@ obnova() {
   fi
   [ "$("${q[@]}" -At -c 'select exists (select 1 from auth.users) and exists (select 1 from public.profiles)')" = t ] \
     || fail "Obnovená databáze je prázdná"
+  # Nové zálohy musí obnovit pravidla i interní funkce, nikdy dočasná oprávnění.
+  if grep -q ' SCHEMA - zvedej_internal ' "$dir/seznam"; then
+    [ "$("${q[@]}" -At -c "select to_regprocedure('zvedej_internal.dispatch(text)') is not null and not exists(select 1 from zvedej_internal.tickets)")" = t ] \
+      || fail "Kontrola interních úloh při obnově neprošla"
+  fi
   grep -q 'cron.schedule' "$dir/cron.sql" || fail "V záloze chybí naplánované úlohy"
 }
 
@@ -56,6 +61,7 @@ zaloha() {
 
   mkdir "$WORK/data"
   pg_dump "${conn[@]}" -Fc --no-owner --schema=public --schema=auth --schema=storage \
+    --schema=zvedej_internal --exclude-table-data=zvedej_internal.tickets \
     -f "$WORK/data/databaze.dump" 2> "$WORK/chyby" || fail "Stažení databáze selhalo"
   # naplánované úlohy jsou v systémovém schématu, které se nezálohuje
   psql -X -At "${conn[@]}" -v ON_ERROR_STOP=1 -o "$WORK/data/cron.sql" \
