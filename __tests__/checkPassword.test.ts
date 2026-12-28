@@ -1,5 +1,5 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
-import { digestStringAsync } from 'expo-crypto';
+import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { checkNewPassword } from '../src/lib/checkPassword';
 import { errorKey } from '../src/lib/errors';
 
@@ -28,7 +28,7 @@ afterEach(() => {
 test('kontrola zachová přesné zadání a odešle jen začátek otisku bez přihlášení', async () => {
   const request = reply(padding + other + ':2\r\n' + suffix + ':0\r\n');
   await checkNewPassword(secret);
-  expect(digestStringAsync).toHaveBeenCalledWith('SHA-1', secret);
+  expect(digestStringAsync).toHaveBeenCalledWith(CryptoDigestAlgorithm.SHA1, secret);
   expect(request).toHaveBeenCalledTimes(1);
   expect(request.mock.calls[0][0]).toBe('https://api.pwnedpasswords.com/range/ABCDE');
   const options = request.mock.calls[0][1]!;
