@@ -109,6 +109,18 @@ export function effectiveSets(sets: number, plan: TrainingPlan | null, week: num
   return plan?.lastWeekSets && plan.weeks && week >= plan.weeks ? Math.max(1, Math.round(sets * plan.lastWeekSets)) : sets;
 }
 
+/** Předpis nástupů, jak platí v daném týdnu plánu (týdenní progrese, vlastní hodnoty po týdnech, lehčí týden). */
+export function schemeAt(s: SetScheme, plan: TrainingPlan | null, week: number) {
+  const w = plan?.weeks ? Math.min(week, plan.weeks) : week;
+  const row = s.byWeek?.[Math.min(w, s.byWeek.length) - 1];
+  const load: LoadSpec = s.load.type === 'percent' ? { ...s.load, value: s.load.value + (row?.pct ?? 0) } : s.load;
+  return {
+    sets: Math.max(1, Math.round(effectiveSets(s.sets, plan, week) * (row?.sets ?? 1))),
+    reps: row?.reps ?? s.reps,
+    pct: effectivePercent(load, plan, week),
+  };
+}
+
 /** Cviky, ze kterých den plánu počítá procenta, ale maximum k nim chybí. */
 export function missingMaxes(day: PlanDay, maxes: Record<string, number>) {
   const of = day.exercises.flatMap((e) => e.schemes.flatMap((s) => (s.load.type === 'percent' ? [s.load.of] : [])));
@@ -145,7 +157,7 @@ export function schemeKg(
   if (l.type === 'percent') {
     const max = maxes[l.of];
     if (!max) return null;
-    const pct = effectivePercent(l, plan, week) ?? l.value;
+    const pct = schemeAt(scheme, plan, week).pct ?? l.value;
     return roundTo((max * pct) / 100, roundingKg);
   }
   return null;
@@ -169,8 +181,9 @@ export function workoutFromDay(
     customName: pe.customName,
     note: pe.note,
     sets: pe.schemes.flatMap((s) => {
-      const kg = schemeKg(s, data.maxes, plan, week, roundingKg) ?? lastWeightFor(data, pe.exerciseId, s.reps) ?? 0;
-      return Array.from({ length: effectiveSets(s.sets, plan, week) }, () => ({ reps: s.reps, kg, done: false }));
+      const { sets, reps } = schemeAt(s, plan, week);
+      const kg = schemeKg(s, data.maxes, plan, week, roundingKg) ?? lastWeightFor(data, pe.exerciseId, reps) ?? 0;
+      return Array.from({ length: sets }, () => ({ reps, kg, done: false }));
     }),
   }));
   return day.accessories ? [...main, ...routineExercises(day.accessories)] : main;
@@ -359,9 +372,16 @@ export function continuedPlan(p: TrainingPlan, startISO: string): TrainingPlan {
       ...d,
       exercises: d.exercises.map((e) => ({
         ...e,
-        schemes: e.schemes.map((s) =>
-          s.load.type === 'percent' ? { ...s, load: { ...s.load, value: Math.round((s.load.value + shift) * 100) / 100 } } : s,
-        ),
+        schemes: e.schemes.map((s) => {
+          // hodnoty po týdnech pokračují tam, kde blok byl; první zbývající týden se stane výchozím
+          const rest = s.byWeek && done ? s.byWeek.slice(Math.min(done, s.byWeek.length - 1)) : s.byWeek;
+          const from = done ? (rest?.[0]?.pct ?? 0) : 0;
+          return {
+            ...s,
+            ...(rest ? { byWeek: rest.map((r) => (from ? { ...r, pct: (r.pct ?? 0) - from } : r)) } : {}),
+            load: s.load.type === 'percent' ? { ...s.load, value: Math.round((s.load.value + shift + from) * 100) / 100 } : s.load,
+          };
+        }),
       })),
     })),
   };

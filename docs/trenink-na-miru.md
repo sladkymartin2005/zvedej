@@ -1,36 +1,46 @@
 # Trénink na míru
 
 Nahrazuje knihovnu plánů. Obrazovka `src/app/tailored.tsx`, otázky a výsledek `src/components/training/TailorWizard.tsx`,
-skládání plánu `src/lib/tailor.ts` (bez serveru, stejné odpovědi dají stejný plán), testy `__tests__/tailor.test.ts`.
+čísla `src/data/loading.ts`, skládání plánu `src/lib/tailor.ts` (bez serveru, stejné odpovědi dají stejný plán), testy `__tests__/tailor.test.ts`.
 
 ## Co která odpověď mění
 
 | Odpověď | Co mění |
 | --- | --- |
-| Zaměření | výběr cviků, výchozí procenta, týdenní přírůstek a na co se dál ptáme (tabulka níž) |
-| Zkušenosti | počet nástupů, nejvíc dnů v týdnu; začátečník nemá procenta ani RPE, jen slovní pokyn |
-| Věk | od 45 let ×0,9 nástupů, od 55 ×0,8, od 65 ×0,7; od 45 let lehčí týden už třetí; do 18 let opatrnější váhy |
+| Zaměření | výběr cviků, tabulka vah po týdnech a na co se dál ptáme (tabulka níž) |
+| Zkušenosti | počet nástupů, váhy, nejvíc dnů v týdnu; výtahy dostanou běžně jen zkušení, ostatní mrtvé tahy; začátečník nemá procenta ani RPE, jen slovní pokyn |
+| Co už umíš (jen Úplné základy) | 1 polohy, 2 zdvihy z visu, 3 od kolen a ze země; poznámka v plánu říká, podle čeho poznáš další krok |
+| Délka pauzy (jen Návrat) | první týden, přírůstek i počet týdnů; po víc než roce se začíná jako u začátečníka |
+| Věk | od 55 let ×0,9 nástupů a blok na tři týdny, od 65 ×0,8; do 18 a od 55 let strop pro těžké jedničky; maxima zadává každý svoje, takže váhy se podle věku jinak nesnižují |
 | Pohlaví a váha | osa pro začátek (20, 15 nebo 10 kg) a kategorie, nástupy ani procenta ne |
-| Výška | u techniky a vyšší postavy práce od kolen místo z visu, jinak nic |
-| Dny a čas | rozdělení týdne a kolik cviků se vejde (nástup i s pauzou 2,5 až 3,5 minuty) |
-| Maxima | přesné kilogramy; co chybí, je v RPE |
-| Co brzdí | nejvýš tři věci: celá oblast, nebo konkrétní problém v ní (`src/data/problems.ts`). Každý má dva cviky navíc, mobilita jde do rozcvičky. Návrh z poměru maxim je jen nápověda |
+| Výška | nic, je jen v přehledu a nemusí se vyplnit (pro vliv na trénink jsme nenašli oporu) |
+| Dny a čas | rozdělení týdne a kolik cviků se vejde (nástup i s pauzou 2,5 až 3,5 minuty a navíc cesta na pracovní váhu) |
+| Maxima | přesné kilogramy; co chybí, je v RPE. Poměr maxim navrhne slabinu (`suggestWeak`) |
+| Co brzdí | nejvýš tři věci: celá oblast, nebo konkrétní problém v ní (`src/data/problems.ts`). Cvik za dvojtečkou (`:pauza`, `:vydrz`) je stejný cvik jinak provedený, plán k němu napíše poznámku |
+| Poznámky | poslední otázka: co člověk nemá nebo nechce (`src/data/planNotes.ts`), úpravy dělá `applyNotes`. Vlastní text se porovná se slovy v `match`, žádná umělá inteligence a nic se nikam neposílá; čemu nerozumíme, to řekneme a uložíme k plánu |
 
 ## Zaměření
 
 | Zaměření | Trénink |
 | --- | --- |
-| Úplné základy | 2 až 3 dny, prázdná osa, pohyby po částech z visu; neptáme se na zkušenosti ani maxima |
+| Úplné základy | 2 až 3 dny, neptáme se na zkušenosti ani maxima, dřep s osou nad hlavou a vpředu jsou vždycky první |
 | Pro radost | 1 až 3 dny, každý trénink je samostatný, váhy slovem u všech |
-| Návrat po pauze | 2 až 4 dny, začátek o 12 procentních bodů níž, nástupy ×0,8, po čtyřech týdnech zpátky na běžných vahách |
-| Pro jiný sport | 2 až 3 dny, pohyby do polodřepu, výskoky a dřepy |
+| Návrat po pauze | 2 až 4 dny, 3 až 8 týdnů, postupně přibývají váhy i nástupy |
+| Pro jiný sport | 1 až 3 dny, pohyby do polodřepu, výskoky a dřepy |
 | Trh i nadhoz | oba zdvihy stejně |
-| Lepší trh, Lepší nadhoz | vybraný zdvih má lehčí den a cviky navíc, druhý se udržuje |
-| Lepší technika | o 6 procentních bodů lehčí, cviky z visu místo výtahů |
-| Víc síly | víc dřepů, mrtvé tahy místo výtahů |
-| Příprava na závody | růst do nácviku pokusů, v týdnu závodu odlehčení |
+| Trh, Nadhoz | vybraný zdvih má lehčí den a cviky navíc, druhý se udržuje |
+| Technika | o 6 procentních bodů lehčí, cviky z visu místo tahů |
+| Síla | víc dřepů a těžší mrtvé tahy |
+| Příprava na závody | tabulka podle toho, kolik týdnů zbývá, vrchol 90 až 97 % podle věku a zkušeností, v týdnu závodu odlehčení |
+
+## Váhy po týdnech
+
+Předpis (`SetScheme`) může mít `byWeek`: posun procent, část nástupů a opakování pro každý týden. Počítá se jen přes
+`schemeAt()` v `src/lib/training.ts`. Starší a ručně psané plány dál používají `weeklyIncrementPct`.
 
 ## Odkud jsou čísla
 
-Vycházejí z trenérské praxe (Catalyst Athletics, Torokhtiy, Prilepinova tabulka) a z doporučení NSCA.
-Přesné násobky podle věku a prahy poměrů jsou náš odhad, vědecky ověřené nejsou. Před vydáním je má projít trenér.
+Vycházejí z rešerše z 28. 12. 2026 (studie o objemu, vyladění formy, tréninku starších a mladých, z trenérské praxe
+Catalyst Athletics, Torokhtiy, USA Weightlifting a z Prilepinovy tabulky). Přesná čísla jsou náš odhad uvnitř rozmezí ze
+zdrojů a **má je schválit trenér**, nejdřív ta, která zátěž zvyšují: výrazový tah, podřep s pauzou, mrtvé tahy a jedničky
+před závodem. Že konkrétní cvik opraví konkrétní chybu, žádná studie nezkoumala, je to zkušenost trenérů.

@@ -321,6 +321,8 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
   const [calendar, setCalendar] = useState(false);
   const nextMon = toISODate(nextMonday());
   const chip = (iso: string) => formatDate(iso, locale, { weekday: 'short', day: 'numeric', month: 'numeric' });
+  // trénink na míru má váhy i nástupy spočítané pro každý týden zvlášť
+  const byWeek = plan.days.some((d) => d.exercises.some((e) => e.schemes.some((s) => s.byWeek)));
 
   return (
     <View style={{ gap: 16 }}>
@@ -357,8 +359,8 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
           <ListItem
             icon="trending-up-outline"
             title={t('tr.progression')}
-            subtitle={t('tr.progressionHint')}
-            value={plan.weeklyIncrementPct ? `+${formatNumber(plan.weeklyIncrementPct)} %` : '0 %'}
+            subtitle={t(byWeek && !plan.weeklyIncrementPct ? 'tr.byWeek' : 'tr.progressionHint')}
+            value={plan.weeklyIncrementPct ? `+${formatNumber(plan.weeklyIncrementPct)} %` : byWeek ? undefined : '0 %'}
             onPress={() => setSheet('inc')}
           />
         </View>

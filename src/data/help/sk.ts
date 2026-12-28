@@ -74,7 +74,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Tréning na mieru',
-        a: 'Plány → Tréning na mieru: odpovieš na pár otázok (zameranie, skúsenosti, vek, výška, váha, voľné dni a čas) a aplikácia ti zostaví plán aj s vysvetlením, prečo vyzerá práve takto. Začiatočník nepotrebuje poznať svoje maximá. Potom klepni na „Začať podľa plánu“ alebo „Najprv upraviť“.',
+        a: 'Plány → Tréning na mieru: odpovieš na pár otázok (zameranie, skúsenosti, vek, váha, voľné dni, čas a poznámky, napríklad že nemáš stojany) a aplikácia ti zostaví plán aj s vysvetlením, prečo vyzerá práve takto. Začiatočník nepotrebuje poznať svoje maximá. Potom klepni na „Začať podľa plánu“ alebo „Najprv upraviť“.',
       },
       {
         q: 'Plán od trénera',

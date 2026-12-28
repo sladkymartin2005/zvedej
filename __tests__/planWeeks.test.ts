@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { buildTailored, type TailorAnswers } from '../src/lib/tailor';
 import { routineScheme } from '../src/data/warmupDrills';
-import { effectivePercent, fillMissingWeights, newPlan, missingMaxes, planFinished, planWeek, workoutFromDay } from '../src/lib/training';
+import { effectivePercent, fillMissingWeights, newPlan, missingMaxes, planFinished, planWeek, schemeAt, workoutFromDay } from '../src/lib/training';
 import { EMPTY_TRAINING } from '../src/lib/training';
 import type { TrainingPlan } from '../src/lib/types';
 
@@ -39,13 +39,13 @@ describe('Konec plánu', () => {
     expect(planFinished(p, new Date('2027-01-20T12:00:00'))).toBe(false);
   });
 
-  test('příprava na závod: soutěžní cviky nikdy přes 100 % a poslední týden nejvýš 75 %', () => {
+  test('příprava na závod: zdvihy nikdy přes 100 % a v týdnu závodu každý trénink lehčí', () => {
     const p = plan(buildTailored({ ...answers, level: 'pro', goal: 'competition', weeksToMeet: 5 }, 'cs', monday).plan);
-    const loads = p.days.flatMap((d) => d.exercises.flatMap((e) => e.schemes.map((s) => ({ id: e.exerciseId, load: s.load })))).filter((l) => l.load.type === 'percent');
-    for (let w = 1; w <= 5; w++)
-      for (const l of loads.filter((x) => ['snatch', 'clean_jerk'].includes(x.id)))
-        expect(effectivePercent(l.load, p, w)!).toBeLessThanOrEqual(100);
-    for (const w of [6, 9]) for (const l of loads) expect(effectivePercent(l.load, p, w)!).toBeLessThanOrEqual(75);
+    const top = (w: number, i: number) =>
+      Math.max(...p.days[i].exercises.flatMap((e) => e.schemes.map((s) => schemeAt(s, p, w).pct ?? 0)));
+    const lifts = p.days.flatMap((d) => d.exercises.filter((e) => ['snatch', 'clean_jerk'].includes(e.exerciseId)).flatMap((e) => e.schemes));
+    for (let w = 1; w <= 6; w++) for (const s of lifts) expect(schemeAt(s, p, w).pct!).toBeLessThan(100);
+    for (const w of [6, 9]) [84, 75, 60].forEach((max, i) => expect(top(w, i)).toBeLessThanOrEqual(max));
   });
 });
 
@@ -64,7 +64,7 @@ describe('Chybějící maxima', () => {
     empty[0].sets[1] = { reps: 2, kg: 0, done: true };
     const planned = workoutFromDay(day, p, { ...EMPTY_TRAINING, maxes: { snatch: 100 } }, 1, new Date('2026-11-02T12:00:00'));
     const filled = fillMissingWeights(empty, planned);
-    expect(filled[0].sets.map((s) => s.kg)).toEqual([50, 0, 72, 72, 72]);
+    expect(filled[0].sets.map((s) => s.kg)).toEqual([50, 0, 75, 75, 75]);
     expect(filled[2].sets.every((s) => s.kg === 0)).toBe(true);
   });
 });
