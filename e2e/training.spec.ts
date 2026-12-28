@@ -612,6 +612,8 @@ test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', as
   await page.getByRole('textbox', { name: /Váha/ }).fill('84');
   await next.click();
   await next.click();
+  // s RPE se na maxima neptáme a jde se rovnou na to, co brzdí
+  await page.getByRole('radio', { name: /^RPE/ }).click();
   await next.click();
   await page.getByRole('checkbox', { name: 'Výraz: celá oblast' }).click();
   await page.getByRole('button', { name: 'Trh', exact: true }).click();
@@ -622,6 +624,8 @@ test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', as
   await expect(page.getByText(/upravit neumí: „v pátek končím dřív“/)).toBeVisible();
   await page.getByRole('button', { name: 'Sestavit trénink' }).click();
   await expect(page.getByText('Trh: zadek mi jde od země moc brzo')).toBeVisible();
+  await expect(page.getByText('Váhy podle RPE')).toBeVisible();
+  await expect(page.getByText(/@ RPE \d/).first()).toBeVisible();
   await page.getByRole('button', { name: /^Začít/ }).click();
   await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Trh');
   const ids = saved(backend).plans.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)));
@@ -651,3 +655,42 @@ test('trénink na míru: úplné základy se zeptají, co už umíš, a výška 
   await page.getByRole('button', { name: /^Začít/ }).click();
   await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Úplné základy');
 });
+
+for (const worked of [false, true])
+  test(`nový plán nabídne začít, ne pokračovat ve starém tréninku (${worked ? 'něco odcvičeno' : 'nic odcvičeno'})`, async ({ page, backend }) => {
+    const plan = (id: string, name: string, status: 'active' | 'draft') => ({
+      id,
+      name,
+      status,
+      weeks: null,
+      weeklyIncrementPct: 0,
+      startDate: day(status === 'active' ? 7 : 0),
+      endDate: null,
+      createdAt: `${day(7)}T10:00:00Z`,
+      updatedAt: `${day(7)}T10:00:00Z`,
+      days: [
+        {
+          id: `d_${id}`,
+          name: `Den ${name}`,
+          weekdays: [0, 1, 2, 3, 4, 5, 6],
+          exercises: [{ id: `e_${id}`, exerciseId: 'snatch', schemes: [{ id: `s_${id}`, sets: 2, reps: 2, load: { type: 'kg' as const, value: 60 } }] }],
+        },
+      ],
+    });
+    seed(backend, { plans: [plan('p_old', 'Starý', 'active'), plan('p_new', 'Nový', 'draft')] });
+    await login(page);
+    await page.goto('./training');
+    await page.getByRole('button', { name: 'Začít trénink' }).click();
+    if (worked) await page.getByRole('checkbox', { name: 'Úspěšný pokus 1', exact: true }).click();
+    await page.goto('./training');
+    await expect(page.getByRole('button', { name: 'Pokračovat v tréninku' })).toBeVisible();
+    await page.goto('./plan/p_new');
+    await page.getByRole('button', { name: 'Aktivovat' }).click();
+    await page.goto('./training');
+    await expect(page.getByText('Den Nový').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pokračovat v tréninku' })).toBeHidden();
+    // odcvičené nástupy se neztratí, prázdný trénink deník nezaplní
+    await expect.poll(() => saved(backend).plans.find((p) => p.id === 'p_new')?.status, { timeout: 15_000 }).toBe('active');
+    expect(saved(backend).logs.filter((l) => l.planId === 'p_old')).toHaveLength(worked ? 1 : 0);
+  });

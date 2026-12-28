@@ -19,7 +19,7 @@ export function schemeLabel(
     return `${base} @ ${formatNumber(pct)} %${kg ? ` (${formatWeight(kg, unit)})` : ''}`;
   }
   if (l.type === 'kg') return `${base} @ ${formatWeight(l.value, unit)}`;
-  if (l.type === 'rpe') return `${base} @ RPE ${formatNumber(l.value)}`;
+  if (l.type === 'rpe') return `${base} @ RPE ${formatNumber(at.rpe ?? l.value)}`;
   return base;
 }
 

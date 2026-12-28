@@ -14,7 +14,7 @@ import type {
   TrainingPlan,
   WorkoutLog,
 } from './types';
-import { roundTo } from './units';
+import { formatNumber, roundTo } from './units';
 
 export const EMPTY_TRAINING: TrainingData = {
   version: 1,
@@ -110,6 +110,12 @@ export function effectiveSets(sets: number, plan: TrainingPlan | null, week: num
 }
 
 /** Předpis nástupů, jak platí v daném týdnu plánu (týdenní progrese, vlastní hodnoty po týdnech, lehčí týden). */
+/** Poslední trénink dne podle tohoto plánu. Trénink podle jiného plánu nový plán za hotový nepovažuje. */
+export function doneForDate(data: TrainingData, plan: TrainingPlan | null, date = todayISO()) {
+  const log = logForDate(data, date);
+  return log && plan && log.planId && log.planId !== plan.id && plan.startDate === date ? null : log;
+}
+
 export function schemeAt(s: SetScheme, plan: TrainingPlan | null, week: number) {
   const w = plan?.weeks ? Math.min(week, plan.weeks) : week;
   const row = s.byWeek?.[Math.min(w, s.byWeek.length) - 1];
@@ -118,6 +124,7 @@ export function schemeAt(s: SetScheme, plan: TrainingPlan | null, week: number) 
     sets: Math.max(1, Math.round(effectiveSets(s.sets, plan, week) * (row?.sets ?? 1))),
     reps: row?.reps ?? s.reps,
     pct: effectivePercent(load, plan, week),
+    rpe: s.load.type === 'rpe' ? s.load.value + (row?.rpe ?? 0) : null,
   };
 }
 
@@ -167,6 +174,15 @@ export function defaultPctOf(exerciseId: string) {
   return getExercise(exerciseId)?.pctOf ?? exerciseId;
 }
 
+/** Náročnost patří do tréninku k cviku, jinak by v něm nebylo vidět, jak těžce se má jet. */
+function rpeNote(schemes: SetScheme[], plan: TrainingPlan, week: number) {
+  const rows = schemes.map((s) => schemeAt(s, plan, week)).filter((x) => x.rpe !== null);
+  const same = rows.length === schemes.length && rows.every((x) => x.rpe === rows[0].rpe);
+  return same && rows.length
+    ? `RPE ${formatNumber(rows[0].rpe!)}`
+    : rows.map((x) => `${x.sets} × ${x.reps} RPE ${formatNumber(x.rpe!)}`).join(', ');
+}
+
 export function workoutFromDay(
   day: PlanDay,
   plan: TrainingPlan,
@@ -179,7 +195,7 @@ export function workoutFromDay(
     id: uid('le'),
     exerciseId: pe.exerciseId,
     customName: pe.customName,
-    note: pe.note,
+    note: [rpeNote(pe.schemes, plan, week), pe.note].filter(Boolean).join('. ') || undefined,
     sets: pe.schemes.flatMap((s) => {
       const { sets, reps } = schemeAt(s, plan, week);
       const kg = schemeKg(s, data.maxes, plan, week, roundingKg) ?? lastWeightFor(data, pe.exerciseId, reps) ?? 0;
@@ -376,10 +392,20 @@ export function continuedPlan(p: TrainingPlan, startISO: string): TrainingPlan {
           // hodnoty po týdnech pokračují tam, kde blok byl; první zbývající týden se stane výchozím
           const rest = s.byWeek && done ? s.byWeek.slice(Math.min(done, s.byWeek.length - 1)) : s.byWeek;
           const from = done ? (rest?.[0]?.pct ?? 0) : 0;
+          const fromRpe = done ? (rest?.[0]?.rpe ?? 0) : 0;
           return {
             ...s,
-            ...(rest ? { byWeek: rest.map((r) => (from ? { ...r, pct: (r.pct ?? 0) - from } : r)) } : {}),
-            load: s.load.type === 'percent' ? { ...s.load, value: Math.round((s.load.value + shift + from) * 100) / 100 } : s.load,
+            ...(rest ? { byWeek: rest.map((r) => ({
+                    ...r,
+                    ...(from ? { pct: (r.pct ?? 0) - from } : {}),
+                    ...(fromRpe ? { rpe: (r.rpe ?? 0) - fromRpe } : {}),
+                  })) } : {}),
+            load:
+              s.load.type === 'percent'
+                ? { ...s.load, value: Math.round((s.load.value + shift + from) * 100) / 100 }
+                : s.load.type === 'rpe'
+                  ? { ...s.load, value: s.load.value + fromRpe }
+                  : s.load,
           };
         }),
       })),

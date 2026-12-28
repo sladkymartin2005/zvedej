@@ -15,7 +15,8 @@ Nahrazuje knihovnu plánů. Obrazovka `src/app/tailored.tsx`, otázky a výslede
 | Pohlaví a váha | osa pro začátek (20, 15 nebo 10 kg) a kategorie, nástupy ani procenta ne |
 | Výška | nic, je jen v přehledu a nemusí se vyplnit (pro vliv na trénink jsme nenašli oporu) |
 | Dny a čas | rozdělení týdne a kolik cviků se vejde (nástup i s pauzou 2,5 až 3,5 minuty a navíc cesta na pracovní váhu) |
-| Maxima | přesné kilogramy; co chybí, je v RPE. Poměr maxim navrhne slabinu (`suggestWeak`) |
+| Jak psát váhy | kila z maxim, RPE, nebo bez vah. Ptáme se jen tam, kde by se jinak ptalo na maxima. RPE se po týdnech mění podle stejné tabulky jako procenta (`rpeByWeek`), nejvýš 8,5, před závodem 9 a při návratu 7,5 |
+| Maxima | jen u kil: přesné kilogramy; co chybí, je v RPE. Poměr maxim navrhne slabinu (`suggestWeak`) |
 | Co brzdí | nejvýš tři věci: celá oblast, nebo konkrétní problém v ní (`src/data/problems.ts`). Cvik za dvojtečkou (`:pauza`, `:vydrz`) je stejný cvik jinak provedený, plán k němu napíše poznámku |
 | Poznámky | poslední otázka: co člověk nemá nebo nechce (`src/data/planNotes.ts`), úpravy dělá `applyNotes`. Vlastní text se porovná se slovy v `match`, žádná umělá inteligence a nic se nikam neposílá; čemu nerozumíme, to řekneme a uložíme k plánu |
 
@@ -35,7 +36,7 @@ Nahrazuje knihovnu plánů. Obrazovka `src/app/tailored.tsx`, otázky a výslede
 
 ## Váhy po týdnech
 
-Předpis (`SetScheme`) může mít `byWeek`: posun procent, část nástupů a opakování pro každý týden. Počítá se jen přes
+Předpis (`SetScheme`) může mít `byWeek`: posun procent nebo RPE, část nástupů a opakování pro každý týden. Počítá se jen přes
 `schemeAt()` v `src/lib/training.ts`. Starší a ručně psané plány dál používají `weeklyIncrementPct`.
 
 ## Odkud jsou čísla

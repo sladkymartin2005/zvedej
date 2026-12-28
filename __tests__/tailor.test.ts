@@ -175,6 +175,46 @@ describe('Trénink na míru', () => {
     expect(b.reasons.map((r) => r.title)).toContain('Váhy podle pocitu');
   });
 
+  test('váhy v RPE: ani jedno procento, náročnost jde po týdnech nahoru a poslední týden dolů', () => {
+    const b = build({ load: 'rpe' });
+    const p = newPlan(b.plan);
+    const lifts = exs(b).filter((e) => e.schemes[0].load.type !== 'none');
+    expect(new Set(lifts.map((e) => e.schemes[0].load.type))).toEqual(new Set(['rpe']));
+    expect(b.weekPcts).toEqual([]);
+    const at = [1, 2, 3, 4].map((w) => schemeAt(lifts[0].schemes[0], p, w).rpe!);
+    expect(at[2]).toBeGreaterThan(at[0]);
+    expect(at[3]).toBeLessThan(at[2]);
+    expect(b.reasons.map((r) => r.title)).toContain('Váhy podle RPE');
+    // v samotném tréninku je náročnost v poznámce u cviku
+    const day = p.days.find((d) => d.exercises.some((e) => e.id === lifts[0].id))!;
+    const logged = workoutFromDay(day, { ...p, startDate: '2026-11-02' }, EMPTY_TRAINING, 2.5, monday);
+    expect(logged.find((e) => e.exerciseId === lifts[0].exerciseId)!.note).toMatch(/RPE \d/);
+    // pokračování bloku od třetího týdne drží stejnou náročnost
+    const next = continuedPlan({ ...p, startDate: '2026-11-02' }, '2026-11-16');
+    const same = next.days.flatMap((d) => d.exercises).find((e) => e.exerciseId === lifts[0].exerciseId)!;
+    expect(schemeAt(same.schemes[0], next, 1).rpe).toBe(at[2]);
+  });
+
+  test('RPE zůstává v rozumných mezích u všech zaměření', () => {
+    for (const a of all()) {
+      const b = buildTailored({ ...a, load: 'rpe' }, 'cs', monday);
+      const p = newPlan(b.plan);
+      for (const s of exs(b).flatMap((e) => e.schemes))
+        for (let w = 1; w <= (p.weeks ?? 1); w++) {
+          const { rpe } = schemeAt(s, p, w);
+          if (rpe !== null && (rpe < 5 || rpe > (a.goal === 'competition' ? 9 : a.goal === 'comeback' ? 7.5 : 8.5)))
+            throw new Error(`${a.goal} ${a.level} ${a.age}: RPE ${rpe} v ${w}. týdnu`);
+        }
+    }
+  });
+
+  test('bez vah: jen cviky, nástupy a opakování', () => {
+    const b = build({ load: 'none' });
+    expect(exs(b).every((e) => e.schemes.every((s) => s.load.type === 'none'))).toBe(true);
+    expect(b.reasons.map((r) => r.title)).toContain('Bez předepsaných vah');
+    expect(sets(b)).toBe(sets(build()));
+  });
+
   test('věk ubírá nástupy, pohlaví samo o sobě plán nemění', () => {
     expect(sets(build({ age: 66 }))).toBeLessThan(sets(build()));
     expect(sets(build({ age: 48 }))).toBe(sets(build()));

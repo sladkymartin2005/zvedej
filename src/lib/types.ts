@@ -192,6 +192,8 @@ export interface SetScheme {
 
 export interface SchemeWeek {
   pct?: number;
+  /** o kolik je náročnost jiná než v prvním týdnu */
+  rpe?: number;
   sets?: number;
   reps?: number;
 }
