@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { CATALOG } from '../src/data/exercises';
 import { parseISODate, weekdayMon0 } from '../src/lib/date';
-import { buildTailored, DAY_LIMIT, startFor, suggestWeak, type TailorAnswers, type WeakPoint } from '../src/lib/tailor';
+import { asksMaxes, buildTailored, dayLimit, startFor, suggestWeak, weakOptions, type TailorAnswers, type TailorGoal } from '../src/lib/tailor';
 import { effectivePercent, EMPTY_TRAINING, newPlan, workoutFromDay } from '../src/lib/training';
 
 const monday = new Date('2026-11-02T12:00:00');
@@ -14,17 +14,18 @@ const build = (p: Partial<TailorAnswers> = {}) => buildTailored({ ...me, ...p },
 const exs = (b: ReturnType<typeof build>) => b.plan.days.flatMap((d) => d.exercises);
 const ids = (b: ReturnType<typeof build>) => exs(b).map((e) => e.exerciseId);
 const sets = (b: ReturnType<typeof build>) => exs(b).reduce((a, e) => a + e.schemes.reduce((x, s) => x + s.sets, 0), 0);
+const GOALS: TailorGoal[] = ['basics', 'casual', 'comeback', 'power', 'total', 'snatch', 'cj', 'technique', 'strength', 'competition'];
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 /** všechny rozumné kombinace odpovědí */
 function* all() {
-  for (const goal of ['total', 'technique', 'strength', 'competition'] as const)
-    for (const level of ['new', 'mid', 'pro'] as const)
-      for (const n of DAYS.slice(DAY_LIMIT[level][0], DAY_LIMIT[level][1] + 1))
+  for (const goal of GOALS)
+    for (const level of goal === 'basics' ? (['new'] as const) : (['new', 'mid', 'pro'] as const))
+      for (const n of DAYS.slice(dayLimit(goal, level)[0], dayLimit(goal, level)[1] + 1))
         for (const minutes of [45, 60, 90, 120] as const)
           for (const age of [15, 28, 48, 70])
             for (const sore of ['none', 'shoulder', 'knee', 'back'] as const)
-              for (const weak of (level === 'new' ? ['none'] : ['none', 'snatch', 'clean', 'jerk', 'legs', 'pull', 'overhead']) as WeakPoint[])
+              for (const weak of weakOptions(goal, level).length ? weakOptions(goal, level) : (['none'] as const))
                 yield { ...me, goal, level, weekdays: DAYS.slice(0, n), minutes, age, sore, weak, weeksToMeet: 5 } as TailorAnswers;
 }
 
@@ -68,6 +69,43 @@ describe('Trénink na míru', () => {
     expect(ids(build({ level: 'new', weekdays: [1, 4], minutes: 45 }))).toEqual(
       expect.arrayContaining(['hang_snatch', 'hang_clean', 'split_jerk']),
     );
+  });
+
+  test('každé zaměření dá jiný plán', () => {
+    for (const level of ['new', 'mid', 'pro'] as const) {
+      const shape = (goal: TailorGoal) => {
+        const b = build({ goal, level, minutes: 90 });
+        return JSON.stringify([b.plan.weeks, exs(b).map((e) => [e.exerciseId, e.note, e.schemes.map((s) => [s.sets, s.reps, s.load])])]);
+      };
+      expect(new Set(GOALS.map(shape)).size).toBe(GOALS.length);
+    }
+  });
+  test('trh a nadhoz: vybraný zdvih je v týdnu častěji', () => {
+    const count = (goal: TailorGoal, level: 'new' | 'mid', re: RegExp, weekdays: number[]) =>
+      ids(build({ goal, level, weekdays, minutes: 90 })).filter((x) => re.test(x)).length;
+    for (const level of ['new', 'mid'] as const)
+      for (const days of [[0, 3], [0, 2, 4], [0, 1, 3, 5]]) {
+        expect(count('snatch', level, /snatch/, days)).toBeGreaterThan(count('cj', level, /snatch/, days));
+        expect(count('cj', level, /clean|jerk/, days)).toBeGreaterThan(count('snatch', level, /clean|jerk/, days));
+      }
+  });
+  test('úplné základy a pro radost: jen slova, žádná procenta ani délka bloku', () => {
+    for (const p of [{ goal: 'basics', level: 'new' }, { goal: 'casual', level: 'pro' }] as const) {
+      const b = build(p);
+      expect(asksMaxes(p.goal, p.level)).toBe(false);
+      expect([b.plan.weeks, b.weekPcts]).toEqual([null, []]);
+      expect(exs(b).flatMap((e) => e.schemes).every((s) => s.load.type === 'none')).toBe(true);
+    }
+    expect(exs(build({ goal: 'basics', level: 'new' }))[0].note).toBe('Prázdná osa');
+    expect(build({ goal: 'casual', weekdays: [5] }).plan.days).toHaveLength(1);
+  });
+  test('návrat po pauze začíná níž a končí na běžných vahách', () => {
+    const b = build({ goal: 'comeback' });
+    expect(b.weekPcts).toEqual([60, 64, 68, 72]);
+    const p = newPlan(b.plan);
+    const load = exs(b)[0].schemes[0].load;
+    expect(effectivePercent(load, p, 4)).toBe(72);
+    expect(sets(b)).toBeLessThan(sets(build()));
   });
 
   test('chybějící maximum nahradí RPE jen u svých cviků', () => {

@@ -12,11 +12,13 @@ import { useBottomInset, useTopInset } from '../../lib/insets';
 import {
   AGE_RANGE,
   buildTailored,
-  DAY_LIMIT,
+  asksMaxes,
+  dayLimit,
   HEIGHT_RANGE,
   MEET_WEEKS,
   suggestWeak,
   validBody,
+  weakOptions,
   type SessionMinutes,
   type Sore,
   type TailorAnswers,
@@ -36,19 +38,17 @@ import { HitArea } from '../HitArea';
 import { Banner, Button, Chip, Field, type IconName, ProgressBar, Row, StepButton, T, TABULAR } from '../ui';
 import { schemeLabel } from './format';
 
-type Step = 'goal' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'sore' | 'plan';
+type Step = 'goal' | 'meet' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'sore' | 'plan';
 const MAXES = ['snatch', 'clean_jerk', 'front_squat', 'back_squat'] as const;
-const GOALS: [TailorGoal, IconName][] = [
-  ['total', 'barbell-outline'],
-  ['technique', 'school-outline'],
-  ['strength', 'trending-up'],
-  ['competition', 'trophy-outline'],
+const GOALS: { title: TKey; items: TailorGoal[] }[] = [
+  { title: 'tm.group.self', items: ['basics', 'casual', 'comeback', 'power'] },
+  { title: 'tm.group.better', items: ['total', 'snatch', 'cj', 'technique', 'strength', 'competition'] },
 ];
 const LEVELS: TailorLevel[] = ['new', 'mid', 'pro'];
-const WEAK: WeakPoint[] = ['none', 'snatch', 'clean', 'jerk', 'legs', 'pull', 'overhead'];
 const SORE: Sore[] = ['none', 'shoulder', 'knee', 'back'];
 const MINUTES: SessionMinutes[] = [45, 60, 90, 120];
 const DEFAULT_DAYS: Record<TailorLevel, number[]> = { new: [0, 2, 4], mid: [0, 2, 4], pro: [0, 1, 3, 5] };
+const GOAL_DAYS: Partial<Record<TailorGoal, number[]>> = { basics: [0, 2, 4], casual: [2, 5], comeback: [0, 2, 4], power: [1, 4] };
 
 /**
  * Trénink na míru: pár otázek, z nich hotový plán i s důvody.
@@ -77,7 +77,9 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const [step, setStep] = useState<Step>('goal');
   const [goal, setGoal] = useState<TailorGoal | null>(null);
   const [weeksToMeet, setWeeksToMeet] = useState(meet ? goingWeeks : 6);
-  const [level, setLevel] = useState<TailorLevel | null>(null);
+  const [levelPick, setLevel] = useState<TailorLevel | null>(null);
+  // úplné základy jsou vždycky pro začátečníka, na zkušenosti se neptáme
+  const level = goal === 'basics' ? 'new' : levelPick;
   const [gender, setGender] = useState<Gender | null>(profile?.gender ?? null);
   const [age, setAge] = useState(profile?.birthYear ? String(competitionAge(profile.birthYear)) : '');
   const [height, setHeight] = useState('');
@@ -90,8 +92,18 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const [weakPick, setWeak] = useState<WeakPoint | null>(null);
   const [sore, setSore] = useState<Sore>('none');
 
-  const steps: Step[] =
-    level === 'new' ? ['goal', 'level', 'body', 'days', 'sore', 'plan'] : ['goal', 'level', 'body', 'days', 'maxes', 'weak', 'sore', 'plan'];
+  const weakList = goal && level ? weakOptions(goal, level) : [];
+  const steps: Step[] = [
+    'goal',
+    ...(goal === 'competition' ? (['meet'] as const) : []),
+    ...(goal === 'basics' ? [] : (['level'] as const)),
+    'body',
+    'days',
+    ...(goal && level && !asksMaxes(goal, level) ? [] : (['maxes'] as const)),
+    ...(goal && level && !weakList.length ? [] : (['weak'] as const)),
+    'sore',
+    'plan',
+  ];
   const idx = steps.indexOf(step);
   const questions = steps.length - 1;
   const go = (s: Step) => {
@@ -100,19 +112,21 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   };
 
   const kgMaxes = Object.fromEntries(MAXES.map((id) => [id, stored(maxes[id])]).filter(([, v]) => v)) as Record<string, number>;
-  const hint = suggestWeak(kgMaxes);
-  const weak = weakPick ?? hint ?? 'none';
+  const guess = suggestWeak(kgMaxes);
+  const hint = guess && weakList.includes(guess) ? guess : null;
+  const weak = weakPick && weakList.includes(weakPick) ? weakPick : (hint ?? 'none');
   const body = { age: parseNum(age) ?? 0, heightCm: parseNum(height) ?? 0, weightKg: stored(weight) };
   const bodyOk = !!gender && validBody(body);
-  const [minDays, maxDays] = DAY_LIMIT[level ?? 'mid'];
+  const [minDays, maxDays] = dayLimit(goal ?? 'total', level ?? 'mid');
 
   const answers: TailorAnswers | null =
     goal && level && gender && bodyOk
-      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, maxes: { ...training.data.maxes, ...kgMaxes }, weak: level === 'new' ? 'none' : weak, sore }
+      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, maxes: { ...training.data.maxes, ...kgMaxes }, weak, sore }
       : null;
 
   const ready: Record<Step, boolean> = {
     goal: !!goal,
+    meet: true,
     level: !!level,
     body: bodyOk,
     days: weekdays.length >= minDays,
@@ -122,8 +136,12 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     plan: true,
   };
 
+  const pickGoal = (g: TailorGoal) => {
+    if (g !== goal) setWeekdays(GOAL_DAYS[g] ?? DEFAULT_DAYS[levelPick ?? 'mid']);
+    setGoal(g);
+  };
   const pickLevel = (l: TailorLevel) => {
-    if (l !== level) setWeekdays(DEFAULT_DAYS[l]);
+    if (l !== levelPick && goal && !GOAL_DAYS[goal]) setWeekdays(DEFAULT_DAYS[l]);
     setLevel(l);
   };
   const toggleDay = (w: number) =>
@@ -133,7 +151,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     const current = activePlan(training.data);
     if (start && current && !(await confirm(t('tm.replaceQ', { name: current.name }), { ok: t('common.yes'), cancel: t('common.cancel') })))
       return;
-    for (const id of MAXES) if (kgMaxes[id] && level !== 'new' && maxes[id] !== shown(training.data.maxes[id])) training.setMax(id, kgMaxes[id]);
+    for (const id of MAXES) if (kgMaxes[id] && steps.includes('maxes') && maxes[id] !== shown(training.data.maxes[id])) training.setMax(id, kgMaxes[id]);
     const plan = newPlan({ ...built.plan, startDate: built.startDate, status: 'draft' });
     training.savePlan(plan);
     if (start) training.activatePlan(plan.id, built.startDate);
@@ -167,10 +185,24 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
           {step === 'goal' && (
             <>
               <Question title={t('tm.goalQ')} sub={t('tm.goalSub')} />
-              {GOALS.map(([g, icon]) => (
-                <Option key={g} on={goal === g} icon={icon} title={t(`tm.goal.${g}` as TKey)} sub={t(`tm.goal.${g}.sub` as TKey)} onPress={() => setGoal(g)} />
+              {GOALS.map((group) => (
+                <View key={group.title} style={{ gap: 12, marginBottom: 12 }}>
+                  <T v="h3">{t(group.title)}</T>
+                  {pairs(group.items).map((row) => (
+                    <Row key={row[0]} gap={12} style={{ alignItems: 'stretch' }}>
+                      {row.map((g) => (
+                        <FocusTile key={g} on={goal === g} title={t(`tm.goal.${g}` as TKey)} sub={t(`tm.goal.${g}.sub` as TKey)} onPress={() => pickGoal(g)} />
+                      ))}
+                    </Row>
+                  ))}
+                </View>
               ))}
-              {goal === 'competition' && (
+            </>
+          )}
+
+          {step === 'meet' && (
+            <>
+              <Question title={t('tm.meetQ')} sub={t('tm.meetSub')} />
                 <View style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 4 }}>
                   <Row style={{ justifyContent: 'space-between' }} gap={12}>
                     <T v="h3" style={{ flex: 1 }}>
@@ -190,13 +222,12 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                         : t('tm.meetHint')}
                   </T>
                 </View>
-              )}
             </>
           )}
 
           {step === 'level' && (
             <>
-              <Question title={t('tm.levelQ')} sub={t('tm.levelSub')} />
+              <Question title={t(goal === 'comeback' ? 'tm.levelBackQ' : 'tm.levelQ')} sub={t('tm.levelSub')} />
               {LEVELS.map((l) => (
                 <Option key={l} on={level === l} title={t(`tm.level.${l}` as TKey)} sub={t(`tm.level.${l}.sub` as TKey)} onPress={() => pickLevel(l)} />
               ))}
@@ -246,9 +277,9 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
               </Row>
               <T v="small" muted>
                 {weekdays.length < minDays
-                  ? t('tm.daysMin')
+                  ? t(minDays === 1 ? 'tm.dayMin' : 'tm.daysMin')
                   : weekdays.length >= maxDays
-                    ? t(`tm.daysMax.${level ?? 'mid'}` as TKey)
+                    ? t(maxDays === 3 ? 'tm.daysMax.few' : goal === 'comeback' ? 'tm.daysMax.comeback' : (`tm.daysMax.${level ?? 'mid'}` as TKey))
                     : t('tm.perWeek', { n: weekdays.length })}
               </T>
               <T v="h2" style={{ marginTop: 16 }}>
@@ -267,7 +298,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
 
           {step === 'maxes' && (
             <>
-              <Question title={t('tm.maxQ')} sub={t('tm.maxSub')} />
+              <Question title={t('tm.maxQ')} sub={t(goal === 'comeback' ? 'tm.maxBackSub' : 'tm.maxSub')} />
               {MAXES.map((id) => (
                 <Row key={id} gap={12} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), paddingVertical: 10, paddingHorizontal: 16 }}>
                   <T color={colors.title} style={{ flex: 1, fontFamily: FONTS.bold, fontSize: 17 }}>
@@ -297,7 +328,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
               {hint && (
                 <Banner icon="analytics-outline" text={t('tm.weakHint', { what: t(`tm.weak.${hint}` as TKey) })} />
               )}
-              {WEAK.map((w) => (
+              {weakList.map((w) => (
                 <Option key={w} small on={weak === w} title={t(`tm.weak.${w}` as TKey)} onPress={() => setWeak(w)} />
               ))}
             </>
@@ -399,7 +430,7 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
         ))}
       </View>
 
-      {built.weekPcts.length > 1 && <WeekBars pcts={built.weekPcts} />}
+      {built.weekPcts.length > 1 && <WeekBars pcts={built.weekPcts} rising={answers.goal === 'comeback'} />}
 
       <T v="h2" style={{ marginTop: 12 }}>
         {t('tm.firstWeek')}
@@ -461,7 +492,7 @@ function Figure({ value, label }: { value: string; label: string }) {
 }
 
 /** Jak se po týdnech mění váhy hlavních cviků (v % maxima). */
-function WeekBars({ pcts }: { pcts: number[] }) {
+function WeekBars({ pcts, rising }: { pcts: number[]; rising: boolean }) {
   const { t, colors } = useSettings();
   const H = 96;
   // osa začíná na 50 %, ať je rozdíl mezi týdny vidět
@@ -471,7 +502,7 @@ function WeekBars({ pcts }: { pcts: number[] }) {
       <T v="h2">{t('tm.weeks')}</T>
       <Row gap={8} style={{ alignItems: 'flex-end' }}>
         {pcts.map((p, i) => {
-          const easy = i === pcts.length - 1;
+          const easy = !rising && i === pcts.length - 1;
           return (
             <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
               <T v="small" style={[{ fontFamily: FONTS.bold }, TABULAR]}>
@@ -486,7 +517,7 @@ function WeekBars({ pcts }: { pcts: number[] }) {
         })}
       </Row>
       <T v="small" muted>
-        {t('tm.weeksSub')}
+        {t(rising ? 'tm.weeksBackSub' : 'tm.weeksSub')}
       </T>
     </View>
   );
@@ -536,6 +567,32 @@ function Option({ on, title, sub, icon, small, onPress }: { on: boolean; title: 
         ) : null}
       </View>
       <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? BRAND : colors.border} />
+    </Pressable>
+  );
+}
+
+const pairs = <X,>(list: X[]) => list.flatMap((_, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
+
+/** dlaždice zaměření: dvě vedle sebe, ať se všechny vejdou skoro na jednu obrazovku */
+function FocusTile({ on, title, sub, onPress }: { on: boolean; title: string; sub: string; onPress: () => void }) {
+  const { colors, tap } = useSettings();
+  const look = useOption(on);
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      aria-checked={on}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={[{ flex: 1, gap: 2, ...rounded(radius.lg), paddingHorizontal: 14, paddingVertical: 12 }, look]}
+    >
+      <T color={colors.title} style={{ fontFamily: FONTS.bold, fontSize: 16 }}>
+        {title}
+      </T>
+      <T v="small" muted>
+        {sub}
+      </T>
     </Pressable>
   );
 }
