@@ -199,12 +199,9 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
   useEffect(() => {
     let alive = true;
     (async () => {
-      const mine: TrainingPlan[] = [];
-      for (const p of plans.filter((x) => !x.fromCoach)) {
-        const who = await api.planAssignees(p.id).catch(() => [] as string[]);
-        if (who.includes(athleteId)) mine.push(p);
-      }
-      if (alive) setAssigned(mine);
+      const own = plans.filter((x) => !x.fromCoach);
+      const who = await Promise.all(own.map((p) => api.planAssignees(p.id).catch(() => [] as string[])));
+      if (alive) setAssigned(own.filter((_, i) => who[i].includes(athleteId)));
     })();
     return () => {
       alive = false;

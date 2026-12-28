@@ -105,7 +105,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Návrh váh podľa formy',
-        a: 'Keď máš v denníku regenerácie nízku pripravenosť, aplikácia ponúkne ubrať váhy o 5 %. Keď ti cvik minule išiel ľahko (RPE 7 a menej), ponúkne pridať 2,5 kg. Keď bol ťažký, odporučí váhu držať. Je to len návrh, použiješ ho klepnutím.',
+        a: 'Keď máš v denníku regenerácie nízku pripravenosť, aplikácia ponúkne ubrať váhy o 5 %. Keď ti cvik minule išiel ľahko (RPE 7 a menej), ponúkne pridať 2 kg. Keď bol ťažký, odporučí váhu držať. Je to len návrh, použiješ ho klepnutím.',
       },
       {
         q: 'Dokončenie tréningu',

@@ -1,3 +1,4 @@
+import { toISODate } from './date';
 import type { Message } from './types';
 
 /** dočasné id zprávy, která ještě nedorazila na server */
@@ -18,6 +19,10 @@ const minute = (m: Message) => Math.floor(Date.parse(m.createdAt) / 60_000);
 
 /** Čas se píše jen pod poslední zprávu z téže minuty (`next` = zpráva hned po ní). */
 export const showsTime = (m: Message, next?: Message) => !next || minute(m) !== minute(next);
+
+/** První zpráva dne (`prev` = zpráva těsně před ní): nad ní se píše, který den to byl. */
+export const startsDay = (m: Message, prev?: Message) =>
+  !prev || toISODate(new Date(m.createdAt)) !== toISODate(new Date(prev.createdAt));
 
 /** potvrzené zprávy podle času serveru, čekající vždy na konci */
 const sorted = (list: ChatMessage[]) =>

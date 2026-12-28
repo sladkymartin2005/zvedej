@@ -1,4 +1,4 @@
-import { getExercise, MAX_LIFTS } from '../data/exercises';
+import { BODYWEIGHT, getExercise, MAX_LIFTS } from '../data/exercises';
 import { addDays, parseISODate, startOfWeek, toISODate, todayISO, weekNumberSince, weekdayMon0 } from './date';
 import { uid } from './id';
 import type {
@@ -45,6 +45,11 @@ export function planWeek(plan: TrainingPlan, date = new Date()) {
   const week = weekNumberSince(plan.startDate, date);
   // plán s danou délkou zůstane po skončení na posledním týdnu
   return plan.weeks ? Math.min(week, plan.weeks) : week;
+}
+
+/** Týden, podle kterého editor ukazuje procenta: koncept a archiv neběží, platí u nich první týden. */
+export function labelWeek(plan: TrainingPlan, date = new Date()) {
+  return plan.status === 'active' && !isArchivedPlan(plan, toISODate(date)) ? planWeek(plan, date) : 1;
 }
 
 /** Má plán všechny naplánované týdny za sebou? */
@@ -159,6 +164,19 @@ export function lastWeightFor(data: TrainingData, exerciseId: string, reps?: num
     if (sets.length) return Math.max(...sets.map((s) => s.kg));
   }
   return null;
+}
+
+/** První nástup nového cviku: váha z minula, jinak prázdná osa (cvik s vlastní vahou bez zátěže). */
+export function firstSet(data: TrainingData, exerciseId: string): LoggedSet {
+  const own = BODYWEIGHT.has(exerciseId);
+  return { reps: own ? 10 : 3, kg: lastWeightFor(data, exerciseId) ?? (own ? 0 : 20), done: false };
+}
+
+/** První řádek nového cviku v plánu. */
+export function defaultScheme(exerciseId: string): Omit<SetScheme, 'id'> {
+  return BODYWEIGHT.has(exerciseId)
+    ? { sets: 3, reps: 10, load: { type: 'none' } }
+    : { sets: 3, reps: 3, load: { type: 'percent', value: 70, of: defaultPctOf(exerciseId) } };
 }
 
 /** Po takové době bez zápisu už se netrénuje, jen se zapomnělo klepnout na Dokončit. */

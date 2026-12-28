@@ -41,8 +41,10 @@ export function formatMonth(key: string, locale: string) {
   const s = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(Date.UTC(y, m - 1, 15)),
   );
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return capital(s);
 }
+
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* --------- lokální kalendářní data (YYYY-MM-DD) pro tréninky --------- */
 
@@ -109,7 +111,18 @@ export function formatDate(iso: string | null | undefined, locale: string, opts?
 /** Den do nadpisu: „Pondělí 21. prosince“, na úzkém displeji „Po 21. prosince“. */
 export function dayTitle(iso: string, locale: string, narrow = false) {
   const s = formatDate(iso, locale, { weekday: narrow ? 'short' : 'long', day: 'numeric', month: 'long' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return capital(s);
+}
+
+/** Den ve zprávách: „Dnes“, „Včera“, „Pondělí 21. prosince“, z jiného roku i s rokem. */
+export function chatDay(iso: string, locale: string, words: { today: string; yesterday: string }, now = new Date()) {
+  const d = new Date(iso);
+  const day = toISODate(d);
+  if (day === toISODate(now)) return words.today;
+  if (day === toISODate(addDays(now, -1))) return words.yesterday;
+  return d.getFullYear() === now.getFullYear()
+    ? dayTitle(day, locale)
+    : formatDate(day, locale, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export function relativeDays(iso: string) {

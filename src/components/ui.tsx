@@ -781,7 +781,20 @@ export function Segmented<K extends string>({
   );
 }
 
-export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean; onPress?: () => void; icon?: IconName }) {
+export function Chip({
+  label,
+  on,
+  onPress,
+  icon,
+  fill,
+}: {
+  label: string;
+  on?: boolean;
+  onPress?: () => void;
+  icon?: IconName;
+  /** sedm dnů v řádku: všechny stejně široké, ať se vejdou v každém jazyce */
+  fill?: boolean;
+}) {
   const { colors, tap } = useSettings();
   return (
     <Pressable
@@ -794,6 +807,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
       }}
       style={[
         styles.chip,
+        fill && { flex: 1, justifyContent: 'center', paddingHorizontal: 0 },
         { borderColor: on ? colors.supportFill : colors.border, backgroundColor: on ? colors.supportFill : colors.surface },
       ]}
     >

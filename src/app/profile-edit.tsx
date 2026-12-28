@@ -80,6 +80,7 @@ export default function ProfileEdit() {
   };
 
   const save = async () => {
+    if (!p.firstName.trim() || !p.lastName.trim()) return setErr(t('auth.nameRequired'));
     setBusy(true);
     setErr(null);
     try {
@@ -255,7 +256,7 @@ export default function ProfileEdit() {
             </Row>
           ) : (
             <T v="small" muted>
-              {t('pr.gender')} → {t('pr.weightCategory').toLowerCase()}
+              {t('pr.genderFirst')}
             </T>
           )}
 

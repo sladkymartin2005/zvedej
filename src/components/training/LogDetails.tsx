@@ -127,7 +127,7 @@ type NumberSheetProps = {
   onClear?: () => void;
 };
 
-function NumberSheet(props: NumberSheetProps) {
+export function NumberSheet(props: NumberSheetProps) {
   return (
     <Sheet visible={props.visible} onClose={props.onClose} title={props.title}>
       {props.visible && <NumberBody {...props} />}
@@ -140,7 +140,7 @@ function NumberBody({ title, values, value, onClose, onSave, onClear }: NumberSh
   const [v, setV] = useState(value);
   return (
     <View style={{ paddingHorizontal: 16, gap: 16, alignItems: 'center' }}>
-      <Wheel label={title} values={values} value={v} onChange={setV} width={130} format={(n) => formatNumber(n)} />
+      <Wheel values={values} value={v} onChange={setV} width={130} format={(n) => formatNumber(n)} />
       <Row style={{ alignSelf: 'stretch' }}>
         {onClear && (
           <Button

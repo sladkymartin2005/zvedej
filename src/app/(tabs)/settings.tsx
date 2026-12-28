@@ -27,12 +27,13 @@ import { useIsDesktop } from '../../lib/layout';
 import { useAttempt } from '../../hooks/useRemote';
 
 const REST = [0, ...range(30, 600, 15)];
-const mmss = (s: number) => (s === 0 ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export default function SettingsScreen() {
   const { t, settings, update } = useSettings();
   const { session, profile, saveProfile } = useAuth();
   const attempt = useAttempt();
+  const restLabel = (s: number) => (s === 0 ? t('st.off') : mmss(s));
   const desktop = useIsDesktop();
   const { data, saveEverything } = useTraining();
   const [restSheet, setRestSheet] = useState(false);
@@ -120,7 +121,7 @@ export default function SettingsScreen() {
                     </T>
                     <Segmented
                       value={settings.unit}
-                      onChange={(unit) => update({ unit, barKg: 20 })}
+                      onChange={(unit) => unit !== settings.unit && update({ unit, barKg: 20 })}
                       options={[
                         { key: 'kg', label: t('st.kg') },
                         { key: 'lb', label: t('st.lb') },
@@ -154,7 +155,7 @@ export default function SettingsScreen() {
                   <ListItem
                     icon="timer-outline"
                     title={t('st.restTimer')}
-                    value={mmss(settings.restSec)}
+                    value={restLabel(settings.restSec)}
                     onPress={() => {
                       setRest(settings.restSec);
                       setRestSheet(true);
@@ -286,12 +287,7 @@ export default function SettingsScreen() {
                       }
                     }}
                   />
-                  <ListItem
-                    icon="trash-outline"
-                    danger
-                    title={t('st.deleteAccount')}
-                    onPress={() => setAccountSheet('delete')}
-                  />
+                  <ListItem icon="trash-outline" danger title={t('st.deleteAccount')} onPress={() => setAccountSheet('delete')} />
                 </ListGroup>
 
                 <ListGroup title={t('st.about')}>
@@ -343,7 +339,7 @@ export default function SettingsScreen() {
 
       <Sheet visible={restSheet} onClose={() => setRestSheet(false)} title={t('st.restTimer')}>
         <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>
-          <Wheel values={REST} value={rest} onChange={setRest} format={mmss} width={140} />
+          <Wheel values={REST} value={rest} onChange={setRest} format={restLabel} width={140} />
           <Row style={{ alignSelf: 'stretch' }}>
             <Button
               title={t('common.done')}

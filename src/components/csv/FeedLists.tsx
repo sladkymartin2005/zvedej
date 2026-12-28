@@ -13,7 +13,7 @@ import { isNonCompetition, resultTitle } from '../../lib/rss';
 import type { EventCategory, FeedItem, ResultItem } from '../../lib/types';
 import { FLAG, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Banner, Card, Empty, GridCell, Loading, PressScale, Row, Segmented, T, useCardGrid } from '../ui';
+import { Banner, Button, Card, Empty, GridCell, Loading, PressScale, Row, Segmented, T, useCardGrid } from '../ui';
 import { HitArea } from '../HitArea';
 import { Sections, usePager } from '../Sections';
 
@@ -90,7 +90,19 @@ export function CalendarSections() {
               ) : undefined
             }
             ListEmptyComponent={
-              feed.loading ? <Loading like="event" inset={false} /> : <Empty icon="calendar-outline" text={t('csv.empty')} />
+              feed.loading ? (
+                <Loading like="event" inset={false} />
+              ) : (
+                <Empty
+                  icon="calendar-outline"
+                  text={t(k === 'upcoming' && !feed.stale ? 'csv.noUpcoming' : 'csv.empty')}
+                  action={
+                    k === 'upcoming' && past.length ? (
+                      <Button small kind="secondary" title={t('csv.showPast')} onPress={() => setTab('past')} />
+                    ) : undefined
+                  }
+                />
+              )
             }
             ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
             renderItem={({ item }) => (

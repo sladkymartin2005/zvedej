@@ -23,6 +23,7 @@ function PlanCard({ p, today, onRemove }: { p: TrainingPlan; today: string; onRe
   const { t, colors, locale, settings } = useSettings();
   const isRunning = p.status === 'active' && p.startDate <= today && (!p.endDate || p.endDate >= today);
   const exCount = p.days.reduce((a, d) => a + d.exercises.length, 0);
+  const weeks = (n: number) => plural(settings.lang, 'week', n);
   const name = p.name || t('tr.newPlan');
   return (
     <View style={onRemove && { opacity: 0.8 }}>
@@ -49,9 +50,9 @@ function PlanCard({ p, today, onRemove }: { p: TrainingPlan; today: string; onRe
           </Row>
         ) : null}
         <T v="small" muted>
-          {formatDate(p.startDate, locale)}
-          {p.endDate ? ` – ${formatDate(p.endDate, locale)}` : ''}
-          {p.endDate ? `, ${t('tr.ranWeeks', { n: weeksBetween(p.startDate, p.endDate) })}` : ''}
+          {p.endDate
+            ? `${formatDate(p.startDate, locale)} – ${formatDate(p.endDate, locale)}, ${t('tr.ranWeeks', { weeks: weeks(weeksBetween(p.startDate, p.endDate)) })}`
+            : `${t('tr.since', { date: formatDate(p.startDate, locale) })}${p.weeks ? `, ${weeks(p.weeks)}` : ''}`}
         </T>
         <T v="small" muted>
           {plural(settings.lang, 'trainingDay', p.days.length)}, {plural(settings.lang, 'exercise', exCount)}

@@ -105,7 +105,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Weight suggestions by form',
-        a: 'If your recovery diary shows low readiness, the app offers to take 5% off the weights. If an exercise felt easy last time (RPE 7 or less), it offers to add 2.5 kg. If it was hard, it recommends keeping the weight. It’s only a suggestion, tap to use it.',
+        a: 'If your recovery diary shows low readiness, the app offers to take 5% off the weights. If an exercise felt easy last time (RPE 7 or less), it offers to add 2 kg. If it was hard, it recommends keeping the weight. It’s only a suggestion, tap to use it.',
       },
       {
         q: 'Finishing a workout',

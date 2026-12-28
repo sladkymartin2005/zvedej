@@ -21,6 +21,18 @@ const e = (id: string, group: ExerciseGroup, cs: string, en: string, sk: string,
   pctOf,
 });
 
+/** cviky, které se dělají hlavně s vlastní vahou: začínají bez zátěže */
+export const BODYWEIGHT = new Set([
+  'pullups',
+  'back_ext',
+  'core',
+  'box_jump',
+  'glute_ham',
+  'reverse_hyper',
+  'dips',
+  'ab_wheel',
+]);
+
 export const EXERCISES: Exercise[] = [
   // trh
   { ...e('snatch', 'snatch', 'Trh technický', 'Snatch', 'Trh technický'), maxName: { cs: 'Trh', en: 'Snatch', sk: 'Trh' } },

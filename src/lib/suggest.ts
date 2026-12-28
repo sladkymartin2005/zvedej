@@ -6,7 +6,7 @@ import { readiness, readinessLevel, wellnessFor } from './wellness';
 /**
  * Návrh vah podle formy:
  *  - nízká připravenost z deníku regenerace → ubrat 5 % ze všech ještě neodškrtnutých nástupů,
- *  - cvik minule šel lehce (RPE ≤ 7 nebo pocit „lehké“) → přidat 2 kg,
+ *  - cvik minule šel lehce (pocit „lehké“, bez zapsaného pocitu RPE ≤ 7) → přidat 2 kg,
  *  - minule těžké (RPE ≥ 9,5 nebo pocit „těžké“ / „špatné“) → váhu držet.
  * Je to jen návrh, uživatel ho použije klepnutím.
  */
@@ -30,7 +30,7 @@ export function exerciseSuggestion(data: TrainingData, ex: LoggedExercise, today
   if (!last) return null;
   const lastKg = bestKg(last, ex.exerciseId);
   const rpe = last.rpe ?? null;
-  const easy = last.feeling === 'easy' || (rpe !== null && rpe <= 7);
+  const easy = last.feeling === 'easy' || (!last.feeling && rpe !== null && rpe <= 7);
   const hard = last.feeling === 'hard' || last.feeling === 'bad' || (rpe !== null && rpe >= 9.5);
   const planned = Math.max(0, ...ex.sets.filter((s) => !isLogged(s)).map((s) => s.kg));
   if (hard) return { kind: 'hold', deltaKg: 0, date: last.date, rpe, lastKg };

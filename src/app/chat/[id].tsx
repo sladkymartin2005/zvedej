@@ -45,9 +45,11 @@ import {
   MESSAGES_PAGE,
   PENDING,
   showsTime,
+  startsDay,
   withOlder,
   type ChatMessage,
 } from '../../lib/chatMessages';
+import { capital, chatDay } from '../../lib/date';
 import { confirm, notify } from '../../lib/dialog';
 import { uuid } from '../../lib/id';
 import { GlideView, type Track } from '../../components/GlideView';
@@ -428,7 +430,9 @@ function ChatScreenInner() {
                 {older === 'failed' && (
                   <Button small kind="secondary" icon="refresh" title={t('soc.loadOlder')} onPress={loadOlder} />
                 )}
-                {status !== null && status !== 'friends' && <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />}
+                {status !== null && status !== 'friends' && (
+                  <Banner text={theyWrote ? t('soc.requestHint') : t('soc.notFriendHint')} />
+                )}
                 {theyWrote && (
                   <T v="caption" muted style={{ textAlign: 'center' }}>
                     {t('soc.replyHint')} {t('safety.longPressHint')}
@@ -443,7 +447,9 @@ function ChatScreenInner() {
               const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
                 new Date(item.createdAt),
               );
-              return (
+              // starší zprávy jsou v otočeném seznamu dál, první zpráva dne tak má nad sebou předchozí den
+              const older = rows[index + 1];
+              const row = (
                 <MessageRow
                   item={item}
                   mine={mine}
@@ -455,7 +461,6 @@ function ChatScreenInner() {
                   }
                   onMenu={isPending(item) ? undefined : () => setMenu(item)}
                   onReply={blocked || isPending(item) ? undefined : () => startReply(item)}
-                  onHeight={(h) => onRowLayout(item, h)}
                   onQuotePress={original ? () => jumpTo(original) : undefined}
                   marked={key === replyKey || key === jumped}
                   rowRef={(v) => {
@@ -463,6 +468,16 @@ function ChatScreenInner() {
                     else rowRefs.current.delete(key);
                   }}
                 />
+              );
+              return (
+                <View onLayout={(e) => onRowLayout(item, e.nativeEvent.layout.height)}>
+                  {startsDay(item, older) && (
+                    <T v="caption" muted style={{ textAlign: 'center', marginTop: 8, marginBottom: 12 }}>
+                      {chatDay(item.createdAt, locale, { today: t('common.today'), yesterday: capital(t('team.yesterday')) })}
+                    </T>
+                  )}
+                  {row}
+                </View>
               );
             }}
           />
