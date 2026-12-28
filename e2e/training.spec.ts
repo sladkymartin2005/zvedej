@@ -538,7 +538,7 @@ test('karta týdne se pod prstem nakloní a po puštění se vrátí', async ({ 
 
 test('po splnění týdenního cíle je na zlaté kartě velké Cíl splněn a věnec', async ({ page, backend }) => {
   const u = new Date().toISOString();
-  const log = { planId: null, dayId: null, title: 'Trh', rpe: 7, createdAt: u, date: u.slice(0, 10) };
+  const log = { planId: null, dayId: null, title: 'Trh', rpe: 7, createdAt: u, date: day(0) };
   const exercises = [{ id: 'l', exerciseId: 'snatch', sets: [{ reps: 2, kg: 70, done: true }] }];
   const logs = [1, 2, 3].map((n) => ({ ...log, id: `z${n}`, exercises }));
   const data = { version: 1, plans: [], maxes: {}, customExercises: [], updatedAt: u, meets: [], logs };
@@ -550,6 +550,6 @@ test('po splnění týdenního cíle je na zlaté kartě velké Cíl splněn a v
   await expect(card.getByText('Cíl splněn')).toBeVisible();
   await expect(card.getByText('týden v řadě')).toBeVisible();
   // tři tréninky v jednom dni, takže je zvýrazněný jen dnešek
-  const day = await page.evaluate(() => new Date().toLocaleDateString('cs', { weekday: 'long' }));
-  await expect(card.getByRole('img', { name: new RegExp(`^${day}$`, 'i') })).toBeVisible();
+  const weekday = await page.evaluate(() => new Date().toLocaleDateString('cs', { weekday: 'long' }));
+  await expect(card.getByRole('img', { name: new RegExp(`^${weekday}$`, 'i') })).toBeVisible();
 });
