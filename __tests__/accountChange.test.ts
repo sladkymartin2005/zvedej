@@ -22,6 +22,11 @@ jest.mock('../src/lib/config', () => ({
   HAS_BACKEND: true,
 }));
 
+const mockCheckPassword = jest.fn<(password: string) => Promise<void>>();
+jest.mock('../src/lib/checkPassword', () => ({
+  checkNewPassword: (password: string) => mockCheckPassword(password),
+}));
+
 const KEY = 'sb-test-projekt-auth-token';
 const ME = '11111111-1111-4111-8111-111111111111';
 const realFetch = globalThis.fetch;
@@ -50,6 +55,7 @@ const make = (stored = session()) => {
 
 beforeEach(() => {
   calls = [];
+  mockCheckPassword.mockReset().mockResolvedValue(undefined);
   mockStore.clear();
   globalThis.fetch = jest.fn(async (input: unknown, init?: { method?: string; body?: string; headers?: HeadersInit }) => {
     const url = new URL(String((input as Request).url ?? input));
@@ -72,7 +78,35 @@ describe('Změna hesla', () => {
   test('špatné současné heslo nic nezmění', async () => {
     await expect(make().changePassword('spatne-heslo', 'nove-heslo-1', 'captcha')).rejects.toThrow('Invalid login credentials');
     expect(paths()).toEqual(['POST /auth/v1/token']);
+    expect(mockCheckPassword).not.toHaveBeenCalled();
     expect(mockStore.has(KEY)).toBe(true);
+  });
+
+  test('kontrola se týká jen nového hesla a při nálezu nedojde k zápisu ani odhlášení', async () => {
+    mockCheckPassword.mockRejectedValueOnce(new Error('PASSWORD_EXPOSED'));
+    await expect(make().changePassword('spravne-heslo', 'nove-heslo-1')).rejects.toThrow('PASSWORD_EXPOSED');
+    expect(mockCheckPassword.mock.calls).toEqual([['nove-heslo-1']]);
+    expect(paths()).toEqual(['POST /auth/v1/token']);
+  });
+
+  test('po přepnutí účtu během kontroly se heslo do jiného účtu neuloží', async () => {
+    mockCheckPassword.mockImplementationOnce(async () => {
+      const other = session();
+      other.user.id = '22222222-2222-4222-8222-222222222222';
+      mockStore.set(KEY, JSON.stringify(other));
+    });
+    await expect(make().setPassword('nove-heslo-1')).rejects.toThrow('not signed in');
+    expect(paths()).not.toContain('PUT /auth/v1/user');
+  });
+
+  test('nedostupná kontrola nezmění heslo po obnově ani nezaloží účet', async () => {
+    mockCheckPassword.mockRejectedValue(new Error('PASSWORD_CHECK_UNAVAILABLE'));
+    const api = make();
+    await expect(api.setPassword('nove-heslo-1')).rejects.toThrow('PASSWORD_CHECK_UNAVAILABLE');
+    await expect(api.signUp({ email: 'jana@example.test', password: 'nove-heslo-2' })).rejects.toThrow('PASSWORD_CHECK_UNAVAILABLE');
+    expect(mockCheckPassword.mock.calls).toEqual([['nove-heslo-1'], ['nove-heslo-2']]);
+    expect(paths()).not.toContain('PUT /auth/v1/user');
+    expect(paths()).not.toContain('POST /auth/v1/signup');
   });
 
   test('správné heslo uloží nové a odhlásí ostatní zařízení', async () => {

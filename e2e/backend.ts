@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { BrowserContext } from '@playwright/test';
 
 /**
@@ -61,6 +62,10 @@ export type Backend = {
   guest?: boolean;
   /** heslo uložené přes odkaz z e-mailu nebo v Nastavení */
   newPassword?: string;
+  /** Pouze zkoušky na smyšlených údajích, všechny dotazy zachytí Playwright. */
+  passwordChecks: string[];
+  exposedPassword?: string;
+  badRange?: boolean;
   /** e-mail, na který se účet mění */
   newEmail?: string;
   /** zprávy s kamarádkou (FRIEND_ID), jak leží v databázi */
@@ -99,7 +104,18 @@ const overview = {
 };
 
 export async function fakeBackend(context: BrowserContext, termsVersion: string): Promise<Backend> {
-  const state: Backend = { training: null, requests: [], messages: [], videos: [], notices: [], groups: [], assigned: [] };
+  const state: Backend = { training: null, requests: [], passwordChecks: [], messages: [], videos: [], notices: [], groups: [], assigned: [] };
+  await context.route('https://api.pwnedpasswords.com/**', (route) => {
+    const req = route.request();
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Add-Padding', 'access-control-allow-methods': 'GET' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const path = new URL(req.url()).pathname;
+    state.passwordChecks.push(path);
+    const hash = state.exposedPassword && createHash('sha1').update(state.exposedPassword).digest('hex').toUpperCase();
+    const suffix = hash && path === '/range/' + hash.slice(0, 5) ? hash.slice(5) : 'A'.repeat(35);
+    const body = state.badRange ? 'neplatná odpověď' : ('0'.repeat(35) + ':0\r\n').repeat(799) + suffix + ':1\r\n';
+    return route.fulfill({ headers, contentType: 'text/plain', body });
+  });
   await context.route('https://challenges.cloudflare.com/**', (r) =>
     r.fulfill({
       contentType: 'text/javascript',

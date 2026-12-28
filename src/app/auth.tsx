@@ -82,6 +82,7 @@ export default function AuthScreen() {
   };
 
   const submit = async () => {
+    if (busy) return;
     if (!email.includes('@') || password.length < (mode === 'login' ? 6 : PASSWORD_MIN))
       return notify(t('auth.invalid', { n: mode === 'login' ? 6 : PASSWORD_MIN }));
     // nejdřív formulář: ověření proti robotům platí na jeden pokus a na překlep by se zbytečně spotřebovalo

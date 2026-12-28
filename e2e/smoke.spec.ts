@@ -73,11 +73,44 @@ test('mladší 15 let se v Česku nezaregistruje', async ({ page, backend }) => 
   expect(backend.requests).not.toContain('POST /auth/v1/signup');
 });
 
+test('registrace ověřuje až celé nové heslo a při problému umožní opravu', async ({ page, backend }) => {
+  await openLogin(page);
+  await page.getByRole('button', { name: 'Zaregistruj se' }).click();
+  await page.getByLabel('Jméno').fill('Petr');
+  await page.getByLabel('Příjmení').fill('Testovací');
+  await page.getByPlaceholder('DD').fill('1');
+  await page.getByPlaceholder('MM').fill('1');
+  await page.getByPlaceholder('RRRR').fill('1999');
+  await page.getByLabel('E-mail').fill(EMAIL);
+  const field = page.getByLabel('Heslo', { exact: true });
+  const register = page.getByRole('button', { name: 'Zaregistrovat se' }).last();
+  backend.exposedPassword = 'vymyšlené-heslo-🏋️';
+  const prefix = createHash('sha1').update(backend.exposedPassword).digest('hex').slice(0, 5).toUpperCase();
+  await field.fill(backend.exposedPassword);
+  await page.getByRole('checkbox').click({ position: { x: 12, y: 14 } });
+  expect(backend.passwordChecks).toEqual([]);
+  await register.click();
+  await expect(page.getByText(/už objevilo v úniku dat/)).toBeVisible();
+  expect(backend.passwordChecks).toEqual(['/range/' + prefix]);
+  expect(backend.requests).not.toContain('POST /auth/v1/signup');
+
+  backend.badRange = true;
+  await field.fill('jine-testovaci-heslo');
+  await register.click();
+  await expect(page.getByText(/nepodařilo ověřit, jestli heslo neuniklo/)).toBeVisible();
+  expect(backend.requests).not.toContain('POST /auth/v1/signup');
+  backend.badRange = false;
+  await register.click();
+  await expect(page.getByText(/Zkontroluj e-mail a potvrď registraci/)).toBeVisible();
+  expect(backend.requests.filter((r) => r === 'POST /auth/v1/signup')).toHaveLength(1);
+});
+
 test('zapomenuté heslo pošle e-mail s odkazem', async ({ page, backend }) => {
   await openLogin(page);
   await page.getByLabel('E-mail').fill(EMAIL);
   await page.getByRole('button', { name: 'Zapomenuté heslo' }).click();
   await expect.poll(() => backend.requests).toContain('POST /auth/v1/recover');
+  expect(backend.passwordChecks).toEqual([]);
 });
 
 test('odkaz na obnovu hesla se zeptá na nové heslo a uloží ho', async ({ page, backend }) => {
@@ -89,6 +122,7 @@ test('odkaz na obnovu hesla se zeptá na nové heslo a uloží ho', async ({ pag
   await page.getByRole('button', { name: 'Uložit' }).click();
   await expect(page.getByText('Heslo je změněné')).toBeVisible();
   expect(backend.newPassword).toBe('nove-vymyslene-heslo-2');
+  expect(backend.passwordChecks).toHaveLength(1);
   await expect(page.getByText('Nové heslo')).toHaveCount(0);
   // jinde se odhlásí a podruhé už se neptá
   expect(backend.requests).toContain('POST /auth/v1/logout');
