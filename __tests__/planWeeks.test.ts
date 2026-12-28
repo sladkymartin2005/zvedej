@@ -1,11 +1,24 @@
 import { describe, expect, test } from '@jest/globals';
-import { newPlan, TEMPLATES } from '../src/data/templates';
+import { buildTailored, type TailorAnswers } from '../src/lib/tailor';
 import { routineScheme } from '../src/data/warmupDrills';
-import { effectivePercent, fillMissingWeights, missingMaxes, planFinished, planWeek, workoutFromDay } from '../src/lib/training';
+import { effectivePercent, fillMissingWeights, newPlan, missingMaxes, planFinished, planWeek, workoutFromDay } from '../src/lib/training';
 import { EMPTY_TRAINING } from '../src/lib/training';
 import type { TrainingPlan } from '../src/lib/types';
 
 const plan = (p: Partial<TrainingPlan>) => newPlan({ startDate: '2026-11-02', ...p });
+const answers: TailorAnswers = {
+  goal: 'total',
+  level: 'mid',
+  gender: 'M',
+  age: 28,
+  heightCm: 178,
+  weightKg: 80,
+  weekdays: [0, 2, 4],
+  minutes: 60,
+  maxes: { snatch: 80, clean_jerk: 100, back_squat: 140, front_squat: 120 },
+  weak: [],
+};
+const monday = new Date('2026-11-02T12:00:00');
 const pct = (value: number) => ({ type: 'percent' as const, value, of: 'snatch' });
 
 describe('Konec plánu', () => {
@@ -27,8 +40,8 @@ describe('Konec plánu', () => {
   });
 
   test('příprava na závod: soutěžní cviky nikdy přes 100 % a poslední týden nejvýš 75 %', () => {
-    const p = plan(TEMPLATES.find((t) => t.id === 'comp6')!.build('cs'));
-    const loads = p.days.flatMap((d) => d.exercises.flatMap((e) => e.schemes.map((s) => ({ id: e.exerciseId, load: s.load }))));
+    const p = plan(buildTailored({ ...answers, level: 'pro', goal: 'competition', weeksToMeet: 5 }, 'cs', monday).plan);
+    const loads = p.days.flatMap((d) => d.exercises.flatMap((e) => e.schemes.map((s) => ({ id: e.exerciseId, load: s.load })))).filter((l) => l.load.type === 'percent');
     for (let w = 1; w <= 5; w++)
       for (const l of loads.filter((x) => ['snatch', 'clean_jerk'].includes(x.id)))
         expect(effectivePercent(l.load, p, w)!).toBeLessThanOrEqual(100);
@@ -37,7 +50,7 @@ describe('Konec plánu', () => {
 });
 
 describe('Chybějící maxima', () => {
-  const p = plan(TEMPLATES.find((t) => t.id === '3day')!.build('cs'));
+  const p = plan(buildTailored(answers, 'cs', monday).plan);
   const day = p.days[0];
 
   test('najde cviky bez maxima, každý jen jednou', () => {
@@ -51,7 +64,7 @@ describe('Chybějící maxima', () => {
     empty[0].sets[1] = { reps: 2, kg: 0, done: true };
     const planned = workoutFromDay(day, p, { ...EMPTY_TRAINING, maxes: { snatch: 100 } }, 1, new Date('2026-11-02T12:00:00'));
     const filled = fillMissingWeights(empty, planned);
-    expect(filled[0].sets.map((s) => s.kg)).toEqual([50, 0, 70, 70, 70]);
+    expect(filled[0].sets.map((s) => s.kg)).toEqual([50, 0, 72, 72, 72]);
     expect(filled[2].sets.every((s) => s.kg === 0)).toBe(true);
   });
 });

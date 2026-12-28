@@ -12,7 +12,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Úvodný sprievodca',
-        a: 'Pri prvom spustení sa ťa aplikácia opýta na pár vecí (ako dlho trénuješ, koľkokrát týždenne, či máš trénera a aké máš maximá) a podľa toho odporučí plán z knižnice. Môžeš ho preskočiť.',
+        a: 'Pri prvom spustení sa ťa aplikácia opýta, či máš trénera. Ak nie, zostaví ti po pár otázkach tréning na mieru. Môžeš to preskočiť.',
       },
       {
         q: 'Prehliadka ovládania',
@@ -73,8 +73,8 @@ export const HELP_SK: HelpSection[] = [
         a: 'Aktívny je vždy len jeden plán. Ten sa ukazuje v Tréningy → Dnes. Plán môžeš upraviť, skopírovať, archivovať alebo zvoliť „Zmeniť od budúceho týždňa“ (stará verzia zostane v histórii). Plán v Archíve zmažeš košom vpravo na jeho karte, zapísané tréningy v denníku zostanú.',
       },
       {
-        q: 'Knižnica plánov',
-        a: 'Plány → Knižnica plánov: hotové plány pre začiatočníkov a mierne pokročilých. Začiatočnícke sú na 2, 3 alebo 4 tréningy týždenne a nepotrebuješ k nim poznať svoje maximá. Filtruj podľa úrovne, otvor náhľad všetkých dní a klepni na „Začať podľa plánu“ alebo „Najprv upraviť“.',
+        q: 'Tréning na mieru',
+        a: 'Plány → Tréning na mieru: odpovieš na pár otázok (zameranie, skúsenosti, vek, výška, váha, voľné dni a čas) a aplikácia ti zostaví plán aj s vysvetlením, prečo vyzerá práve takto. Začiatočník nepotrebuje poznať svoje maximá. Potom klepni na „Začať podľa plánu“ alebo „Najprv upraviť“.',
       },
       {
         q: 'Plán od trénera',

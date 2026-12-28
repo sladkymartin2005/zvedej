@@ -5,19 +5,13 @@ import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { welcomeKey } from '../components/WelcomeGate';
-import { createPlanFromTemplate } from '../components/training/planActions';
-import { Button, Field, ProgressBar, Row, T } from '../components/ui';
-import { TEMPLATES } from '../data/templates';
-import type { TKey } from '../lib/i18n';
+import { TailorWizard } from '../components/training/TailorWizard';
+import { Button, ProgressBar, Row, T } from '../components/ui';
 import { useBottomInset, useTopInset } from '../lib/insets';
-import { recommendTemplate, type Experience, type Goal, type PerWeek } from '../lib/recommend';
 import { BRAND, FONTS, radius, rounded } from '../lib/theme';
 import { startTour } from '../lib/tour';
-import { confirm } from '../lib/dialog';
-import { activePlan } from '../lib/training';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
-import { useTraining } from '../providers/TrainingProvider';
 import { HitArea } from '../components/HitArea';
 
 const WORDMARK = require('../../assets/images/wordmark.png');
@@ -42,26 +36,19 @@ function useWelcomeColors() {
 }
 const WORDMARK_RATIO = 1433 / 381;
 
-type Step = 'hello' | 'exp' | 'week' | 'goal' | 'coach' | 'maxes' | 'plan' | 'done';
-const ORDER: Step[] = ['hello', 'exp', 'week', 'goal', 'coach', 'maxes', 'plan', 'done'];
-const MAX_IDS = ['snatch', 'clean_jerk', 'back_squat'] as const;
+type Step = 'hello' | 'coach' | 'tailor' | 'done';
+const ORDER: Step[] = ['hello', 'coach', 'tailor', 'done'];
 
-/** Úvodní průvodce pro nového uživatele: pár otázek → doporučený plán z knihovny → nabídka prohlídky. */
+/** Úvodní průvodce pro nového uživatele: trenér → bez něj trénink na míru → nabídka prohlídky. */
 export default function Welcome() {
-  const { t, settings } = useSettings();
+  const { t } = useSettings();
   const c = useWelcomeColors();
-  const training = useTraining();
   const { session } = useAuth();
   const topInset = useTopInset();
   const bottom = useBottomInset();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('hello');
-  const [exp, setExp] = useState<Experience | null>(null);
-  const [perWeek, setPerWeek] = useState<PerWeek | null>(null);
-  const [goal, setGoal] = useState<Goal | null>(null);
   const [coach, setCoach] = useState<boolean | null>(null);
-  const [maxes, setMaxes] = useState<Record<string, string>>({});
-  const [noMaxes, setNoMaxes] = useState(false);
 
   const idx = ORDER.indexOf(step);
   const next = () => setStep(ORDER[idx + 1]);
@@ -73,18 +60,18 @@ export default function Welcome() {
   };
   const skip = () => finish(false);
 
-  const knowsMaxes = !noMaxes && MAX_IDS.some((id) => Number((maxes[id] ?? '').replace(',', '.')) > 0);
-  const recId = recommendTemplate({ exp: exp ?? 'mid', perWeek: perWeek ?? 3, goal: goal ?? 'general', knowsMaxes });
-  const rec = TEMPLATES.find((x) => x.id === recId) ?? TEMPLATES[0];
-  const recBuilt = rec.build(settings.lang);
-
-  const saveMaxes = () => {
-    if (noMaxes) return;
-    for (const id of MAX_IDS) {
-      const v = Number((maxes[id] ?? '').replace(',', '.'));
-      if (v > 0 && v < 500) training.setMax(id, Math.round(v));
-    }
-  };
+  if (step === 'tailor')
+    return (
+      <TailorWizard
+        closeLabel={t('common.back')}
+        onClose={() => setStep('coach')}
+        onDone={async (id, started) => {
+          if (started) return setStep('done');
+          if (session) await AsyncStorage.setItem(welcomeKey(session.userId), '1').catch(() => {});
+          router.replace(`/plan/${id}`);
+        }}
+      />
+    );
 
   return (
     <View style={{ flex: 1 }}>
@@ -149,118 +136,11 @@ export default function Welcome() {
               </View>
             )}
 
-            {step === 'exp' && (
-              <>
-                <Q title={t('wel.expQ')} />
-                {(['new', 'mid', 'pro'] as Experience[]).map((k) => (
-                  <Choice
-                    key={k}
-                    on={exp === k}
-                    title={t(`wel.exp.${k}` as TKey)}
-                    sub={t(`wel.exp.${k}.sub` as TKey)}
-                    onPress={() => {
-                      // začátečník má jiné možnosti počtu tréninků, starou volbu proto zrušíme
-                      if (k !== exp) setPerWeek(null);
-                      setExp(k);
-                    }}
-                  />
-                ))}
-              </>
-            )}
-
-            {step === 'week' && (
-              <>
-                <Q title={t('wel.weekQ')} />
-                {((exp === 'new' ? [2, 3, 4] : [3, 4, 5]) as PerWeek[]).map((k) => (
-                  <Choice
-                    key={k}
-                    on={perWeek === k}
-                    title={exp === 'new' ? t('lib.perWeek', { n: k }) : t(`wel.week.${k}` as TKey)}
-                    onPress={() => setPerWeek(k)}
-                  />
-                ))}
-              </>
-            )}
-
-            {step === 'goal' && (
-              <>
-                <Q title={t('wel.goalQ')} />
-                {(['general', 'technique', 'strength', 'competition'] as Goal[]).map((k) => (
-                  <Choice
-                    key={k}
-                    on={goal === k}
-                    title={t(`wel.goal.${k}` as TKey)}
-                    sub={t(`wel.goal.${k}.sub` as TKey)}
-                    onPress={() => setGoal(k)}
-                  />
-                ))}
-              </>
-            )}
-
             {step === 'coach' && (
               <>
                 <Q title={t('wel.coachQ')} />
                 <Choice on={coach === true} title={t('wel.coachYes')} sub={t('wel.coachYesSub')} onPress={() => setCoach(true)} />
                 <Choice on={coach === false} title={t('wel.coachNo')} sub={t('wel.coachNoSub')} onPress={() => setCoach(false)} />
-              </>
-            )}
-
-            {step === 'maxes' && (
-              <>
-                <Q title={t('wel.maxQ')} sub={t('wel.maxSub')} />
-                {!noMaxes &&
-                  MAX_IDS.map((id) => (
-                    <Row
-                      key={id}
-                      gap={12}
-                      style={{ backgroundColor: c.soft, ...rounded(radius.lg), paddingVertical: 12, paddingHorizontal: 16 }}
-                    >
-                      <T color={c.ink} style={{ flex: 1, fontFamily: FONTS.bold, fontSize: 17 }}>
-                        {t(`wel.max.${id}` as TKey)}
-                      </T>
-                      <Field
-                        style={{ width: 110 }}
-                        inputStyle={{ textAlign: 'center', fontSize: 17, fontFamily: FONTS.bold }}
-                        keyboardType="decimal-pad"
-                        placeholder="kg"
-                        value={maxes[id] ?? ''}
-                        onChangeText={(v) => setMaxes({ ...maxes, [id]: v.replace(/[^0-9.,]/g, '') })}
-                      />
-                    </Row>
-                  ))}
-                <Choice on={noMaxes} title={t('wel.noMax')} sub={t('wel.noMaxSub')} onPress={() => setNoMaxes(!noMaxes)} />
-              </>
-            )}
-
-            {step === 'plan' && (
-              <>
-                <Q title={coach ? t('wel.planCoachQ') : t('wel.planQ')} sub={coach ? t('wel.planCoachSub') : undefined} />
-                <View
-                  style={{
-                    backgroundColor: c.soft,
-                    borderWidth: 1,
-                    borderColor: c.line,
-                    ...rounded(radius.lg),
-                    padding: 16,
-                    gap: 8,
-                  }}
-                >
-                  <Row gap={8}>
-                    <Ionicons name="checkmark-circle" size={18} color={BRAND} />
-                    <T v="caption" color={BRAND} style={{ fontFamily: FONTS.black, letterSpacing: 0.6 }}>
-                      {t('wel.recommended').toUpperCase()}
-                    </T>
-                  </Row>
-                  <T v="h2" color={c.ink}>
-                    {recBuilt.name}
-                  </T>
-                  <T v="small" color={c.muted}>
-                    {rec.desc(settings.lang)}
-                  </T>
-                  <T v="small" color={c.muted} style={{ fontFamily: FONTS.bold }}>
-                    {t('lib.perWeek', { n: recBuilt.days.length })}
-                  </T>
-                </View>
               </>
             )}
 
@@ -291,49 +171,9 @@ export default function Welcome() {
           {/* tlačítka dole */}
           <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 12 }}>
             {step === 'hello' && <Big title={t('wel.start')} onPress={next} />}
-            {step === 'exp' && <Big title={t('tour.next')} onPress={next} disabled={!exp} />}
-            {step === 'week' && <Big title={t('tour.next')} onPress={next} disabled={!perWeek} />}
-            {step === 'goal' && <Big title={t('tour.next')} onPress={next} disabled={!goal} />}
-            {step === 'coach' && <Big title={t('tour.next')} onPress={next} disabled={coach === null} />}
-            {step === 'maxes' && (
-              <Big
-                title={t('tour.next')}
-                onPress={() => {
-                  saveMaxes();
-                  next();
-                }}
-              />
-            )}
-            {step === 'plan' && (
-              <>
-                <Big
-                  title={t('wel.usePlan')}
-                  onPress={async () => {
-                    // spuštěno znovu z Návodu: aktivní plán nahradíme jen po potvrzení
-                    const current = activePlan(training.data);
-                    if (
-                      current &&
-                      !(await confirm(t('lib.replaceQ', { name: current.name }), {
-                        ok: t('common.yes'),
-                        cancel: t('common.cancel'),
-                      }))
-                    )
-                      return;
-                    createPlanFromTemplate(training, rec.id, settings.lang, true);
-                    next();
-                  }}
-                />
-                <Button
-                  kind="ghost"
-                  textColor={c.ink}
-                  title={t('wel.otherPlan')}
-                  onPress={async () => {
-                    if (session) await AsyncStorage.setItem(welcomeKey(session.userId), '1').catch(() => {});
-                    router.replace('/plan-library');
-                  }}
-                />
-                <Button kind="ghost" textColor={c.muted} title={t('wel.noPlan')} onPress={next} />
-              </>
+            {step === 'coach' && (
+              // s trenérem pošle plán on, bez něj si ho člověk nechá sestavit
+              <Big title={t('tour.next')} onPress={() => setStep(coach ? 'done' : 'tailor')} disabled={coach === null} />
             )}
             {step === 'done' && (
               <>

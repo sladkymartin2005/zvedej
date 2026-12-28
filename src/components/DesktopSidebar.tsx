@@ -28,7 +28,7 @@ const SECTION_OF: Record<string, Section> = {
   training: 'training',
   plans: 'training',
   plan: 'training',
-  'plan-library': 'training',
+  tailored: 'training',
   routines: 'training',
   workout: 'training',
   log: 'training',

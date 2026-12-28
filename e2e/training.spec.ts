@@ -596,3 +596,30 @@ test('po splnění týdenního cíle je na zlaté kartě velké Cíl splněn a v
   const weekday = await page.evaluate(() => new Date().toLocaleDateString('cs', { weekday: 'long' }));
   await expect(card.getByRole('img', { name: new RegExp(`^${weekday}$`, 'i') })).toBeVisible();
 });
+
+test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./tailored');
+  const next = page.getByRole('button', { name: 'Pokračovat' });
+  await page.getByRole('radio', { name: /Lepší trh/ }).click();
+  await next.click();
+  await page.getByRole('radio', { name: /Rok až tři/ }).click();
+  await next.click();
+  await page.getByRole('radio', { name: 'Muž' }).click();
+  await page.getByRole('textbox', { name: /Věk/ }).fill('27');
+  await page.getByRole('textbox', { name: /Výška/ }).fill('181');
+  await page.getByRole('textbox', { name: /Váha/ }).fill('84');
+  await next.click();
+  await next.click();
+  await next.click();
+  await page.getByRole('checkbox', { name: 'Výraz: celá oblast' }).click();
+  await page.getByRole('button', { name: 'Trh', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Zadek mi jde od země moc brzo' }).click();
+  await page.getByRole('button', { name: 'Sestavit trénink' }).click();
+  await expect(page.getByText('Trh: zadek mi jde od země moc brzo')).toBeVisible();
+  await page.getByRole('button', { name: /^Začít/ }).click();
+  await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Lepší trh');
+  const ids = saved(backend).plans.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)));
+  expect(ids).toEqual(expect.arrayContaining(['snatch_deadlift', 'jerk_rack']));
+});

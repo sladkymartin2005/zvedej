@@ -180,9 +180,9 @@ export function TodayView() {
                 />
                 <Button
                   kind="secondary"
-                  icon="library-outline"
-                  title={t('tr.pickReadyPlan')}
-                  onPress={() => router.push('/plan-library')}
+                  icon="options-outline"
+                  title={t('tm.title')}
+                  onPress={() => router.push('/tailored')}
                 />
                 {upcoming && (
                   <Banner
@@ -359,7 +359,7 @@ export function TodayView() {
                 color={colors.primaryText}
                 title={t('tr.planDone')}
                 sub={t('tr.planDoneSub')}
-                onPress={() => router.push('/plans')}
+                onPress={() => router.push('/tailored')}
               />
             )}
 

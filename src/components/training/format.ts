@@ -1,4 +1,4 @@
-import { effectivePercent, schemeKg } from '../../lib/training';
+import { effectivePercent, effectiveSets, schemeKg } from '../../lib/training';
 import type { SetScheme, TrainingData, TrainingPlan } from '../../lib/types';
 import { formatNumber, formatWeight, type Unit } from '../../lib/units';
 
@@ -10,7 +10,7 @@ export function schemeLabel(
   unit: Unit,
   roundingKg: number,
 ) {
-  const base = `${s.sets} × ${s.reps}`;
+  const base = `${effectiveSets(s.sets, plan, week)} × ${s.reps}`;
   const l = s.load;
   if (l.type === 'percent') {
     const pct = effectivePercent(l, plan, week) ?? l.value;

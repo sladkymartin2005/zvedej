@@ -246,6 +246,8 @@ export interface TrainingPlan {
   weeklyIncrementPct?: number;
   /** Strop procent v posledním týdnu plánu (odlehčení před závodem) */
   lastWeekMaxPct?: number;
+  /** Jaká část nástupů zbude v posledním týdnu plánu (0.6 = 60 %) */
+  lastWeekSets?: number;
   /** Plán poslal trenér – svěřenec ho nemůže upravovat */
   fromCoach?: { coachId: string; coachName: string; assignmentId: string };
   createdAt: string;
