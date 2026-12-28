@@ -26,6 +26,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Hlášené zranitelnosti závislostí
+        run: npm audit --package-lock-only --audit-level=high
       - name: Bezpečnostní kontroly aplikace a serverových funkcí
         run: node --experimental-strip-types --test scripts/security.test.mjs
       - name: Typy (TypeScript)
@@ -92,11 +94,10 @@ jobs:
           persist-credentials: false
       - run: supabase/tests/run.sh
 
-  # Jednorázová kontrola verzí v této revizi, izolovaně a bez spouštění skriptů balíčků.
-  dependency-review:
-    if: github.event_name == 'pull_request' && github.head_ref == 'codex/zvedej-security-20261227'
+  # Ověření kompatibility balíčků s oběma mobilními platformami.
+  native-bundles:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -104,42 +105,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - name: Ověření dostupných kompatibilních oprav
+          cache: npm
+      - run: npm ci
+      - name: Balíčky JavaScriptu pro iOS a Android bez podpisu a nahrání
         run: |
-          cp package-lock.json /tmp/lock-before.json
-          node <<'NODE'
-          const {execFileSync} = require('node:child_process');
-          const p = require('./package.json');
-          p.overrides = {};
-          for (const [k,min] of Object.entries({'glob@>=9':'14.0.6','minimatch@>=7':'11.0.8','parse5':'8.1.1','domutils':'4.0.3','css-what':'8.1.0','node-forge':'1.5.0'})) {
-            const name = k.split('@')[0];
-            const version = execFileSync('npm', ['view', name, 'version'], {encoding:'utf8'}).trim();
-            console.log('version-choice', name,version);
-            if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
-            const compare = (s) => s.split('.').reduce((n,i)=>n*10000 + Number(i),0);
-            if (compare(version) >= compare(min)) p.overrides[k] = version;
-          }
-          console.log('pinned-overrides',JSON.stringify(p.overrides));
-          require('node:fs').writeFileSync('package.json',JSON.stringify(p,null,2));
-          NODE
-          npm install --ignore-scripts --package-lock-only --no-audit --no-fund
-          npm audit --omit=dev --json > /tmp/runtime.json || test $? = 1
-          npm audit --json > /tmp/all.json || test $? = 1
-          node <<'NODE'
-          for (const file of ['runtime','all']) {
-            const report = require('/tmp/' + file + '.json');
-            console.log(file, JSON.stringify(report.metadata.vulnerabilities));
-            for (const [k,v] of Object.entries(report.vulnerabilities)) {
-              console.log('audit',k,v.severity,JSON.stringify(v.fixAvailable),JSON.stringify(v.via.map(a=>a.range || a)));
-            }
-          }
-          const old = require('/tmp/lock-before.json').packages;
-          const updated = require('./package-lock.json').packages;
-          for (const key of new Set([...Object.keys(old),...Object.keys(updated)])) {
-            if (JSON.stringify(old[key]) !== JSON.stringify(updated[key])) console.log('package-change', JSON.stringify([key,updated[key] ?? null]));
-          }
-          NODE
-
-          npm ci --ignore-scripts --no-audit --no-fund
-          node -e "require('css-select');require('jsdom');require('minimatch');require('glob');console.log('commonjs-ok')"
-          npx jest --ci --runInBand __tests__/r2.test.ts __tests__/safeUrl.test.ts
+          npx expo export --platform ios --output-dir dist-ios
+          npx expo export --platform android --output-dir dist-android
