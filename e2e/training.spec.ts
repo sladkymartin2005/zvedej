@@ -602,7 +602,7 @@ test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', as
   await login(page);
   await page.goto('./tailored');
   const next = page.getByRole('button', { name: 'Pokračovat' });
-  await page.getByRole('radio', { name: /Lepší trh/ }).click();
+  await page.getByRole('radio', { name: /^Trh Trh častěji/ }).click();
   await next.click();
   await page.getByRole('radio', { name: /Rok až tři/ }).click();
   await next.click();
@@ -619,7 +619,7 @@ test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', as
   await page.getByRole('button', { name: 'Sestavit trénink' }).click();
   await expect(page.getByText('Trh: zadek mi jde od země moc brzo')).toBeVisible();
   await page.getByRole('button', { name: /^Začít/ }).click();
-  await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Lepší trh');
+  await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Trh');
   const ids = saved(backend).plans.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)));
   expect(ids).toEqual(expect.arrayContaining(['snatch_deadlift', 'jerk_rack']));
 });

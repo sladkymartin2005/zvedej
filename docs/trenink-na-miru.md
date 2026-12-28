@@ -27,9 +27,9 @@ Nahrazuje knihovnu plánů. Obrazovka `src/app/tailored.tsx`, otázky a výslede
 | Návrat po pauze | 2 až 4 dny, 3 až 8 týdnů, postupně přibývají váhy i nástupy |
 | Pro jiný sport | 1 až 3 dny, pohyby do polodřepu, výskoky a dřepy |
 | Trh i nadhoz | oba zdvihy stejně |
-| Lepší trh, Lepší nadhoz | vybraný zdvih má lehčí den a cviky navíc, druhý se udržuje |
-| Lepší technika | o 6 procentních bodů lehčí, cviky z visu místo tahů |
-| Víc síly | víc dřepů a těžší mrtvé tahy |
+| Trh, Nadhoz | vybraný zdvih má lehčí den a cviky navíc, druhý se udržuje |
+| Technika | o 6 procentních bodů lehčí, cviky z visu místo tahů |
+| Síla | víc dřepů a těžší mrtvé tahy |
 | Příprava na závody | tabulka podle toho, kolik týdnů zbývá, vrchol 90 až 97 % podle věku a zkušeností, v týdnu závodu odlehčení |
 
 ## Váhy po týdnech

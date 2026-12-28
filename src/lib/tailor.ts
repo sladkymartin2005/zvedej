@@ -687,10 +687,10 @@ export const goalName = (l: Lang, g: TailorGoal) =>
     comeback: say(l, 'Návrat po pauze', 'Back after a break', 'Návrat po pauze'),
     power: say(l, 'Výbušnost pro jiný sport', 'Power for another sport', 'Výbušnosť pre iný šport'),
     total: say(l, 'Trh i nadhoz', 'Snatch and C&J', 'Trh aj nadhod'),
-    snatch: say(l, 'Lepší trh', 'Better snatch', 'Lepší trh'),
-    cj: say(l, 'Lepší nadhoz', 'Better clean & jerk', 'Lepší nadhod'),
-    technique: say(l, 'Lepší technika', 'Better technique', 'Lepšia technika'),
-    strength: say(l, 'Víc síly', 'More strength', 'Viac sily'),
+    snatch: say(l, 'Trh', 'Snatch', 'Trh'),
+    cj: say(l, 'Nadhoz', 'Clean & jerk', 'Nadhod'),
+    technique: say(l, 'Technika', 'Technique', 'Technika'),
+    strength: say(l, 'Síla', 'Strength', 'Sila'),
     competition: say(l, 'Příprava na závody', 'Competition prep', 'Príprava na preteky'),
   })[g];
 
