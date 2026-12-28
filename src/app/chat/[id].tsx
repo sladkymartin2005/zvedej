@@ -387,6 +387,8 @@ function ChatScreenInner() {
             data={rows}
             keyExtractor={rowKey}
             initialNumToRender={25}
+            // po deseti (výchozí) se u dlouhého chatu při rychlém posunu nahoru seznam přetahoval a nedojel na začátek
+            maxToRenderPerBatch={40}
             onScroll={(e) => {
               offset.current = e.nativeEvent.contentOffset.y;
             }}
