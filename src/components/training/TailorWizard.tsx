@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { exerciseName } from '../../data/exercises';
+import { PLAN_NOTES, readNote, toggleNote, type NoteId } from '../../data/planNotes';
 import { getProblem, problemText } from '../../data/problems';
 import { routineScheme } from '../../data/warmupDrills';
 import { ageGroupLabel, categoryForBodyweight, competitionAge, formatCategory, suggestAgeGroup } from '../../lib/categories';
@@ -18,6 +19,7 @@ import {
   asksWeak,
   dayLimit,
   MEET_WEEKS,
+  notesFor,
   suggestWeak,
   validBody,
   type Pause,
@@ -40,7 +42,7 @@ import { Banner, Button, Chip, Field, type IconName, ProgressBar, Row, StepButto
 import { schemeLabel } from './format';
 import { ProblemPicker } from './ProblemPicker';
 
-type Step = 'goal' | 'meet' | 'stage' | 'pause' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'plan';
+type Step = 'goal' | 'meet' | 'stage' | 'pause' | 'level' | 'body' | 'days' | 'maxes' | 'weak' | 'notes' | 'plan';
 const MAXES = ['snatch', 'clean_jerk', 'front_squat', 'back_squat'] as const;
 const GOALS: { title: TKey; items: TailorGoal[] }[] = [
   { title: 'tm.group.self', items: ['basics', 'casual', 'comeback', 'power'] },
@@ -96,6 +98,9 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   );
   const [weakPick, setWeak] = useState<string[] | null>(null);
 
+  const [notesPick, setNotes] = useState<NoteId[]>([]);
+  const [noteText, setNoteText] = useState('');
+
   const steps: Step[] = [
     'goal',
     ...(goal === 'competition' ? (['meet'] as const) : []),
@@ -106,6 +111,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     'days',
     ...(goal && level && !asksMaxes(goal, level, pause ?? undefined) ? [] : (['maxes'] as const)),
     ...(goal && !asksWeak(goal) ? [] : (['weak'] as const)),
+    'notes',
     'plan',
   ];
   const idx = steps.indexOf(step);
@@ -122,9 +128,14 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const bodyOk = !!gender && validBody(body);
   const [minDays, maxDays] = dayLimit(goal ?? 'total', level ?? 'mid');
 
+  // napsaný text zaškrtne poznámky, které v něm poznáme; ručně zaškrtnuté zůstávají
+  const allowed = notesFor(goal ?? 'total', level ?? 'mid', pause ?? undefined);
+  const typed = readNote(noteText, allowed);
+  const notes = typed.found.reduce((x, id) => (x.includes(id) ? x : toggleNote(x, id)), notesPick.filter((id) => allowed.includes(id)));
+
   const answers: TailorAnswers | null =
     goal && level && gender && bodyOk
-      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, stage: stage ?? 1, pause: pause ?? 'month', maxes: { ...training.data.maxes, ...kgMaxes }, weak }
+      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, stage: stage ?? 1, pause: pause ?? 'month', maxes: { ...training.data.maxes, ...kgMaxes }, weak, notes, noteText }
       : null;
 
   const ready: Record<Step, boolean> = {
@@ -137,6 +148,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     days: weekdays.length >= minDays,
     maxes: true,
     weak: true,
+    notes: true,
     plan: true,
   };
 
@@ -351,6 +363,54 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                 <Banner icon="analytics-outline" text={t('tm.weakHint', { what: problemText(getProblem(hint)!.name, settings.lang) })} />
               )}
               <ProblemPicker picked={weak} onChange={setWeak} />
+            </>
+          )}
+
+          {step === 'notes' && (
+            <>
+              <Question title={t('tm.notesQ')} sub={t('tm.notesSub')} />
+              {PLAN_NOTES.map((g) => (
+                <View key={g.title} style={{ gap: 10, marginBottom: 8 }}>
+                  <T v="h3">{t(g.title)}</T>
+                  <Row gap={8} style={{ flexWrap: 'wrap' }}>
+                    {g.items
+                      .filter((n) => allowed.includes(n.id))
+                      .map((n) => (
+                        <Chip
+                          key={n.id}
+                          label={problemText(n.name, settings.lang)}
+                          on={notes.includes(n.id)}
+                          // co je napsané v textu, se ruší přepsáním textu
+                          onPress={() => !typed.found.includes(n.id) && setNotes(toggleNote(notesPick, n.id))}
+                        />
+                      ))}
+                  </Row>
+                </View>
+              ))}
+              <Field
+                label={t('tm.notesOwn')}
+                placeholder={t('tm.notesPh')}
+                value={noteText}
+                onChangeText={setNoteText}
+                maxLength={200}
+                multiline
+              />
+              {typed.found.length > 0 && (
+                <Banner
+                  icon="checkmark-circle-outline"
+                  text={t('tm.notesGot', {
+                    what: PLAN_NOTES.flatMap((g) => g.items)
+                      .filter((n) => typed.found.includes(n.id))
+                      .map((n) => problemText(n.name, settings.lang))
+                      .join(', '),
+                  })}
+                />
+              )}
+              {typed.rest.length > 0 && noteText.trim().length > 3 && (
+                <T v="small" muted>
+                  {t('tm.notesUnknown', { what: typed.rest.join(', ') })}
+                </T>
+              )}
             </>
           )}
 

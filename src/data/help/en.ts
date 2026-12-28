@@ -74,7 +74,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Your own plan',
-        a: 'Plans → Your own plan: answer a few questions (focus, experience, age, weight, free days and time) and the app builds a plan and explains why it looks the way it does. Beginners don’t need to know their maxes. Then tap “Start this plan” or “Customize first”.',
+        a: 'Plans → Your own plan: answer a few questions (focus, experience, age, weight, free days, time and notes such as having no squat rack) and the app builds a plan and explains why it looks the way it does. Beginners don’t need to know their maxes. Then tap “Start this plan” or “Customize first”.',
       },
       {
         q: 'Plan from your coach',

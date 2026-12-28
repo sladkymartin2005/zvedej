@@ -616,12 +616,17 @@ test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', as
   await page.getByRole('checkbox', { name: 'Výraz: celá oblast' }).click();
   await page.getByRole('button', { name: 'Trh', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Zadek mi jde od země moc brzo' }).click();
+  await next.click();
+  await page.getByRole('textbox', { name: /Vlastní poznámka/ }).fill('nemám hrazdu, v pátek končím dřív');
+  await expect(page.getByText('Rozumíme a trénink upravíme: Nemám hrazdu.')).toBeVisible();
+  await expect(page.getByText(/upravit neumí: „v pátek končím dřív“/)).toBeVisible();
   await page.getByRole('button', { name: 'Sestavit trénink' }).click();
   await expect(page.getByText('Trh: zadek mi jde od země moc brzo')).toBeVisible();
   await page.getByRole('button', { name: /^Začít/ }).click();
   await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Trh');
   const ids = saved(backend).plans.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)));
   expect(ids).toEqual(expect.arrayContaining(['snatch_deadlift', 'jerk_rack']));
+  expect(ids).not.toContain('pullups');
 });
 
 test('trénink na míru: úplné základy se zeptají, co už umíš, a výška není povinná', async ({ page, backend }) => {
@@ -638,7 +643,10 @@ test('trénink na míru: úplné základy se zeptají, co už umíš, a výška 
   await page.getByRole('textbox', { name: /Výška/ }).fill('');
   await page.getByRole('textbox', { name: /Váha/ }).fill('62');
   await next.click();
+  await next.click();
+  await page.getByText('Nemám stojany', { exact: true }).click();
   await page.getByRole('button', { name: 'Sestavit trénink' }).click();
+  await expect(page.getByText('Nemám stojany')).toBeVisible();
   await expect(page.getByText(/Další krok: až budou ve dvou trénincích/)).toBeVisible();
   await page.getByRole('button', { name: /^Začít/ }).click();
   await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Úplné základy');
