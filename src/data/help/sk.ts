@@ -154,8 +154,8 @@ export const HELP_SK: HelpSection[] = [
         a: 'Zadaj cieľovú váhu a os. Aplikácia ukáže, aké kotúče dať na každú stranu, aj s farbami podľa IWF.',
       },
       {
-        q: 'Sinclair a prevod jednotiek',
-        a: 'Sinclairove body podľa aktuálnych koeficientov (2025–2028) pre mužov aj ženy a prevod kg ↔ lb.',
+        q: 'Sinclairove body',
+        a: 'Sinclairove body podľa aktuálnych koeficientov (2025–2028) pre mužov aj ženy.',
       },
       {
         q: 'Export tréningov',

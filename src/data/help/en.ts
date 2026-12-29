@@ -154,8 +154,8 @@ export const HELP_EN: HelpSection[] = [
         a: 'Enter the target weight and the bar. The app shows which plates go on each side, in IWF colours.',
       },
       {
-        q: 'Sinclair and unit conversion',
-        a: 'Sinclair points with the current coefficients (2025–2028) for men and women, and conversion between kg and lb.',
+        q: 'Sinclair points',
+        a: 'Sinclair points with the current coefficients (2025–2028) for men and women.',
       },
       {
         q: 'Exporting workouts',

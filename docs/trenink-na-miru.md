@@ -59,7 +59,7 @@ nabídnou zopakování bloku.
 
 Dnes: méně časté volby jsou pod třemi tečkami (`MoreMenu`), kila jsou výrazná a procenta v závorce (`schemeParts`). Plán
 (`src/app/plan/[id].tsx`) ukazuje dny, `?day=` upravuje jeden den a `?part=basics` název, začátek a délku. Úpravy se
-ukládají hned (`editPlan`) a svěřencům se pošlou se zpožděním jedné vteřiny. Pomůcky z Nástrojů mají obrazovku `tool/[id]`.
+ukládají hned (`editPlan`) a svěřencům se pošlou se zpožděním jedné vteřiny. Pomůcky se v Nástrojích rozbalují na místě.
 
 ## Váhy po týdnech
 

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
 import { dayTitle, formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
@@ -277,47 +277,7 @@ export function TodayView() {
                     ) : (
                       <View>
                         {day.exercises.length === 0 && <T muted>{t('tr.noExercises')}</T>}
-                        {day.exercises.map((e, i) => (
-                          <Row
-                            key={e.id}
-                            gap={12}
-                            style={{
-                              paddingVertical: 8,
-                              alignItems: 'flex-start',
-                              borderTopWidth: i ? 1 : 0,
-                              borderTopColor: colors.border,
-                            }}
-                          >
-                            <T style={{ flex: 1, fontWeight: '700' }}>
-                              {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
-                            </T>
-                            <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
-                              {e.schemes.map((sc) => {
-                                const { base, load, extra } = schemeParts(sc, data, plan, week, settings.unit, ROUND_KG);
-                                return (
-                                  <T key={sc.id} tabular muted style={{ textAlign: 'right' }}>
-                                    {base}
-                                    {load ? (
-                                      <T tabular color={colors.support} style={{ fontFamily: FONTS.bold }}>
-                                        {`  ${load}`}
-                                      </T>
-                                    ) : null}
-                                    {extra ? (
-                                      <T v="caption" tabular muted>
-                                        {` ${extra}`}
-                                      </T>
-                                    ) : null}
-                                  </T>
-                                );
-                              })}
-                              {e.note ? (
-                                <T v="small" muted style={{ textAlign: 'right' }}>
-                                  {e.note}
-                                </T>
-                              ) : null}
-                            </View>
-                          </Row>
-                        ))}
+                        <DayTable day={day} plan={plan} week={week} />
                       </View>
                     )}
                     <Button
@@ -535,5 +495,64 @@ function SectionHead({
         ) : null}
       </View>
     </Row>
+  );
+}
+
+/** Cviky dne jako tabulka: nástupy, kila a procenta mají vlastní sloupce, aby čísla nebyla nalepená na sobě. */
+function DayTable({ day, plan, week }: { day: PlanDay; plan: TrainingPlan; week: number }) {
+  const { colors, settings } = useSettings();
+  const { data } = useTraining();
+  // na telefonu by vedle čísel na název nezbylo místo, jdou pod něj
+  const narrow = useWindowDimensions().width < 600;
+  const rows = day.exercises.map((e) => ({
+    e,
+    parts: e.schemes.map((sc) => ({ id: sc.id, ...schemeParts(sc, data, plan, week, settings.unit, ROUND_KG) })),
+  }));
+  const all = rows.flatMap((r) => r.parts);
+  const hasLoad = all.some((p) => p.load);
+  const hasExtra = all.some((p) => p.extra);
+  return (
+    <>
+      {rows.map(({ e, parts }, i) => (
+        <View
+          key={e.id}
+          style={{
+            flexDirection: narrow ? 'column' : 'row',
+            gap: narrow ? 4 : 12,
+            paddingVertical: 10,
+            borderTopWidth: i ? 1 : 0,
+            borderTopColor: colors.border,
+          }}
+        >
+          <T style={[{ fontWeight: '700' }, !narrow && { flex: 1 }]}>
+            {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
+          </T>
+          <View style={{ gap: 4, maxWidth: narrow ? undefined : '62%' }}>
+            {parts.map((p) => (
+              <Row key={p.id} gap={16} style={{ alignItems: 'baseline', justifyContent: narrow ? 'flex-start' : 'flex-end' }}>
+                <T tabular muted style={{ minWidth: 40 }}>
+                  {p.base}
+                </T>
+                {hasLoad && (
+                  <T tabular color={colors.support} style={{ fontFamily: FONTS.bold, minWidth: 54, textAlign: 'right' }}>
+                    {p.load ?? ''}
+                  </T>
+                )}
+                {hasExtra && (
+                  <T v="caption" tabular muted style={{ minWidth: 42, textAlign: 'right' }}>
+                    {p.extra ?? ''}
+                  </T>
+                )}
+              </Row>
+            ))}
+            {e.note ? (
+              <T v="small" muted style={{ textAlign: narrow ? 'left' : 'right' }}>
+                {e.note}
+              </T>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </>
   );
 }

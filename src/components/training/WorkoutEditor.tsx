@@ -7,7 +7,7 @@ import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
 import { undoToast } from '../../lib/dialog';
 import { firstSet, isLogged, withResult } from '../../lib/training';
-import type { LoggedExercise } from '../../lib/types';
+import type { LoggedExercise, LoggedSet } from '../../lib/types';
 import { formatNumber, formatWeight } from '../../lib/units';
 import { adjustUndone, exerciseSuggestion, heavier, lowReadiness } from '../../lib/suggest';
 import { radius, rounded } from '../../lib/theme';
@@ -30,6 +30,7 @@ export function WorkoutEditor({
   onSetDone,
   suggestDate,
   focus,
+  percentOf,
 }: {
   exercises: LoggedExercise[];
   onChange: (ex: LoggedExercise[]) => void;
@@ -38,11 +39,14 @@ export function WorkoutEditor({
   suggestDate?: string;
   /** probíhající trénink: aktuální série se zvýrazní a hotové ustoupí do pozadí */
   focus?: boolean;
+  /** z kolika procent maxima váha nástupu vznikla */
+  percentOf?: (e: LoggedExercise, s: LoggedSet) => number | null;
 }) {
   const { t, colors, settings, tap } = useSettings();
   const { data } = useTraining();
   // na nejmenších telefonech by se váha vedle dvou koleček zalomila, tužka ustoupí
-  const narrow = useWindowDimensions().width < 360;
+  const { width } = useWindowDimensions();
+  const narrow = width < 360;
   const [edit, setEdit] = useState<{ exId: string; i: number } | null>(null);
   const [picker, setPicker] = useState(false);
   const [swap, setSwap] = useState<LoggedExercise | null>(null);
@@ -139,7 +143,13 @@ export function WorkoutEditor({
                     />
                   )}
                   {focus && doneCount < e.sets.length && swapsFor(e.exerciseId, used).length > 0 && (
-                    <IconButton name="swap-horizontal" size={20} color={colors.textMuted} label={`${t('care.swap')}: ${name}`} onPress={() => setSwap(e)} />
+                    <IconButton
+                      name="swap-horizontal"
+                      size={20}
+                      color={colors.textMuted}
+                      label={`${t('care.swap')}: ${name}`}
+                      onPress={() => setSwap(e)}
+                    />
                   )}
                   <IconButton
                     name="trash-outline"
@@ -193,47 +203,57 @@ export function WorkoutEditor({
                       );
                     })()
                   : null}
-                {e.sets.map((s, i) => (
-                  <SetRow
-                    key={keys[i]}
-                    dim={!!focus && isLogged(s)}
-                    current={current?.exId === e.id && current.i === i}
-                    ring={colors.primary}
-                    style={[
-                      styles.setRow,
-                      { backgroundColor: s.done ? colors.primarySoft : colors.bg, borderColor: colors.border },
-                    ]}
-                  >
-                    <T v="small" muted style={{ width: narrow ? 18 : 26 }}>
-                      {i + 1}.
-                    </T>
-                    <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => setEdit({ exId: e.id, i })}>
-                      <Row gap={8}>
-                        <T v="h3" muted={s.failed} style={s.failed && styles.struck}>
-                          {s.kg ? `${s.reps} ×` : `${s.reps}×`}
-                        </T>
-                        {s.kg > 0 && (
-                          <T v="h3" color={s.failed ? colors.textMuted : colors.primaryText} style={s.failed && styles.struck}>
-                            {formatWeight(s.kg, settings.unit)}
+                {e.sets.map((s, i) => {
+                  const pct = s.kg ? (percentOf?.(e, s) ?? null) : null;
+                  return (
+                    <SetRow
+                      key={keys[i]}
+                      dim={!!focus && isLogged(s)}
+                      current={current?.exId === e.id && current.i === i}
+                      ring={colors.primary}
+                      style={[
+                        styles.setRow,
+                        { backgroundColor: s.done ? colors.primarySoft : colors.bg, borderColor: colors.border },
+                      ]}
+                    >
+                      <T v="small" muted style={{ width: narrow ? 18 : 26 }}>
+                        {i + 1}.
+                      </T>
+                      <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => setEdit({ exId: e.id, i })}>
+                        <Row gap={8} style={{ flexWrap: 'wrap', rowGap: 0 }}>
+                          <T v="h3" muted={s.failed} style={s.failed && styles.struck}>
+                            {s.kg ? `${s.reps} ×` : `${s.reps}×`}
                           </T>
-                        )}
-                        {!narrow && <Ionicons name="create-outline" size={14} color={colors.textMuted} />}
-                      </Row>
-                    </Pressable>
-                    <SetCheck
-                      kind="failed"
-                      on={!!s.failed}
-                      label={`${t('tr.failed')} ${i + 1}`}
-                      onToggle={() => mark(e.id, i, 'failed')}
-                    />
-                    <SetCheck
-                      kind="done"
-                      on={s.done}
-                      label={`${t('tr.succeeded')} ${i + 1}`}
-                      onToggle={() => mark(e.id, i, 'done')}
-                    />
-                  </SetRow>
-                ))}
+                          {s.kg > 0 && (
+                            <T v="h3" color={s.failed ? colors.textMuted : colors.primaryText} style={s.failed && styles.struck}>
+                              {formatWeight(s.kg, settings.unit)}
+                            </T>
+                          )}
+                          {pct !== null && (
+                            <T v="caption" tabular muted numberOfLines={1}>
+                              {`(${formatNumber(pct)} %)`}
+                            </T>
+                          )}
+                          {!narrow && (pct === null || width >= 400) && (
+                            <Ionicons name="create-outline" size={14} color={colors.textMuted} />
+                          )}
+                        </Row>
+                      </Pressable>
+                      <SetCheck
+                        kind="failed"
+                        on={!!s.failed}
+                        label={`${t('tr.failed')} ${i + 1}`}
+                        onToggle={() => mark(e.id, i, 'failed')}
+                      />
+                      <SetCheck
+                        kind="done"
+                        on={s.done}
+                        label={`${t('tr.succeeded')} ${i + 1}`}
+                        onToggle={() => mark(e.id, i, 'done')}
+                      />
+                    </SetRow>
+                  );
+                })}
                 <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
                   <Button
                     small

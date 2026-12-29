@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { buildTailored, type TailorAnswers } from '../src/lib/tailor';
 import { routineScheme } from '../src/data/warmupDrills';
-import { effectivePercent, fillMissingWeights, newPlan, missingMaxes, planFinished, planWeek, schemeAt, workoutFromDay } from '../src/lib/training';
+import { effectivePercent, fillMissingWeights, newPlan, missingMaxes, planFinished, plannedPct, planWeek, schemeAt, workoutFromDay } from '../src/lib/training';
 import { EMPTY_TRAINING } from '../src/lib/training';
 import type { TrainingPlan } from '../src/lib/types';
 
@@ -71,4 +71,36 @@ describe('Chybějící maxima', () => {
 
 test('rozpis položky rozcvičky nikdy nekončí křížkem', () => {
   expect([routineScheme(1, 1, 'cs'), routineScheme(2, 1, 'cs'), routineScheme(2, 10, 'cs')]).toEqual(['', '2 nástupy', '2 × 10']);
+});
+
+describe('Procenta u nástupu v probíhajícím tréninku', () => {
+  const day = {
+    id: 'd',
+    name: 'Trh',
+    weekdays: [0],
+    exercises: [
+      {
+        id: 'e',
+        exerciseId: 'snatch',
+        schemes: [
+          { id: 'a', sets: 2, reps: 2, load: pct(75) },
+          { id: 'b', sets: 1, reps: 1, load: pct(80) },
+        ],
+      },
+      { id: 'f', exerciseId: 'back_squat', schemes: [{ id: 'c', sets: 1, reps: 5, load: { type: 'kg' as const, value: 60 } }] },
+    ],
+  };
+  const p = plan({ weeks: 4, weeklyIncrementPct: 2.5, days: [day] });
+  const data = { ...EMPTY_TRAINING, maxes: { snatch: 80 } };
+  const of = (exerciseId: string, reps: number, kg: number, date = monday) =>
+    plannedPct({ exerciseId }, { reps, kg }, day, p, data, 1, date);
+
+  test('ukáže procento, ze kterého váha vznikla, i v dalším týdnu', () => {
+    expect([of('snatch', 2, 60), of('snatch', 1, 64)]).toEqual([75, 80]);
+    expect(of('snatch', 2, 62, new Date('2026-11-09T12:00:00'))).toBe(77.5);
+  });
+
+  test('změněná váha a váha zadaná v kilech procento nemají', () => {
+    expect([of('snatch', 2, 61), of('back_squat', 5, 60)]).toEqual([null, null]);
+  });
 });

@@ -209,6 +209,25 @@ export function workoutFromDay(
   return day.accessories ? [...main, ...routineExercises(day.accessories)] : main;
 }
 
+/** Kolik procent maxima je váha nástupu podle plánu. Když si ji člověk změní, už z procent není a vrátí null. */
+export function plannedPct(
+  e: Pick<LoggedExercise, 'exerciseId' | 'customName'>,
+  set: Pick<LoggedSet, 'reps' | 'kg'>,
+  day: PlanDay,
+  plan: TrainingPlan,
+  data: Pick<TrainingData, 'maxes'>,
+  roundingKg: number,
+  date: Date,
+): number | null {
+  const week = planWeek(plan, date);
+  const same = day.exercises
+    .filter((x) => x.exerciseId === e.exerciseId && x.customName === e.customName)
+    .flatMap((x) => x.schemes)
+    .filter((s) => s.load.type === 'percent' && schemeKg(s, data.maxes, plan, week, roundingKg) === set.kg)
+    .map((s) => schemeAt(s, plan, week));
+  return (same.find((s) => s.reps === set.reps) ?? same[0])?.pct ?? null;
+}
+
 /** Poslední použitá váha u cviku (pro předvyplnění). */
 export function lastWeightFor(data: TrainingData, exerciseId: string, reps?: number) {
   const logs = [...data.logs].sort((a, b) => b.date.localeCompare(a.date));
