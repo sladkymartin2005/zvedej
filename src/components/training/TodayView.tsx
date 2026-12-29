@@ -8,6 +8,7 @@ import { dayTitle, formatDate, parseISODate, weekdayMon0 } from '../../lib/date'
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
+import { canShorten, shortened } from '../../lib/planCare';
 import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, missingMaxes, planFinished, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
 import type { AssignedPlan, MyCoach, PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
@@ -20,6 +21,7 @@ import { ChipScroller } from '../ChipScroller';
 import { Banner, Button, Card, Chip, Columns, ProgressBar, Row, T } from '../ui';
 import { DayExercises } from './DayExercises';
 import { schemeLabel } from './format';
+import { PlanCareCard } from './PlanCareCard';
 import { MissingMaxes } from './MissingMaxes';
 import { useColumns, useIsDesktop } from '../../lib/layout';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
@@ -80,20 +82,23 @@ export function TodayView() {
     setEditing(false);
   };
 
-  const start = (p: TrainingPlan | null, d: PlanDay | null) => {
+  const start = (p: TrainingPlan | null, d: PlanDay | null, short = false) => {
     if (active) return router.push('/workout');
     training.startWorkout({
       date: today,
       planId: p?.id ?? null,
       dayId: d?.id ?? null,
       title: d ? label(d) : t('tr.freeWorkout'),
-      exercises: p && d ? workoutFromDay(d, p, data, ROUND_KG, now) : [],
-      warmup: d?.warmup ? { name: d.warmup.name, items: copyRoutine(d.warmup).items, done: [] } : null,
+      exercises: short ? shortened(planned) : p && d ? workoutFromDay(d, p, data, ROUND_KG, now) : [],
+      warmup: d?.warmup && !short ? { name: d.warmup.name, items: copyRoutine(d.warmup).items, done: [] } : null,
       // volný trénink: nejdřív se přidají cviky, čas se spustí až tlačítkem „Začít trénink“
       notStarted: !d,
     });
     router.push('/workout');
   };
+
+  // odhad délky dne; krátká verze nechá hlavní cviky
+  const planned = plan && day ? workoutFromDay(day, plan, data, ROUND_KG, now) : [];
 
   const dateText = dayTitle(today, locale);
   const isToday = !!todayDay && day?.id === todayDay.id;
@@ -146,6 +151,8 @@ export function TodayView() {
                 </Row>
               </Card>
             )}
+
+            {!active && <PlanCareCard today={today} name={label} onDay={pickDay} />}
 
             {/* 2) hlavní akce: bez plánu → vytvořit plán, s plánem → dnešní trénink */}
             {!plan ? (
@@ -305,6 +312,9 @@ export function TodayView() {
                         desktop && { alignSelf: 'flex-start', minWidth: 260 },
                       ]}
                     />
+                    {!active && !editing && canShorten(planned) && (
+                      <Button kind="ghost" small icon="time-outline" title={t('care.short')} onPress={() => start(plan, day, true)} />
+                    )}
                   </>
                 ) : doneCard ? (
                   <View style={{ gap: 12, paddingVertical: 4 }}>
@@ -353,14 +363,8 @@ export function TodayView() {
 
             {/* plán s procenty bez maxim: jinak by v tréninku byly samé nuly */}
             {plan && day && !active && <MissingMaxes lifts={missingMaxes(day, data.maxes)} />}
-            {plan && planFinished(plan, now) && (
-              <Notice
-                icon="flag"
-                color={colors.primaryText}
-                title={t('tr.planDone')}
-                sub={t('tr.planDoneSub')}
-                onPress={() => router.push('/tailored')}
-              />
+            {plan?.fromCoach && planFinished(plan, now) && (
+              <Notice icon="flag" color={colors.primaryText} title={t('tr.planDone')} sub={t('tr.planDoneSub')} onPress={() => router.push('/tailored')} />
             )}
 
             {/* 3) upozornění (trenér, účet) – jen když nějaké jsou */}

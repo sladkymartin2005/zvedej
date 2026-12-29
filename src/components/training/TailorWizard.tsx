@@ -6,9 +6,9 @@ import { exerciseName } from '../../data/exercises';
 import { PLAN_NOTES, readNote, toggleNote, type NoteId } from '../../data/planNotes';
 import { getProblem, problemText } from '../../data/problems';
 import { routineScheme } from '../../data/warmupDrills';
-import { ageGroupLabel, categoryForBodyweight, competitionAge, formatCategory, suggestAgeGroup } from '../../lib/categories';
+import { competitionAge } from '../../lib/categories';
 import { nextGoing } from '../../lib/countdown';
-import { formatDate, todayISO, weeksBetween } from '../../lib/date';
+import { addDays, formatDate, parseISODate, startOfWeek, toISODate, todayISO, weeksBetween } from '../../lib/date';
 import { confirm } from '../../lib/dialog';
 import { plural, pluralWord, type TKey } from '../../lib/i18n';
 import { useBottomInset, useTopInset } from '../../lib/insets';
@@ -18,6 +18,7 @@ import {
   asksMaxes,
   asksWeak,
   dayLimit,
+  goalName,
   MEET_WEEKS,
   notesFor,
   suggestWeak,
@@ -34,7 +35,7 @@ import {
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, newPlan } from '../../lib/training';
 import type { Gender } from '../../lib/types';
-import { formatNumber, formatWeight, parseNum, ROUND_KG, toDisplay, toStoredKg } from '../../lib/units';
+import { formatNumber, parseNum, ROUND_KG, toDisplay, toStoredKg } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
@@ -92,7 +93,6 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const level = goal === 'basics' ? 'new' : levelPick;
   const [gender, setGender] = useState<Gender | null>(profile?.gender ?? null);
   const [age, setAge] = useState(profile?.birthYear ? String(competitionAge(profile.birthYear)) : '');
-  const [height, setHeight] = useState('');
   const [weight, setWeight] = useState(shown(profile?.bodyweight));
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [minutes, setMinutes] = useState<SessionMinutes>(60);
@@ -128,7 +128,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const kgMaxes = Object.fromEntries(MAXES.map((id) => [id, stored(maxes[id])]).filter(([, v]) => v)) as Record<string, number>;
   const hint = suggestWeak(kgMaxes, gender ?? undefined);
   const weak = weakPick ?? (hint ? [hint] : []);
-  const body = { age: parseNum(age) ?? 0, heightCm: parseNum(height) ?? 0, weightKg: stored(weight) };
+  const body = { age: parseNum(age) ?? 0, heightCm: 0, weightKg: stored(weight) };
   const bodyOk = !!gender && validBody(body);
   const [minDays, maxDays] = dayLimit(goal ?? 'total', level ?? 'mid');
 
@@ -137,9 +137,11 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const typed = readNote(noteText, allowed);
   const notes = typed.found.reduce((x, id) => (x.includes(id) ? x : toggleNote(x, id)), notesPick.filter((id) => allowed.includes(id)));
 
+  // bez vybraného závodu se počítá se sobotou toho týdne
+  const meetDate = meet && weeksToMeet === goingWeeks ? meet.date : toISODate(addDays(startOfWeek(parseISODate(today)), weeksToMeet * 7 + 5));
   const answers: TailorAnswers | null =
     goal && level && gender && bodyOk
-      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, load, stage: stage ?? 1, pause: pause ?? 'month', maxes: { ...training.data.maxes, ...kgMaxes }, weak, notes, noteText }
+      ? { goal, level, gender, ...body, weekdays, minutes, weeksToMeet, load, stage: stage ?? 1, pause: pause ?? 'month', meetDate: goal === 'competition' ? meetDate : undefined, maxes: { ...training.data.maxes, ...kgMaxes }, weak, notes, noteText }
       : null;
 
   const ready: Record<Step, boolean> = {
@@ -173,13 +175,11 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
     if (start && current && !(await confirm(t('tm.replaceQ', { name: current.name }), { ok: t('common.yes'), cancel: t('common.cancel') })))
       return;
     for (const id of MAXES) if (kgMaxes[id] && steps.includes('maxes') && maxes[id] !== shown(training.data.maxes[id])) training.setMax(id, kgMaxes[id]);
-    const plan = newPlan({ ...built.plan, startDate: built.startDate, status: 'draft' });
+    const plan = newPlan({ ...built.plan, tailor: answers ?? undefined, startDate: built.startDate, status: 'draft' });
     training.savePlan(plan);
     const saved = start && training.activatePlan(plan.id, built.startDate);
     onDone(plan.id, start, saved);
   };
-
-  const group = suggestAgeGroup(body.age ? new Date().getFullYear() - body.age : null);
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -205,7 +205,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
           {step === 'goal' && (
             <>
-              <Question title={t('tm.goalQ')} sub={t('tm.goalSub')} />
+              <Question title={t('tm.goalQ')} />
               {GOALS.map((group) => (
                 <View key={group.title} style={{ gap: 12, marginBottom: 12 }}>
                   <T v="h3">{t(group.title)}</T>
@@ -223,7 +223,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
 
           {step === 'meet' && (
             <>
-              <Question title={t('tm.meetQ')} sub={t('tm.meetSub')} />
+              <Question title={t('tm.meetQ')} />
                 <View style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 4 }}>
                   <Row style={{ justifyContent: 'space-between' }} gap={12}>
                     <T v="h3" style={{ flex: 1 }}>
@@ -235,29 +235,27 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                     </T>
                     <StepButton icon="add" label={t('tm.later')} onPress={() => setWeeksToMeet((n) => Math.min(MEET_WEEKS[1], n + 1))} />
                   </Row>
-                  <T v="small" muted>
-                    {meet && weeksToMeet === goingWeeks
-                      ? `${meet.title}, ${formatDate(meet.date, locale)}`
-                      : weeksToMeet === MEET_WEEKS[1]
-                        ? t('tm.meetFar')
-                        : t('tm.meetHint')}
-                  </T>
+                  {meet && weeksToMeet === goingWeeks ? (
+                    <T v="small" muted>
+                      {`${meet.title}, ${formatDate(meet.date, locale)}`}
+                    </T>
+                  ) : null}
                 </View>
             </>
           )}
 
           {step === 'stage' && (
             <>
-              <Question title={t('tm.stageQ')} sub={t('tm.stageSub')} />
+              <Question title={t('tm.stageQ')} />
               {STAGES.map((n) => (
-                <Option key={n} on={stage === n} title={t(`tm.stage.${n}` as TKey)} sub={t(`tm.stage.${n}.sub` as TKey)} onPress={() => setStage(n)} />
+                <Option key={n} on={stage === n} title={t(`tm.stage.${n}` as TKey)} onPress={() => setStage(n)} />
               ))}
             </>
           )}
 
           {step === 'pause' && (
             <>
-              <Question title={t('tm.pauseQ')} sub={t('tm.pauseSub')} />
+              <Question title={t('tm.pauseQ')} />
               {PAUSES.map((x) => (
                 <Option key={x} on={pause === x} title={t(`tm.pause.${x}` as TKey)} onPress={() => setPause(x)} />
               ))}
@@ -266,7 +264,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
 
           {step === 'level' && (
             <>
-              <Question title={t(goal === 'comeback' ? 'tm.levelBackQ' : 'tm.levelQ')} sub={t('tm.levelSub')} />
+              <Question title={t(goal === 'comeback' ? 'tm.levelBackQ' : 'tm.levelQ')} />
               {LEVELS.map((l) => (
                 <Option key={l} on={level === l} title={t(`tm.level.${l}` as TKey)} onPress={() => pickLevel(l)} />
               ))}
@@ -275,7 +273,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
 
           {step === 'body' && (
             <>
-              <Question title={t('tm.bodyQ')} sub={t('tm.bodySub')} />
+              <Question title={t('tm.bodyQ')} />
               <Row gap={12}>
                 {(['F', 'M'] as Gender[]).map((g) => (
                   <Tile key={g} on={gender === g} icon={g === 'F' ? 'female' : 'male'} title={t(`tm.gender.${g}` as TKey)} onPress={() => setGender(g)} />
@@ -283,44 +281,29 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
               </Row>
               <Row gap={12} style={{ alignItems: 'flex-start', marginTop: 4 }}>
                 <BigField label={t('tm.age')} unit={t('tm.years')} value={age} onChange={setAge} max={2} />
-                <BigField label={t('tm.height')} unit="cm" value={height} onChange={setHeight} max={3} />
                 <BigField label={t('tm.weight')} unit={unit} value={weight} onChange={setWeight} max={5} decimal />
               </Row>
               {body.age > 0 && age.length === 2 && body.age < AGE_RANGE[0] ? (
                 <Banner icon="information-circle-outline" text={t('tm.tooYoung')} />
-              ) : bodyOk && gender ? (
-                <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.lg), padding: 16, gap: 2, marginTop: 4 }}>
-                  <T v="small" color="rgba(255,255,255,0.8)">
-                    {t('tm.category')}
-                  </T>
-                  <T color={FLAG.white} style={{ fontFamily: FONTS.black, fontSize: 24, lineHeight: 30 }}>
-                    {formatCategory(categoryForBodyweight(gender, group, body.weightKg))}
-                  </T>
-                  <T v="small" color="rgba(255,255,255,0.8)">
-                    {ageGroupLabel(group, gender, settings.lang)}
-                  </T>
-                </View>
-              ) : height && !bodyOk && gender && validBody({ ...body, heightCm: 0 }) ? (
-                <Banner icon="information-circle-outline" text={t('tm.checkHeight')} />
               ) : null}
             </>
           )}
 
           {step === 'days' && (
             <>
-              <Question title={t('tm.daysQ')} sub={t('tm.daysSub')} />
+              <Question title={t('tm.daysQ')} />
               <Row gap={6}>
                 {[0, 1, 2, 3, 4, 5, 6].map((w) => (
                   <Chip key={w} fill label={t(`tr.weekday.${w}` as TKey)} on={weekdays.includes(w)} onPress={() => toggleDay(w)} />
                 ))}
               </Row>
-              <T v="small" muted>
-                {weekdays.length < minDays
-                  ? t(minDays === 1 ? 'tm.dayMin' : 'tm.daysMin')
-                  : weekdays.length >= maxDays
-                    ? t(maxDays === 3 ? 'tm.daysMax.few' : goal === 'comeback' ? 'tm.daysMax.comeback' : (`tm.daysMax.${level ?? 'mid'}` as TKey))
-                    : t('tm.perWeek', { n: weekdays.length })}
-              </T>
+              {weekdays.length < minDays || weekdays.length >= maxDays ? (
+                <T v="small" muted>
+                  {weekdays.length < minDays
+                    ? t(minDays === 1 ? 'tm.dayMin' : 'tm.daysMin')
+                    : t('tm.daysMax', { n: maxDays })}
+                </T>
+              ) : null}
               <T v="h2" style={{ marginTop: 16 }}>
                 {t('tm.timeQ')}
               </T>
@@ -329,17 +312,14 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                   <NumberTile key={m} on={minutes === m} value={m} label={pluralWord(settings.lang, 'minute', m)} onPress={() => setMinutes(m)} />
                 ))}
               </Row>
-              <T v="small" muted>
-                {t(`tm.time.${minutes}` as TKey)}
-              </T>
             </>
           )}
 
           {step === 'load' && (
             <>
-              <Question title={t('tm.loadQ')} sub={t('tm.loadSub')} />
+              <Question title={t('tm.loadQ')} />
               {LOADS.map((x) => (
-                <Option key={x} on={load === x} title={t(`tm.load.${x}` as TKey)} sub={t(`tm.load.${x}.sub` as TKey)} onPress={() => setLoad(x)} />
+                <Option key={x} on={load === x} title={t(`tm.load.${x}` as TKey)} onPress={() => setLoad(x)} />
               ))}
             </>
           )}
@@ -364,9 +344,6 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                   />
                 </Row>
               ))}
-              <T v="small" muted>
-                {t('tm.maxNone')}
-              </T>
             </>
           )}
 
@@ -382,7 +359,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
 
           {step === 'notes' && (
             <>
-              <Question title={t('tm.notesQ')} sub={t('tm.notesSub')} />
+              <Question title={t('tm.notesQ')} />
               {PLAN_NOTES.map((g) => (
                 <View key={g.title} style={{ gap: 10, marginBottom: 8 }}>
                   <T v="h3">{t(g.title)}</T>
@@ -454,6 +431,7 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
   // sestaví se jednou, ať se id cviků nemění při každém překreslení
   const [built] = useState(() => buildTailored(answers, settings.lang));
   const { plan } = built;
+  const [why, setWhy] = useState(false);
   const longest = Math.max(...built.minutes);
   const shortest = Math.min(...built.minutes);
   const withMaxes = useMemo(() => ({ ...data, maxes: answers.maxes }), [data, answers.maxes]);
@@ -463,19 +441,8 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
     <>
       <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.xl), padding: 20, gap: 16 }}>
         <View style={{ gap: 4 }}>
-          <T color="rgba(255,255,255,0.8)" v="small">
-            {t('tm.resultEyebrow')}
-          </T>
           <T color={FLAG.white} style={{ fontFamily: FONTS.black, fontSize: 28, lineHeight: 34 }}>
             {plan.name}
-          </T>
-          <T color="rgba(255,255,255,0.8)" v="small">
-            {[
-              t(`tm.gender.${answers.gender}` as TKey),
-              `${answers.age} ${t('tm.years')}`,
-              ...(answers.heightCm ? [`${answers.heightCm} cm`] : []),
-              formatWeight(answers.weightKg, settings.unit),
-            ].join(', ')}
           </T>
         </View>
         <Row gap={12} style={{ alignItems: 'flex-start' }}>
@@ -493,33 +460,27 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
         style={{ minHeight: 56, ...rounded(radius.md) }}
       />
 
-      <T v="h2" style={{ marginTop: 12 }}>
-        {t('tm.why')}
-      </T>
-      <View style={{ gap: 16 }}>
-        {built.reasons.map((r) => (
-          <Row key={r.title} gap={12} style={{ alignItems: 'flex-start' }}>
-            <View style={{ width: 40, height: 40, ...rounded(radius.md), backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={r.icon} size={20} color={colors.support} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="h3">{r.title}</T>
-              <T v="small" muted>
-                {r.text}
+      {built.roadmap && (
+        <View style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 10 }}>
+          {built.roadmap.map((b, i) => (
+            <Row key={b.start} gap={12}>
+              <T v="small" muted style={[{ minWidth: 52 }, TABULAR]}>
+                {formatDate(b.start, locale, { day: 'numeric', month: 'numeric' })}
               </T>
-            </View>
-          </Row>
-        ))}
-      </View>
-
-      {built.weekPcts.length > 1 && <WeekBars pcts={built.weekPcts} rising={answers.goal === 'comeback'} />}
+              <T style={{ flex: 1, fontFamily: i ? FONTS.semi : FONTS.black }} color={colors.title}>
+                {goalName(settings.lang, b.goal)}
+              </T>
+              <T v="small" muted>
+                {plural(settings.lang, 'week', b.weeks)}
+              </T>
+            </Row>
+          ))}
+        </View>
+      )}
 
       {plan.days[0]?.warmup && (
         <View style={{ gap: 10, marginTop: 12 }}>
           <T v="h2">{plan.days[0].warmup.name}</T>
-          <T v="small" muted>
-            {t('tm.warmupSub')}
-          </T>
           <View style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 10 }}>
             {plan.days[0].warmup.items.map((it) => (
               <Row key={it.id} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }} gap={12}>
@@ -573,6 +534,36 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
         </View>
       ))}
       {plan.note ? <Banner icon="information-circle-outline" text={plan.note} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={why}
+        onPress={() => setWhy(!why)}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 }}
+      >
+        <T v="h3">{t('tm.why')}</T>
+        <Ionicons name={why ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
+      </Pressable>
+      {why && (
+        <>
+      <View style={{ gap: 16 }}>
+        {built.reasons.map((r) => (
+          <Row key={r.title} gap={12} style={{ alignItems: 'flex-start' }}>
+            <View style={{ width: 40, height: 40, ...rounded(radius.md), backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={r.icon} size={20} color={colors.support} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="h3">{r.title}</T>
+              <T v="small" muted>
+                {r.text}
+              </T>
+            </View>
+          </Row>
+        ))}
+      </View>
+
+      {built.weekPcts.length > 1 && <WeekBars pcts={built.weekPcts} rising={answers.goal === 'comeback'} />}
+        </>
+      )}
       <Button kind="secondary" icon="create-outline" title={t('tm.customize')} onPress={() => onUse(built, false)} />
       <T v="small" muted style={{ textAlign: 'center' }}>
         {t('tm.disclaimer')}
@@ -619,23 +610,20 @@ function WeekBars({ pcts, rising }: { pcts: number[]; rising: boolean }) {
           );
         })}
       </Row>
-      <T v="small" muted>
-        {t(rising ? 'tm.weeksBackSub' : 'tm.weeksSub')}
-      </T>
     </View>
   );
 }
 
 /* --------------------------------- otázky --------------------------------- */
 
-function Question({ title, sub }: { title: string; sub: string }) {
+function Question({ title, sub }: { title: string; sub?: string }) {
   const { colors } = useSettings();
   return (
     <View style={{ gap: 6, marginBottom: 8 }}>
       <T color={colors.title} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black }}>
         {title}
       </T>
-      <T muted>{sub}</T>
+      {sub ? <T muted>{sub}</T> : null}
     </View>
   );
 }

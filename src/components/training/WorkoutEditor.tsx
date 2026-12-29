@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { exerciseName } from '../../data/exercises';
+import { swapsFor } from '../../data/swaps';
 import { useUndoRemove } from '../../hooks/useUndoRemove';
 import { uid } from '../../lib/id';
 import { undoToast } from '../../lib/dialog';
@@ -20,6 +21,7 @@ import { FADE, GlideView, type Track } from '../GlideView';
 import { Button, Card, IconButton, Row, T } from '../ui';
 import { ExercisePicker } from './ExercisePicker';
 import { SetSheet } from './SchemeSheet';
+import { SwapSheet } from './SwapSheet';
 import { HitArea } from '../HitArea';
 
 export function WorkoutEditor({
@@ -43,6 +45,8 @@ export function WorkoutEditor({
   const narrow = useWindowDimensions().width < 360;
   const [edit, setEdit] = useState<{ exId: string; i: number } | null>(null);
   const [picker, setPicker] = useState(false);
+  const [swap, setSwap] = useState<LoggedExercise | null>(null);
+  const used = exercises.map((e) => e.exerciseId);
   // návrhy, které uživatel použil nebo zavřel
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
   const [rowKeys] = useState(() => new RowKeys());
@@ -133,6 +137,9 @@ export function WorkoutEditor({
                         patchEx(e.id, (x) => ({ ...x, sets: x.sets.map((st) => (isLogged(st) ? st : withResult(st, 'done'))) }));
                       }}
                     />
+                  )}
+                  {focus && doneCount < e.sets.length && swapsFor(e.exerciseId, used).length > 0 && (
+                    <IconButton name="swap-horizontal" size={20} color={colors.textMuted} label={`${t('care.swap')}: ${name}`} onPress={() => setSwap(e)} />
                   )}
                   <IconButton
                     name="trash-outline"
@@ -258,6 +265,12 @@ export function WorkoutEditor({
         <Button kind="secondary" icon="add" title={t('tr.addExercise')} onPress={() => setPicker(true)} />
       </AnimatedRows>
 
+      <SwapSheet
+        exercise={swap}
+        used={used}
+        onClose={() => setSwap(null)}
+        onPick={(next) => swap && onChange(exercises.flatMap((e) => (e.id === swap.id ? next : [e])))}
+      />
       <ExercisePicker
         visible={picker}
         onClose={() => setPicker(false)}

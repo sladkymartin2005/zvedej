@@ -109,13 +109,13 @@ export function effectiveSets(sets: number, plan: TrainingPlan | null, week: num
   return plan?.lastWeekSets && plan.weeks && week >= plan.weeks ? Math.max(1, Math.round(sets * plan.lastWeekSets)) : sets;
 }
 
-/** Předpis nástupů, jak platí v daném týdnu plánu (týdenní progrese, vlastní hodnoty po týdnech, lehčí týden). */
 /** Poslední trénink dne podle tohoto plánu. Trénink podle jiného plánu nový plán za hotový nepovažuje. */
 export function doneForDate(data: TrainingData, plan: TrainingPlan | null, date = todayISO()) {
   const log = logForDate(data, date);
   return log && plan && log.planId && log.planId !== plan.id && plan.startDate === date ? null : log;
 }
 
+/** Předpis nástupů, jak platí v daném týdnu plánu (týdenní progrese, vlastní hodnoty po týdnech, lehčí týden). */
 export function schemeAt(s: SetScheme, plan: TrainingPlan | null, week: number) {
   const w = plan?.weeks ? Math.min(week, plan.weeks) : week;
   const row = s.byWeek?.[Math.min(w, s.byWeek.length) - 1];
@@ -395,11 +395,15 @@ export function continuedPlan(p: TrainingPlan, startISO: string): TrainingPlan {
           const fromRpe = done ? (rest?.[0]?.rpe ?? 0) : 0;
           return {
             ...s,
-            ...(rest ? { byWeek: rest.map((r) => ({
+            ...(rest
+              ? {
+                  byWeek: rest.map((r) => ({
                     ...r,
                     ...(from ? { pct: (r.pct ?? 0) - from } : {}),
                     ...(fromRpe ? { rpe: (r.rpe ?? 0) - fromRpe } : {}),
-                  })) } : {}),
+                  })),
+                }
+              : {}),
             load:
               s.load.type === 'percent'
                 ? { ...s.load, value: Math.round((s.load.value + shift + from) * 100) / 100 }
@@ -662,4 +666,10 @@ export function routineExercises(r: Routine): LoggedExercise[] {
 /** Kopie šablony s novými id (do plánu nebo do tréninku). */
 export function copyRoutine(r: Routine): Routine {
   return { ...r, items: r.items.map((it) => ({ ...it, id: uid('ri') })) };
+}
+
+/** Plán pro svěřence: osobní odpovědi trenéra (věk, váha, poznámky) do něj nepatří. */
+export function planToShare(p: TrainingPlan): TrainingPlan {
+  const { tailor: _t, block: _b, caredAt: _c, tunedAt: _u, ...rest } = p;
+  return rest;
 }
