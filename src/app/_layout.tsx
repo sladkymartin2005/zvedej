@@ -133,8 +133,6 @@ function App() {
                 <Stack.Screen name="plans" />
                 <Stack.Screen name="tailored" />
                 <Stack.Screen name="block" />
-                <Stack.Screen name="tool/[id]" />
-                <Stack.Screen name="routines" />
                 <Stack.Screen name="help" />
                 <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
                 <Stack.Screen name="friends" />

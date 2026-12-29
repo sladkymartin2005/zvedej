@@ -36,7 +36,7 @@ Tréninky se můžou měnit každý týden, ale klidně zůstat stejné měsíce
 - **Dnešní trénink** podle dne v týdnu → *Začít trénink* → odškrtáváš série, váhy upravíš kolečkem,
   automaticky naskočí odpočet pauzy.
 - **Deník** po týdnech s tonáží, **zopakování** starého tréninku jedním klepnutím.
-- **Nástroje:** moje maxima, kalkulačka kotoučů (barvy dle IWF), tabulka procent, Sinclairovy body, převod kg ↔ lb.
+- **Nástroje:** moje maxima, kalkulačka kotoučů (barvy dle IWF), tabulka procent, Sinclairovy body, rozcvičky.
 - **Šablony:** Klasika 3× týdně, Vzpírání 4× týdně, Pokročilý 5× týdně.
 - Tréninky fungují **offline** (v posilovně bez signálu) a na pozadí se synchronizují na server.
 

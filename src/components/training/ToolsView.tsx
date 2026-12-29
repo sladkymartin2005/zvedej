@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { sinclairCoefficient, sinclairTotal } from '../../lib/categories';
 import { maxLiftIds } from '../../lib/training';
@@ -12,7 +12,6 @@ import {
   formatNumber,
   formatSinclair,
   formatWeight,
-  kgToLb,
   lbToKg,
   parseNum,
   PLATE_COLORS,
@@ -26,9 +25,10 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { AnimatedRows } from '../AnimatedRows';
 import { SlotNumber } from '../SlotNumber';
-import { Button, Card, Chip, Columns, Field, ListGroup, ListItem, Row, Sheet, T, TABULAR } from '../ui';
+import { Button, Chip, Columns, Field, ListGroup, ListItem, Row, Sheet, T, TABULAR, type IconName } from '../ui';
 import { range, Wheel } from '../WheelPicker';
 import { ExercisePicker } from './ExercisePicker';
+import { Routines } from './Routines';
 
 // váhy se zadávají po celých kilech (žádné půlkilo)
 const KG = range(0, 400, 1);
@@ -186,10 +186,7 @@ export function ToolsView() {
   );
 }
 
-/** Obrazovka `tool/[id]` */
-export const TOOLS = { plates: PlateCalculator, sinclair: SinclairCalc, convert: Converter };
-export const TOOL_NAMES = { plates: 'tr.plateCalc', sinclair: 'tr.sinclair', convert: 'tr.converter' } as const;
-
+/** Pomůcky se rozbalují na místě, člověk zůstane v Nástrojích. */
 function Helpers() {
   const { t } = useSettings();
   return (
@@ -198,12 +195,41 @@ function Helpers() {
         {t('tr.helpers')}
       </T>
       <ListGroup>
-        <ListItem icon="barbell-outline" title={t(TOOL_NAMES.plates)} onPress={() => router.push('/tool/plates')} />
-        <ListItem icon="trophy-outline" title={t(TOOL_NAMES.sinclair)} onPress={() => router.push('/tool/sinclair')} />
-        <ListItem icon="swap-horizontal" title={t(TOOL_NAMES.convert)} onPress={() => router.push('/tool/convert')} />
-        <ListItem icon="body-outline" title={t('rt.title')} onPress={() => router.push('/routines')} />
+        <Helper icon="barbell-outline" title={t('tr.plateCalc')} Body={PlateCalculator} />
+        <Helper icon="trophy-outline" title={t('tr.sinclair')} Body={SinclairCalc} />
+        <Helper icon="body-outline" title={t('rt.title')} Body={Routines} />
       </ListGroup>
     </>
+  );
+}
+
+function Helper({ icon, title, Body }: { icon: IconName; title: string; Body: React.ComponentType }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<React.ComponentRef<typeof View>>(null);
+
+  // rozbalený obsah nesmí zůstat schovaný pod spodní lištou; posouvá se jen svisle (scrollIntoView hne i stránkou do strany)
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web') return;
+    const node = box.current as unknown as HTMLElement | null;
+    let list = node?.parentElement;
+    while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+    if (!node || !list) return;
+    const rect = node.getBoundingClientRect();
+    const view = list.getBoundingClientRect();
+    const hidden = rect.bottom - (Math.min(view.bottom, window.innerHeight) - 110);
+    const by = Math.min(hidden, rect.top - view.top);
+    if (by > 0) list.scrollBy({ top: by, behavior: 'smooth' });
+  }, [open]);
+
+  return (
+    <View ref={box}>
+      <ListItem icon={icon} title={title} expanded={open} onPress={() => setOpen(!open)} />
+      {open && (
+        <View style={{ padding: 16, paddingTop: 4, gap: 8 }}>
+          <Body />
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -400,7 +426,7 @@ function PlateCalculator() {
   const bars = unit === 'kg' ? [20, 15, 10, 5] : [45, 35, 15];
 
   return (
-    <Card>
+    <>
       <Row style={{ justifyContent: 'space-between' }}>
         <T muted>{t('tr.targetWeight')}</T>
         <Button small kind="secondary" title={`${formatNumber(target, 0)} ${unit}`} onPress={() => setPick(true)} />
@@ -441,7 +467,7 @@ function PlateCalculator() {
           </View>
         )}
       </Sheet>
-    </Card>
+    </>
   );
 }
 
@@ -457,7 +483,7 @@ function SinclairCalc() {
   const [edit, setEdit] = useState<'bw' | 'total' | null>(null);
   const coef = sinclairCoefficient(gender, bw);
   return (
-    <Card>
+    <>
       <Row>
         <Chip label={t('pr.male')} on={gender === 'M'} onPress={() => setGender('M')} />
         <Chip label={t('pr.female')} on={gender === 'F'} onPress={() => setGender('F')} />
@@ -489,49 +515,11 @@ function SinclairCalc() {
         onClose={() => setEdit(null)}
         onSave={(kg) => (edit === 'bw' ? setBw(kg) : setTotal(kg))}
       />
-    </Card>
-  );
-}
-
-function Converter() {
-  const [kg, setKg] = useState('100');
-  const [lb, setLb] = useState(formatNumber(kgToLb(100), 1));
-  return (
-    <Card>
-      <Row gap={12}>
-        <Field
-          label="kg"
-          value={kg}
-          keyboardType="decimal-pad"
-          style={{ flex: 1 }}
-          inputStyle={TABULAR}
-          face={<SlotNumber text={kg} height={24} style={styles.converted} />}
-          onChangeText={(s) => {
-            setKg(s);
-            const n = parseNum(s);
-            setLb(n === null ? '' : formatNumber(kgToLb(n), 1));
-          }}
-        />
-        <Field
-          label="lb"
-          value={lb}
-          keyboardType="decimal-pad"
-          style={{ flex: 1 }}
-          inputStyle={TABULAR}
-          face={<SlotNumber text={lb} height={24} style={styles.converted} />}
-          onChangeText={(s) => {
-            setLb(s);
-            const n = parseNum(s);
-            setKg(n === null ? '' : formatNumber(lbToKg(n), 1));
-          }}
-        />
-      </Row>
-    </Card>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  converted: { fontSize: 16, ...TABULAR },
   result: { fontSize: 22, fontFamily: FONTS.black, ...TABULAR },
   barWrap: { height: 124, justifyContent: 'center', overflow: 'hidden' },
   shaft: { position: 'absolute', left: 0, height: 12, borderRadius: 3, top: 56, backgroundColor: '#B8BEC8' },

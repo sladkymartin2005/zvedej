@@ -1015,8 +1015,11 @@ export function ListItem({
   right,
   left,
   wrap,
+  expanded,
 }: {
   icon?: IconName;
+  /** řádek rozbaluje obsah pod sebou: šipka míří dolů nebo nahoru */
+  expanded?: boolean;
   /** dlouhý název (např. prohlášení) se zobrazí celý, bez zkrácení na dva řádky */
   wrap?: boolean;
   /** vlastní prvek vlevo (např. logo klubu) místo ikony */
@@ -1087,7 +1090,13 @@ export function ListItem({
           {...(Platform.OS === 'web' ? ({ activeThumbColor: FLAG.white } as object) : {})}
         />
       )}
-      {onPress && toggle === undefined && <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
+      {onPress && toggle === undefined && (
+        <Ionicons
+          name={expanded === undefined ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={colors.textMuted}
+        />
+      )}
     </Row>
   );
   // řádek s přepínačem jde přepnout klepnutím kamkoli na řádek
@@ -1097,6 +1106,7 @@ export function ListItem({
     <Pressable
       accessibilityRole={toggle !== undefined && !onPress ? 'switch' : 'button'}
       aria-checked={toggle}
+      aria-expanded={expanded}
       onPress={() => {
         tap();
         press();

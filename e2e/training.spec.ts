@@ -795,7 +795,7 @@ test('plán ukáže dny a úprava jednoho dne se uloží sama', async ({ page, b
   await expect(page.getByRole('button', { name: /^Trh technický/ }).getByText('pomalu ze země')).toBeVisible();
 });
 
-test('v dni volna jde odcvičit trénink z jiného dne a pomůcka se otevře ze seznamu', async ({ page, backend }) => {
+test('v dni volna jde odcvičit trénink z jiného dne a pomůcka se rozbalí v Nástrojích', async ({ page, backend }) => {
   seed(backend, planFor([(weekday() + 1) % 7]));
   await login(page);
   await page.goto('./training');
@@ -803,6 +803,12 @@ test('v dni volna jde odcvičit trénink z jiného dne a pomůcka se otevře ze 
   await page.getByRole('button', { name: /^Trhy/ }).click();
   await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeVisible();
   await page.getByRole('tab', { name: 'Nástroje' }).click();
-  await page.getByRole('button', { name: 'Sinclairovy body' }).click();
-  await expect(page.getByText('Tělesná hmotnost').last()).toBeVisible();
+  const sinclair = page.getByRole('button', { name: 'Sinclairovy body' });
+  await sinclair.click();
+  await expect(page.getByText('Tělesná hmotnost')).toBeVisible();
+  await expect(page.getByText('Moje maxima')).toBeVisible();
+  await sinclair.click();
+  await expect(page.getByText('Tělesná hmotnost')).toBeHidden();
+  await page.getByRole('button', { name: 'Rozcvičky' }).click();
+  await expect(page.getByRole('button', { name: 'Nová rozcvička' })).toBeVisible();
 });
