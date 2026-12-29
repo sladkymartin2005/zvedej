@@ -13,7 +13,7 @@ import { MissingMaxes } from '../components/training/MissingMaxes';
 import { RestOverScreen } from '../components/training/RestOverScreen';
 import { WarmupCard } from '../components/training/WarmupCard';
 import { FormBanner } from '../components/training/FormBanner';
-import { fillMissingWeights, isLogged, missingMaxes, withResult, workoutFromDay } from '../lib/training';
+import { fillMissingWeights, isLogged, missingMaxes, withResult, plannedPct, workoutFromDay } from '../lib/training';
 import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR, type IconName } from '../components/ui';
 import { exerciseName } from '../data/exercises';
 import { confirm, notify, toast, undoToast } from '../lib/dialog';
@@ -415,6 +415,11 @@ export default function WorkoutScreen() {
             followNext(exercises);
           }}
           onSetDone={onSetDone}
+          percentOf={
+            plan && planDay
+              ? (e, s) => plannedPct(e, s, planDay, plan, training.data, ROUND_KG, parseISODate(active.date))
+              : undefined
+          }
           focus
         />
         {/* během pauzy je dole její lišta, „Hotovo“ je proto až za posledním cvikem */}
