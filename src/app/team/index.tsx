@@ -1,21 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { formatTonnage } from '../../components/training/format';
 import { Sections, usePager } from '../../components/Sections';
 import { TeamOverview } from '../../components/coach/TeamOverview';
 import { ChipScroller } from '../../components/ChipScroller';
 import {
   Avatar,
+  Banner,
   Button,
   Card,
   Empty,
   Header,
   IconButton,
+  ListGroup,
   LoadFailed,
   Loading,
-  PressScale,
   Row,
   Screen,
   Segmented,
@@ -23,26 +24,24 @@ import {
   SkeletonGroup,
   T,
 } from '../../components/ui';
-import { AnimatedRows } from '../../components/AnimatedRows';
-import { ageGroupLabel, sinclairTotal } from '../../lib/categories';
+import { sinclairTotal } from '../../lib/categories';
 import { api } from '../../lib/api';
 import { memberSummary, monthStats } from '../../lib/coach';
-import { addDays, capital, toISODate } from '../../lib/date';
-import { readiness } from '../../lib/wellness';
+import { addDays, toISODate } from '../../lib/date';
 import { confirm } from '../../lib/dialog';
-import { plural, type TKey } from '../../lib/i18n';
+import { daysAgo, type TKey } from '../../lib/i18n';
 import { FLAG, FONTS, GOLD, radius, rounded } from '../../lib/theme';
 import type { CoachGroup, TeamMember } from '../../lib/types';
-import { formatNumber, formatSinclair } from '../../lib/units';
+import { formatSinclair } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
 import { useIsDesktop } from '../../lib/layout';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useAttempt, useRemote } from '../../hooks/useRemote';
 
-const TABS = ['today', 'athletes', 'groups', 'ranking'] as const;
+const TABS = ['today', 'athletes', 'ranking'] as const;
 type Tab = (typeof TABS)[number];
 
-/** Trenér: přehled svěřenců, skupiny a žebříček. */
+/** Trenér: dnešní přehled, svěřenci (se skupinami jako filtrem) a žebříček. */
 export default function TeamScreen() {
   const { t } = useSettings();
   const desktop = useIsDesktop();
@@ -78,8 +77,7 @@ export default function TeamScreen() {
           onChange={setTab}
           options={[
             { key: 'today', label: t('team.overview') },
-            { key: 'athletes', label: t('coach.all') },
-            { key: 'groups', label: t('coach.groups') },
+            { key: 'athletes', label: t('coach.athletes') },
             { key: 'ranking', label: t('coach.ranking') },
           ]}
         />
@@ -103,18 +101,14 @@ export default function TeamScreen() {
             k === 'today' ? (
               <TeamOverview team={team} />
             ) : k === 'athletes' ? (
-              <Athletes team={team} unread={unread} onChange={load} />
-            ) : k === 'groups' ? (
-              // výpadek nesmí vypadat, jako by trenér žádné skupiny neměl
-              groups.data === null ? (
-                groups.failed ? (
-                  <LoadFailed text={groups.failed} onRetry={loadGroups} />
-                ) : (
-                  <Loading />
-                )
-              ) : (
-                <Groups team={team} groups={groups.data} />
-              )
+              <Athletes
+                team={team}
+                groups={groups.data}
+                groupsFailed={groups.failed}
+                onReloadGroups={loadGroups}
+                unread={unread}
+                onChange={load}
+              />
             ) : (
               <Ranking team={team} groups={groups.data ?? []} />
             )
@@ -127,11 +121,29 @@ export default function TeamScreen() {
 
 /* ----------------------------- Svěřenci ----------------------------- */
 
-function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Record<string, number>; onChange: () => void }) {
-  const { t, colors, settings } = useSettings();
+const NEW_GROUP = 'new';
+
+function Athletes({
+  team,
+  groups,
+  groupsFailed,
+  onReloadGroups,
+  unread,
+  onChange,
+}: {
+  team: TeamMember[];
+  groups: CoachGroup[] | null;
+  groupsFailed: string | null;
+  onReloadGroups: () => void;
+  unread: Record<string, number>;
+  onChange: () => void;
+}) {
+  const { t, settings } = useSettings();
   const { session } = useAuth();
   const attempt = useAttempt();
-  const accepted = team.filter((m) => m.status === 'accepted');
+  const [groupId, setGroupId] = useState('');
+  // smazaná skupina filtr sama zruší
+  const group = groups?.find((g) => g.id === groupId) ?? null;
   const pending = team.filter((m) => m.status === 'pending');
 
   if (!team.length)
@@ -143,203 +155,164 @@ function Athletes({ team, unread, onChange }: { team: TeamMember[]; unread: Reco
       />
     );
 
-  // nejdřív ti, kdo dlouho netrénovali nebo mají poznámku – trenér je uvidí hned nahoře
-  const score = (m: TeamMember) => {
-    const s = memberSummary(m);
-    return (s.days === null || s.days >= 7 ? 2 : 0) + (s.note ? 1 : 0);
-  };
-  const sorted = [...accepted].sort((a, b) => score(b) - score(a) || a.profile.lastName.localeCompare(b.profile.lastName, 'cs'));
+  // nejdřív ti, u kterých má trenér na co dávat pozor
+  const rows = team
+    .filter((m) => m.status === 'accepted' && (!group || group.memberIds.includes(m.profile.id)))
+    .map((m) => ({ m, days: memberSummary(m).days, warning: athleteWarning(m) }))
+    .sort((a, b) => Number(!!b.warning) - Number(!!a.warning) || a.m.profile.lastName.localeCompare(b.m.profile.lastName, 'cs'));
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
-      <T v="small" muted>
-        {plural(settings.lang, 'athlete', accepted.length)}
-      </T>
-      {sorted.map((m) => {
-        const s = memberSummary(m);
-        // poslední záznam regenerace za 2 dny (jen se souhlasem svěřence)
-        const twoDays = toISODate(addDays(new Date(), -2));
-        const well =
-          [...m.recentWellness].filter((w) => w.date >= twoDays).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
-        const name = `${m.profile.firstName} ${m.profile.lastName}`.trim();
-        const stale = s.days === null || s.days >= 7;
-        const unreadCount = Object.entries(unread)
-          .filter(([k]) => k.startsWith(`${m.profile.id}:`))
-          .reduce((a, [, n]) => a + n, 0);
-        return (
-          <PressScale
-            key={m.profile.id}
-            onPress={() => router.push(`/team/${m.profile.id}`)}
-            scaleTo={0.98}
-            style={{
-              backgroundColor: colors.surface,
-              ...rounded(radius.lg),
-              borderWidth: 1,
-              borderColor: stale ? colors.accent : colors.outline,
-              padding: 16,
-              gap: 12,
-            }}
-          >
-            <Row gap={12}>
-              <Avatar uri={m.profile.avatarUrl} name={name} size={46} />
-              <View style={{ flex: 1 }}>
-                <T v="h3" numberOfLines={1}>
-                  {name}
-                </T>
-                <T v="caption" muted numberOfLines={1}>
-                  {[
-                    m.profile.weightCategory ? `${m.profile.weightCategory} kg` : null,
-                    m.profile.ageGroup ? ageGroupLabel(m.profile.ageGroup, m.profile.gender, settings.lang) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
-                </T>
-              </View>
-              {unreadCount > 0 && (
-                <Row
-                  gap={4}
-                  style={{ backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 }}
-                >
-                  <Ionicons name="chatbubble" size={12} color={FLAG.white} />
-                  <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
-                    {unreadCount}
-                  </T>
-                </Row>
-              )}
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </Row>
-            <Row style={{ backgroundColor: colors.bg, ...rounded(radius.md), paddingVertical: 8 }} gap={0}>
-              <Mini
-                label={t('coach.lastWorkout')}
-                value={
-                  s.days === null
-                    ? '—'
-                    : s.days === 0
-                      ? t('common.today')
-                      : s.days === 1
-                        ? capital(t('team.yesterday'))
-                        : plural(settings.lang, 'day', s.days)
-                }
-                danger={stale}
-              />
-              <Mini label={t('coach.thisWeek')} value={String(s.thisWeek)} />
-              <Mini label={t('coach.lastRpe')} value={s.last?.rpe ? formatNumber(s.last.rpe) : '—'} />
-              {well ? (
-                <Mini label={t('well.readiness')} value={String(readiness(well))} danger={readiness(well) < 45} />
-              ) : (
-                <Mini
-                  label={t('tr.log.feeling')}
-                  value={
-                    s.last?.feeling
-                      ? t(`tr.feeling.${s.last.feeling}` as TKey).replace(/[^\p{Extended_Pictographic}]/gu, '') || '—'
-                      : '—'
-                  }
-                />
-              )}
-            </Row>
-            {well?.pain ? (
-              <Row gap={8}>
-                <Ionicons name="bandage-outline" size={17} color={colors.accentText} />
-                <T v="small" color={colors.accentText} style={{ flex: 1 }}>
-                  {t('well.painOf', { area: t(`well.area.${well.pain.area}` as TKey), level: well.pain.level })}
-                </T>
-              </Row>
-            ) : null}
-            {s.note ? (
-              <Row gap={8} style={{ alignItems: 'flex-start' }}>
-                <Ionicons name="alert-circle" size={17} color={colors.accentText} style={{ marginTop: 1 }} />
-                <T v="small" style={{ flex: 1, fontStyle: 'italic' }} numberOfLines={2}>
-                  „{s.note.notes?.trim()}“
-                </T>
-              </Row>
-            ) : null}
-          </PressScale>
-        );
-      })}
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
+      {groups ? (
+        <ChipScroller
+          items={[
+            { key: '', label: t('coach.all') },
+            ...groups.map((g) => ({ key: g.id, label: g.name })),
+            { key: NEW_GROUP, label: t('coach.groupShort'), icon: 'add' as const },
+          ]}
+          value={group?.id ?? ''}
+          onChange={(id) => (id === NEW_GROUP ? router.push('/team/group/new') : setGroupId(id))}
+        />
+      ) : groupsFailed ? (
+        // výpadek nesmí vypadat, jako by trenér žádné skupiny neměl
+        <View style={{ gap: 8 }}>
+          <Banner error text={`${t('coach.groups')}: ${groupsFailed}`} />
+          <Button small kind="secondary" icon="refresh" title={t('common.retry')} onPress={onReloadGroups} />
+        </View>
+      ) : null}
 
-      {pending.length > 0 && (
-        <AnimatedRows style={{ gap: 8, marginTop: 8 }}>
-          <T v="label" muted>
-            {t('coach.pendingInvites')}
-          </T>
+      {rows.length > 0 ? (
+        <ListGroup>
+          {rows.map(({ m, days, warning }) => (
+            <AthleteRow
+              key={m.profile.id}
+              m={m}
+              text={
+                days === null
+                  ? t('team.noRecent')
+                  : t('coach.trained', { when: days === 0 ? t('common.today').toLowerCase() : daysAgo(settings.lang, days) })
+              }
+              warning={warning}
+              comments={Object.entries(unread)
+                .filter(([k]) => k.startsWith(`${m.profile.id}:`))
+                .reduce((a, [, n]) => a + n, 0)}
+              onPress={() => router.push(`/team/${m.profile.id}`)}
+            />
+          ))}
+        </ListGroup>
+      ) : group ? (
+        <T muted style={{ textAlign: 'center' }}>
+          {t('coach.groupEmpty')}
+        </T>
+      ) : null}
+      {group && (
+        <Button
+          small
+          kind="ghost"
+          icon="create-outline"
+          title={t('coach.editGroup')}
+          onPress={() => router.push(`/team/group/${group.id}`)}
+        />
+      )}
+
+      {pending.length > 0 && !group && (
+        <ListGroup title={t('coach.pendingInvites')}>
           {pending.map((m) => {
             const name = `${m.profile.firstName} ${m.profile.lastName}`.trim();
             return (
-              <Card key={m.profile.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Avatar uri={m.profile.avatarUrl} name={name} size={38} />
-                <View style={{ flex: 1 }}>
-                  <T style={{ fontWeight: '700' }}>{name}</T>
-                  <T v="caption" muted>
-                    {t('coach.waiting')}
-                  </T>
-                </View>
-                <Button
-                  small
-                  kind="ghost"
-                  title={t('common.cancel')}
-                  onPress={async () => {
-                    if (!(await confirm(t('coach.cancelInviteQ', { name }), { ok: t('common.yes'), cancel: t('common.no') })))
-                      return;
-                    await attempt(api.removeCoachLink(session?.userId ?? '', m.profile.id));
-                    onChange();
-                  }}
-                />
-              </Card>
+              <AthleteRow
+                key={m.profile.id}
+                m={m}
+                text={t('coach.waiting')}
+                right={
+                  <Button
+                    small
+                    kind="ghost"
+                    title={t('common.cancel')}
+                    onPress={async () => {
+                      if (!(await confirm(t('coach.cancelInviteQ', { name }), { ok: t('common.yes'), cancel: t('common.no') })))
+                        return;
+                      await attempt(api.removeCoachLink(session?.userId ?? '', m.profile.id));
+                      onChange();
+                    }}
+                  />
+                }
+              />
             );
           })}
-        </AnimatedRows>
+        </ListGroup>
       )}
     </ScrollView>
   );
+
+  /** To nejdůležitější, čeho si má trenér všimnout: bolest, dlouhá pauza, nebo poznámka z tréninku. */
+  function athleteWarning(m: TeamMember) {
+    const s = memberSummary(m);
+    // regenerace jen za poslední 2 dny a jen se souhlasem svěřence
+    const twoDays = toISODate(addDays(new Date(), -2));
+    const pain = [...m.recentWellness].filter((w) => w.date >= twoDays).sort((a, b) => b.date.localeCompare(a.date))[0]?.pain;
+    if (pain) return t('well.painOf', { area: t(`well.area.${pain.area}` as TKey), level: pain.level });
+    if (s.days !== null && s.days >= 7) return t('coach.stale');
+    if (s.note) return `„${s.note.notes?.trim()}“`;
+    return s.days === null ? t('coach.stale') : null;
+  }
 }
 
-function Mini({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
+function AthleteRow({
+  m,
+  text,
+  warning,
+  comments = 0,
+  right,
+  onPress,
+}: {
+  m: TeamMember;
+  text: string;
+  warning?: string | null;
+  /** nepřečtené komentáře u tréninků */
+  comments?: number;
+  right?: React.ReactNode;
+  onPress?: () => void;
+}) {
   const { colors } = useSettings();
-  return (
-    <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 2 }}>
-      <T style={{ fontFamily: FONTS.black, fontSize: 15 }} color={danger ? colors.accentText : undefined} numberOfLines={1}>
-        {value}
-      </T>
-      <T v="caption" muted numberOfLines={1} style={{ fontSize: 12 }}>
-        {label}
-      </T>
-    </View>
-  );
-}
-
-/* ------------------------------ Skupiny ------------------------------ */
-
-function Groups({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] }) {
-  const { t, colors, settings } = useSettings();
-  const byId = new Map(team.map((m) => [m.profile.id, m]));
-  return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
-      <T v="small" muted>
-        {t('coach.groupsHint')}
-      </T>
-      <Button icon="add" title={t('coach.newGroup')} onPress={() => router.push('/team/group/new')} />
-      {groups.map((g) => (
-        <Card key={g.id} onPress={() => router.push(`/team/group/${g.id}`)} style={{ gap: 8 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T v="h3">{g.name}</T>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </Row>
-          <T v="small" muted>
-            {plural(settings.lang, 'athlete', g.memberIds.length)}
+  const name = `${m.profile.firstName} ${m.profile.lastName}`.trim();
+  const body = (
+    <>
+      <Avatar uri={m.profile.avatarUrl} color={m.profile.avatarColor} name={name} size={44} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
+          {name}
+        </T>
+        <T v="small" muted>
+          {text}
+        </T>
+        {warning ? (
+          <T v="small" color={colors.accentText} style={{ fontWeight: '600' }} numberOfLines={2}>
+            {warning}
           </T>
-          <View style={{ flexDirection: 'row' }}>
-            {g.memberIds.slice(0, 8).map((id, i) => {
-              const m = byId.get(id);
-              return m ? (
-                <View key={id} style={{ marginLeft: i ? -8 : 0 }}>
-                  <Avatar uri={m.profile.avatarUrl} name={`${m.profile.firstName} ${m.profile.lastName}`} size={30} ring />
-                </View>
-              ) : null;
-            })}
-          </View>
-        </Card>
-      ))}
-    </ScrollView>
+        ) : null}
+      </View>
+      {comments > 0 && (
+        <Row
+          gap={4}
+          style={{ backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 }}
+        >
+          <Ionicons name="chatbubble" size={12} color={FLAG.white} />
+          <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
+            {comments}
+          </T>
+        </Row>
+      )}
+      {right ?? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
+    </>
+  );
+  const box = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 } as const;
+  return onPress ? (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [box, pressed && { opacity: 0.6 }]}>
+      {body}
+    </Pressable>
+  ) : (
+    <View style={box}>{body}</View>
   );
 }
 
@@ -409,7 +382,12 @@ function Ranking({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] })
                 {i + 1}
               </T>
             </View>
-            <Avatar uri={m.profile.avatarUrl} name={`${m.profile.firstName} ${m.profile.lastName}`} size={36} />
+            <Avatar
+              uri={m.profile.avatarUrl}
+              color={m.profile.avatarColor}
+              name={`${m.profile.firstName} ${m.profile.lastName}`}
+              size={36}
+            />
             <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
               {m.profile.firstName} {m.profile.lastName}
             </T>

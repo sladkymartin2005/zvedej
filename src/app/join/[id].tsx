@@ -46,7 +46,7 @@ export default function JoinCoachScreen() {
         <Empty icon="alert-circle-outline" text={t('coach.badLink')} />
       ) : (
         <View style={{ padding: 24, gap: 16, alignItems: 'center' }}>
-          <Avatar uri={coach.avatarUrl} name={name} size={88} ring />
+          <Avatar uri={coach.avatarUrl} color={coach.avatarColor} name={name} size={88} ring />
           <T v="h2" style={{ textAlign: 'center' }}>
             {name}
           </T>

@@ -193,7 +193,7 @@ function Item({
         padding: 12,
       }}
     >
-      <Avatar uri={r.member.profile.avatarUrl} name={name} size={40} />
+      <Avatar uri={r.member.profile.avatarUrl} color={r.member.profile.avatarColor} name={name} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
         <T style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
           {name}

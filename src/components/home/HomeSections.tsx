@@ -209,14 +209,6 @@ export function FoldersSection() {
       fg: colors.textMuted,
       go: () => router.push('/documents'),
     },
-    {
-      icon: 'play-circle-outline',
-      title: t('tab.challenge'),
-      sub: t('home.voteSub'),
-      bg: colors.surface,
-      fg: colors.accentText,
-      go: () => router.navigate('/challenge'),
-    },
   ];
   const tileBg = light ? 'rgba(255,255,255,0.75)' : colors.surfaceAlt;
   return (

@@ -42,11 +42,14 @@ test('výpadek skupin v týmu nevypadá, jako by žádné nebyly', async ({ page
   backend.failing = 'GET /rest/v1/coach_groups';
   await login(page);
   await page.goto('./team');
-  await page.getByText('Skupiny', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Svěřenci' }).click();
   await expect(page.getByRole('button', { name: 'Zkusit znovu' })).toBeVisible();
   backend.failing = undefined;
   await page.getByRole('button', { name: 'Zkusit znovu' }).click();
-  await expect(page.getByRole('button', { name: /Junioři/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Junioři' }).click();
+  await expect(page.getByText('V téhle skupině zatím nikdo není.')).toBeVisible();
+  await page.getByRole('button', { name: 'Upravit skupinu' }).click();
+  await expect(page.getByLabel('Název skupiny')).toHaveValue('Junioři');
 });
 
 test('nový plán ze stránky svěřence je rovnou pro něj', async ({ page }) => {

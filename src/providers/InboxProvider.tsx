@@ -82,7 +82,7 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
             body: s.lastMessage.body,
           };
           setState((st) => ({ ...st, notice: n }));
-        } else if (s.lastRequest && reqKey && reqKey !== prev.req && here !== '/friends') {
+        } else if (s.lastRequest && reqKey && reqKey !== prev.req && here !== '/messages') {
           const n: InboxNotice = {
             key: `r:${reqKey}`,
             kind: 'request',

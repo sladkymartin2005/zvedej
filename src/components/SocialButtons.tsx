@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useAuth } from '../providers/AuthProvider';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
-import { IconButton, Row, T } from './ui';
+import { IconButton, T } from './ui';
 import { FLAG } from '../lib/theme';
 
 /** Odznáček s počtem v rohu ikony. */
@@ -36,22 +36,16 @@ export function CountBadge({ n, top = -2, right = -4 }: { n: number; top?: numbe
   );
 }
 
-/** Přátelé a Zprávy s počty – v záhlaví hlavních obrazovek, ať jsou vždy po ruce. */
+/** Přátelé a zprávy s počtem nového – v záhlaví, ať jsou vždy po ruce. */
 export function SocialButtons() {
   const { t } = useSettings();
   const { session } = useAuth();
   const { unread, requests } = useInbox();
   if (!session) return null;
   return (
-    <Row gap={8}>
-      <View>
-        <IconButton name="people-outline" label={t('soc.friends')} onPress={() => router.push('/friends')} />
-        <CountBadge n={requests} />
-      </View>
-      <View>
-        <IconButton name="chatbubbles-outline" label={t('soc.messages')} onPress={() => router.push('/messages')} />
-        <CountBadge n={unread} />
-      </View>
-    </Row>
+    <View style={{ alignSelf: 'flex-start' }}>
+      <IconButton name="chatbubbles-outline" label={t('soc.people')} onPress={() => router.push('/messages')} />
+      <CountBadge n={unread + requests} />
+    </View>
   );
 }

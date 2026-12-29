@@ -6,6 +6,7 @@ import { EMAIL, PASSWORD } from './backend';
 const settings = async (page: Page) => {
   await login(page);
   await page.goto('./settings');
+  await page.getByRole('button', { name: 'Účet a moje data' }).click();
   await expect(page.getByText('Smazat účet')).toBeVisible();
 };
 
@@ -71,4 +72,35 @@ test('zapomenuté heslo bez e-mailu řekne, co chybí', async ({ page }) => {
 test('odkaz na změnu e-mailu se potvrzuje z obou schránek', async ({ page }) => {
   await page.goto('./#message=Confirmation+link+accepted.+Please+proceed+to+confirm+link+sent+to+the+other+email');
   await expect(page.getByText('který přišel do druhé schránky')).toBeVisible();
+});
+
+test('zásady, podmínky, kontakt a nahlášení obsahu jsou v Nastavení bez rozbalování', async ({ page }) => {
+  await login(page);
+  await page.goto('./settings');
+  for (const name of ['Ochrana osobních údajů', 'Podmínky použití', 'Provozovatel a kontakt', 'Nahlásit nezákonný obsah'])
+    await expect(page.getByRole('link', { name })).toBeVisible();
+  await expect(page.getByText('Smazat účet')).toHaveCount(0);
+});
+
+test('kategorie se v profilu vyplní sama z hmotnosti', async ({ page }) => {
+  await login(page);
+  await page.goto('./profile-edit');
+  await page.getByRole('button', { name: /^Kategorie/ }).click();
+  await page.getByRole('button', { name: 'Muž', exact: true }).click();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await page.getByRole('button', { name: /^Tělesná hmotnost/ }).click();
+  await page.getByLabel('Tělesná hmotnost').last().fill('92,4');
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await expect(page.getByRole('button', { name: /^Kategorie.*do 95 kg/ })).toBeVisible();
+});
+
+test('bez fotky jde vybrat barvu kolečka', async ({ page }) => {
+  await login(page);
+  await page.goto('./profile-edit');
+  await expect(page.getByRole('radio', { name: 'modrá' })).toBeChecked();
+  await page.getByRole('radio', { name: 'fialová' }).click();
+  await expect(page.getByRole('radio', { name: 'fialová' })).toBeChecked();
+  const sent = page.waitForRequest((r) => r.url().includes('/rest/v1/profiles') && r.method() !== 'GET');
+  await page.getByRole('button', { name: 'Uložit', exact: true }).click();
+  expect((await sent).postData()).toContain('"avatar_color":"purple"');
 });

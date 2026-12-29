@@ -16,15 +16,15 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Prehliadka ovládania',
-        a: 'Krátka prehliadka postupne zvýrazní hlavné časti aplikácie a vysvetlí ich. Spustíš ju kedykoľvek tu hore tlačidlom „Spustiť prehliadku“.',
+        a: 'Krátka prehliadka postupne zvýrazní hlavné časti aplikácie a vysvetlí ich. Spustíš ju kedykoľvek tu hore ťuknutím na „Prehliadka ovládania“.',
       },
       {
         q: 'Spodná lišta',
-        a: 'ČSV = Zväz (preteky a novinky), činka = Tréningy, tlačidlo prehrať = Výzva mesiaca, ozubené koleso = Nastavenia, tvoja fotka = Profil. Klepnutie na ikonu časti, v ktorej už si, ťa vráti na jej začiatok. Na počítači je namiesto lišty panel vľavo, kde nájdeš aj Správy a Priateľov.',
+        a: 'ČSV = Zväz (preteky a novinky), činka = Tréningy, tlačidlo prehrať = Výzva mesiaca, ozubené koleso = Nastavenia, tvoja fotka = Profil. Klepnutie na ikonu časti, v ktorej už si, ťa vráti na jej začiatok. Na počítači je namiesto lišty panel vľavo, kde nájdeš aj Priateľov a správy.',
       },
       {
         q: 'Jazyk, jednotky, vzhľad',
-        a: 'Nastavenia → Vzhľad a Tréningy: čeština, slovenčina alebo angličtina, svetlý či tmavý vzhľad, kilogramy alebo libry, váha osi a dĺžka pauzy.',
+        a: 'Nastavenia → Vzhľad a jazyk a Tréningy: čeština, slovenčina alebo angličtina, svetlý či tmavý vzhľad, kilogramy alebo libry, váha osi a dĺžka pauzy.',
       },
     ],
   },
@@ -159,7 +159,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Export tréningov',
-        a: 'Nastavenia → Dáta → Exportovať tréningy (PDF): prehľad tréningov do súboru, ktorý sa dá poslať trénerovi alebo vytlačiť.',
+        a: 'Nastavenia → Účet a moje dáta → Exportovať tréningy (PDF): prehľad tréningov do súboru, ktorý sa dá poslať trénerovi alebo vytlačiť.',
       },
     ],
   },
@@ -186,7 +186,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Skupiny, rebríček, komentáre',
-        a: 'Zverenci → Skupiny (napr. Juniori) uľahčia posielanie plánov. Rebríček zoraďuje zverencov podľa Sinclairu a maxím. K tréningom zverencov môžeš písať komentáre a prezerať videá, ktoré ti pošlú.',
+        a: 'Skupiny (napr. Juniori) vyberáš nad zoznamom zverencov, novú založíš tlačidlom „Skupina“. Uľahčia posielanie plánov. Rebríček zoraďuje zverencov podľa Sinclairu a maxím. K tréningom zverencov môžeš písať komentáre a prezerať videá, ktoré ti pošlú.',
       },
     ],
   },
@@ -197,11 +197,11 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Výzva mesiaca',
-        a: 'Každý mesiac nová téma. Nahraj video (tlačidlo nahrania), prezeraj videá ostatných a lajkuj. Video s najviac lajkmi na konci mesiaca vyhráva titul Vzpierač mesiaca. Nahrávaj len videá, na ktoré máš práva (aj hudba). Pri svojom videu cez ⋯ zvolíš „Upraviť popis“ alebo video zmažeš.',
+        a: 'Každý mesiac nová téma. Nahraj video (tlačidlo nahrania), prezeraj videá ostatných a lajkuj. Video s najviac lajkmi na konci mesiaca vyhráva titul Vzpierač mesiaca. Minulých víťazov nájdeš v Poradí. Nahrávaj len videá, na ktoré máš práva (aj hudba). Pri svojom videu cez ⋯ zvolíš „Upraviť popis“ alebo video zmažeš.',
       },
       {
         q: 'Priatelia a správy',
-        a: 'Profil → ikony vľavo hore. Vzpieračov nájdeš podľa mena vo vyhľadávaní alebo v Priateľoch tlačidlom „Nájsť vzpieračov“ a žiadosť pošleš z ich profilu. Správy od ľudí, ktorí nie sú tvoji priatelia, prídu ako žiadosť. Svoju správu zmažeš tak, že na nej podržíš prst a zvolíš „Zmazať správu“. Zmizne aj druhému človeku. V Priateľoch, v správach aj na profile priateľa vidíš, pred koľkými minútami, hodinami alebo dňami bol naposledy v aplikácii. Svoju aktivitu skryješ v Nastavenia → Súkromie → Zobrazovať moju aktivitu, potom ale nevidíš ani tú ich.',
+        a: 'Profil → ikona vľavo hore. Priatelia aj správy sú v jednom zozname, ťuknutím na meno si začneš písať. Vzpieračov nájdeš podľa mena vo vyhľadávaní alebo ikonou s plusom hore a žiadosť pošleš z ich profilu. Správy od ľudí, ktorí nie sú tvoji priatelia, prídu ako žiadosť. Svoju správu zmažeš tak, že na nej podržíš prst a zvolíš „Zmazať správu“. Zmizne aj druhému človeku. V chate aj na profile priateľa vidíš, pred koľkými minútami, hodinami alebo dňami bol naposledy v aplikácii. Svoju aktivitu skryješ v Nastavenia → Súkromie → Zobrazovať moju aktivitu, potom ale nevidíš ani tú ich.',
       },
       {
         q: 'História pretekov',
@@ -254,11 +254,11 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Zmena hesla a e-mailu',
-        a: 'Nastavenia → Účet → Zmeniť heslo alebo Zmeniť e-mail. Pri e-maile ti pošleme potvrdzovací odkaz a do potvrdenia platí pôvodná adresa. Zabudnuté heslo obnovíš na prihlasovacej obrazovke.',
+        a: 'Nastavenia → Účet a moje dáta → Zmeniť heslo alebo Zmeniť e-mail. Pri e-maile ti pošleme potvrdzovací odkaz a do potvrdenia platí pôvodná adresa. Zabudnuté heslo obnovíš na prihlasovacej obrazovke.',
       },
       {
         q: 'Moje dáta',
-        a: 'Nastavenia → Dáta → Stiahnuť všetky moje dáta. Účet a všetky dáta zmažeš v Nastavenia → Účet → Zmazať účet, pre istotu sa opýta na heslo.',
+        a: 'Nastavenia → Účet a moje dáta → Stiahnuť všetky moje dáta. Účet a všetky dáta zmažeš v Nastavenia → Účet a moje dáta → Zmazať účet, pre istotu sa opýta na heslo.',
       },
       {
         q: 'Od koľkých rokov je Zvedej',

@@ -4,16 +4,15 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
+import { parseISODate, weekdayMon0 } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
-import { useIsDesktop } from '../../lib/layout';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, planWeek, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
-import { formatWeight, ROUND_KG } from '../../lib/units';
+import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button } from '../ui';
+import { PressScale, type IconName } from '../ui';
 
 /** Nejbližší další tréninkový den v plánu (zítra a dál). */
 function nextDay(plan: TrainingPlan, now: Date) {
@@ -26,13 +25,15 @@ function nextDay(plan: TrainingPlan, now: Date) {
   return null;
 }
 
+/** nejvýš tolik cviků se na kartě vypíše jménem, zbytek je jako počet */
+const NAMES = 2;
+
 /**
- * Červená karta nahoře na úvodní stránce: co mě dnes čeká a tlačítko pro start.
+ * Malá červená karta nahoře na úvodní stránce: co mě dnes čeká, klepnutím se jde trénovat.
  * Stavy: rozpracovaný trénink / dnes už hotovo / dnešní trénink / volno / bez plánu.
  */
 export function TrainingHero() {
-  const { t, settings, locale } = useSettings();
-  const desktop = useIsDesktop();
+  const { t, settings, tap } = useSettings();
   const training = useTraining();
   const { data, active } = training;
   const today = useToday();
@@ -41,10 +42,8 @@ export function TrainingHero() {
   const day = plan ? dayForDate(plan, now) : null;
   const done = doneForDate(data, plan, today);
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
-  const date = formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const start = (p: TrainingPlan, d: PlanDay) => {
-    if (active) return router.push('/workout');
     training.startWorkout({
       date: today,
       planId: p.id,
@@ -58,141 +57,97 @@ export function TrainingHero() {
 
   const nextText = (p: TrainingPlan) => {
     const next = nextDay(p, now);
-    return next ? <Text style={styles.sub}>{t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) })}</Text> : null;
+    return next ? t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) }) : null;
+  };
+  const disciplines = (p: TrainingPlan, d: PlanDay) => {
+    const names = [
+      ...new Set(
+        workoutFromDay(d, p, data, ROUND_KG, now).map((e) =>
+          exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName),
+        ),
+      ),
+    ];
+    const rest = names.length - NAMES;
+    return names.slice(0, NAMES).join(', ') + (rest > 0 ? ` +${rest}` : '');
   };
 
-  let eyebrow: string;
   let title: string;
-  let body: React.ReactNode = null;
-  let action: React.ReactNode;
+  let sub: string | null;
+  let action: string;
+  let icon: IconName;
+  let go: () => void;
 
   if (active) {
-    eyebrow = t('home.activeTitle');
-    title = active.title;
-    action = (
-      <Button
-        icon="play"
-        title={t(active.notStarted ? 'tr.start' : 'tr.continue')}
-        onPress={() => router.push('/workout')}
-        style={styles.start}
-        textColor={BRAND}
-      />
-    );
+    title = t('home.activeTitle');
+    sub = active.title;
+    action = t(active.notStarted ? 'tr.start' : 'tr.continue');
+    icon = 'play';
+    go = () => router.push('/workout');
   } else if (plan && done) {
-    eyebrow = date;
     title = t('home.doneTitle');
-    body = nextText(plan);
-    action = (
-      <Button
-        kind="secondary"
-        icon="checkmark-circle-outline"
-        title={t('home.openLog')}
-        onPress={() => router.push(`/log/${done.id}`)}
-        style={styles.light}
-        textColor={BRAND}
-      />
-    );
+    sub = nextText(plan);
+    action = t('home.openLog');
+    icon = 'checkmark';
+    go = () => router.push(`/log/${done.id}`);
   } else if (plan && day) {
-    eyebrow = t('home.waiting');
-    title = dayLabel(day, wdName, weekdayMon0(now));
-    const planned = workoutFromDay(day, plan, data, ROUND_KG, now);
-    body = (
-      <View style={styles.chips}>
-        {planned.map((e) => {
-          const kgs = e.sets.map((s) => s.kg).filter((k): k is number => typeof k === 'number' && k > 0);
-          const lo = kgs.length ? Math.min(...kgs) : null;
-          const hi = kgs.length ? Math.max(...kgs) : null;
-          const w =
-            lo === null
-              ? null
-              : lo === hi
-                ? formatWeight(lo, settings.unit)
-                : `${formatWeight(lo, settings.unit, { suffix: false })}–${formatWeight(hi, settings.unit)}`;
-          return (
-            <View key={e.id} style={styles.chip}>
-              <Text style={styles.chipText} numberOfLines={1}>
-                {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
-                {w ? <Text style={styles.chipMuted}>{`  ${w}`}</Text> : null}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-    );
-    action = <Button icon="play" title={t('tr.start')} onPress={() => start(plan, day)} style={styles.start} textColor={BRAND} />;
+    title = t('home.waiting');
+    sub = disciplines(plan, day);
+    action = t('tr.start');
+    icon = 'play';
+    go = () => start(plan, day);
   } else if (plan) {
-    eyebrow = date;
     title = t('tr.restTitle');
-    body = nextText(plan);
-    action = (
-      <Button
-        kind="secondary"
-        icon="calendar-outline"
-        title={t('home.openPlan')}
-        onPress={() => router.push('/training')}
-        style={styles.light}
-        textColor={BRAND}
-      />
-    );
+    sub = nextText(plan);
+    action = t('home.openPlan');
+    icon = 'chevron-forward';
+    go = () => router.push('/training');
   } else {
-    eyebrow = date;
     title = t('home.startTitle');
-    body = <Text style={styles.sub}>{t('home.startText')}</Text>;
-    action = (
-      <Button
-        icon="add"
-        title={t('tr.createPlan')}
-        onPress={() => router.push('/plan/new')}
-        style={styles.start}
-        textColor={BRAND}
-      />
-    );
+    sub = t('home.noPlanSub');
+    action = t('tr.createPlan');
+    icon = 'chevron-forward';
+    // v Trénincích je na výběr vlastní plán i trénink na míru
+    go = () => router.push('/training');
   }
 
-  const footer = plan?.weeks && !active ? t('tr.weekOfTotal', { n: planWeek(plan, now), total: plan.weeks }) : null;
-
   return (
-    <View style={styles.card}>
-      <Text style={styles.eyebrow}>{eyebrow.charAt(0).toUpperCase() + eyebrow.slice(1)}</Text>
-      <Text style={styles.title} numberOfLines={2}>
-        {title}
-      </Text>
-      {body}
-      {/* na počítači je tlačítko jen tak široké, jak potřebuje */}
-      <View style={[{ marginTop: 20 }, desktop && styles.actionDesktop]}>{action}</View>
-      {footer ? <Text style={[styles.footer, desktop && { textAlign: 'left' }]}>{footer}</Text> : null}
-      {!plan && !active ? (
-        // hlavní je vlastní plán, na míru je až druhá možnost
-        <Text
-          style={[styles.link, desktop && { textAlign: 'left' }]}
-          onPress={() => router.push('/tailored')}
-          accessibilityRole="link"
-        >
-          {t('home.orTailored')} <Ionicons name="arrow-forward" size={13} color="rgba(255,255,255,0.85)" />
+    <PressScale
+      onPress={() => {
+        tap();
+        go();
+      }}
+      accessibilityLabel={`${action}: ${sub ? `${title}, ${sub}` : title}`}
+      scaleTo={0.98}
+      style={styles.card}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
         </Text>
-      ) : null}
-    </View>
+        {sub ? (
+          <Text style={styles.sub} numberOfLines={2}>
+            {sub}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.go}>
+        <Ionicons name={icon} size={18} color={BRAND} />
+      </View>
+    </PressScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: BRAND, ...rounded(radius.xl), padding: 24, paddingTop: 20 },
-  eyebrow: { color: 'rgba(255,255,255,0.78)', fontSize: 13, fontWeight: '500' },
-  title: { color: FLAG.white, fontFamily: FONTS.black, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, marginTop: 4 },
-  sub: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21, marginTop: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  chip: {
-    backgroundColor: 'rgba(255,255,255,0.13)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    maxWidth: '100%',
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: BRAND,
+    ...rounded(radius.lg),
+    paddingVertical: 12,
+    paddingHorizontal: 16,
   },
-  chipText: { color: FLAG.white, fontSize: 13, fontWeight: '600' },
-  chipMuted: { color: 'rgba(255,255,255,0.78)', fontWeight: '500' },
-  actionDesktop: { alignSelf: 'flex-start', minWidth: 240 },
-  start: { minHeight: 52, ...rounded(radius.md), backgroundColor: FLAG.white },
-  light: { minHeight: 52, ...rounded(radius.md), backgroundColor: FLAG.white },
-  footer: { color: 'rgba(255,255,255,0.78)', fontSize: 12, textAlign: 'center', marginTop: 12 },
-  link: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 2, marginBottom: -12, paddingVertical: 12 },
+  title: { color: FLAG.white, fontFamily: FONTS.bold, fontSize: 16, lineHeight: 21 },
+  sub: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 18 },
+  go: { width: 36, height: 36, borderRadius: 18, backgroundColor: FLAG.white, alignItems: 'center', justifyContent: 'center' },
 });

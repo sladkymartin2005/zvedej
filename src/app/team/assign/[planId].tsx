@@ -150,7 +150,7 @@ export default function AssignScreen() {
                   backgroundColor: on ? colors.primarySoft : colors.surface,
                 }}
               >
-                <Avatar uri={m.profile.avatarUrl} name={name} size={36} />
+                <Avatar uri={m.profile.avatarUrl} color={m.profile.avatarColor} name={name} size={36} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontWeight: '700' }}>{name}</T>
                   {has && (

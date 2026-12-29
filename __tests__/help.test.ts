@@ -28,7 +28,7 @@ describe('Návod', () => {
 
   // když se tlačítko v aplikaci přejmenuje, musí se přejmenovat i v návodu
   const BUTTONS: TKey[] = [
-    'help.tourStart',
+    'help.tourTitle',
     'tab.settings',
     'st.appearance',
     'st.training',
@@ -65,7 +65,6 @@ describe('Návod', () => {
     'tr.tools',
     'tr.maxes',
     'prog.maxChartBtn',
-    'st.data',
     'st.exportPdf',
     'st.exportAll',
     'coach.section',
@@ -73,6 +72,7 @@ describe('Návod', () => {
     'coach.team',
     'coach.sendToAthletes',
     'coach.groups',
+    'coach.groupShort',
     'coach.ranking',
     'tab.profile',
     'pr.edit',

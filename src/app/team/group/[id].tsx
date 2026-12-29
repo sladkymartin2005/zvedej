@@ -117,9 +117,13 @@ function GroupEditor({ initial }: { initial: CoachGroup }) {
                   backgroundColor: on ? colors.primarySoft : colors.surface,
                 }}
               >
-                <Avatar uri={m.profile.avatarUrl} name={name} size={36} />
+                <Avatar uri={m.profile.avatarUrl} color={m.profile.avatarColor} name={name} size={36} />
                 <T style={{ flex: 1, fontWeight: '700' }}>{name}</T>
-                <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.primaryText : colors.textMuted} />
+                <Ionicons
+                  name={on ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color={on ? colors.primaryText : colors.textMuted}
+                />
               </Pressable>
             );
           })

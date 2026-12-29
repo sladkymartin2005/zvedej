@@ -1,65 +1,88 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, FlatList, Pressable, View } from 'react-native';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
+import { ActivityText } from '../ActivityText';
+import { AnimatedRows } from '../AnimatedRows';
 import { PushPrompt } from '../PushPrompt';
-import { Avatar, Empty, Header, IconButton, LoadFailed, Loading, Row, Segmented, T } from '../ui';
-import { Sections, usePager } from '../Sections';
+import { Avatar, Button, Card, Empty, Header, IconButton, ListGroup, LoadFailed, Loading, Row, T } from '../ui';
 import { api } from '../../lib/api';
 import { useSession } from '../../hooks/useSession';
-import type { Conversation } from '../../lib/types';
+import type { Conversation, FriendsOverview, Profile } from '../../lib/types';
 import { useIsDesktop } from '../../lib/layout';
-import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS } from '../../lib/theme';
 import { isOnline } from '../../lib/presence';
 import { usePresence } from '../../hooks/usePresence';
+import { useAttempt } from '../../hooks/useRemote';
 import { useAuth } from '../../providers/AuthProvider';
+import { useInbox } from '../../providers/InboxProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { errorText } from '../../lib/errors';
 
+type People = { chats: Conversation[]; friends: FriendsOverview };
+
 /** poslední načtený seznam, aby při přechodu mezi konverzacemi na počítači neproblikl */
-let cached: { me: string | null; list: Conversation[] } | null = null;
+let cached: { me: string | null; people: People } | null = null;
 
-const TABS = ['inbox', 'requests'] as const;
-type Tab = (typeof TABS)[number];
+const fullName = (p: Profile) => `${p.firstName} ${p.lastName}`.trim();
 
-/** Seznam konverzací: na telefonu celá obrazovka Zprávy, na počítači levý sloupec i vedle otevřeného chatu. */
+/**
+ * Přátelé a zprávy v jednom seznamu: nahoře žádosti (jen když nějaké jsou), pod nimi konverzace od nejnovější
+ * a přátelé, se kterými si člověk ještě nepsal. Na telefonu celá obrazovka, na počítači levý sloupec i vedle otevřeného chatu.
+ */
 export function ConversationList({ activeId, onOpen }: { activeId?: string; onOpen: (userId: string) => void }) {
   const desktop = useIsDesktop();
   const { t, colors, locale } = useSettings();
   const me = useSession();
-  const [tab, setTab] = useState<Tab>('inbox');
-  const pager = usePager(0);
-  const [list, setList] = useState<Conversation[] | null>(() => (cached && cached.me === me ? cached.list : null));
-
+  const attempt = useAttempt();
+  const { requests: waiting, refresh: refreshInbox } = useInbox();
+  const [people, setPeople] = useState<People | null>(() => (cached && cached.me === me ? cached.people : null));
   const [failed, setFailed] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    api
-      .listConversations()
-      .then((l) => {
-        cached = { me, list: l };
-        setList(l);
-        setFailed(null);
-      })
-      .catch((e) => {
-        // po výpadku zůstane poslední známý seznam
-        if (!(cached && cached.me === me)) setFailed(errorText(e, t, 'common.netError'));
-      });
-  }, [me, t]);
-  useFocusEffect(load);
+  const load = useCallback(
+    () =>
+      Promise.all([api.listConversations(), api.friendsOverview()])
+        .then(([chats, friends]) => {
+          cached = { me, people: { chats, friends } };
+          setPeople(cached.people);
+          setFailed(null);
+        })
+        .catch((e) => {
+          // po výpadku zůstane poslední známý seznam
+          if (!(cached && cached.me === me)) setFailed(errorText(e, t, 'common.netError'));
+        }),
+    [me, t],
+  );
+  // `waiting`: nová žádost o přátelství se ukáže hned, jak o ní ví odznáček
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, waiting]),
+  );
   useEffect(() => {
     // na pozadí se neptáme (baterie, data)
     const id = setInterval(() => AppState.currentState !== 'background' && load(), 8000);
     return () => clearInterval(id);
   }, [load]);
 
+  const chats = (people?.chats ?? []).filter((c) => !c.isRequest);
+  const chatRequests = (people?.chats ?? []).filter((c) => c.isRequest);
+  const written = new Set((people?.chats ?? []).map((c) => c.user.id));
+  const silent = (people?.friends.friends ?? [])
+    .filter((p) => !written.has(p.id))
+    .sort((a, b) => fullName(a).localeCompare(fullName(b), locale));
+  const incoming = people?.friends.incoming ?? [];
+  const outgoing = people?.friends.outgoing ?? [];
+
   const { profile } = useAuth();
-  const presence = usePresence(
-    (list ?? []).map((c) => c.user.id),
-    profile?.showActivity !== false,
-  );
-  const inbox = (list ?? []).filter((c) => !c.isRequest);
-  const requests = (list ?? []).filter((c) => c.isRequest);
-  const reqUnread = requests.reduce((a, c) => a + c.unread, 0);
+  const presence = usePresence([...chats.map((c) => c.user.id), ...silent.map((p) => p.id)], profile?.showActivity !== false);
+
+  const act = async (action: Promise<unknown>) => {
+    await attempt(action);
+    await load();
+    refreshInbox();
+  };
+  const findPeople = () => router.dismissTo('/?search=1');
 
   const time = (iso: string) => {
     const d = new Date(iso);
@@ -70,101 +93,183 @@ export function ConversationList({ activeId, onOpen }: { activeId?: string; onOp
     ).format(d);
   };
 
+  const chatRow = (c: Conversation) => (
+    <PersonRow
+      key={c.user.id}
+      person={c.user}
+      online={isOnline(presence[c.user.id])}
+      text={`${c.last.senderId === me ? t('soc.you') : ''}${c.last.body}`}
+      unread={c.unread}
+      active={c.user.id === activeId}
+      onPress={() => onOpen(c.user.id)}
+      side={
+        <T v="caption" muted>
+          {time(c.last.createdAt)}
+        </T>
+      }
+    />
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <Header
         left={desktop ? undefined : <IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={t('soc.messages')}
-        right={
-          desktop ? undefined : (
-            <IconButton name="people-outline" onPress={() => router.push('/friends')} label={t('soc.friends')} />
-          )
-        }
+        title={t('soc.friends')}
+        right={<IconButton name="person-add-outline" onPress={findPeople} label={t('soc.findPeople')} />}
       />
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
-        <Segmented
-          pager={pager}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { key: 'inbox', label: t('soc.messages') },
-            { key: 'requests', label: `${t('soc.messageRequests')}${reqUnread ? ` (${reqUnread})` : ''}` },
-          ]}
-        />
-      </View>
       <PushPrompt />
-      {list === null ? (
+      {people === null ? (
         failed ? (
           <LoadFailed text={failed} onRetry={load} />
         ) : (
-          <Loading like="chat" />
+          <Loading like="group" rows={5} />
         )
       ) : (
-        <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
-          {(k) => (
-            <FlatList
-              data={k === 'inbox' ? inbox : requests}
-              keyExtractor={(c) => c.user.id}
-              contentContainerStyle={{ padding: 16, paddingTop: 4 }}
-              ListEmptyComponent={
-                <Empty icon="chatbubbles-outline" text={k === 'inbox' ? t('soc.noMessages') : t('soc.noMessageRequests')} />
-              }
-              renderItem={({ item }) => (
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+          <AnimatedRows style={{ gap: 16 }}>
+            {incoming.map((p) => (
+              // tlačítka pod jménem, ať se vejde celé jméno
+              <Card key={`in-${p.id}`} style={{ gap: 12, padding: 14, borderColor: colors.accent }}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => onOpen(item.user.id)}
-                  style={(state) => [
-                    { paddingVertical: 8 },
-                    desktop && { paddingHorizontal: 12, marginHorizontal: -12, ...rounded(radius.md) },
-                    desktop && (state as { hovered?: boolean }).hovered && { backgroundColor: colors.surface },
-                    item.user.id === activeId && { backgroundColor: colors.primarySoft },
-                  ]}
+                  onPress={() => router.push(`/user/${p.id}`)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
                 >
-                  <Row gap={12}>
-                    <Avatar
-                      uri={item.user.avatarUrl}
-                      name={`${item.user.firstName} ${item.user.lastName}`}
-                      size={52}
-                      online={isOnline(presence[item.user.id])}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Row style={{ justifyContent: 'space-between' }}>
-                        <T style={{ fontSize: 15, fontWeight: item.unread ? '800' : '700', flex: 1 }} numberOfLines={1}>
-                          {item.user.firstName} {item.user.lastName}
-                        </T>
-                        <T v="caption" muted>
-                          {time(item.last.createdAt)}
-                        </T>
-                      </Row>
-                      <T v="small" muted={!item.unread} numberOfLines={1} style={item.unread ? { fontWeight: '700' } : undefined}>
-                        {item.last.senderId === me ? t('soc.you') : ''}
-                        {item.last.body}
-                      </T>
-                    </View>
-                    {item.unread > 0 && (
-                      <View
-                        style={{
-                          minWidth: 22,
-                          height: 22,
-                          borderRadius: 11,
-                          backgroundColor: colors.accent,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          paddingHorizontal: 8,
-                        }}
-                      >
-                        <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
-                          {item.unread}
-                        </T>
-                      </View>
-                    )}
-                  </Row>
+                  <Avatar uri={p.avatarUrl} color={p.avatarColor} name={fullName(p)} size={46} />
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
+                      {fullName(p)}
+                    </T>
+                    <T v="small" muted>
+                      {t('soc.wantsYou')}
+                    </T>
+                  </View>
                 </Pressable>
-              )}
-            />
-          )}
-        </Sections>
+                <Row gap={8}>
+                  <Button
+                    small
+                    title={t('soc.accept')}
+                    onPress={() => act(api.respondFriendRequest(p.id, true))}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    small
+                    kind="secondary"
+                    title={t('soc.decline')}
+                    onPress={() => act(api.respondFriendRequest(p.id, false))}
+                    style={{ flex: 1 }}
+                  />
+                </Row>
+              </Card>
+            ))}
+            {chatRequests.length > 0 && (
+              <ListGroup key="chat-requests" title={t('soc.messageRequests')}>
+                {chatRequests.map(chatRow)}
+              </ListGroup>
+            )}
+            {chats.length + silent.length > 0 ? (
+              <ListGroup key="people">
+                {chats.map(chatRow)}
+                {silent.map((p) => (
+                  <PersonRow
+                    key={p.id}
+                    person={p}
+                    online={isOnline(presence[p.id])}
+                    text={t('soc.firstMessage')}
+                    active={p.id === activeId}
+                    onPress={() => onOpen(p.id)}
+                    side={<ActivityText seen={presence[p.id]} />}
+                  />
+                ))}
+              </ListGroup>
+            ) : incoming.length + chatRequests.length === 0 ? (
+              <Empty
+                key="empty"
+                icon="people-outline"
+                text={t('soc.noFriends')}
+                action={<Button kind="secondary" icon="search" title={t('soc.findPeople')} onPress={findPeople} />}
+              />
+            ) : null}
+            {outgoing.length > 0 && (
+              <ListGroup key="outgoing" title={t('soc.outgoing')}>
+                {outgoing.map((p) => (
+                  <PersonRow
+                    key={p.id}
+                    person={p}
+                    onPress={() => router.push(`/user/${p.id}`)}
+                    side={<Button small kind="ghost" title={t('common.cancel')} onPress={() => act(api.removeFriend(p.id))} />}
+                  />
+                ))}
+              </ListGroup>
+            )}
+          </AnimatedRows>
+        </ScrollView>
       )}
     </View>
+  );
+}
+
+function PersonRow({
+  person,
+  text,
+  side,
+  unread = 0,
+  online,
+  active,
+  onPress,
+}: {
+  person: Profile;
+  text?: string;
+  /** vpravo: čas, aktivita nebo tlačítko */
+  side?: React.ReactNode;
+  unread?: number;
+  online?: boolean;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useSettings();
+  return (
+    <Row gap={12} style={[{ paddingHorizontal: 14 }, active && { backgroundColor: colors.primarySoft }]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [
+          { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
+          pressed && { opacity: 0.6 },
+        ]}
+      >
+        <Avatar uri={person.avatarUrl} color={person.avatarColor} name={fullName(person)} size={46} online={online} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
+            {fullName(person)}
+          </T>
+          {text ? (
+            <T v="small" muted={!unread} numberOfLines={1} style={unread ? { fontWeight: '700' } : undefined}>
+              {text}
+            </T>
+          ) : null}
+        </View>
+      </Pressable>
+      <View style={{ alignItems: 'flex-end', gap: 4 }}>
+        {side}
+        {unread > 0 && (
+          <View
+            style={{
+              minWidth: 20,
+              height: 20,
+              borderRadius: 10,
+              backgroundColor: colors.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingHorizontal: 6,
+            }}
+          >
+            <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
+              {unread}
+            </T>
+          </View>
+        )}
+      </View>
+    </Row>
   );
 }

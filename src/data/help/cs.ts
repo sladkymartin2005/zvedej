@@ -16,15 +16,15 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Prohlídka ovládání',
-        a: 'Krátká prohlídka postupně zvýrazní hlavní části aplikace a vysvětlí je. Spustíš ji kdykoli tady nahoře tlačítkem „Spustit prohlídku“.',
+        a: 'Krátká prohlídka postupně zvýrazní hlavní části aplikace a vysvětlí je. Spustíš ji kdykoli tady nahoře klepnutím na „Prohlídka ovládání“.',
       },
       {
         q: 'Spodní lišta',
-        a: 'ČSV = Svaz (závody a novinky), činka = Tréninky, tlačítko přehrát = Výzva měsíce, ozubené kolo = Nastavení, tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek. Na počítači je místo lišty panel vlevo, kde najdeš i Zprávy a Přátele.',
+        a: 'ČSV = Svaz (závody a novinky), činka = Tréninky, tlačítko přehrát = Výzva měsíce, ozubené kolo = Nastavení, tvoje fotka = Profil. Klepnutí na ikonu sekce, ve které už jsi, tě vrátí na její začátek. Na počítači je místo lišty panel vlevo, kde najdeš i Přátele a zprávy.',
       },
       {
         q: 'Jazyk, jednotky, vzhled',
-        a: 'Nastavení → Vzhled a Tréninky: čeština, slovenština nebo angličtina, světlý či tmavý vzhled, kilogramy nebo libry, váha osy a délka pauzy.',
+        a: 'Nastavení → Vzhled a jazyk a Tréninky: čeština, slovenština nebo angličtina, světlý či tmavý vzhled, kilogramy nebo libry, váha osy a délka pauzy.',
       },
     ],
   },
@@ -159,7 +159,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Export tréninků',
-        a: 'Nastavení → Data → Exportovat tréninky (PDF) – přehled tréninků do souboru, který jde poslat trenérovi nebo vytisknout.',
+        a: 'Nastavení → Účet a moje data → Exportovat tréninky (PDF) – přehled tréninků do souboru, který jde poslat trenérovi nebo vytisknout.',
       },
     ],
   },
@@ -186,7 +186,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Skupiny, žebříček, komentáře',
-        a: 'Svěřenci → Skupiny (např. Junioři) usnadní posílání plánů. Žebříček řadí svěřence podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
+        a: 'Skupiny (např. Junioři) vybíráš nad seznamem svěřenců, novou založíš tlačítkem „Skupina“. Usnadní posílání plánů. Žebříček řadí svěřence podle Sinclairu a maxim. K tréninkům svěřenců můžeš psát komentáře a prohlížet videa, která ti pošlou.',
       },
     ],
   },
@@ -197,11 +197,11 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Výzva měsíce',
-        a: 'Každý měsíc nové téma. Nahraj video (tlačítko nahrání), prohlížej videa ostatních a lajkuj. Video s nejvíc lajky na konci měsíce vyhrává titul Vzpěrač měsíce. Nahrávej jen videa, ke kterým máš práva (i hudba). U svého videa přes ⋯ zvolíš „Upravit popisek“ nebo video smažeš.',
+        a: 'Každý měsíc nové téma. Nahraj video (tlačítko nahrání), prohlížej videa ostatních a lajkuj. Video s nejvíc lajky na konci měsíce vyhrává titul Vzpěrač měsíce. Minulé vítěze najdeš v Pořadí. Nahrávej jen videa, ke kterým máš práva (i hudba). U svého videa přes ⋯ zvolíš „Upravit popisek“ nebo video smažeš.',
       },
       {
         q: 'Přátelé a zprávy',
-        a: 'Profil → ikony vlevo nahoře. Vzpěrače najdeš podle jména v hledání nebo v Přátelích tlačítkem „Najít vzpěrače“ a žádost pošleš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost. Svou zprávu smažeš tak, že na ní podržíš prst a zvolíš „Smazat zprávu“. Zmizí i druhému člověku. V Přátelích, ve zprávách i na profilu přítele vidíš, před kolika minutami, hodinami nebo dny byl naposledy v aplikaci. Svou aktivitu skryješ v Nastavení → Soukromí → Zobrazovat moji aktivitu, pak ale nevidíš ani tu jejich.',
+        a: 'Profil → ikona vlevo nahoře. Přátelé i zprávy jsou v jednom seznamu, klepnutím na jméno si začneš psát. Vzpěrače najdeš podle jména v hledání nebo ikonou s plusem nahoře a žádost pošleš z jejich profilu. Zprávy od lidí, kteří nejsou tvoji přátelé, přijdou jako žádost. Svou zprávu smažeš tak, že na ní podržíš prst a zvolíš „Smazat zprávu“. Zmizí i druhému člověku. V chatu i na profilu přítele vidíš, před kolika minutami, hodinami nebo dny byl naposledy v aplikaci. Svou aktivitu skryješ v Nastavení → Soukromí → Zobrazovat moji aktivitu, pak ale nevidíš ani tu jejich.',
       },
       {
         q: 'Historie závodů',
@@ -254,11 +254,11 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Změna hesla a e-mailu',
-        a: 'Nastavení → Účet → Změnit heslo nebo Změnit e-mail. U e-mailu ti pošleme potvrzovací odkaz a do potvrzení platí původní adresa. Zapomenuté heslo obnovíš na přihlašovací obrazovce.',
+        a: 'Nastavení → Účet a moje data → Změnit heslo nebo Změnit e-mail. U e-mailu ti pošleme potvrzovací odkaz a do potvrzení platí původní adresa. Zapomenuté heslo obnovíš na přihlašovací obrazovce.',
       },
       {
         q: 'Moje data',
-        a: 'Nastavení → Data → Stáhnout všechna moje data. Účet a všechna data smažeš v Nastavení → Účet → Smazat účet, pro jistotu se zeptá na heslo.',
+        a: 'Nastavení → Účet a moje data → Stáhnout všechna moje data. Účet a všechna data smažeš v Nastavení → Účet a moje data → Smazat účet, pro jistotu se zeptá na heslo.',
       },
       {
         q: 'Od kolika let je Zvedej',

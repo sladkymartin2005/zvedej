@@ -101,7 +101,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           <View style={{ gap: 8 }}>
             <Row gap={16}>
               <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
-              <PhotoAvatar uri={profile.avatarUrl} name={name} size={80} />
+              <PhotoAvatar uri={profile.avatarUrl} color={profile.avatarColor} name={name} size={80} />
             </Row>
             {club || category ? (
               <Row gap={8}>

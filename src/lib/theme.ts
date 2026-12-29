@@ -206,3 +206,15 @@ export function radiusFor(size: number): number {
   return Math.round(Math.min(Math.max(size * 0.22, radius.xs), radius.xl));
 }
 export const space = (n: number) => n * 4;
+
+/** Barvy kolečka s iniciálami místo fotky; bílé písmo je na všech dobře čitelné (kontrast aspoň 4,5). */
+export const AVATAR_COLORS = {
+  blue: '#003E71',
+  red: '#A50F15',
+  orange: '#B4500B',
+  green: '#1F6B3B',
+  teal: '#0B6E75',
+  purple: '#5B2A86',
+  pink: '#A8326B',
+  gray: '#4A5568',
+} as const;

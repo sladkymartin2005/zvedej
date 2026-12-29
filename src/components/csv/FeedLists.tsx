@@ -1,19 +1,32 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { isSafeWebUrl } from '../../lib/safePath';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { SNAPSHOT_AT } from '../../data/feedSnapshot';
 import { useFeed, useResults } from '../../hooks/useFeed';
 import { useGoing, useGoingRefresh } from '../../hooks/useGoing';
 import { formatDate } from '../../lib/date';
-import { isNonCompetition, resultTitle } from '../../lib/rss';
-import type { EventCategory, FeedItem, ResultItem } from '../../lib/types';
-import { FLAG, radius, rounded } from '../../lib/theme';
+import { categorize, groupResults, isNonCompetition, resultTitle } from '../../lib/rss';
+import type { EventCategory, FeedItem } from '../../lib/types';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Banner, Button, Card, Empty, GridCell, Loading, PressScale, Row, Segmented, T, useCardGrid } from '../ui';
+import {
+  Banner,
+  Button,
+  Card,
+  Empty,
+  GridCell,
+  ListGroup,
+  ListItem,
+  Loading,
+  PressScale,
+  Row,
+  Segmented,
+  T,
+  useCardGrid,
+} from '../ui';
 import { HitArea } from '../HitArea';
 import { Sections, usePager } from '../Sections';
 
@@ -124,36 +137,49 @@ export function CalendarSections() {
   );
 }
 
-/** Výsledkové listiny lig a mistrovství (odkazy na web svazu). */
+/** Výsledkové listiny závodů (odkazy na web svazu) v krátkých seznamech podle skupin. */
 export function ResultsList() {
   const { t, colors, locale } = useSettings();
   const results = useResults();
-  const grid = useCardGrid(12);
+  const year = new Date().getFullYear();
   return (
-    <FlatList
-      {...grid.list}
-      key={grid.list.key}
-      data={results.items}
-      keyExtractor={(i) => i.id}
-      contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
+    <ScrollView
+      contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 32 }}
       refreshControl={<RefreshControl refreshing={results.refreshing} onRefresh={results.refresh} tintColor={colors.primary} />}
-      ListHeaderComponent={
-        <View style={{ gap: 12 }}>
-          <T v="small" muted>
-            {t('csv.resultsHint')}
-          </T>
-          {results.stale && !results.loading && <SnapshotBanner />}
-        </View>
-      }
-      ListEmptyComponent={
-        results.loading ? <Loading like="result" inset={false} /> : <Empty icon="trophy-outline" text={t('csv.empty')} />
-      }
-      renderItem={({ item }) => (
-        <GridCell>
-          <ResultCard item={item} locale={locale} />
-        </GridCell>
+    >
+      {results.stale && !results.loading && <SnapshotBanner />}
+      {results.items.length === 0 ? (
+        results.loading ? (
+          <Loading like="group" rows={6} inset={false} />
+        ) : (
+          <Empty icon="trophy-outline" text={t('csv.empty')} />
+        )
+      ) : (
+        groupResults(results.items).map((g) => (
+          <ListGroup key={g.key} title={g.key === 'mcr' ? undefined : t(`csv.group.${g.key}`)}>
+            {g.items.map((r) => (
+              <ListItem
+                key={r.id}
+                left={
+                  // mistrovství červeně, ostatní modře
+                  <View style={[styles.tile, { backgroundColor: g.key === 'mcr' ? colors.mcr : colors.liga }]}>
+                    <Ionicons name="trophy" size={18} color={FLAG.white} />
+                  </View>
+                }
+                title={resultTitle(r, year).replace(/^MČR(?=$| \d)/, 'Mistrovství ČR')}
+                value={r.updated ? formatDate(r.updated, locale, { day: 'numeric', month: 'numeric' }) : undefined}
+                onPress={() => open(r.link)}
+              />
+            ))}
+          </ListGroup>
+        ))
       )}
-    />
+      {results.items.length > 0 && (
+        <T v="caption" muted style={{ textAlign: 'center' }}>
+          {t('csv.source')}
+        </T>
+      )}
+    </ScrollView>
   );
 }
 
@@ -241,102 +267,63 @@ function GoingMark({ item }: { item: FeedItem }) {
   );
 }
 
-export function ResultCard({ item, locale }: { item: ResultItem; locale: string }) {
-  const { colors, t } = useSettings();
-  const lower = item.title.toLowerCase();
-  const cat: EventCategory = lower.includes('mčr') ? 'mcr' : 'liga';
-  const color = colors[cat];
-  return (
-    <Card onPress={() => open(item.link)} style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-      <View style={[styles.dateBox, { backgroundColor: color }]}>
-        <Ionicons name="trophy" size={26} color={FLAG.white} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T v="h3" numberOfLines={2}>
-          {resultTitle(item, new Date().getFullYear())}
-        </T>
-        {item.updated ? (
-          <T v="small" muted>
-            {t('csv.updated', { date: formatDate(item.updated, locale) })}
-          </T>
-        ) : null}
-      </View>
-      <Ionicons name="open-outline" size={18} color={colors.textMuted} />
-    </Card>
-  );
-}
-
+/** Novinky ze svazu: datum a nadpis, článek se otevře na webu svazu. */
 export function NewsList() {
   const { t, colors, locale } = useSettings();
   const feed = useFeed('news');
-  const grid = useCardGrid(12);
+  const year = String(new Date().getFullYear());
   return (
-    <View style={{ flex: 1 }}>
-      <FlatList
-        {...grid.list}
-        key={grid.list.key}
-        data={feed.items}
-        keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
-        refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.primary} />}
-        ListHeaderComponent={feed.stale && !feed.loading ? <SnapshotBanner /> : undefined}
-        ListEmptyComponent={
-          feed.loading ? <Loading like="news" inset={false} /> : <Empty icon="newspaper-outline" text={t('csv.empty')} />
-        }
-        ListFooterComponent={
-          feed.items.length > 0 ? (
-            <T v="caption" muted style={{ textAlign: 'center', marginTop: 8 }}>
-              {t('csv.source')}
-            </T>
-          ) : undefined
-        }
-        renderItem={({ item }) => (
-          <GridCell>
-            <Card onPress={() => open(item.link)} style={{ padding: 0, overflow: 'hidden', gap: 0, flexGrow: 1 }}>
-              {isSafeWebUrl(item.image) && (
-                <Image
-                  source={{ uri: item.image }}
-                  style={{ width: '100%', height: 170, backgroundColor: colors.surfaceAlt }}
-                  contentFit="cover"
-                  transition={200}
-                />
-              )}
-              <View style={{ padding: 16, gap: 8 }}>
-                <T v="caption" color={colors.primaryText} style={{ fontWeight: '700' }}>
-                  {formatDate(item.date, locale, { day: 'numeric', month: 'long', year: 'numeric' })}
-                </T>
-                <T v="h3">{item.title}</T>
-                {item.excerpt && (
-                  <T v="small" muted numberOfLines={4}>
-                    {tidyExcerpt(item.excerpt)}
-                  </T>
-                )}
-                <Row gap={4}>
-                  <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }}>
-                    {t('csv.readMore')}
-                  </T>
-                  <Ionicons name="arrow-forward" size={14} color={colors.primaryText} />
-                </Row>
-              </View>
-            </Card>
-          </GridCell>
-        )}
-      />
-    </View>
+    <ScrollView
+      contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 }}
+      refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={colors.primary} />}
+    >
+      {feed.stale && !feed.loading && <SnapshotBanner />}
+      {feed.items.length === 0 ? (
+        feed.loading ? (
+          <Loading like="group" rows={7} inset={false} />
+        ) : (
+          <Empty icon="newspaper-outline" text={t('csv.empty')} />
+        )
+      ) : (
+        <>
+          <ListGroup>
+            {feed.items.map((n) => (
+              <ListItem
+                key={n.id}
+                left={
+                  n.date ? (
+                    <View
+                      style={[styles.tile, { backgroundColor: categorize(n.title) === 'mcr' ? colors.mcr : colors.liga }]}
+                      accessibilityLabel={formatDate(n.date, locale, { day: 'numeric', month: 'long', year: 'numeric' })}
+                    >
+                      <T color={FLAG.white} style={{ fontFamily: FONTS.bold, fontSize: 16, lineHeight: 18 }}>
+                        {formatDate(n.date, locale, { day: 'numeric' }).replace('.', '')}
+                      </T>
+                      <T color={FLAG.white} style={{ fontFamily: FONTS.bold, fontSize: 11, lineHeight: 13 }}>
+                        {formatDate(n.date, locale, { month: 'short' }).replace('.', '')}
+                      </T>
+                    </View>
+                  ) : undefined
+                }
+                title={n.title}
+                subtitle={n.date && !n.date.startsWith(year) ? n.date.slice(0, 4) : undefined}
+                wrap
+                onPress={() => open(n.link)}
+              />
+            ))}
+          </ListGroup>
+          <T v="caption" muted style={{ textAlign: 'center' }}>
+            {t('csv.source')}
+          </T>
+        </>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   going: { position: 'absolute', right: 16, bottom: 14 },
   dateBox: { width: 56, height: 60, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 40, height: 40, ...rounded(radius.sm), alignItems: 'center', justifyContent: 'center' },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
 });
-
-/** Úryvek z webu svazu: bez mezer na začátku a konci řádků a bez prázdných řádků. */
-function tidyExcerpt(text: string) {
-  return text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join('\n');
-}

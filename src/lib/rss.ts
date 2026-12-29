@@ -191,6 +191,23 @@ export function resultTitle(item: ResultItem, year: number) {
   return !y || y === year || item.title.includes(String(y)) ? item.title : `${item.title} ${y}`;
 }
 
+export type ResultGroup = 'mcr' | 'men' | 'women' | 'youth' | 'other';
+
+/** Výsledky do skupin na stránce Výsledky. Poháry, velké ceny a společné soutěže mužů a žen jsou v „Další závody“. */
+export function groupResults(list: ResultItem[]): { key: ResultGroup; items: ResultItem[] }[] {
+  const groupOf = (title: string): ResultGroup => {
+    const t = title.toLowerCase();
+    if (categorize(title) === 'mcr') return 'mcr';
+    if (/junior|žák|žac|dorost|mládež|masters/.test(t)) return 'youth';
+    const men = /muž/.test(t);
+    const women = /žen/.test(t);
+    return men === women ? 'other' : men ? 'men' : 'women';
+  };
+  return (['mcr', 'men', 'women', 'youth', 'other'] as const)
+    .map((key) => ({ key, items: list.filter((r) => groupOf(r.title) === key) }))
+    .filter((g) => g.items.length);
+}
+
 export function parseCalendar(xml: string): FeedItem[] {
   return items(xml).map((it) => {
     const content = tag(it, 'content:encoded') ?? tag(it, 'description');

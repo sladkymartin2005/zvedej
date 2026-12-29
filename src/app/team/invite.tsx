@@ -97,7 +97,7 @@ export default function InviteScreen() {
               const done = linked.has(p.id);
               return (
                 <Card key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Avatar uri={p.avatarUrl} name={name} size={38} />
+                  <Avatar uri={p.avatarUrl} color={p.avatarColor} name={name} size={38} />
                   <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
                     {name}
                   </T>

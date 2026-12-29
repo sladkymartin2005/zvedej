@@ -360,7 +360,7 @@ function ChatScreenInner() {
           <Pressable accessibilityRole="button" onPress={() => router.push(`/user/${id}`)} style={{ maxWidth: '100%' }}>
             <HitArea slop={8} />
             <Row gap={8}>
-              <Avatar uri={user?.avatarUrl} name={name} size={30} online={isOnline(seenAt)} />
+              <Avatar uri={user?.avatarUrl} color={user?.avatarColor} name={name} size={30} online={isOnline(seenAt)} />
               <View style={{ flexShrink: 1, minWidth: 0 }}>
                 <T v="h3" numberOfLines={1}>
                   {name}

@@ -193,6 +193,7 @@ function demoProfile(p: Partial<Profile> & { id: string }): Profile {
     firstName: '',
     lastName: '',
     avatarUrl: null,
+    avatarColor: null,
     motto: null,
     clubId: null,
     gender: null,
@@ -425,6 +426,7 @@ export function createDemoBackend(): Backend {
           firstName: a?.firstName ?? '?',
           lastName: a?.lastName ?? '',
           avatarUrl: a?.avatarUrl ?? null,
+          avatarColor: a?.avatarColor ?? null,
           clubId: a?.clubId ?? null,
         },
       };
@@ -1322,6 +1324,7 @@ export function createDemoBackend(): Backend {
         authorId: me,
         authorName: userName(us, me),
         authorAvatar: us.find((u) => u.id === me)?.avatarUrl ?? null,
+        authorColor: us.find((u) => u.id === me)?.avatarColor ?? null,
         body: body.trim(),
         createdAt: new Date().toISOString(),
         readAt: null,

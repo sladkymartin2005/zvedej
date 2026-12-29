@@ -174,7 +174,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
               const mine = c.authorId === me;
               return (
                 <View key={c.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                  <Avatar uri={c.authorAvatar} name={c.authorName} size={32} />
+                  <Avatar uri={c.authorAvatar} color={c.authorColor} name={c.authorName} size={32} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Row gap={8}>
                       <T v="small" style={{ fontFamily: FONTS.bold }}>

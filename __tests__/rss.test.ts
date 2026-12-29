@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { isHiddenEvent, isNonCompetition, resultTitle, withLastSeason } from '../src/lib/rss';
+import { groupResults, isHiddenEvent, isNonCompetition, resultTitle, withLastSeason } from '../src/lib/rss';
 
 describe('kalendář svazu', () => {
   test('oponentura SCM se v kalendáři neukazuje', () => {
@@ -34,4 +34,24 @@ describe('výsledky svazu na přelomu roku', () => {
     expect(resultTitle(item(2027, 2), 2027)).toBe('Extraliga mužů');
     expect(resultTitle(item(2026, 2, 'MČR 2026'), 2027)).toBe('MČR 2026');
   });
+});
+
+test('výsledky se dělí do skupin a pohárové závody nikam nezapadnou omylem', () => {
+  const r = (title: string) => ({ id: title, title, link: title, updated: null });
+  const titles = [
+    'Extraliga mužů',
+    '2. liga žen',
+    'Liga ml. a st. žáků',
+    'Liga Masters',
+    'MČR',
+    'Český pohár mužů a žen',
+    'Velká cena Plzně',
+  ];
+  expect(groupResults(titles.map(r)).map((g) => [g.key, g.items.map((i) => i.title)])).toEqual([
+    ['mcr', ['MČR']],
+    ['men', ['Extraliga mužů']],
+    ['women', ['2. liga žen']],
+    ['youth', ['Liga ml. a st. žáků', 'Liga Masters']],
+    ['other', ['Český pohár mužů a žen', 'Velká cena Plzně']],
+  ]);
 });

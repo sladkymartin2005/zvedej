@@ -11,6 +11,7 @@ import { FADE, GlideView, MOVE_Y, type Track } from '../GlideView';
 import { Avatar } from '../ui';
 import { HitArea } from '../HitArea';
 import { FLAG } from '../../lib/theme';
+import type { AvatarColor } from '../../lib/types';
 
 interface Origin {
   /** střed a velikost profilové fotky na obrazovce */
@@ -24,12 +25,22 @@ const AWAY = 120;
 const CLEAR: Track = { input: [-400, 0, 400], opacity: [0, 1, 0] };
 
 /** Profilová fotka, která se po klepnutí zvětší do velkého kruhu. Bez fotky (jen iniciály) se nezvětšuje. */
-export function PhotoAvatar({ uri, name, size }: { uri: string | null; name: string; size: number }) {
+export function PhotoAvatar({
+  uri,
+  color,
+  name,
+  size,
+}: {
+  uri: string | null;
+  color?: AvatarColor | null;
+  name: string;
+  size: number;
+}) {
   const { t } = useSettings();
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const [origin, setOrigin] = useState<Origin | null>(null);
   const close = useCallback(() => setOrigin(null), []);
-  if (!uri) return <Avatar uri={uri} name={name} size={size} />;
+  if (!uri) return <Avatar color={color} name={name} size={size} />;
   return (
     <>
       <Pressable

@@ -60,7 +60,7 @@ export default function CoachesScreen() {
             return (
               <Card key={c.profile.id} style={{ gap: 12 }}>
                 <Row gap={12}>
-                  <Avatar uri={c.profile.avatarUrl} name={name} size={44} />
+                  <Avatar uri={c.profile.avatarUrl} color={c.profile.avatarColor} name={name} size={44} />
                   <View style={{ flex: 1 }}>
                     <T v="h3">{name}</T>
                     <T v="small" muted>
@@ -91,7 +91,7 @@ export default function CoachesScreen() {
               <View key={c.profile.id} style={{ gap: 8 }}>
                 <ListGroup>
                   <ListItem
-                    left={<Avatar uri={c.profile.avatarUrl} name={name} size={36} />}
+                    left={<Avatar uri={c.profile.avatarUrl} color={c.profile.avatarColor} name={name} size={36} />}
                     title={name}
                     subtitle={t('coach.yourCoach')}
                     onPress={() => router.push(`/user/${c.profile.id}`)}

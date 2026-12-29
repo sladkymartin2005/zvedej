@@ -66,6 +66,9 @@ select t.denied('fotka z cizí složky neprojde',
 select t.allowed('vlastní nahraná fotka projde',
   $$update public.profiles set avatar_url = 'https://garpwfoocaolslxargee.supabase.co/storage/v1/object/public/avatars/' || t.id('a') || '/avatar-1.jpg' where id = t.id('a')$$);
 select t.allowed('fotku jde odebrat', $$update public.profiles set avatar_url = null where id = t.id('a')$$);
+select t.allowed('barvu kolečka si vyberu', $$update public.profiles set avatar_color = 'green' where id = t.id('a')$$);
+select t.denied('neznámá barva neprojde', $$update public.profiles set avatar_color = 'url(x)' where id = t.id('a')$$);
+select t.denied('barvu cizího profilu nezměním', $$update public.profiles set avatar_color = 'red' where id = t.id('b')$$);
 
 -- ---------------------------------------------------------------- přátelství
 select t.login('b');
@@ -94,7 +97,7 @@ insert into public.coach_links (coach_id, athlete_id) values (t.id('trener'), t.
 select t.denied('nevyřízené pozvání od trenéra profil neodkryje', $$select 1 from public.profiles where id in (t.id('c'), t.id('teen'))$$);
 select t.eq('přehled týmu u nevyřízeného pozvání ukáže jen jméno',
   $$select string_agg(distinct k, ',' order by k) from public.coach_team() ct, jsonb_object_keys(ct.profile) k where ct.status = 'pending'$$,
-  'avatar_url,first_name,id,last_name');
+  'avatar_color,avatar_url,first_name,id,last_name');
 insert into public.messages (sender_id, recipient_id, body) values (t.id('trener'), t.id('c'), 'Ahoj');
 select t.denied('jednostranná zpráva profil neodkryje', $$select 1 from public.profiles where id = t.id('c')$$);
 select t.login('c');
