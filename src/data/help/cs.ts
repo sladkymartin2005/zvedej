@@ -74,7 +74,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Trénink na míru',
-        a: 'Plány → Trénink na míru: odpovíš na pár otázek (zaměření, zkušenosti, věk, váha, volné dny, čas, jestli chceš kila, RPE, nebo cviky bez vah, a poznámky, třeba že nemáš stojany) a aplikace ti sestaví plán i s vysvětlením, proč vypadá právě takhle. Začátečník nepotřebuje znát svá maxima. Pak klepni na „Začít podle plánu“ nebo „Nejdřív upravit“.',
+        a: 'Plány → Trénink na míru: odpovíš na pár otázek (zaměření, zkušenosti, věk, váha, volné dny, čas, jestli chceš kila, RPE, nebo cviky bez vah, a poznámky, třeba že nemáš stojany) a aplikace ti sestaví plán i s vysvětlením, proč vypadá právě takhle. Začátečník nepotřebuje znát svá maxima. Pak klepni na „Začít podle plánu“ nebo „Nejdřív upravit“. Na konci bloku ti aplikace navrhne nová maxima a další blok. V tréninku jde cvik vyměnit šipkami u jeho názvu.',
       },
       {
         q: 'Plán od trenéra',

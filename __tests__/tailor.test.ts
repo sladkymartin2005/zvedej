@@ -282,7 +282,7 @@ describe('Trénink na míru', () => {
     expect(top({})).toBe(95);
     expect(top({ level: 'pro' })).toBe(97);
     expect(top({ age: 16 })).toBe(90);
-    expect(top({ age: 66 })).toBe(90);
+    expect(top({ age: 66, weeksToMeet: 6 })).toBe(90);
     expect(top({ weeksToMeet: 2 })).toBe(92);
     expect(top({ weeksToMeet: 8 })).toBeGreaterThanOrEqual(top({ weeksToMeet: 4 }));
   });

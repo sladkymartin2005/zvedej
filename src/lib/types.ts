@@ -1,3 +1,5 @@
+import type { TailorAnswers } from './tailor';
+
 export type Region = 'cechy' | 'morava';
 
 export interface Club {
@@ -262,6 +264,14 @@ export interface TrainingPlan {
   fromCoach?: { coachId: string; coachName: string; assignmentId: string };
   createdAt: string;
   updatedAt: string;
+  /** odpovědi z tréninku na míru, aby se další blok sestavil bez nového vyplňování; svěřencům se neposílají */
+  tailor?: TailorAnswers;
+  /** jeden z bloků před závodem, příprava přijde až po něm */
+  block?: boolean;
+  /** kdy se naposledy rozhodlo o vynechaném tréninku nebo týdnu */
+  caredAt?: string;
+  /** kdy se naposledy rozhodlo o úpravě vah podle výsledků */
+  tunedAt?: string;
   /** kdy se naposledy změnil stav (spuštění, archivace) – `updatedAt` u plánu od trenéra patří trenérovi */
   statusAt?: string;
 }

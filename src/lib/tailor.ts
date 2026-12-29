@@ -16,7 +16,7 @@ import {
 import { ALL_NOTES, type NoteId } from '../data/planNotes';
 import { fullProblemName, getProblem, type Problem, problemText } from '../data/problems';
 import { drillName, WARMUP_DRILLS } from '../data/warmupDrills';
-import { nextMonday, toISODate, weekdayMon0 } from './date';
+import { addDays, nextMonday, startOfWeek, toISODate, weekdayMon0 } from './date';
 import type { Lang } from './i18n';
 import { uid } from './id';
 import type { Gender, LoadSpec, PlanDay, Routine, SchemeWeek, TrainingPlan } from './types';
@@ -55,6 +55,8 @@ export interface TailorAnswers {
   minutes: SessionMinutes;
   /** jen u přípravy na závod: za kolik kalendářních týdnů se jede */
   weeksToMeet?: number;
+  /** jen u přípravy na závod: den závodu, podle něj navazují další bloky */
+  meetDate?: string;
   maxes: Record<string, number>;
   /** jak plán píše váhy: kila z maxim (výchozí), náročnost RPE, nebo vůbec */
   load?: TailorLoad;
@@ -70,13 +72,20 @@ export interface Reason {
 }
 
 export interface TailoredPlan {
-  plan: Pick<TrainingPlan, 'name' | 'days' | 'weeks' | 'weeklyIncrementPct' | 'lastWeekMaxPct' | 'lastWeekSets' | 'note'>;
+  plan: Pick<TrainingPlan, 'name' | 'days' | 'weeks' | 'weeklyIncrementPct' | 'lastWeekMaxPct' | 'lastWeekSets' | 'note' | 'block'>;
   /** odhad délky jednotlivých tréninků i s rozcvičením */
   minutes: number[];
   startDate: string;
   /** procenta hlavních cviků v jednotlivých týdnech; bez maxim prázdné */
   weekPcts: number[];
   reasons: Reason[];
+  /** bloky až k závodu, když se do jednoho nevejdou */
+  roadmap?: RoadBlock[];
+}
+export interface RoadBlock {
+  goal: TailorGoal;
+  weeks: number;
+  start: string;
 }
 
 /** nejvíc a nejmíň tréninků týdně podle zkušeností */
@@ -93,7 +102,11 @@ export const asksMaxes = (g: TailorGoal, l: TailorLevel, pause?: Pause) => !byWo
 export const AGE_RANGE = [15, 90] as const;
 export const HEIGHT_RANGE = [130, 220] as const;
 export const WEIGHT_RANGE = [35, 200] as const;
-export const MEET_WEEKS = [1, 8] as const;
+export const MEET_WEEKS = [1, 24] as const;
+/** běžný blok má čtyři týdny, od 55 let tři */
+const blockWeeks = (age: number) => (age >= 55 ? 3 : 4);
+/** nejdelší příprava i s týdnem závodu; delší dobu vyplní nejdřív jiné bloky */
+const prepMost = (age: number) => 5 + blockWeeks(age);
 
 const inRange = (v: number, [a, b]: readonly [number, number]) => Number.isFinite(v) && v >= a && v <= b;
 export const validBody = (a: { age: number; heightCm: number; weightKg: number }) =>
@@ -814,15 +827,15 @@ function planNote(a: TailorAnswers, l: Lang) {
       {
         1: say(
           l,
-          'Další krok: až zvládneš 5 dřepů s osou nad hlavou a 5 vpředu s patami na zemi, sestav si trénink znovu a zvol „Polohy zvládám“.',
-          'Next step: once you can do 5 overhead squats and 5 front squats with your heels down, build a new plan and pick “I’m solid in the positions”.',
-          'Ďalší krok: keď zvládneš 5 drepov s osou nad hlavou a 5 vpredu s pätami na zemi, zostav si tréning znova a zvoľ „Polohy zvládam“.',
+          'Další krok: až zvládneš 5 dřepů s osou nad hlavou a 5 vpředu s patami na zemi, sestav si další krok.',
+          'Next step: once you can do 5 overhead squats and 5 front squats with your heels down, build the next step.',
+          'Ďalší krok: keď zvládneš 5 drepov s osou nad hlavou a 5 vpredu s pätami na zemi, zostav si ďalší krok.',
         ),
         2: say(
           l,
-          'Další krok: až budou ve dvou trénincích po sobě aspoň 4 z 5 nástupů čisté, sestav si trénink znovu a zvol „Z visu mi to jde“.',
-          'Next step: once at least 4 of 5 sets are clean in two sessions in a row, build a new plan and pick “Hang lifts feel good”.',
-          'Ďalší krok: keď budú v dvoch tréningoch po sebe aspoň 4 z 5 nástupov čisté, zostav si tréning znova a zvoľ „Z visu mi to ide“.',
+          'Další krok: až budou ve dvou trénincích po sobě aspoň 4 z 5 nástupů čisté, sestav si další krok.',
+          'Next step: once at least 4 of 5 sets are clean in two sessions in a row, build the next step.',
+          'Ďalší krok: keď budú v dvoch tréningoch po sebe aspoň 4 z 5 nástupov čisté, zostav si ďalší krok.',
         ),
         3: say(
           l,
@@ -1190,7 +1203,39 @@ export function startFor(weekdays: number[], now = new Date()) {
   return left * 2 >= weekdays.length ? now : nextMonday(now);
 }
 
+/**
+ * Bloky před závodem: nakonec 6 až 9 týdnů i s týdnem závodu přípravy, před ní síla, před ní oba zdvihy, před nimi technika a znovu dokola.
+ * Počítá se odzadu, takže po odtrénování prvního bloku vyjde zbytek stejně.
+ */
+export function blockRoadmap(weeks: number, age: number, start: Date): RoadBlock[] {
+  const len = blockWeeks(age);
+  const prep = 6 + ((weeks - 6) % len);
+  const before: TailorGoal[] = ['strength', 'total', 'technique'];
+  const n = (weeks - prep) / len;
+  const list = [...Array.from({ length: n }, (_, i) => ({ goal: before[(n - 1 - i) % 3], weeks: len })), { goal: 'competition' as TailorGoal, weeks: prep }];
+  let at = startOfWeek(start);
+  return list.map((b, i) => {
+    const from = toISODate(i ? at : start);
+    at = addDays(at, b.weeks * 7);
+    return { ...b, start: from };
+  });
+}
+
 export function buildTailored(answers: TailorAnswers, lang: Lang, now = new Date()): TailoredPlan {
+  const start = startFor(answers.weekdays, now);
+  // i s týdnem, ve kterém se začíná
+  const weeks = (answers.weeksToMeet ?? 0) + (toISODate(start) === toISODate(now) ? 1 : 0);
+  if (answers.goal !== 'competition' || weeks <= prepMost(answers.age)) return buildBlock(answers, lang, now);
+  const roadmap = blockRoadmap(weeks, answers.age, start);
+  const first = buildBlock({ ...answers, goal: roadmap[0].goal }, lang, now);
+  return {
+    ...first,
+    roadmap,
+    plan: { ...first.plan, weeks: roadmap[0].weeks, block: true },
+  };
+}
+
+function buildBlock(answers: TailorAnswers, lang: Lang, now: Date): TailoredPlan {
   // po víc než roce se začíná znovu po částech, ať byla praxe jakákoli
   const a: TailorAnswers = answers.goal === 'comeback' && answers.pause === 'long' ? { ...answers, level: 'new' } : answers;
   const words = byWords(a);

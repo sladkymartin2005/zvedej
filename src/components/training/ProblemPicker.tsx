@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { MAX_PROBLEMS, PROBLEM_AREAS, problemText, toggleProblem } from '../../data/problems';
+import { PROBLEM_AREAS, problemText, toggleProblem } from '../../data/problems';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { T } from '../ui';
@@ -86,11 +86,6 @@ export function ProblemPicker({ picked, onChange }: { picked: string[]; onChange
           </View>
         );
       })}
-      {picked.length === 0 || picked.length >= MAX_PROBLEMS ? (
-        <T v="small" muted>
-          {t(picked.length ? 'tm.weakFull' : 'tm.weakEmpty')}
-        </T>
-      ) : null}
     </View>
   );
 }

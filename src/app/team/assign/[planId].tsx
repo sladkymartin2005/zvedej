@@ -20,6 +20,7 @@ import {
 import { api } from '../../../lib/api';
 import { notify, toast } from '../../../lib/dialog';
 import { plural } from '../../../lib/i18n';
+import { planToShare } from '../../../lib/training';
 import type { CoachGroup } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { useTraining } from '../../../providers/TrainingProvider';
@@ -65,7 +66,7 @@ export default function AssignScreen() {
     if (!picked.size) return;
     setBusy(true);
     try {
-      await api.assignPlan(plan, [...picked]);
+      await api.assignPlan(planToShare(plan), [...picked]);
       toast(t('coach.planSent', { n: picked.size }));
       router.back();
     } catch (e) {
