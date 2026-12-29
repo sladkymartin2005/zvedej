@@ -268,7 +268,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
             <>
               <Question title={t(goal === 'comeback' ? 'tm.levelBackQ' : 'tm.levelQ')} sub={t('tm.levelSub')} />
               {LEVELS.map((l) => (
-                <Option key={l} on={level === l} title={t(`tm.level.${l}` as TKey)} sub={t(`tm.level.${l}.sub` as TKey)} onPress={() => pickLevel(l)} />
+                <Option key={l} on={level === l} title={t(`tm.level.${l}` as TKey)} onPress={() => pickLevel(l)} />
               ))}
             </>
           )}
