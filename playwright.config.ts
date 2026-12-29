@@ -20,6 +20,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   webServer: { command: 'node e2e/server.mjs', url: cz.baseURL, env: { PORT: String(PORT), BASE }, reuseExistingServer: false },
+  // nový projekt přidat i do .github/workflows/ci.yml, tam se proklikání dělí podle projektů
   projects: [
     // iPhone má Safari, ta v kontejnerech pro vývoj většinou není; na GitHubu běží vždy
     ...(process.env.CI || process.env.E2E_SAFARI

@@ -1,4 +1,5 @@
-# Po každém pushi do main proběhne kontrola (ci.yml) a teprve když projde, sestaví webovou verzi (PWA) dvakrát:
+# Po každém pushi do main se web nasadí, jen když kód prošel kontrolou (ci.yml). Prošel-li přesně stejný kód už v pull requestu,
+# podruhé se nekontroluje, jinak kontrola proběhne tady. Pak se sestaví webová verze (PWA) dvakrát:
 #   větev web       → zvedej.com, bere si ji Cloudflare Pages (bez sestavování, složka /)
 #   větev gh-pages  → sladkymartin2005.github.io/zvedej, jen odkaz na zvedej.com, GitHub: Settings → Pages → Deploy from a branch → gh-pages / (root)
 name: Deploy web (GitHub Pages)
@@ -17,12 +18,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Prošel přesně tenhle obsah repozitáře kontrolou už v pull requestu? Při jakékoli pochybnosti „ne“ a zkontroluje se znovu.
+  tested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      ok: ${{ steps.same.outputs.ok }}
+    steps:
+      - id: same
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          head="$(gh api "$repo/commits/$GITHUB_SHA/pulls" --jq "[.[] | select(.merge_commit_sha == \"$GITHUB_SHA\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\")][0].head.sha // empty")"
+          [ -n "$head" ] || { echo "Bez pull requestu, zkontroluje se tady."; exit 0; }
+          tree() { gh api "$repo/git/commits/$1" --jq .tree.sha; }
+          [ "$(tree "$GITHUB_SHA")" = "$(tree "$head")" ] || { echo "Kód se od pull requestu liší, zkontroluje se tady."; exit 0; }
+          last="$(gh api "$repo/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&per_page=1" --jq '.workflow_runs[0].conclusion // empty')"
+          [ "$last" = success ] || { echo "Kontrola pull requestu neprošla, zkontroluje se tady."; exit 0; }
+          echo "Stejný kód prošel v pull requestu ($head)."
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.ok != 'true' }}
     uses: ./.github/workflows/ci.yml
 
   deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: check
+    needs: [tested, check]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.tested.outputs.ok == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

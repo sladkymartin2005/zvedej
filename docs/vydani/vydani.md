@@ -3,7 +3,8 @@
 ## 1. Co spouští nasazení
 
 - Sloučení do `main` samo sestaví a nasadí web (`deploy-web.yml`). Nejdřív proběhnou typy, lint, testy aplikace, testy databáze a
-  proklikání webu v prohlížečích; když něco neprojde, web se nenasadí. Po nasazení se ověří, že na webu nová verze opravdu běží.
+  proklikání webu v prohlížečích; když něco neprojde, web se nenasadí. Prošel-li stejný kód už v pull requestu,
+  podruhé se nekontroluje. Po nasazení se ověří, že na webu nová verze opravdu běží.
 - Migrace databáze a Edge Functions se samy **nenasazují**.
 - Sestavení pro iPhone a Android se spouští jen ručně přes EAS.
 

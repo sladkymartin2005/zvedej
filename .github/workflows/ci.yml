@@ -1,4 +1,4 @@
-# Kontrola kvality u každého pull requestu a před každým nasazením webu (deploy-web.yml ji volá):
+# Kontrola kvality u každého pull requestu a před nasazením webu (deploy-web.yml ji volá, když přesně tenhle kód ještě neprošel):
 # typy, lint, testy aplikace, testy databáze a proklikání webu ve skutečných prohlížečích. Na samotný push do větve se nespouští, ať neběží dvakrát.
 name: CI
 
@@ -46,12 +46,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { web: GitHub Pages, url: https://sladkymartin2005.github.io/zvedej/, moved: '', tests: '' }
-          - { web: vlastní doména, url: https://zvedej.com/, moved: '', tests: '' }
+          # celé proklikání je rozdělené, aby části běžely současně; dohromady musí pokrýt všechny projekty z playwright.config.ts
+          - { web: 'GitHub Pages, Safari 1/2', url: https://sladkymartin2005.github.io/zvedej/, engines: webkit, args: --project=iPhone --shard=1/2 }
+          - { web: 'GitHub Pages, Safari 2/2', url: https://sladkymartin2005.github.io/zvedej/, engines: webkit, args: --project=iPhone --shard=2/2 }
+          - { web: 'GitHub Pages, Chrome 1/3', url: https://sladkymartin2005.github.io/zvedej/, engines: chromium, args: --project=Android --project=počítač --shard=1/3 }
+          - { web: 'GitHub Pages, Chrome 2/3', url: https://sladkymartin2005.github.io/zvedej/, engines: chromium, args: --project=Android --project=počítač --shard=2/3 }
+          - { web: 'GitHub Pages, Chrome 3/3', url: https://sladkymartin2005.github.io/zvedej/, engines: chromium, args: --project=Android --project=počítač --shard=3/3 }
+          - { web: 'vlastní doména, Safari 1/2', url: https://zvedej.com/, engines: webkit, args: --project=iPhone --shard=1/2 }
+          - { web: 'vlastní doména, Safari 2/2', url: https://zvedej.com/, engines: webkit, args: --project=iPhone --shard=2/2 }
+          - { web: 'vlastní doména, Chrome 1/3', url: https://zvedej.com/, engines: chromium, args: --project=Android --project=počítač --shard=1/3 }
+          - { web: 'vlastní doména, Chrome 2/3', url: https://zvedej.com/, engines: chromium, args: --project=Android --project=počítač --shard=2/3 }
+          - { web: 'vlastní doména, Chrome 3/3', url: https://zvedej.com/, engines: chromium, args: --project=Android --project=počítač --shard=3/3 }
           # stará adresa po přestěhování: jen přesměrování a upozornění
-          - { web: po přestěhování, url: https://sladkymartin2005.github.io/zvedej/, moved: https://zvedej.com/, tests: e2e/moved.spec.ts }
+          - { web: po přestěhování, url: https://sladkymartin2005.github.io/zvedej/, moved: https://zvedej.com/, engines: chromium webkit, args: e2e/moved.spec.ts }
           # web zamčený do veřejného spuštění
-          - { web: zamčený web, url: https://zvedej.com/, moved: '', closed: '1', tests: e2e/closed.spec.ts }
+          - { web: zamčený web, url: https://zvedej.com/, closed: '1', engines: chromium webkit, args: e2e/closed.spec.ts }
     env:
       EXPO_PUBLIC_WEB_URL: ${{ matrix.url }}
       EXPO_PUBLIC_MOVED_TO: ${{ matrix.moved }}
@@ -67,11 +76,11 @@ jobs:
       - run: npm ci
       - name: Sestavení a limit velikosti
         run: npm run e2e:build
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps ${{ matrix.engines }}
       - name: Proklikání
-        run: npm run e2e -- $TESTS
+        run: npm run e2e -- $ARGS
         env:
-          TESTS: ${{ matrix.tests }}
+          ARGS: ${{ matrix.args }}
 
   # migrace na prázdnou databázi a kontrola oprávnění s vymyšlenými účty (supabase/tests)
   database:
