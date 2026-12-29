@@ -58,7 +58,7 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Vytvoření plánu',
-        a: 'Tréninky → Plány → Vytvořit plán. Průvodce má 3 kroky: název a délka plánu, dny v týdnu, cviky pro každý den.',
+        a: 'Tréninky → Plány → Nový plán → Vlastní plán. Průvodce má 3 kroky: název a délka plánu, dny v týdnu, cviky pro každý den.',
       },
       {
         q: 'Nástupy, opakování a zátěž',
@@ -70,7 +70,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Aktivace a změny',
-        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. Plán můžeš upravit, zkopírovat, archivovat nebo zvolit „Změnit od příštího týdne“ (stará verze zůstane v historii). Plán v Archivu smažeš košem vpravo na jeho kartě, zapsané tréninky v deníku zůstanou.',
+        a: 'Aktivní je vždy jen jeden plán – ten se ukazuje v Tréninky → Dnes. V plánu klepni na den a uprav jeho cviky, změny se ukládají samy. Název, začátek, kopie, archiv i „Změnit od příštího týdne“ (stará verze zůstane v historii) jsou pod třemi tečkami. Plán v Archivu smažeš košem vpravo, zapsané tréninky v deníku zůstanou.',
       },
       {
         q: 'Trénink na míru',
@@ -89,7 +89,7 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Začít trénink',
-        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Bez plánu zvol „Volný trénink“ a cviky přidávej sám. Vlastní cvik, který v seznamu není, si založíš přímo při výběru a později ho tam přejmenuješ nebo zvolíš „Odebrat z nabídky“. Starší trénink zopakuješ v Deníku: otevři ho a klepni na „Zopakovat“.',
+        a: 'Tréninky → Dnes → Začít trénink. Cviky a váhy se předvyplní podle plánu. Pod třemi tečkami upravíš cviky, odcvičíš trénink z jiného dne nebo spustíš „Volný trénink“ bez plánu. Vlastní cvik, který v seznamu není, si založíš přímo při výběru a později ho tam přejmenuješ nebo zvolíš „Odebrat z nabídky“. Starší trénink zopakuješ v Deníku: otevři ho a klepni na „Zopakovat“.',
       },
       {
         q: 'Odškrtávání nástupů',
@@ -117,7 +117,7 @@ export const HELP_CS: HelpSection[] = [
       },
       {
         q: 'Rychlý zápis (i zpětně)',
-        a: 'Deník → Rychle zapsat trénink (i zpětně): jeden řádek = jeden cvik. Příklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Dřep 5x5 100“, „Nadhoz 3x1@85%“ (z maxima), „Shyby 3x10“. Funguje i diktování z klávesnice. Datum můžeš změnit na dřívější den.',
+        a: 'Deník → Zapsat: jeden řádek = jeden cvik. Příklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Dřep 5x5 100“, „Nadhoz 3x1@85%“ (z maxima), „Shyby 3x10“. Funguje i diktování z klávesnice. Datum můžeš změnit na dřívější den.',
       },
     ],
   },
@@ -128,7 +128,7 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Deník',
-        a: 'Tréninky → Deník: nahoře pás dnů s odtrénovanými dny. Klepni na den a pod pásem uvidíš jen jeho trénink se všemi cviky a nástupy. „Celý týden“ ukáže stručný přehled všech tréninků v týdnu. Starší týdny jsou níž, klepnutím je otevřeš. Klepnutím na trénink otevřeš detail, kde jde trénink upravit, sdílet, zopakovat nebo smazat. Upravíš v něm nástupy i název, datum, délku, náročnost, pocit a tělesnou hmotnost.',
+        a: 'Tréninky → Deník: nahoře pás dnů s odtrénovanými dny. Klepni na den a pod pásem uvidíš jen jeho trénink se všemi cviky a nástupy. Klepnutí na součty pod dny ukáže stručný přehled všech tréninků v týdnu. Starší týdny jsou níž, klepnutím je otevřeš. Klepnutím na trénink otevřeš detail, kde jde trénink upravit, sdílet, zopakovat nebo smazat. Upravíš v něm nástupy i název, datum, délku, náročnost, pocit a tělesnou hmotnost.',
       },
       {
         q: 'Můj pokrok',

@@ -26,7 +26,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { AnimatedRows } from '../AnimatedRows';
 import { SlotNumber } from '../SlotNumber';
-import { Button, Card, Chip, Columns, Field, ListGroup, ListItem, Row, SectionTitle, Sheet, T, TABULAR } from '../ui';
+import { Button, Card, Chip, Columns, Field, ListGroup, ListItem, Row, Sheet, T, TABULAR } from '../ui';
 import { range, Wheel } from '../WheelPicker';
 import { ExercisePicker } from './ExercisePicker';
 
@@ -181,23 +181,33 @@ function WholeWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0 }: 
 export function ToolsView() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
-      <Columns
-        equal
-        gap={16}
-        main={<Maxes />}
-        side={
-          <>
-            <PlateCalculator />
-            <SinclairCalc />
-            <Converter />
-          </>
-        }
-      />
+      <Columns equal gap={16} main={<Maxes />} side={<Helpers />} />
     </ScrollView>
   );
 }
 
-/** Moje maxima. Samostatně, aby se s otevřením panelu znovu nevykreslovaly i kalkulačky. */
+/** Obrazovka `tool/[id]` */
+export const TOOLS = { plates: PlateCalculator, sinclair: SinclairCalc, convert: Converter };
+export const TOOL_NAMES = { plates: 'tr.plateCalc', sinclair: 'tr.sinclair', convert: 'tr.converter' } as const;
+
+function Helpers() {
+  const { t } = useSettings();
+  return (
+    <>
+      <T v="h2" style={{ marginTop: 8 }}>
+        {t('tr.helpers')}
+      </T>
+      <ListGroup>
+        <ListItem icon="barbell-outline" title={t(TOOL_NAMES.plates)} onPress={() => router.push('/tool/plates')} />
+        <ListItem icon="trophy-outline" title={t(TOOL_NAMES.sinclair)} onPress={() => router.push('/tool/sinclair')} />
+        <ListItem icon="swap-horizontal" title={t(TOOL_NAMES.convert)} onPress={() => router.push('/tool/convert')} />
+        <ListItem icon="body-outline" title={t('rt.title')} onPress={() => router.push('/routines')} />
+      </ListGroup>
+    </>
+  );
+}
+
+/** Moje maxima s velkým nadpisem a tabulkou */
 function Maxes() {
   const { t, settings } = useSettings();
   const { data, setMax, addMaxLift, removeMaxLift } = useTraining();
@@ -209,7 +219,7 @@ function Maxes() {
   return (
     <>
       <View style={{ gap: 8 }}>
-        <SectionTitle>{t('tr.maxes')}</SectionTitle>
+        <T v="h2">{t('tr.maxes')}</T>
         <T v="small" muted>
           {t('tr.maxesHint')}
         </T>
@@ -235,14 +245,6 @@ function Maxes() {
         />
       </Row>
 
-      <ListGroup>
-        <ListItem
-          icon="body-outline"
-          title={t('rt.title')}
-          subtitle={t('rt.toolsHint')}
-          onPress={() => router.push('/routines')}
-        />
-      </ListGroup>
       <ExercisePicker
         visible={picker}
         onClose={() => setPicker(false)}
@@ -399,7 +401,6 @@ function PlateCalculator() {
 
   return (
     <Card>
-      <T v="h3">{t('tr.plateCalc')}</T>
       <Row style={{ justifyContent: 'space-between' }}>
         <T muted>{t('tr.targetWeight')}</T>
         <Button small kind="secondary" title={`${formatNumber(target, 0)} ${unit}`} onPress={() => setPick(true)} />
@@ -457,7 +458,6 @@ function SinclairCalc() {
   const coef = sinclairCoefficient(gender, bw);
   return (
     <Card>
-      <T v="h3">{t('tr.sinclair')}</T>
       <Row>
         <Chip label={t('pr.male')} on={gender === 'M'} onPress={() => setGender('M')} />
         <Chip label={t('pr.female')} on={gender === 'F'} onPress={() => setGender('F')} />
@@ -494,12 +494,10 @@ function SinclairCalc() {
 }
 
 function Converter() {
-  const { t } = useSettings();
   const [kg, setKg] = useState('100');
   const [lb, setLb] = useState(formatNumber(kgToLb(100), 1));
   return (
     <Card>
-      <T v="h3">{t('tr.converter')}</T>
       <Row gap={12}>
         <Field
           label="kg"

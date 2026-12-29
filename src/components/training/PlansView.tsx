@@ -1,64 +1,45 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { formatDate, weeksBetween } from '../../lib/date';
 import { undoToast } from '../../lib/dialog';
 import { plural } from '../../lib/i18n';
 import { useIsDesktop } from '../../lib/layout';
-import { isArchivedPlan } from '../../lib/training';
+import { isArchivedPlan, planRunning } from '../../lib/training';
 import type { TrainingPlan } from '../../lib/types';
-import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { AnimatedRows } from '../AnimatedRows';
-import { Button, Card, IconButton, Row, SectionTitle, T } from '../ui';
-import { TailorLink } from './TailorLink';
+import { Button, IconButton, ListGroup, ListItem, Sheet } from '../ui';
+import { PlanHero } from './PlanHero';
 
-/** pravý sloupec karty v Archivu s košem */
-const TRASH_W = 56;
+/** místo pro koš na konci řádku v Archivu */
+const TRASH_W = 48;
 
-function PlanCard({ p, today, onRemove }: { p: TrainingPlan; today: string; onRemove?: () => void }) {
+const open = (p: TrainingPlan) => router.push(`/plan/${p.id}`);
+
+function PlanRow({ p, onRemove }: { p: TrainingPlan; onRemove?: () => void }) {
   const { t, colors, locale, settings } = useSettings();
-  const isRunning = p.status === 'active' && p.startDate <= today && (!p.endDate || p.endDate >= today);
-  const exCount = p.days.reduce((a, d) => a + d.exercises.length, 0);
-  const weeks = (n: number) => plural(settings.lang, 'week', n);
   const name = p.name || t('tr.newPlan');
+  const weeks = p.endDate ? weeksBetween(p.startDate, p.endDate) : p.weeks;
   return (
-    <View style={onRemove && { opacity: 0.8 }}>
-      <Card onPress={() => router.push(`/plan/${p.id}`)} style={onRemove && { paddingRight: TRASH_W }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T v="h3" style={{ flex: 1 }} numberOfLines={1}>
-            {name}
-          </T>
-          {isRunning && (
-            <Row gap={4}>
-              <Ionicons name="radio-button-on" size={16} color={colors.success} />
-              <T v="small" color={colors.successText} style={{ fontFamily: FONTS.bold }}>
-                {t('tr.activeLabel')}
-              </T>
-            </Row>
-          )}
-        </Row>
-        {p.fromCoach ? (
-          <Row gap={4}>
-            <Ionicons name="person-circle-outline" size={15} color={colors.support} />
-            <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }}>
-              {t('coach.planFrom', { name: p.fromCoach.coachName })}
-            </T>
-          </Row>
-        ) : null}
-        <T v="small" muted>
-          {p.endDate
-            ? `${formatDate(p.startDate, locale)} – ${formatDate(p.endDate, locale)}, ${t('tr.ranWeeks', { weeks: weeks(weeksBetween(p.startDate, p.endDate)) })}`
-            : `${t('tr.since', { date: formatDate(p.startDate, locale) })}${p.weeks ? `, ${weeks(p.weeks)}` : ''}`}
-        </T>
-        <T v="small" muted>
-          {plural(settings.lang, 'trainingDay', p.days.length)}, {plural(settings.lang, 'exercise', exCount)}
-        </T>
-      </Card>
-      {/* vedle karty, ne uvnitř: tlačítko v tlačítku by čtečka nepřečetla */}
+    <View style={onRemove && { paddingRight: TRASH_W }}>
+      <ListItem
+        title={name}
+        subtitle={[
+          p.fromCoach ? t('coach.planFrom', { name: p.fromCoach.coachName }) : '',
+          p.endDate
+            ? `${formatDate(p.startDate, locale)} – ${formatDate(p.endDate, locale)}`
+            : p.status === 'draft'
+              ? ''
+              : t('tr.since', { date: formatDate(p.startDate, locale) }),
+        ]
+          .filter(Boolean)
+          .join(', ')}
+        value={weeks ? plural(settings.lang, 'week', weeks) : undefined}
+        onPress={() => open(p)}
+      />
+      {/* vedle řádku, ne uvnitř: tlačítko v tlačítku by čtečka nepřečetla */}
       {onRemove && (
         <View style={styles.trash}>
           <IconButton
@@ -79,39 +60,72 @@ export function PlansView() {
   const training = useTraining();
   const desktop = useIsDesktop();
   const today = useToday();
+  const [adding, setAdding] = useState(false);
   const plans = [...training.data.plans].sort((a, b) => b.startDate.localeCompare(a.startDate));
-  const running = plans.filter((p) => p.status === 'active' && !isArchivedPlan(p, today));
+  const live = plans.filter((p) => p.status === 'active' && !isArchivedPlan(p, today));
+  const running = live.filter((p) => planRunning(p, today));
+  const upcoming = live.filter((p) => !planRunning(p, today));
   const drafts = plans.filter((p) => p.status === 'draft');
   const archived = plans.filter((p) => isArchivedPlan(p, today));
+  const create = (href: '/tailored' | '/plan/new') => {
+    setAdding(false);
+    router.push(href);
+  };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-      <AnimatedRows style={{ gap: 12 }}>
-        <Button
-          icon="add"
-          title={t('tr.createPlan')}
-          onPress={() => router.push('/plan/new')}
-          style={desktop && { alignSelf: 'flex-start', minWidth: 260 }}
-        />
-        <TailorLink />
-        {running.length > 0 && <SectionTitle>{t('tr.active')}</SectionTitle>}
-        {running.map((p) => (
-          <PlanCard key={p.id} p={p} today={today} />
-        ))}
-        {drafts.length > 0 && <SectionTitle>{t('tr.drafts')}</SectionTitle>}
-        {drafts.map((p) => (
-          <PlanCard key={p.id} p={p} today={today} />
-        ))}
-        {archived.length > 0 && <SectionTitle>{t('tr.archived')}</SectionTitle>}
-        {archived.map((p) => (
-          <PlanCard
-            key={p.id}
-            p={p}
-            today={today}
-            onRemove={() => undoToast(t('undo.plan'), t('common.undo'), training.removeWithUndo('plan', p.id))}
-          />
-        ))}
-      </AnimatedRows>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
+      {running.map((p) => (
+        <PlanHero key={p.id} plan={p} onPress={() => open(p)} />
+      ))}
+      <Button
+        icon="add"
+        title={t('tr.newPlan')}
+        onPress={() => setAdding(true)}
+        style={desktop && { alignSelf: 'flex-start', minWidth: 260 }}
+      />
+      {upcoming.length > 0 && (
+        <ListGroup title={t('tr.upcoming')}>
+          {upcoming.map((p) => (
+            <PlanRow key={p.id} p={p} />
+          ))}
+        </ListGroup>
+      )}
+      {drafts.length > 0 && (
+        <ListGroup title={t('tr.drafts')}>
+          {drafts.map((p) => (
+            <PlanRow key={p.id} p={p} />
+          ))}
+        </ListGroup>
+      )}
+      {archived.length > 0 && (
+        <ListGroup title={t('tr.archived')}>
+          {archived.map((p) => (
+            <PlanRow
+              key={p.id}
+              p={p}
+              onRemove={() => undoToast(t('undo.plan'), t('common.undo'), training.removeWithUndo('plan', p.id))}
+            />
+          ))}
+        </ListGroup>
+      )}
+      <Sheet visible={adding} onClose={() => setAdding(false)} title={t('tr.newPlan')}>
+        <View style={{ paddingHorizontal: 16 }}>
+          <ListGroup>
+            <ListItem
+              icon="options-outline"
+              title={t('tm.title')}
+              subtitle={t('tm.openSub')}
+              onPress={() => create('/tailored')}
+            />
+            <ListItem
+              icon="create-outline"
+              title={t('tr.ownPlan')}
+              subtitle={t('tr.ownPlanSub')}
+              onPress={() => create('/plan/new')}
+            />
+          </ListGroup>
+        </View>
+      </Sheet>
     </ScrollView>
   );
 }

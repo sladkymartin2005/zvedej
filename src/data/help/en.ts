@@ -58,7 +58,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Creating a plan',
-        a: 'Training → Plans → Create plan. The wizard has 3 steps: name and length of the plan, days of the week, exercises for each day.',
+        a: 'Training → Plans → New plan → Build it yourself. The wizard has 3 steps: name and length of the plan, days of the week, exercises for each day.',
       },
       {
         q: 'Sets, reps and load',
@@ -70,7 +70,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Activating and changing',
-        a: 'Only one plan is active at a time. That’s the one you see in Training → Today. You can edit, duplicate or archive a plan, or choose “Change from next week” (the old version stays in your history). To delete a plan in the Archive, tap the bin on the right of its card. Logged workouts stay in your log.',
+        a: 'Only one plan is active at a time. That’s the one you see in Training → Today. Tap a day in the plan to edit its exercises, changes are saved automatically. Name, start, duplicate, archive and “Change from next week” (the old version stays in your history) are under the three dots. To delete a plan in the Archive, tap the bin on the right. Logged workouts stay in your log.',
       },
       {
         q: 'Your own plan',
@@ -89,7 +89,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Starting a workout',
-        a: 'Training → Today → Start workout. Exercises and weights are filled in from your plan. Without a plan choose “Free workout” and add exercises yourself. If an exercise isn’t in the list, create your own right in the picker. Later you can rename it there or choose “Remove from the list”. To repeat an older workout, open it in the Log and tap “Repeat”.',
+        a: 'Training → Today → Start workout. Exercises and weights are filled in from your plan. Under the three dots you can edit the exercises, do a workout from another day or start a “Free workout” without a plan. If an exercise isn’t in the list, create your own right in the picker. Later you can rename it there or choose “Remove from the list”. To repeat an older workout, open it in the Log and tap “Repeat”.',
       },
       {
         q: 'Ticking off sets',
@@ -117,7 +117,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Quick log (also for past days)',
-        a: 'Log → Quickly log a workout (also past): one line = one exercise. Examples: “Snatch 70x2x3, 75x2” (3× 2 reps at 70 kg and 1× 2 reps at 75 kg), “Back squat 5x5 100”, “Clean & jerk 3x1@85%” (of your max), “Pull-ups 3x10”. Dictation from the keyboard works too. You can change the date to an earlier day.',
+        a: 'Log → Log: one line = one exercise. Examples: “Snatch 70x2x3, 75x2” (3× 2 reps at 70 kg and 1× 2 reps at 75 kg), “Back squat 5x5 100”, “Clean & jerk 3x1@85%” (of your max), “Pull-ups 3x10”. Dictation from the keyboard works too. You can change the date to an earlier day.',
       },
     ],
   },
@@ -128,7 +128,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Log',
-        a: 'Training → Log: a strip of days at the top shows when you trained. Tap a day to see just that day’s workout with all its exercises and sets. “Whole week” gives a short overview of every workout that week. Older weeks are below, tap one to open it. Tap a workout to open the details, where you can edit, share, repeat or delete the workout. You can change the sets as well as the name, date, duration, effort, feeling and bodyweight.',
+        a: 'Training → Log: a strip of days at the top shows when you trained. Tap a day to see just that day’s workout with all its exercises and sets. Tap the totals under the days for a short overview of every workout that week. Older weeks are below, tap one to open it. Tap a workout to open the details, where you can edit, share, repeat or delete the workout. You can change the sets as well as the name, date, duration, effort, feeling and bodyweight.',
       },
       {
         q: 'My progress',

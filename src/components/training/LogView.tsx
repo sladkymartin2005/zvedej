@@ -9,15 +9,15 @@ import { Glide } from '../../lib/glide';
 import { plural, pluralWord, type TKey } from '../../lib/i18n';
 import { useColumns } from '../../lib/layout';
 import { concentric, FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { logSetCount, logTonnage, setGroups, type SetGroup } from '../../lib/training';
+import { logSetCount, logTonnage, setGroups } from '../../lib/training';
 import { api } from '../../lib/api';
 import type { TrainingData, WorkoutLog } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { FADE, GlideView } from '../GlideView';
-import { Button, Chip, Empty, PressScale, T } from '../ui';
-import { formatNumber, formatWeight, type Unit } from '../../lib/units';
+import { Button, Empty, ListGroup, ListItem, PressScale, T } from '../ui';
+import { formatNumber, formatWeight } from '../../lib/units';
 import { formatTonnage } from './format';
 
 interface Week {
@@ -67,54 +67,24 @@ export function LogView() {
       customExercises={data.customExercises}
       onOpen={openLog}
       unread={(l) => unread[`${me}:${l.id}`] ?? 0}
-      header={<ProgressLink />}
+      own
     />
   );
 }
 
-/** Odkaz na grafy pokroku nad deníkem */
+/** Odkaz na grafy pokroku pod deníkem */
 function ProgressLink() {
-  const { t, colors } = useSettings();
+  const { t } = useSettings();
   return (
-    <View style={{ gap: 12 }}>
-      <PressScale
-        onPress={() => router.push('/progress')}
-        scaleTo={0.98}
-        style={{
-          marginTop: 12,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          padding: 16,
-          ...rounded(radius.lg),
-          backgroundColor: colors.primarySoft,
-        }}
-      >
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: colors.supportFill,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons name="trending-up" size={22} color={FLAG.white} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <T v="h3" color={colors.support}>
-            {t('prog.title')}
-          </T>
-          <T v="caption" muted>
-            {t('prog.linkSub')}
-          </T>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.support} />
-      </PressScale>
-      <Button kind="secondary" icon="create-outline" title={t('ql.addPast')} onPress={() => router.push('/quick-log')} />
-    </View>
+    <ListGroup>
+      <ListItem icon="trending-up" title={t('prog.title')} onPress={() => router.push('/progress')} />
+    </ListGroup>
   );
+}
+
+function WriteButton() {
+  const { t } = useSettings();
+  return <Button small kind="secondary" icon="add" title={t('log.write')} onPress={() => router.push('/quick-log')} />;
 }
 
 /** Seznam tréninků po týdnech – použitý ve vlastním deníku i v deníku svěřence u trenéra. */
@@ -123,13 +93,14 @@ export function LogList({
   customExercises,
   onOpen,
   unread,
-  header,
+  own,
 }: {
   logs: WorkoutLog[];
   customExercises: TrainingData['customExercises'];
   onOpen: (log: WorkoutLog) => void;
   unread?: (log: WorkoutLog) => number;
-  header?: React.ReactElement;
+  /** vlastní deník: zápis a odkaz na pokrok; bez toho deník svěřence se součty u tréninku */
+  own?: boolean;
 }) {
   const { t, settings, colors } = useSettings();
   const columns = useColumns();
@@ -153,8 +124,7 @@ export function LogList({
   if (!weeks.length)
     return (
       <View style={{ flex: 1 }}>
-        <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{header}</View>
-        <Empty icon="book-outline" text={t('tr.noLogs')} />
+        <Empty icon="book-outline" text={t('tr.noLogs')} action={own ? <WriteButton /> : undefined} />
       </View>
     );
 
@@ -166,21 +136,20 @@ export function LogList({
     <FlatList
       data={weeks}
       keyExtractor={(w) => w.monday}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: header && !columns ? 4 : 16, paddingBottom: 48 }}
-      ListHeaderComponent={columns || !header ? undefined : <View style={{ marginBottom: 24 }}>{header}</View>}
-      ItemSeparatorComponent={Gap}
+      contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
       renderItem={({ item, index }) => {
         const pick = picks[item.monday] ?? {};
         const change = (p: WeekPick) => setPicks((all) => ({ ...all, [item.monday]: { ...all[item.monday], ...p } }));
         const label = item.monday === thisWeek ? t('log.thisWeek') : item.monday === lastWeek ? t('log.lastWeek') : null;
-        const newest = index === 0;
-        return newest || pick.open ? (
+        const closed = (i: number) => i > 0 && i < weeks.length && !picks[weeks[i].monday]?.open;
+        const week = !closed(index) ? (
           <OpenWeek
             week={item}
             label={label}
             pick={pick}
             onPick={change}
-            onClose={newest ? undefined : () => change({ open: false })}
+            onClose={index === 0 ? undefined : () => change({ open: false })}
+            own={own}
             customExercises={customExercises}
             onOpen={onOpen}
             unread={unread}
@@ -191,29 +160,49 @@ export function LogList({
             label={label}
             unread={item.logs.reduce((a, l) => a + (unread?.(l) ?? 0), 0)}
             onPress={() => change({ open: true })}
+            first={!closed(index - 1)}
+            last={!closed(index + 1)}
           />
+        );
+        return index === 1 ? (
+          <View>
+            <T v="label" muted style={{ marginLeft: 4, marginTop: 12, marginBottom: 8 }}>
+              {t('log.older')}
+            </T>
+            {week}
+          </View>
+        ) : (
+          week
         );
       }}
       ListFooterComponent={
-        <T v="caption" muted style={{ textAlign: 'center', marginTop: 28 }}>
-          {t('log.allTime')}: {plural(settings.lang, 'workout', logs.length)}
-        </T>
+        own ? (
+          columns ? undefined : (
+            <View style={{ marginTop: 12 }}>
+              <ProgressLink />
+            </View>
+          )
+        ) : (
+          <T v="caption" muted style={{ textAlign: 'center', marginTop: 28 }}>
+            {t('log.allTime')}: {plural(settings.lang, 'workout', logs.length)}
+          </T>
+        )
       }
       style={{ backgroundColor: colors.bg }}
     />
   );
-  // počítač: deník vlevo, odkaz na grafy a rychlý zápis zůstávají vidět vpravo
-  return columns && header ? (
+  // počítač: deník vlevo, odkaz na grafy zůstává vidět vpravo
+  return columns && own ? (
     <View style={{ flex: 1, flexDirection: 'row' }}>
       <View style={{ flex: 1 }}>{list}</View>
-      <View style={{ width: 352, marginLeft: 8, marginRight: 16, paddingTop: 16 }}>{header}</View>
+      <View style={{ width: 352, marginLeft: 8, marginRight: 16, paddingTop: 16 }}>
+        <ProgressLink />
+      </View>
     </View>
   ) : (
     list
   );
 }
-
-const Gap = () => <View style={{ height: 12 }} />;
 
 function useWeekRange(monday: string) {
   const { locale } = useSettings();
@@ -221,8 +210,22 @@ function useWeekRange(monday: string) {
   return `${formatDate(monday, locale, short)} – ${formatDate(toISODate(addDays(parseISODate(monday), 6)), locale, short)}`;
 }
 
-/** Starší týden na jednom řádku */
-function ClosedWeek({ week, label, unread, onPress }: { week: Week; label: string | null; unread: number; onPress: () => void }) {
+/** Starší týden na jednom řádku; zavřené týdny za sebou tvoří jednu kartu */
+function ClosedWeek({
+  week,
+  label,
+  unread,
+  onPress,
+  first,
+  last,
+}: {
+  week: Week;
+  label: string | null;
+  unread: number;
+  onPress: () => void;
+  first: boolean;
+  last: boolean;
+}) {
   const { settings, colors } = useSettings();
   const range = useWeekRange(week.monday);
   return (
@@ -233,22 +236,27 @@ function ClosedWeek({ week, label, unread, onPress }: { week: Week; label: strin
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
+        minHeight: 52,
         paddingVertical: 12,
         paddingHorizontal: 16,
-        ...rounded(radius.lg),
-        backgroundColor: colors.primarySoft,
+        backgroundColor: colors.surface,
+        borderColor: colors.outline,
+        borderLeftWidth: 1.5,
+        borderRightWidth: 1.5,
+        borderTopWidth: first ? 1.5 : 0,
+        borderBottomWidth: last ? 1.5 : 0,
+        borderTopLeftRadius: first ? radius.lg : 0,
+        borderTopRightRadius: first ? radius.lg : 0,
+        borderBottomLeftRadius: last ? radius.lg : 0,
+        borderBottomRightRadius: last ? radius.lg : 0,
       }}
     >
-      <View style={{ flex: 1 }}>
-        <T v="h3">{label ?? range}</T>
-        {label ? (
-          <T v="caption" muted>
-            {range}
-          </T>
-        ) : null}
-      </View>
+      {!first && <View style={{ position: 'absolute', top: 0, left: 16, right: 0, height: 1, backgroundColor: colors.border }} />}
+      <T style={{ flex: 1, fontWeight: '600' }}>{label ?? range}</T>
       {unread > 0 ? <Unread count={unread} /> : null}
-      <Totals top={plural(settings.lang, 'workout', week.logs.length)} bottom={formatTonnage(week.tonnage, settings.unit)} />
+      <T v="small" muted>
+        {plural(settings.lang, 'workout', week.logs.length)}
+      </T>
       <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
     </PressScale>
   );
@@ -264,6 +272,7 @@ function OpenWeek({
   customExercises,
   onOpen,
   unread,
+  own,
 }: {
   week: Week;
   label: string | null;
@@ -274,6 +283,7 @@ function OpenWeek({
   customExercises: TrainingData['customExercises'];
   onOpen: (log: WorkoutLog) => void;
   unread?: (log: WorkoutLog) => number;
+  own?: boolean;
 }) {
   const { t, colors } = useSettings();
   const today = useToday();
@@ -288,11 +298,6 @@ function OpenWeek({
         <T v="h2">{label ?? range}</T>
         {onClose ? <Ionicons name="chevron-up" size={18} color={colors.textMuted} /> : null}
       </View>
-      {label ? (
-        <T v="small" muted>
-          {range}
-        </T>
-      ) : null}
     </>
   );
 
@@ -306,10 +311,16 @@ function OpenWeek({
         ) : (
           <View style={{ flex: 1 }}>{title}</View>
         )}
-        <Chip icon="list" label={t('log.wholeWeek')} on={whole} onPress={() => onPick({ whole: !whole })} />
+        {own && !onClose ? <WriteButton /> : null}
       </View>
 
-      <WeekStrip week={week} selected={whole ? null : day} onSelect={(d) => onPick({ day: d, whole: false })} unread={unread} />
+      <WeekStrip
+        week={week}
+        selected={whole ? null : day}
+        onSelect={(d) => onPick({ day: d, whole: false })}
+        onWhole={() => onPick({ whole: !whole })}
+        unread={unread}
+      />
 
       <FadeOnChange id={whole ? 'whole' : day}>
         {whole ? (
@@ -317,7 +328,7 @@ function OpenWeek({
         ) : dayLogs.length ? (
           <View style={{ gap: 12 }}>
             {dayLogs.map((l) => (
-              <LogCard key={l.id} log={l} customExercises={customExercises} onOpen={onOpen} unread={unread?.(l) ?? 0} />
+              <LogCard key={l.id} log={l} customExercises={customExercises} onOpen={onOpen} unread={unread?.(l) ?? 0} own={own} />
             ))}
           </View>
         ) : (
@@ -352,12 +363,15 @@ function WeekStrip({
   week,
   selected,
   onSelect,
+  onWhole,
   unread,
 }: {
   week: Week;
   /** null = ukazuje se celý týden */
   selected: string | null;
   onSelect: (day: string) => void;
+  /** klepnutí na součty přepne mezi dnem a celým týdnem */
+  onWhole: () => void;
   unread?: (log: WorkoutLog) => number;
 }) {
   const { t, locale, settings, colors, tap } = useSettings();
@@ -441,11 +455,22 @@ function WeekStrip({
         })}
       </View>
 
-      <View style={{ flexDirection: 'row' }}>
+      <PressScale
+        onPress={onWhole}
+        scaleTo={0.98}
+        accessibilityLabel={t('log.wholeWeek')}
+        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4 }}
+      >
         <WeekNum value={String(week.logs.length)} label={pluralWord(settings.lang, 'workout', week.logs.length)} />
         <WeekNum value={String(week.sets)} label={pluralWord(settings.lang, 'set', week.sets)} />
         <WeekNum value={formatTonnage(week.tonnage, settings.unit)} label={t('log.weekTonnage')} />
-      </View>
+        <Ionicons
+          name={selected ? 'chevron-down' : 'chevron-up'}
+          size={16}
+          color={colors.textMuted}
+          style={{ position: 'absolute', right: 2 }}
+        />
+      </PressScale>
     </View>
   );
 }
@@ -573,24 +598,21 @@ function WeekNum({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** „3 × 2 @ 70 kg“, bez zátěže jen „3 × 10“ */
-const groupLabel = (g: SetGroup, unit: Unit) => `${g.count} × ${g.reps}${g.kg ? ` @ ${formatWeight(g.kg, unit)}` : ''}`;
-
 /** Karta jednoho tréninku */
 const LogCard = React.memo(function LogCard({
   log,
   customExercises,
   onOpen,
   unread,
+  own,
 }: {
   log: WorkoutLog;
   customExercises: TrainingData['customExercises'];
   onOpen: (log: WorkoutLog) => void;
   unread: number;
+  own?: boolean;
 }) {
-  const { t, locale, settings, colors } = useSettings();
-  const d = parseISODate(log.date);
-  const isToday = log.date === useToday();
+  const { t, settings, colors } = useSettings();
 
   return (
     <PressScale
@@ -606,44 +628,21 @@ const LogCard = React.memo(function LogCard({
       }}
     >
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        {/* výrazné datum */}
-        <View
-          style={{
-            width: 54,
-            paddingVertical: 8,
-            ...rounded(radius.md),
-            backgroundColor: colors.supportFill,
-            alignItems: 'center',
-          }}
-        >
-          <T
-            v="caption"
-            color="rgba(255,255,255,0.85)"
-            style={{ fontFamily: FONTS.bold, textTransform: 'uppercase', fontSize: 12 }}
-          >
-            {formatDate(log.date, locale, { weekday: 'short' }).replace('.', '')}
-          </T>
-          <T color={FLAG.white} style={{ fontFamily: FONTS.black, fontSize: 22, lineHeight: 26 }}>
-            {d.getDate()}
-          </T>
-          <T v="caption" color="rgba(255,255,255,0.85)" style={{ fontSize: 12, fontWeight: '600' }}>
-            {`${d.getMonth() + 1}.`}
-          </T>
-        </View>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="h3" numberOfLines={2}>
             {log.title}
           </T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 }}>
-            {isToday ? (
-              <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
-                {t('log.today')}
-              </T>
-            ) : null}
-            {log.durationMin ? <Meta icon="time-outline" text={`${log.durationMin} min`} /> : null}
-            {log.feeling ? <Meta text={t(`tr.feeling.${log.feeling}` as TKey)} /> : null}
-          </View>
+          {!own && log.feeling ? (
+            <T v="caption" muted>
+              {t(`tr.feeling.${log.feeling}` as TKey)}
+            </T>
+          ) : null}
         </View>
+        {log.durationMin ? (
+          <T v="small" muted tabular>
+            {`${log.durationMin} min`}
+          </T>
+        ) : null}
         {unread > 0 ? <Unread count={unread} /> : <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
       </View>
 
@@ -660,16 +659,28 @@ const LogCard = React.memo(function LogCard({
               borderTopColor: colors.border,
             }}
           >
-            <T v="small" style={{ flex: 1, fontFamily: FONTS.semi }}>
+            <T style={{ flex: 1, fontFamily: FONTS.semi }}>
               {exerciseName(e.exerciseId, settings.lang, customExercises, e.customName)}
             </T>
             <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
               {setGroups(e.sets).map((g, k) => {
-                const label = groupLabel(g, settings.unit);
+                const strike = g.failed && ({ textDecorationLine: 'line-through' } as const);
+                const base = `${g.count} × ${g.reps}`;
+                const kg = g.kg ? formatWeight(g.kg, settings.unit) : '';
+                const label = `${base} ${kg}`.trim();
                 return (
                   <View key={k} accessibilityLabel={g.failed ? `${label}, ${t('tr.failed')}` : undefined}>
-                    <T v="small" tabular muted style={g.failed && { textDecorationLine: 'line-through' }}>
-                      {label}
+                    <T tabular muted style={strike}>
+                      {base}
+                      {kg ? (
+                        <T
+                          tabular
+                          color={g.failed ? colors.textMuted : colors.support}
+                          style={[{ fontFamily: FONTS.bold }, strike]}
+                        >
+                          {`  ${kg}`}
+                        </T>
+                      ) : null}
                     </T>
                   </View>
                 );
@@ -679,18 +690,20 @@ const LogCard = React.memo(function LogCard({
         ))}
       </View>
 
-      {/* ukazatele s popisky */}
-      <View style={{ flexDirection: 'row', backgroundColor: colors.bg, ...rounded(radius.md), paddingVertical: 12 }}>
-        <LogStat label={t('tr.log.sets')} value={String(logSetCount(log))} />
-        <Divider />
-        <LogStat label={t('tr.log.tonnage')} value={formatTonnage(logTonnage(log), settings.unit)} />
-        {log.rpe ? (
-          <>
-            <Divider />
-            <LogStat label={t('tr.log.rpe')} value={`${formatNumber(log.rpe)}/10`} />
-          </>
-        ) : null}
-      </View>
+      {/* trenér vidí i součty, ve vlastním deníku jsou v detailu */}
+      {!own && (
+        <View style={{ flexDirection: 'row', backgroundColor: colors.bg, ...rounded(radius.md), paddingVertical: 12 }}>
+          <LogStat label={t('tr.log.sets')} value={String(logSetCount(log))} />
+          <Divider />
+          <LogStat label={t('tr.log.tonnage')} value={formatTonnage(logTonnage(log), settings.unit)} />
+          {log.rpe ? (
+            <>
+              <Divider />
+              <LogStat label={t('tr.log.rpe')} value={`${formatNumber(log.rpe)}/10`} />
+            </>
+          ) : null}
+        </View>
+      )}
 
       {log.notes ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
@@ -703,18 +716,6 @@ const LogCard = React.memo(function LogCard({
     </PressScale>
   );
 });
-
-function Meta({ icon, text }: { icon?: React.ComponentProps<typeof Ionicons>['name']; text: string }) {
-  const { colors } = useSettings();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      {icon ? <Ionicons name={icon} size={13} color={colors.textMuted} /> : null}
-      <T v="caption" muted>
-        {text}
-      </T>
-    </View>
-  );
-}
 
 function Divider() {
   const { colors } = useSettings();

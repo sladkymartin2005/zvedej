@@ -23,6 +23,21 @@ export function schemeLabel(
   return base;
 }
 
+/** Totéž po částech pro kartu dnešního tréninku: nástupy, výrazná kila a méně výrazná procenta */
+export function schemeParts(s: SetScheme, data: TrainingData, plan: TrainingPlan | null, week: number, unit: Unit, roundingKg: number) {
+  const at = schemeAt(s, plan, week);
+  const base = `${at.sets} × ${at.reps}`;
+  const l = s.load;
+  if (l.type === 'percent') {
+    const pct = `${formatNumber(at.pct ?? l.value)} %`;
+    const kg = schemeKg(s, data.maxes, plan, week, roundingKg);
+    return kg ? { base, load: formatWeight(kg, unit), extra: `(${pct})` } : { base, load: pct };
+  }
+  if (l.type === 'kg') return { base, load: formatWeight(l.value, unit) };
+  if (l.type === 'rpe') return { base, load: `RPE ${formatNumber(at.rpe ?? l.value)}` };
+  return { base };
+}
+
 /** Jeden nástup: „3 × 80 kg“, bez zátěže jen „10×“. */
 export const formatSet = (reps: number, kg: number, unit: Unit) => (kg ? `${reps} × ${formatWeight(kg, unit)}` : `${reps}×`);
 

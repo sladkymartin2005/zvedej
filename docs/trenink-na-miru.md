@@ -55,6 +55,12 @@ V tréninku jde navíc zkrátit den na 30 minut (`shortened`) a vyměnit cvik (`
 `LIFT_RATIO`). Odpovědi z průvodce jsou uložené u plánu (`tailor`), při sdílení se odstraní (`planToShare`). Plány bez nich
 nabídnou zopakování bloku.
 
+## Kde je co v Trénincích
+
+Dnes: méně časté volby jsou pod třemi tečkami (`MoreMenu`), kila jsou výrazná a procenta v závorce (`schemeParts`). Plán
+(`src/app/plan/[id].tsx`) ukazuje dny, `?day=` upravuje jeden den a `?part=basics` název, začátek a délku. Úpravy se
+ukládají hned (`editPlan`) a svěřencům se pošlou se zpožděním jedné vteřiny. Pomůcky z Nástrojů mají obrazovku `tool/[id]`.
+
 ## Váhy po týdnech
 
 Předpis (`SetScheme`) může mít `byWeek`: posun procent nebo RPE, část nástupů a opakování pro každý týden. Počítá se jen přes

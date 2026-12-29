@@ -69,6 +69,8 @@ interface Ctx {
   ready: boolean;
   active: ActiveWorkout | null;
   savePlan: (p: TrainingPlan) => void;
+  /** upraví uložený plán podle jeho poslední podoby; vrací novou, smazaný plán null */
+  editPlan: (id: string, fn: (p: TrainingPlan) => TrainingPlan) => TrainingPlan | null;
   deletePlan: (id: string) => void;
   /**
    * `start` = začátek vybraný v průvodci, bez něj se začíná nejdřív dnes.
@@ -322,6 +324,16 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       ready,
       active,
       savePlan: (p) => mutate((d) => replacePlan(d, { ...p, updatedAt: new Date().toISOString() })),
+      editPlan: (id, fn) => {
+        let next: TrainingPlan | null = null;
+        mutate((d) => {
+          const p = d.plans.find((x) => x.id === id);
+          if (!p) return d;
+          next = { ...fn(p), updatedAt: new Date().toISOString() };
+          return replacePlan(d, next);
+        });
+        return next;
+      },
       deletePlan: (id) =>
         mutate((d) => ({ ...d, plans: d.plans.filter((p) => p.id !== id), deleted: [...(d.deleted ?? []), id] })),
       activatePlan: (id, start) => {

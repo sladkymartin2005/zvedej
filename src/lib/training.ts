@@ -94,6 +94,10 @@ export function nextDay(plan: TrainingPlan, date = new Date()) {
   return null;
 }
 
+/** Plán právě běží: je spuštěný, už začal a ještě neskončil */
+export const planRunning = (p: TrainingPlan, today: string) =>
+  p.status === 'active' && p.startDate <= today && (!p.endDate || p.endDate >= today);
+
 export function effectivePercent(load: LoadSpec, plan: TrainingPlan | null, week: number) {
   if (load.type !== 'percent') return null;
   const inc = plan?.weeklyIncrementPct ?? 0;

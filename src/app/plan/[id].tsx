@@ -1,4 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useToday } from '../../hooks/useToday';
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
@@ -6,13 +8,29 @@ import { Gone } from '../../components/Gone';
 import { CalendarPicker } from '../../components/CalendarPicker';
 import { DayExercises } from '../../components/training/DayExercises';
 import { DayRoutines } from '../../components/training/DayRoutines';
-import { Banner, Button, Card, Chip, Field, Header, IconButton, ListItem, Row, Screen, Sheet, T } from '../../components/ui';
+import { MoreMenu } from '../../components/training/MoreMenu';
+import { PlanHero } from '../../components/training/PlanHero';
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  Field,
+  Header,
+  IconButton,
+  ListGroup,
+  ListItem,
+  Row,
+  Screen,
+  Sheet,
+  T,
+} from '../../components/ui';
 import { range, Wheel } from '../../components/WheelPicker';
 import { formatDate, nextMonday, toISODate, todayISO } from '../../lib/date';
 import { confirm, notify, toast, undoToast } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/id';
-import { dayLabel, isArchivedPlan, newPlan, planWeek } from '../../lib/training';
+import { dayLabel, isArchivedPlan, newPlan, planRunning, planWeek } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatNumber, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -21,43 +39,40 @@ import { useAuth } from '../../providers/AuthProvider';
 import { api } from '../../lib/api';
 import { exerciseName } from '../../data/exercises';
 import { schemeLabel } from '../../components/training/format';
-import { FONTS, radius } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 
 const WEEKS: number[] = [0, ...range(1, 24)];
 const INCREMENTS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
 const WD = [0, 1, 2, 3, 4, 5, 6];
 
+/** Přehled plánu; `day` = úprava jednoho dne, `part` = název, začátek a délka */
 export default function PlanScreen() {
-  const { id, for: athlete } = useLocalSearchParams<{ id: string; for?: string }>();
+  const { id, for: athlete, day, part } = useLocalSearchParams<{ id: string; for?: string; day?: string; part?: string }>();
   const { t } = useSettings();
   const { data } = useTraining();
-  const found = data.plans.some((p) => p.id === id);
+  const found = data.plans.find((p) => p.id === id);
   // otevřený plán zůstane na obrazovce i při odjezdu po smazání
-  const [opened, setOpened] = useState(found);
-  if (found && !opened) setOpened(true);
-  return opened || id === 'new' ? (
-    <PlanEditor key={id} id={id} athlete={athlete} />
-  ) : (
-    <Gone icon="calendar-outline" text={t('tr.planGone')} />
-  );
+  const [last, setLast] = useState(found);
+  if (found && found !== last) setLast(found);
+  const plan = found ?? last;
+  if (id === 'new') return <NewPlan athlete={athlete} />;
+  if (!plan) return <Gone icon="calendar-outline" text={t('tr.planGone')} />;
+  if (plan.fromCoach) return <CoachPlanView plan={plan} />;
+  if (day) return <DayScreen key={day} plan={plan} dayId={day} />;
+  if (part === 'basics') return <BasicsScreen plan={plan} />;
+  return <PlanOverview plan={plan} />;
 }
 
-/** `athlete` = plán se tvoří pro konkrétního svěřence, při posílání už bude vybraný */
-function PlanEditor({ id, athlete }: { id: string; athlete?: string }) {
+/** `athlete` = plán se tvoří pro konkrétního svěřence, při posílání už bude vybraný. Tři kroky, uloží se až na konci. */
+function NewPlan({ athlete }: { athlete?: string }) {
   const { t, colors } = useSettings();
   const training = useTraining();
-  const existing = training.data.plans.find((p) => p.id === id) ?? null;
   const { profile } = useAuth();
   const isCoach = !!profile?.isCoach;
-  const [plan, setPlan] = useState<TrainingPlan>(() => existing ?? newPlan({ name: '' }));
-  // nový plán se tvoří průvodcem po krocích, existující se upravuje na jedné stránce
-  const wizard = !existing;
+  const [plan, setPlan] = useState<TrainingPlan>(() => newPlan({ name: '' }));
   const [step, setStep] = useState(1);
-  // snímek naposledy uloženého stavu — rozdíl = neuložené změny
-  const [savedSnap, setSavedSnap] = useState(() => JSON.stringify(plan));
-  const allowLeave = useUnsavedGuard(!existing?.fromCoach && JSON.stringify(plan) !== savedSnap);
-  const today = todayISO();
-  const isRunning = plan.status === 'active' && plan.startDate <= today && (!plan.endDate || plan.endDate >= today);
+  const [empty] = useState(() => JSON.stringify(plan));
+  const allowLeave = useUnsavedGuard(JSON.stringify(plan) !== empty);
 
   const patch = (p: Partial<TrainingPlan>) => setPlan((x) => ({ ...x, ...p }));
   const patchDay = (dayId: string, fn: (d: PlanDay) => PlanDay) =>
@@ -65,254 +80,389 @@ function PlanEditor({ id, athlete }: { id: string; athlete?: string }) {
 
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
 
-  /** Uloží plán; `leave` = hned potom se z editoru odchází (vypne dotaz na neuložené změny). */
-  const save = (leave = true) => {
+  const save = () => {
     const final = { ...plan, name: plan.name.trim() || t('tr.newPlan'), updatedAt: new Date().toISOString() };
     training.savePlan(final);
-    setPlan(final);
-    setSavedSnap(JSON.stringify(final));
-    if (leave) allowLeave();
-    // už poslaný plán se svěřencům aktualizuje
-    if (isCoach && !final.fromCoach) api.updateAssignedPlan(final).catch(() => notify(t('coach.planNotUpdated')));
+    allowLeave();
     return final;
   };
 
-  // smazaný plán zůstane na obrazovce, než se zavře
-  if (plan.fromCoach) return <CoachPlanView plan={existing ?? plan} />;
-
-  /* ---------------------------- průvodce ---------------------------- */
-  if (wizard) {
-    const stepTitles = [t('tr.step1'), t('tr.step2'), t('tr.step3')];
-    const toggleWeekday = async (w: number) => {
-      const has = plan.days.find((d) => d.weekdays.includes(w));
-      if (has) {
-        setPlan((x) => ({ ...x, days: x.days.filter((d) => d !== has) }));
-        if (has.exercises.length)
-          undoToast(t('undo.day'), t('common.undo'), () =>
-            setPlan((x) =>
-              x.days.some((d) => d.id === has.id)
-                ? x
-                : { ...x, days: [...x.days, has].sort((a, b) => (a.weekdays[0] ?? 0) - (b.weekdays[0] ?? 0)) },
-            ),
-          );
-      } else {
-        setPlan((x) => ({
-          ...x,
-          days: [...x.days, { id: uid('pd'), name: wdName(w), nameAuto: true, weekdays: [w], exercises: [] }].sort(
-            (a, b) => (a.weekdays[0] ?? 0) - (b.weekdays[0] ?? 0),
+  const stepTitles = [t('tr.step1'), t('tr.step2'), t('tr.step3')];
+  const toggleWeekday = async (w: number) => {
+    const has = plan.days.find((d) => d.weekdays.includes(w));
+    if (has) {
+      setPlan((x) => ({ ...x, days: x.days.filter((d) => d !== has) }));
+      if (has.exercises.length)
+        undoToast(t('undo.day'), t('common.undo'), () =>
+          setPlan((x) =>
+            x.days.some((d) => d.id === has.id)
+              ? x
+              : { ...x, days: [...x.days, has].sort((a, b) => (a.weekdays[0] ?? 0) - (b.weekdays[0] ?? 0)) },
           ),
-        }));
-      }
-    };
-    const finish = (activate: boolean) => {
-      const p = save();
-      if (activate && training.activatePlan(p.id, p.startDate)) toast(t('tr.oldSaved'));
-      router.back();
-    };
-    return (
-      <Screen>
-        <Header
-          left={
-            <IconButton
-              name={step === 1 ? 'close' : 'chevron-back'}
-              onPress={() => (step === 1 ? router.back() : setStep(step - 1))}
-              label={t('common.back')}
-            />
-          }
-          title={t('tr.newPlan')}
-        />
-        <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
-          <Row gap={8}>
-            {[1, 2, 3].map((n) => (
-              <View
-                key={n}
-                style={{
-                  flex: 1,
-                  height: 6,
-                  borderRadius: radius.pill,
-                  backgroundColor: n <= step ? colors.primary : colors.border,
-                }}
-              />
-            ))}
-          </Row>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T v="label" color={colors.primaryText}>
-              {t('tr.step', { n: step, total: 3 })}
-            </T>
-            <T v="label" muted>
-              {stepTitles[step - 1]}
-            </T>
-          </Row>
-        </View>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-            {step === 1 && <BasicsSection plan={plan} patch={patch} />}
-            {step === 2 && (
-              <>
-                <T v="h2">{t('tr.whichDays')}</T>
-                <T muted>{t('tr.whichDaysHint')}</T>
-                <View style={{ gap: 12 }}>
-                  {WD.map((w) => {
-                    const on = plan.days.some((d) => d.weekdays.includes(w));
-                    return (
-                      <Chip
-                        key={w}
-                        label={wdName(w)}
-                        on={on}
-                        icon={on ? 'checkmark-circle' : 'ellipse-outline'}
-                        onPress={() => toggleWeekday(w)}
-                      />
-                    );
-                  })}
-                </View>
-              </>
-            )}
-            {step === 3 && (
-              <>
-                <T muted>{t('tr.addExercisesHint')}</T>
-                {plan.days.map((d) => (
-                  <Card key={d.id}>
-                    <T v="h2">{dayLabel(d, wdName)}</T>
-                    <DayExercises plan={plan} day={d} onChange={(fn) => patchDay(d.id, fn)} />
-                    <DayRoutines day={d} onChange={(fn) => patchDay(d.id, fn)} />
-                  </Card>
-                ))}
-              </>
-            )}
-          </ScrollView>
-        </KeyboardAvoidingView>
-        <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
-          {step < 3 ? (
-            <Button
-              title={t('tr.next')}
-              icon="arrow-forward"
-              disabled={step === 2 && plan.days.length === 0}
-              onPress={() => setStep(step + 1)}
-            />
-          ) : (
-            <>
-              <Button icon="play" title={t('tr.saveActivate')} onPress={() => finish(true)} />
-              {isCoach && (
-                <Button
-                  kind="secondary"
-                  icon="paper-plane-outline"
-                  title={t('coach.saveAndSend')}
-                  onPress={() => {
-                    const p = save();
-                    router.replace(`/team/assign/${p.id}${athlete ? `?for=${athlete}` : ''}`);
-                  }}
-                />
-              )}
-              <Button kind="ghost" title={t('tr.saveDraft')} onPress={() => finish(false)} />
-            </>
-          )}
-        </View>
-      </Screen>
-    );
-  }
-
-  /* ------------------------- úprava existujícího ------------------------- */
+        );
+    } else {
+      setPlan((x) => ({
+        ...x,
+        days: [...x.days, { id: uid('pd'), name: wdName(w), nameAuto: true, weekdays: [w], exercises: [] }].sort(
+          (a, b) => (a.weekdays[0] ?? 0) - (b.weekdays[0] ?? 0),
+        ),
+      }));
+    }
+  };
+  const finish = (activate: boolean) => {
+    const p = save();
+    if (activate && training.activatePlan(p.id, p.startDate)) toast(t('tr.oldSaved'));
+    router.back();
+  };
   return (
     <Screen>
       <Header
-        left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
-        title={t('tr.editPlan')}
-        right={
-          <Button
-            small
-            title={t('common.save')}
-            onPress={() => {
-              save();
-              router.back();
-            }}
+        left={
+          <IconButton
+            name={step === 1 ? 'close' : 'chevron-back'}
+            onPress={() => (step === 1 ? router.back() : setStep(step - 1))}
+            label={t('common.back')}
           />
         }
+        title={t('tr.newPlan')}
       />
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
+        <Row gap={8}>
+          {[1, 2, 3].map((n) => (
+            <View
+              key={n}
+              style={{
+                flex: 1,
+                height: 6,
+                borderRadius: radius.pill,
+                backgroundColor: n <= step ? colors.primary : colors.border,
+              }}
+            />
+          ))}
+        </Row>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T v="label" color={colors.primaryText}>
+            {t('tr.step', { n: step, total: 3 })}
+          </T>
+          <T v="label" muted>
+            {stepTitles[step - 1]}
+          </T>
+        </Row>
+      </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <BasicsSection plan={plan} patch={patch} />
-          <DaysSection plan={plan} setPlan={setPlan} patchDay={patchDay} wdName={wdName} />
-
-          <View style={{ gap: 12, marginTop: 12 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          {step === 1 && <BasicsSection plan={plan} patch={patch} />}
+          {step === 2 && (
+            <>
+              <T v="h2">{t('tr.whichDays')}</T>
+              <T muted>{t('tr.whichDaysHint')}</T>
+              <View style={{ gap: 12 }}>
+                {WD.map((w) => {
+                  const on = plan.days.some((d) => d.weekdays.includes(w));
+                  return (
+                    <Chip
+                      key={w}
+                      label={wdName(w)}
+                      on={on}
+                      icon={on ? 'checkmark-circle' : 'ellipse-outline'}
+                      onPress={() => toggleWeekday(w)}
+                    />
+                  );
+                })}
+              </View>
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <T muted>{t('tr.addExercisesHint')}</T>
+              {plan.days.map((d) => (
+                <Card key={d.id}>
+                  <T v="h2">{dayLabel(d, wdName)}</T>
+                  <DayExercises plan={plan} day={d} onChange={(fn) => patchDay(d.id, fn)} />
+                  <DayRoutines day={d} onChange={(fn) => patchDay(d.id, fn)} />
+                </Card>
+              ))}
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
+        {step < 3 ? (
+          <Button
+            title={t('tr.next')}
+            icon="arrow-forward"
+            disabled={step === 2 && plan.days.length === 0}
+            onPress={() => setStep(step + 1)}
+          />
+        ) : (
+          <>
+            <Button icon="play" title={t('tr.saveActivate')} onPress={() => finish(true)} />
             {isCoach && (
               <Button
                 kind="secondary"
                 icon="paper-plane-outline"
-                title={t('coach.sendToAthletes')}
-                onPress={() => {
-                  const p = save(false);
-                  router.push(`/team/assign/${p.id}`);
-                }}
-              />
-            )}
-            {!isRunning && (
-              <Button
-                kind="secondary"
-                icon="play-outline"
-                title={t('tr.activate')}
+                title={t('coach.saveAndSend')}
                 onPress={() => {
                   const p = save();
-                  if (training.activatePlan(p.id)) toast(t('tr.oldSaved'));
-                  router.back();
+                  router.replace(`/team/assign/${p.id}${athlete ? `?for=${athlete}` : ''}`);
                 }}
               />
             )}
-            {isRunning && (
-              <>
-                <Button
-                  kind="secondary"
-                  icon="git-branch-outline"
-                  title={t('tr.changeFromNextWeek')}
-                  onPress={async () => {
-                    if (!(await confirm(t('tr.changeHint'), { ok: t('common.yes'), cancel: t('common.cancel') }))) return;
-                    // úpravy patří až do kopie, tenhle týden platí naposledy uložený plán
-                    allowLeave();
-                    const nid = training.changeFromNextWeek({ ...plan, name: plan.name.trim() || t('tr.newPlan') });
-                    router.replace(`/plan/${nid}`);
-                  }}
-                />
-              </>
-            )}
-            <Button
-              kind="secondary"
-              icon="copy-outline"
-              title={t('tr.duplicate')}
-              onPress={() => {
-                const nid = training.duplicatePlan(save());
-                router.replace(`/plan/${nid}`);
-              }}
-            />
-            {plan.status !== 'archived' && (
-              <Button
-                kind="secondary"
-                icon="archive-outline"
-                title={t('tr.archive')}
-                onPress={() => {
-                  save();
+            <Button kind="ghost" title={t('tr.saveDraft')} onPress={() => finish(false)} />
+          </>
+        )}
+      </View>
+    </Screen>
+  );
+}
+
+/** Úprava uloženého plánu: každá změna se hned uloží a už poslaný plán se svěřencům aktualizuje. */
+function usePlanEdit(plan: TrainingPlan) {
+  const { t } = useSettings();
+  const training = useTraining();
+  const { profile } = useAuth();
+  const isCoach = !!profile?.isCoach;
+  return (fn: (p: TrainingPlan) => TrainingPlan) => {
+    const next = training.editPlan(plan.id, fn);
+    if (next && isCoach) sendLater(next, () => notify(t('coach.planNotUpdated')));
+  };
+}
+
+const waiting = new Map<string, ReturnType<typeof setTimeout>>();
+/** Svěřencům se pošle až poslední podoba, ne každé napsané písmeno; doběhne i po odchodu z obrazovky. */
+function sendLater(plan: TrainingPlan, onFail: () => void) {
+  clearTimeout(waiting.get(plan.id));
+  waiting.set(
+    plan.id,
+    setTimeout(() => {
+      waiting.delete(plan.id);
+      api.updateAssignedPlan(plan).catch(onFail);
+    }, 1000),
+  );
+}
+
+const Back = () => {
+  const { t } = useSettings();
+  return <IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />;
+};
+
+/** Přehled plánu: dny pod sebou, úprava až po klepnutí na den */
+function PlanOverview({ plan }: { plan: TrainingPlan }) {
+  const { t, settings, colors } = useSettings();
+  const training = useTraining();
+  const edit = usePlanEdit(plan);
+  const { profile } = useAuth();
+  const isCoach = !!profile?.isCoach;
+  const [adding, setAdding] = useState(false);
+  const running = planRunning(plan, useToday());
+  const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
+  const openDay = (day: string) => router.push({ pathname: '/plan/[id]', params: { id: plan.id, day } });
+  const addDay = (w: number) => {
+    const day = { id: uid('pd'), name: wdName(w), nameAuto: true, weekdays: [w], exercises: [] };
+    edit((p) => ({ ...p, days: [...p.days, day] }));
+    setAdding(false);
+    openDay(day.id);
+  };
+  const fromNextWeek = async () => {
+    if (!(await confirm(t('tr.changeHint'), { ok: t('common.yes'), cancel: t('common.cancel') }))) return;
+    router.replace(`/plan/${training.changeFromNextWeek(plan)}`);
+  };
+
+  return (
+    <Screen>
+      <Header
+        left={<Back />}
+        title={t('tr.plan')}
+        right={
+          <MoreMenu
+            title={plan.name || t('tr.newPlan')}
+            items={[
+              {
+                icon: 'create-outline',
+                title: t('tr.planBasics'),
+                onPress: () => router.push({ pathname: '/plan/[id]', params: { id: plan.id, part: 'basics' } }),
+              },
+              running && { icon: 'git-branch-outline', title: t('tr.changeFromNextWeek'), onPress: fromNextWeek },
+              isCoach && {
+                icon: 'paper-plane-outline',
+                title: t('coach.sendToAthletes'),
+                onPress: () => router.push(`/team/assign/${plan.id}`),
+              },
+              {
+                icon: 'copy-outline',
+                title: t('tr.duplicate'),
+                onPress: () => router.replace(`/plan/${training.duplicatePlan(plan)}`),
+              },
+              plan.status !== 'archived' && {
+                icon: 'archive-outline',
+                title: t('tr.archive'),
+                onPress: () => {
                   training.archivePlan(plan.id);
                   router.back();
-                }}
-              />
-            )}
-            <Button
-              kind="ghost"
-              icon="trash-outline"
-              title={t('common.delete')}
-              onPress={() => {
-                const undo = training.removeWithUndo('plan', plan.id);
-                allowLeave();
-                router.back();
-                undoToast(t('undo.plan'), t('common.undo'), undo);
+                },
+              },
+              {
+                icon: 'trash-outline',
+                title: t('common.delete'),
+                danger: true,
+                onPress: () => {
+                  const undo = training.removeWithUndo('plan', plan.id);
+                  router.back();
+                  undoToast(t('undo.plan'), t('common.undo'), undo);
+                },
+              },
+            ]}
+          />
+        }
+      />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
+        <PlanHero plan={plan} />
+        {!running && (
+          <Button
+            icon="play"
+            title={t('tr.activate')}
+            onPress={() => {
+              if (training.activatePlan(plan.id)) toast(t('tr.oldSaved'));
+              router.back();
+            }}
+          />
+        )}
+        {plan.days.map((d) => (
+          <Card key={d.id} onPress={() => openDay(d.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View
+              style={{
+                minWidth: 44,
+                height: 44,
+                paddingHorizontal: 8,
+                ...rounded(radius.md),
+                backgroundColor: colors.supportFill,
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-            />
-          </View>
+            >
+              {d.weekdays.length ? (
+                <T v={d.weekdays.length > 1 ? 'caption' : 'h3'} color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
+                  {d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join(', ')}
+                </T>
+              ) : (
+                <Ionicons name="barbell" size={20} color={FLAG.white} />
+              )}
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="h3">{dayLabel(d, wdName)}</T>
+              <T v="small" muted numberOfLines={2}>
+                {d.exercises
+                  .map((e) => exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName))
+                  .join(', ') || t('tr.noExercises')}
+              </T>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </Card>
+        ))}
+        <Button kind="secondary" icon="add" title={t('tr.addDay')} onPress={() => setAdding(true)} />
+      </ScrollView>
+      <Sheet visible={adding} onClose={() => setAdding(false)} title={t('tr.pickWeekday')}>
+        <View style={{ paddingHorizontal: 16 }}>
+          <ListGroup>
+            {WD.map((w) => (
+              <ListItem key={w} title={wdName(w)} onPress={() => addDay(w)} />
+            ))}
+          </ListGroup>
+        </View>
+      </Sheet>
+    </Screen>
+  );
+}
+
+/** Název, začátek a délka uloženého plánu */
+function BasicsScreen({ plan }: { plan: TrainingPlan }) {
+  const { t } = useSettings();
+  const edit = usePlanEdit(plan);
+  return (
+    <Screen>
+      <Header left={<Back />} title={t('tr.editPlan')} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          <BasicsSection plan={plan} patch={(p) => edit((x) => ({ ...x, ...p }))} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-/* ------------------------------------------------------------------------ */
+/** Jeden den plánu: kdy je a co se v něm cvičí */
+function DayScreen({ plan, dayId }: { plan: TrainingPlan; dayId: string }) {
+  const { t } = useSettings();
+  const edit = usePlanEdit(plan);
+  const found = plan.days.find((d) => d.id === dayId);
+  const [last, setLast] = useState(found);
+  if (found && found !== last) setLast(found);
+  const day = found ?? last;
+  const [renaming, setRenaming] = useState(false);
+  if (!day) return <Gone icon="calendar-outline" text={t('tr.planGone')} />;
+  const change = (fn: (d: PlanDay) => PlanDay) => edit((p) => ({ ...p, days: p.days.map((d) => (d.id === dayId ? fn(d) : d)) }));
+  const label = dayLabel(day, (w) => t(`tr.weekdayFull.${w}` as TKey));
+  const remove = () => {
+    const at = plan.days.findIndex((d) => d.id === dayId);
+    edit((p) => ({ ...p, days: p.days.filter((d) => d.id !== dayId) }));
+    router.back();
+    undoToast(t('undo.day'), t('common.undo'), () =>
+      edit((p) => (p.days.some((d) => d.id === dayId) ? p : { ...p, days: [...p.days.slice(0, at), day, ...p.days.slice(at)] })),
+    );
+  };
+  return (
+    <Screen>
+      <Header
+        left={<Back />}
+        title={label}
+        right={
+          <MoreMenu
+            title={label}
+            items={[
+              { icon: 'create-outline', title: t('tr.dayName'), onPress: () => setRenaming(true) },
+              { icon: 'trash-outline', title: t('common.delete'), danger: true, onPress: remove },
+            ]}
+          />
+        }
+      />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          <Row gap={4} style={{ justifyContent: 'space-between' }}>
+            {WD.map((w) => {
+              const on = day.weekdays.includes(w);
+              return (
+                <Chip
+                  key={w}
+                  fill
+                  label={t(`tr.weekday.${w}` as TKey)}
+                  on={on}
+                  onPress={() =>
+                    change((d) => ({ ...d, weekdays: on ? d.weekdays.filter((y) => y !== w) : [...d.weekdays, w].sort() }))
+                  }
+                />
+              );
+            })}
+          </Row>
+          <Card>
+            <DayExercises plan={plan} day={day} onChange={change} showNotes compact />
+          </Card>
+          <DayRoutines day={day} onChange={change} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <Sheet visible={renaming} onClose={() => setRenaming(false)} title={t('tr.dayName')}>
+        <View style={{ paddingHorizontal: 16, gap: 16 }}>
+          <Field
+            value={day.nameAuto ? '' : day.name}
+            placeholder={label}
+            accessibilityLabel={t('tr.dayName')}
+            onChangeText={(name) => change((d) => ({ ...d, name: name.trim() ? name : label, nameAuto: !name.trim() }))}
+          />
+          <Button title={t('common.done')} onPress={() => setRenaming(false)} />
+        </View>
+      </Sheet>
+    </Screen>
+  );
+}
 
 function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial<TrainingPlan>) => void }) {
   const { t, settings, locale } = useSettings();
@@ -396,115 +546,12 @@ function BasicsSection({ plan, patch }: { plan: TrainingPlan; patch: (p: Partial
   );
 }
 
-function DaysSection({
-  plan,
-  setPlan,
-  patchDay,
-  wdName,
-}: {
-  plan: TrainingPlan;
-  setPlan: React.Dispatch<React.SetStateAction<TrainingPlan>>;
-  patchDay: (id: string, fn: (d: PlanDay) => PlanDay) => void;
-  wdName: (w: number) => string;
-}) {
-  const { t, colors } = useSettings();
-  const [adding, setAdding] = useState(false);
-
-  const addDay = (w: number) => {
-    setPlan((x) => ({
-      ...x,
-      days: [...x.days, { id: uid('pd'), name: wdName(w), nameAuto: true, weekdays: [w], exercises: [] }],
-    }));
-    setAdding(false);
-  };
-
-  return (
-    <View style={{ gap: 12 }}>
-      <T v="label" muted>
-        {t('tr.days')}
-      </T>
-      {plan.days.map((d) => {
-        const label = dayLabel(d, wdName);
-        return (
-          <Card key={d.id} style={{ gap: 12 }}>
-            <Row>
-              <Field
-                value={label}
-                onChangeText={(name) => patchDay(d.id, (x) => ({ ...x, name, nameAuto: false }))}
-                style={{ flex: 1 }}
-                placeholder={t('tr.dayName2')}
-                inputStyle={{ fontSize: 22, fontFamily: FONTS.black }}
-              />
-              <IconButton
-                name="trash-outline"
-                color={colors.danger}
-                label={t('common.delete')}
-                onPress={() => {
-                  const at = plan.days.findIndex((y) => y.id === d.id);
-                  setPlan((x) => ({ ...x, days: x.days.filter((y) => y.id !== d.id) }));
-                  if (d.exercises.length)
-                    undoToast(t('undo.day'), t('common.undo'), () =>
-                      setPlan((x) => {
-                        if (x.days.some((y) => y.id === d.id)) return x;
-                        const days = [...x.days];
-                        days.splice(Math.min(at, days.length), 0, d);
-                        return { ...x, days };
-                      }),
-                    );
-                }}
-              />
-            </Row>
-            <Row gap={4} style={{ justifyContent: 'space-between' }}>
-              {WD.map((w) => {
-                const on = d.weekdays.includes(w);
-                return (
-                  <Chip
-                    key={w}
-                    fill
-                    label={t(`tr.weekday.${w}` as TKey)}
-                    on={on}
-                    onPress={() =>
-                      patchDay(d.id, (x) => ({
-                        ...x,
-                        weekdays: on ? x.weekdays.filter((y) => y !== w) : [...x.weekdays, w].sort(),
-                      }))
-                    }
-                  />
-                );
-              })}
-            </Row>
-            {d.nameAuto && d.weekdays.length > 1 && (
-              <T v="caption" muted>
-                {t('tr.sharedDayHint')}
-              </T>
-            )}
-            <DayExercises plan={plan} day={d} onChange={(fn) => patchDay(d.id, fn)} showNotes />
-            <DayRoutines day={d} onChange={(fn) => patchDay(d.id, fn)} />
-          </Card>
-        );
-      })}
-      <Button kind="secondary" icon="calendar-outline" title={t('tr.addDay')} onPress={() => setAdding(true)} />
-
-      <Sheet visible={adding} onClose={() => setAdding(false)} title={t('tr.pickWeekday')}>
-        <View style={{ paddingHorizontal: 16, gap: 8 }}>
-          {WD.map((w) => {
-            const used = plan.days.some((d) => d.weekdays.includes(w));
-            return (
-              <ListItem key={w} title={wdName(w)} subtitle={used ? t('tr.sharedDayHint') : undefined} onPress={() => addDay(w)} />
-            );
-          })}
-        </View>
-      </Sheet>
-    </View>
-  );
-}
-
 /** Plán od trenéra – svěřenec ho jen prohlíží (upravit ho může trenér). */
 function CoachPlanView({ plan }: { plan: TrainingPlan }) {
   const { t, settings, colors, locale } = useSettings();
   const training = useTraining();
   const today = todayISO();
-  const running = plan.status === 'active' && plan.startDate <= today && (!plan.endDate || plan.endDate >= today);
+  const running = planRunning(plan, today);
   const week = planWeek(plan);
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
   return (

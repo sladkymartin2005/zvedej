@@ -370,8 +370,8 @@ test('deník ukazuje vybraný den, celý týden a starší týdny na jednom řá
   const wed = page.getByRole('button', { name: /^Středa .*1 trénink$/ });
   // na začátku je vidět jen poslední odtrénovaný den
   await expect(page.getByText('Páteční nadhozy')).toBeVisible();
-  await expect(page.getByText('2 × 2 @ 70 kg')).toBeVisible();
-  await expect(page.getByText('1 × 1 @ 90 kg')).toHaveCSS('text-decoration-line', 'line-through');
+  await expect(page.getByText('2 × 2  70 kg')).toBeVisible();
+  await expect(page.getByText('1 × 1  90 kg')).toHaveCSS('text-decoration-line', 'line-through');
   await expect(page.getByText('Středeční trhy')).toBeHidden();
   await wed.click();
   await expect(page.getByText('Středeční trhy')).toBeVisible();
@@ -383,7 +383,7 @@ test('deník ukazuje vybraný den, celý týden a starší týdny na jednom řá
   await expect(page.getByText('Páteční nadhozy')).toBeVisible();
   // starší týden se otevře až klepnutím
   await expect(page.getByText('Starší trénink')).toBeHidden();
-  await page.getByRole('button', { name: /1 trénink.*140 kg/ }).click();
+  await page.getByRole('button', { name: /^\d.*1 trénink/ }).click();
   await expect(page.getByText('Starší trénink')).toBeVisible();
   await page.getByText('Středeční trhy').click();
   await expect(page).toHaveURL(/log\/wl_st/);
@@ -438,7 +438,9 @@ test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní tré
   await expect(page.getByText('Dneska už hotovo')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeHidden();
   // druhý trénink v jednom dni jde pořád spustit přes výběr dne
-  await page.getByRole('button', { name: /: Trhy$/ }).click();
+  await page.getByRole('button', { name: 'Další možnosti' }).click();
+  await page.getByRole('button', { name: /Odcvičit trénink z jiného dne/ }).click();
+  await page.getByRole('button', { name: /^Trhy/ }).click();
   await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeVisible();
 
   // smazaný dnešní trénink zase čeká
@@ -769,4 +771,38 @@ test('krátký den nechá hlavní cviky a cvik jde vyměnit za náhradu', async 
   await expect(page.getByText('Trh do polodřepu').last()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Vyměnit cvik: Trh technický' })).toBeHidden();
   await expect(page.getByText('53 kg').first()).toBeVisible();
+});
+
+test('plán ukáže dny a úprava jednoho dne se uloží sama', async ({ page, backend }) => {
+  seed(backend, planFor([weekday()]));
+  await login(page);
+  await page.goto('./plans');
+  await page.getByRole('button', { name: /^Příprava/ }).click();
+  await page.getByRole('button', { name: /Trhy/ }).click();
+  await page
+    .getByRole('button', { name: /^Trh technický|^Trh / })
+    .last()
+    .click();
+  await page.getByPlaceholder(/Poznámka/).fill('pomalu ze země');
+  await expect.poll(() => saved(backend).plans[0].days[0].exercises[0].note, { timeout: 15_000 }).toBe('pomalu ze země');
+  // smazaný den jde vrátit i po návratu na přehled
+  await page.getByRole('button', { name: 'Další možnosti' }).last().click();
+  await page.getByText('Smazat', { exact: true }).last().click();
+  await expect(page.getByRole('button', { name: /Trhy/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Vrátit' }).click();
+  await page.getByRole('button', { name: /Trhy/ }).click();
+  await expect(page.getByPlaceholder(/Poznámka/)).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Trh technický/ }).getByText('pomalu ze země')).toBeVisible();
+});
+
+test('v dni volna jde odcvičit trénink z jiného dne a pomůcka se otevře ze seznamu', async ({ page, backend }) => {
+  seed(backend, planFor([(weekday() + 1) % 7]));
+  await login(page);
+  await page.goto('./training');
+  await page.getByRole('button', { name: 'Odcvičit trénink z jiného dne' }).click();
+  await page.getByRole('button', { name: /^Trhy/ }).click();
+  await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Nástroje' }).click();
+  await page.getByRole('button', { name: 'Sinclairovy body' }).click();
+  await expect(page.getByText('Tělesná hmotnost').last()).toBeVisible();
 });
