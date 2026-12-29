@@ -77,7 +77,7 @@ export default function AthleteScreen() {
   const header = (
     <View style={{ gap: 12, paddingVertical: 12 }}>
       <Row gap={12}>
-        <Avatar uri={profile?.avatarUrl} name={name} size={56} />
+        <Avatar uri={profile?.avatarUrl} color={profile?.avatarColor} name={name} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
           <T v="h2" numberOfLines={1}>
             {name}

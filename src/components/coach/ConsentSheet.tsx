@@ -32,7 +32,7 @@ export function ConsentSheet({ coach, onClose, onDone }: { coach: Profile | null
     <Sheet visible={!!coach} onClose={onClose} title={t('coach.joinTitle')}>
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
         <Row gap={12}>
-          <Avatar uri={coach?.avatarUrl} name={name} size={48} />
+          <Avatar uri={coach?.avatarUrl} color={coach?.avatarColor} name={name} size={48} />
           <View style={{ flex: 1 }}>
             <T v="h3">{name}</T>
             <T v="small" muted>

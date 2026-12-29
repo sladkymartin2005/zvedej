@@ -17,7 +17,7 @@ const SHOW_MS = 5000;
 /** schované nad horním okrajem displeje */
 const AWAY = -160;
 
-/** Krátké upozornění nahoře: nová zpráva / žádost o přátelství. Klepnutím otevře konverzaci nebo Přátele, prstem jde vyhodit nahoru. */
+/** Krátké upozornění nahoře: nová zpráva / žádost o přátelství. Klepnutím otevře konverzaci nebo seznam přátel, prstem jde vyhodit nahoru. */
 export function InboxToast() {
   const { notice, dismissNotice } = useInbox();
   const { t, colors } = useSettings();
@@ -63,7 +63,7 @@ export function InboxToast() {
   const open = () => {
     hide();
     if (shown.kind === 'message') router.push(`/chat/${shown.fromId}`);
-    else router.push('/friends');
+    else router.push('/messages');
   };
 
   return (

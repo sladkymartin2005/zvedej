@@ -16,15 +16,15 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'App tour',
-        a: 'A short tour highlights the main parts of the app one by one and explains them. Start it any time with the “Start the tour” button at the top of this page.',
+        a: 'A short tour highlights the main parts of the app one by one and explains them. Start it any time by tapping “App tour” at the top of this page.',
       },
       {
         q: 'Bottom bar',
-        a: 'Federation badge = Federation (competitions and news), barbell = Training, play button = Challenge of the month, cog = Settings, your photo = Profile. Tapping the icon of the section you’re already in takes you back to its start. On a computer there’s a panel on the left instead, with Messages and Friends as well.',
+        a: 'Federation badge = Federation (competitions and news), barbell = Training, play button = Challenge of the month, cog = Settings, your photo = Profile. Tapping the icon of the section you’re already in takes you back to its start. On a computer there’s a panel on the left instead, with Friends and messages as well.',
       },
       {
         q: 'Language, units, appearance',
-        a: 'Settings → Appearance and Training: Czech, Slovak or English, light or dark mode, kilograms or pounds, bar weight and rest time.',
+        a: 'Settings → Appearance and language and Training: Czech, Slovak or English, light or dark mode, kilograms or pounds, bar weight and rest time.',
       },
     ],
   },
@@ -159,7 +159,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Exporting workouts',
-        a: 'Settings → Data → Export training (PDF): an overview of your workouts in a file you can send to your coach or print.',
+        a: 'Settings → Account and my data → Export training (PDF): an overview of your workouts in a file you can send to your coach or print.',
       },
     ],
   },
@@ -186,7 +186,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Groups, ranking, comments',
-        a: 'Athletes → Groups (e.g. Juniors) make sending plans easier. Ranking sorts athletes by Sinclair and maxes. You can comment on athletes’ workouts and watch the videos they send you.',
+        a: 'Groups (e.g. Juniors) are chips above the list of athletes, and the “Group” button adds a new one. They make sending plans easier. Ranking sorts athletes by Sinclair and maxes. You can comment on athletes’ workouts and watch the videos they send you.',
       },
     ],
   },
@@ -197,11 +197,11 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Challenge of the month',
-        a: 'A new theme every month. Upload a video (upload button), watch other people’s videos and like them. The video with the most likes at the end of the month wins the title Lifter of the Month. Upload only videos you have the rights to (including the music). On your own video, tap ⋯ to choose “Edit caption” or to delete the video.',
+        a: 'A new theme every month. Upload a video (upload button), watch other people’s videos and like them. The video with the most likes at the end of the month wins the title Lifter of the Month. Past winners are listed under Ranking. Upload only videos you have the rights to (including the music). On your own video, tap ⋯ to choose “Edit caption” or to delete the video.',
       },
       {
         q: 'Friends and messages',
-        a: 'Profile → icons at the top left. Find lifters by name in search or with the “Find lifters” button in Friends, and send a request from their profile. Messages from people who aren’t your friends arrive as requests. To delete your own message, press and hold it and choose “Delete message”. It disappears for the other person too. In Friends, in chats and on a friend’s profile you can see how many minutes, hours or days ago they were last in the app. Hide your own activity in Settings → Privacy → Show my activity, but then you won’t see theirs either.',
+        a: 'Profile → icon at the top left. Friends and messages share one list, and tapping a name starts a chat. Find lifters by name in search or with the plus icon at the top, and send a request from their profile. Messages from people who aren’t your friends arrive as requests. To delete your own message, press and hold it and choose “Delete message”. It disappears for the other person too. In chats and on a friend’s profile you can see how many minutes, hours or days ago they were last in the app. Hide your own activity in Settings → Privacy → Show my activity, but then you won’t see theirs either.',
       },
       {
         q: 'Competition history',
@@ -254,11 +254,11 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Changing your password or e-mail',
-        a: 'Settings → Account → Change password or Change e-mail. For a new e-mail we send you a confirmation link, and your original address stays in use until you confirm. Reset a forgotten password on the sign-in screen.',
+        a: 'Settings → Account and my data → Change password or Change e-mail. For a new e-mail we send you a confirmation link, and your original address stays in use until you confirm. Reset a forgotten password on the sign-in screen.',
       },
       {
         q: 'My data',
-        a: 'Settings → Data → Download all my data. Delete your account and all data in Settings → Account → Delete account. To be safe, the app asks for your password.',
+        a: 'Settings → Account and my data → Download all my data. Delete your account and all data in Settings → Account and my data → Delete account. To be safe, the app asks for your password.',
       },
       {
         q: 'How old do I have to be?',

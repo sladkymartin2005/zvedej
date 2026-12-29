@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRevealOpen } from '../../hooks/useRevealOpen';
 import { maxName, MAX_LIFTS } from '../../data/exercises';
 import { sinclairCoefficient, sinclairTotal } from '../../lib/categories';
 import { maxLiftIds } from '../../lib/training';
@@ -205,22 +206,7 @@ function Helpers() {
 
 function Helper({ icon, title, Body }: { icon: IconName; title: string; Body: React.ComponentType }) {
   const [open, setOpen] = useState(false);
-  const box = useRef<React.ComponentRef<typeof View>>(null);
-
-  // rozbalený obsah nesmí zůstat schovaný pod spodní lištou; posouvá se jen svisle (scrollIntoView hne i stránkou do strany)
-  useEffect(() => {
-    if (!open || Platform.OS !== 'web') return;
-    const node = box.current as unknown as HTMLElement | null;
-    let list = node?.parentElement;
-    while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
-    if (!node || !list) return;
-    const rect = node.getBoundingClientRect();
-    const view = list.getBoundingClientRect();
-    const hidden = rect.bottom - (Math.min(view.bottom, window.innerHeight) - 110);
-    const by = Math.min(hidden, rect.top - view.top);
-    if (by > 0) list.scrollBy({ top: by, behavior: 'smooth' });
-  }, [open]);
-
+  const box = useRevealOpen(open);
   return (
     <View ref={box}>
       <ListItem icon={icon} title={title} expanded={open} onPress={() => setOpen(!open)} />

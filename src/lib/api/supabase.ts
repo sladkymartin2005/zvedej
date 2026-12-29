@@ -39,13 +39,13 @@ import { ABORTED, createR2, isR2, trainingRef } from './r2';
 
 type Row = Record<string, any>;
 
-const AUTHOR_COLS = 'id, first_name, last_name, avatar_url, club_id';
+const AUTHOR_COLS = 'id, first_name, last_name, avatar_url, avatar_color, club_id';
 /** odkud se vybírají náhodná videa; do ukončení aplikace stejné, aby se seznam po návratu neměnil */
 const videoStart = randomStart();
 const REEL_COLS = `id,user_id,month,video_url,thumbnail_url,caption,likes_count,created_at,author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`;
 // is_admin, banned_at a ban_reason databáze ostatním nevydá (audit N-03) – vybíráme proto sloupce výslovně
 const PROFILE_COLS =
-  'id, first_name, last_name, avatar_url, motto, club_id, gender, birth_year, age_group, weight_category, pr_snatch, pr_clean_jerk, bodyweight, show_bodyweight, show_activity, is_public, is_coach, created_at';
+  'id, first_name, last_name, avatar_url, avatar_color, motto, club_id, gender, birth_year, age_group, weight_category, pr_snatch, pr_clean_jerk, bodyweight, show_bodyweight, show_activity, is_public, is_coach, created_at';
 
 function mapProfile(r: Row): Profile {
   return {
@@ -53,6 +53,7 @@ function mapProfile(r: Row): Profile {
     firstName: r.first_name ?? '',
     lastName: r.last_name ?? '',
     avatarUrl: r.avatar_url,
+    avatarColor: r.avatar_color ?? null,
     motto: r.motto,
     clubId: r.club_id,
     gender: r.gender,
@@ -76,6 +77,7 @@ function profileToRow(p: Partial<Profile>): Row {
     ['firstName', 'first_name'],
     ['lastName', 'last_name'],
     ['avatarUrl', 'avatar_url'],
+    ['avatarColor', 'avatar_color'],
     ['motto', 'motto'],
     ['clubId', 'club_id'],
     ['gender', 'gender'],
@@ -142,6 +144,7 @@ function mapComment(r: Row): WorkoutComment {
     authorId: r.author_id,
     authorName: r.author ? `${r.author.first_name ?? ''} ${r.author.last_name ?? ''}`.trim() : '',
     authorAvatar: r.author?.avatar_url ?? null,
+    authorColor: r.author?.avatar_color ?? null,
     body: r.body,
     createdAt: r.created_at,
     readAt: r.read_at,
@@ -154,6 +157,7 @@ function mapAuthor(r: Row | null) {
     firstName: r?.first_name ?? '',
     lastName: r?.last_name ?? '',
     avatarUrl: r?.avatar_url ?? null,
+    avatarColor: r?.avatar_color ?? null,
     clubId: r?.club_id ?? null,
   };
 }
@@ -1290,7 +1294,7 @@ export function createSupabaseBackend(): Backend {
     async listComments(athleteId, logId) {
       const { data, error } = await sb
         .from('workout_comments')
-        .select('*, author:profiles!workout_comments_author_id_fkey(first_name, last_name, avatar_url)')
+        .select('*, author:profiles!workout_comments_author_id_fkey(first_name, last_name, avatar_url, avatar_color)')
         .eq('athlete_id', athleteId)
         .eq('log_id', logId)
         .order('created_at');
@@ -1303,7 +1307,7 @@ export function createSupabaseBackend(): Backend {
       const { data, error } = await sb
         .from('workout_comments')
         .insert({ athlete_id: athleteId, log_id: logId, author_id: me, body: body.trim() })
-        .select('*, author:profiles!workout_comments_author_id_fkey(first_name, last_name, avatar_url)')
+        .select('*, author:profiles!workout_comments_author_id_fkey(first_name, last_name, avatar_url, avatar_color)')
         .single();
       if (error) throw error;
       return mapComment(data);

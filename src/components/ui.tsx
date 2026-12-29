@@ -29,7 +29,8 @@ import { afterPaint, project, rubberband, useReducedMotion } from '../lib/motion
 import { PAGE_SPRING, Pager, settle } from '../lib/pager';
 import { useGutterScroll } from '../lib/gutterScroll';
 import { CONTENT_MAX, CONTENT_WIDE_MAX, useColumns, useIsDesktop, useWideWidth } from '../lib/layout';
-import { FLAG, FONTS, concentric, radius, rounded } from '../lib/theme';
+import { AVATAR_COLORS, FLAG, FONTS, concentric, radius, rounded } from '../lib/theme';
+import type { AvatarColor } from '../lib/types';
 import { useSettings } from '../providers/SettingsProvider';
 import { FADE, GlideView, MOVE_Y, glideStyle, useGlideRef, type Track } from './GlideView';
 import { HitArea } from './HitArea';
@@ -820,7 +821,19 @@ export function Chip({
 
 /* ------------------------------ Display ----------------------------- */
 
-function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name?: string; size?: number; ring?: boolean }) {
+function AvatarImage({
+  uri,
+  color,
+  name,
+  size = 44,
+  ring,
+}: {
+  uri?: string | null;
+  color?: AvatarColor | null;
+  name?: string;
+  size?: number;
+  ring?: boolean;
+}) {
   const { colors } = useSettings();
   const initials = (name ?? '?')
     .split(' ')
@@ -838,12 +851,12 @@ function AvatarImage({ uri, name, size = 44, ring }: { uri?: string | null; name
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: colors.supportFill,
+        backgroundColor: color ? AVATAR_COLORS[color] : colors.supportFill,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <RNText style={{ color: colors.onPrimary, fontFamily: FONTS.black, fontSize: size * 0.38 }}>{initials || '?'}</RNText>
+      <RNText style={{ color: FLAG.white, fontFamily: FONTS.black, fontSize: size * 0.38 }}>{initials || '?'}</RNText>
     </View>
   );
   if (!ring) return inner;
@@ -855,6 +868,8 @@ export function Avatar({
   ...props
 }: {
   uri?: string | null;
+  /** barva kolečka, když chybí fotka */
+  color?: AvatarColor | null;
   name?: string;
   size?: number;
   ring?: boolean;
@@ -978,7 +993,6 @@ export function Banner({
 
 export function ListGroup({ children, title }: { children: React.ReactNode; title?: string }) {
   const { colors } = useSettings();
-  const items = React.Children.toArray(children).filter(Boolean);
   return (
     <View style={{ gap: 8 }}>
       {title && (
@@ -987,15 +1001,23 @@ export function ListGroup({ children, title }: { children: React.ReactNode; titl
         </T>
       )}
       <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-        {items.map((c, i) => (
-          <View key={i}>
-            {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 16 }} />}
-            {c}
-          </View>
-        ))}
+        <Rows>{children}</Rows>
       </View>
     </View>
   );
+}
+
+/** Řádky oddělené tenkou čarou; `top` ji přidá i nad první (rozbalený obsah pod řádkem). */
+export function Rows({ children, top }: { children: React.ReactNode; top?: boolean }) {
+  const { colors } = useSettings();
+  return React.Children.toArray(children)
+    .filter(Boolean)
+    .map((c, i) => (
+      <View key={i}>
+        {(top || i > 0) && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 16 }} />}
+        {c}
+      </View>
+    ));
 }
 
 /** web: prvek je jen na dívání (nejde na něj klávesnice, čtečka ho přeskočí, klepnutí dostane řádek) */
@@ -1427,9 +1449,8 @@ const SKELETONS = {
   card: { height: 81, media: [44, 44, 22], lines: [14, 11], box: 'card', gap: 12, pad: 16, rows: 3 },
   /** nízká karta s jedním řádkem (poslané plány) */
   plan: { height: 71, media: [20, 20, 6], lines: [14], box: 'card', gap: 12, pad: 16, rows: 1 },
-  /** karta závodu nebo výsledků se čtvercem vlevo */
+  /** karta závodu se čtvercem vlevo */
   event: { height: 103, media: [56, 60, radius.md], lines: [16, 11, 14], box: 'card', gap: 12, pad: 16, rows: 6 },
-  result: { height: 95, media: [56, 60, radius.md], lines: [16, 11], box: 'card', gap: 12, pad: 16, rows: 6 },
   /** novinka: datum, nadpis a úryvek */
   news: { height: 211, lines: [11, 16, 16, 11, 11, 11], box: 'card', gap: 12, pad: 16, rows: 3 },
   /** zaškrtávací řádek (skupiny, posílání plánu) */

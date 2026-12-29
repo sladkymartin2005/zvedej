@@ -35,11 +35,16 @@ export type AgeGroupId =
   | 'M80'
   | 'M85';
 
+/** barva kolečka s iniciálami; stejný seznam hlídá i databáze (profiles.avatar_color) */
+export type AvatarColor = 'blue' | 'red' | 'orange' | 'green' | 'teal' | 'purple' | 'pink' | 'gray';
+
 export interface Profile {
   id: string;
   firstName: string;
   lastName: string;
   avatarUrl: string | null;
+  /** null = výchozí modrá */
+  avatarColor: AvatarColor | null;
   motto: string | null;
   clubId: number | null;
   gender: Gender | null;
@@ -137,14 +142,14 @@ export interface ChallengeVideo {
   likesCount: number;
   likedByMe: boolean;
   createdAt: string;
-  author: Pick<Profile, 'id' | 'firstName' | 'lastName' | 'avatarUrl' | 'clubId'>;
+  author: Pick<Profile, 'id' | 'firstName' | 'lastName' | 'avatarUrl' | 'avatarColor' | 'clubId'>;
 }
 
 export interface MonthlyWinner {
   month: string;
   videoId: string;
   likes: number;
-  author: Pick<Profile, 'id' | 'firstName' | 'lastName' | 'avatarUrl' | 'clubId'>;
+  author: Pick<Profile, 'id' | 'firstName' | 'lastName' | 'avatarUrl' | 'avatarColor' | 'clubId'>;
   videoUrl: string;
   thumbnailUrl: string | null;
 }
@@ -498,6 +503,7 @@ export interface WorkoutComment {
   authorId: string;
   authorName: string;
   authorAvatar: string | null;
+  authorColor: AvatarColor | null;
   body: string;
   createdAt: string;
   readAt: string | null;

@@ -12,7 +12,7 @@ import { CsvBadge } from './ClubBadge';
 import { TourTarget } from './tour/TourTarget';
 import { Avatar, type IconName } from './ui';
 
-type Section = 'index' | 'challenge' | 'training' | 'team' | 'messages' | 'friends' | 'profile' | 'settings';
+type Section = 'index' | 'challenge' | 'training' | 'team' | 'messages' | 'profile' | 'settings';
 
 /** Do které sekce patří obrazovka otevřená nad záložkami (podle první části adresy). */
 const SECTION_OF: Record<string, Section> = {
@@ -38,8 +38,8 @@ const SECTION_OF: Record<string, Section> = {
   team: 'team',
   messages: 'messages',
   chat: 'messages',
-  friends: 'friends',
-  user: 'friends',
+  friends: 'messages',
+  user: 'messages',
   profile: 'profile',
   meets: 'profile',
   'meet-edit': 'profile',
@@ -142,12 +142,11 @@ export function DesktopSidebar() {
         : null}
       {item(
         'messages',
-        t('soc.messages'),
+        t('soc.friends'),
         icon('messages', 'chatbubbles', 'chatbubbles-outline'),
         () => openScreen('/messages'),
-        unread,
+        unread + requests,
       )}
-      {item('friends', t('soc.friends'), icon('friends', 'people', 'people-outline'), () => openScreen('/friends'), requests)}
       <View style={{ flex: 1 }} />
       {item('settings', t('tab.settings'), icon('settings', 'settings', 'settings-outline'), () =>
         openTab('settings', '/settings'),
@@ -155,7 +154,12 @@ export function DesktopSidebar() {
       {item(
         'profile',
         t('tab.profile'),
-        <Avatar uri={profile?.avatarUrl} name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`} size={26} />,
+        <Avatar
+          uri={profile?.avatarUrl}
+          color={profile?.avatarColor}
+          name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`}
+          size={26}
+        />,
         () => openTab('profile', '/profile'),
       )}
     </View>

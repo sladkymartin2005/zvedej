@@ -80,7 +80,7 @@ const submitLogin = async (page: Page, start: boolean) => {
 
 export const login = async (page: Page, start = true) => {
   await submitLogin(page, start);
-  await expect(page.getByText('Vzpěrač měsíce').or(page.getByText('Výzva')).first()).toBeVisible();
+  await expect(page.getByPlaceholder('Hledat vzpěrače nebo klub').first()).toBeVisible();
 };
 
 /** Kdo dřív začal bez registrace: aplikace mu nabídne jen založení účtu, zamčený web ani to. */

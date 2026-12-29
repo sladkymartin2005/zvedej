@@ -65,6 +65,7 @@ test('rozhodnutí správce jde dohledat a požádat o přezkum', async ({ page, 
   ];
   await login(page);
   await page.goto('./settings');
+  await page.getByRole('button', { name: 'Soukromí' }).click();
   await page.getByRole('button', { name: /Rozhodnutí správce/ }).click();
   await expect(page.getByText('Tvůj obsah byl odstraněn')).toBeVisible();
   await expect(page.getByText('Reklama')).toBeVisible();
@@ -80,7 +81,8 @@ test('rozhodnutí správce jde dohledat a požádat o přezkum', async ({ page, 
 test('z přátel vede cesta k hledání vzpěračů', async ({ page }) => {
   await login(page);
   await page.goto('./friends');
-  await page.getByRole('button', { name: 'Najít vzpěrače' }).click();
+  await expect(page).toHaveURL(/messages$/);
+  await page.getByRole('button', { name: 'Najít vzpěrače' }).first().click();
   await expect(page.getByPlaceholder('Hledat vzpěrače nebo klub')).toBeFocused();
 });
 

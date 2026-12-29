@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { radius } from '../../lib/theme';
 import { Skeleton, SkeletonGroup } from '../ui';
 
-/** Kostry na tmavém pozadí Výzvy: stejné rozměry a místa jako hotová videa, žebříček a vítězové. */
+/** Kostry na tmavém pozadí Výzvy: stejné rozměry a místa jako hotová videa a žebříček. */
 
 /** jméno autora a popisek vlevo dole, srdíčko vpravo */
 export function ReelLoading({ bottomInset = 0 }: { bottomInset?: number }) {
@@ -33,25 +33,12 @@ export function ReelLoading({ bottomInset = 0 }: { bottomInset?: number }) {
 }
 
 /** řádky žebříčku videí */
-export function RankingLoading() {
+export function RankingLoading({ rows = 6 }: { rows?: number }) {
   return (
     <SkeletonGroup>
       <View style={{ gap: 8 }}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+        {Array.from({ length: rows }, (_, i) => (
           <Skeleton key={i} height={RANK_ROW_H} r={radius.md} style={styles.night} />
-        ))}
-      </View>
-    </SkeletonGroup>
-  );
-}
-
-/** dlaždice vítězů po dvou */
-export function WinnersLoading({ width }: { width: number }) {
-  return (
-    <SkeletonGroup>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} width={width} height={width / WINNER_RATIO} r={radius.lg} style={styles.night} />
         ))}
       </View>
     </SkeletonGroup>
@@ -60,8 +47,6 @@ export function WinnersLoading({ width }: { width: number }) {
 
 /** řádek žebříčku: fotka 42, odsazení 12 a rámeček */
 export const RANK_ROW_H = 68;
-/** poměr stran dlaždice vítěze */
-export const WINNER_RATIO = 0.72;
 
 const styles = StyleSheet.create({
   night: { backgroundColor: 'rgba(255,255,255,0.14)' },

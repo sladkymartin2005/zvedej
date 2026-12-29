@@ -210,7 +210,7 @@ test('týdny v řadě jsou jen v přehledu týdne, na Svazu ne', async ({ page, 
     ],
   });
   await login(page);
-  await expect(page.getByText(/^Týden \d z 6/)).toBeVisible();
+  await expect(page.getByText('Dneska už hotovo')).toBeVisible();
   await expect(page.getByText(/v řadě/)).toHaveCount(0);
   await page.goto('./training');
   await expect(page.getByText('týdny v řadě')).toBeVisible();

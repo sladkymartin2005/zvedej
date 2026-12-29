@@ -9,38 +9,50 @@ import {
 } from '../lib/push';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
-import { Banner, Button, ListGroup, ListItem, Row, Sheet } from './ui';
+import { Banner, Button, ListItem, Row, Rows, Sheet } from './ui';
 import { range, Wheel } from './WheelPicker';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Nastavení → Upozornění: připomínka tréninku, trenér, zprávy, závody klubu. */
-export function NotificationSettings() {
-  const { t, settings, update } = useSettings();
-  const { profile } = useAuth();
-  const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [timeSheet, setTimeSheet] = useState(false);
-  const [h, m] = settings.notifyTime.split(':').map(Number);
-  const [hour, setHour] = useState(h);
-  const [minute, setMinute] = useState(m);
-  const names = { social: t('push.channelSocial'), reminders: t('push.channelReminders') };
-
+/** Povolil člověk oznámení v telefonu nebo prohlížeči? null = zatím nevíme nebo je zařízení neumí. */
+function useNotificationsAllowed() {
+  const state = useState<boolean | null>(null);
+  const [, setAllowed] = state;
   useEffect(() => {
     if (!pushSupported) return;
     const check = () => hasNotificationPermission().then(setAllowed);
     check();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
     return () => sub.remove();
-  }, []);
+  }, [setAllowed]);
+  return state;
+}
+
+/** Krátký stav do sbaleného řádku; bez povolení nic nechodí, i když jsou přepínače zapnuté. */
+export function useNotificationsLabel() {
+  const { t, settings } = useSettings();
+  const [allowed] = useNotificationsAllowed();
+  const reminders = remindersSupported && (settings.notifyTraining || settings.notifyComp);
+  return t(allowed && (settings.notifyCoach || settings.notifyMessages || reminders) ? 'st.on' : 'st.offPlural');
+}
+
+/** Nastavení → Upozornění (rozbalený obsah): připomínka tréninku, trenér, zprávy, závody klubu. */
+export function NotificationSettings() {
+  const { t, settings, update } = useSettings();
+  const { profile } = useAuth();
+  const [allowed, setAllowed] = useNotificationsAllowed();
+  const [timeSheet, setTimeSheet] = useState(false);
+  const [h, m] = settings.notifyTime.split(':').map(Number);
+  const [hour, setHour] = useState(h);
+  const [minute, setMinute] = useState(m);
+  const names = { social: t('push.channelSocial'), reminders: t('push.channelReminders') };
 
   // web: iPhone v Safari musí mít aplikaci na ploše, jinak prohlížeč oznámení neumí
   if (!pushSupported || needsHomeScreen()) {
     return (
-      <ListGroup title={t('push.section')}>
-        <View style={{ padding: 12 }}>
-          <Banner text={needsHomeScreen() ? t('push.homeScreen') : t('push.webOnly')} />
-        </View>
-      </ListGroup>
+      <View style={{ padding: 12 }}>
+        <Banner text={needsHomeScreen() ? t('push.homeScreen') : t('push.webOnly')} />
+      </View>
     );
   }
   const web = Platform.OS === 'web';
@@ -57,10 +69,9 @@ export function NotificationSettings() {
   };
 
   return (
-    <ListGroup title={t('push.section')}>
+    <Rows>
       {allowed === false && (
         <ListItem
-          icon="notifications-off-outline"
           title={t('push.allow')}
           subtitle={denied ? t('push.deniedWeb') : web ? t('push.allowWebHint') : t('push.allowHint')}
           onPress={async () => {
@@ -72,7 +83,6 @@ export function NotificationSettings() {
       )}
       {remindersSupported && (
         <ListItem
-          icon="alarm-outline"
           title={t('push.training')}
           subtitle={t('push.trainingHint')}
           toggle={settings.notifyTraining}
@@ -80,17 +90,15 @@ export function NotificationSettings() {
         />
       )}
       {remindersSupported && settings.notifyTraining && (
-        <ListItem icon="time-outline" title={t('push.time')} value={settings.notifyTime} onPress={() => setTimeSheet(true)} />
+        <ListItem title={t('push.time')} value={settings.notifyTime} onPress={() => setTimeSheet(true)} />
       )}
       <ListItem
-        icon="clipboard-outline"
         title={t('push.coach')}
         subtitle={t('push.coachHint')}
         toggle={settings.notifyCoach}
         onToggle={(notifyCoach) => enable({ notifyCoach }, notifyCoach)}
       />
       <ListItem
-        icon="chatbubble-outline"
         title={t('push.messages')}
         subtitle={t('push.messagesHint')}
         toggle={settings.notifyMessages}
@@ -98,7 +106,6 @@ export function NotificationSettings() {
       />
       {settings.notifyMessages && (
         <ListItem
-          icon="eye-outline"
           title={t('push.messageText')}
           subtitle={t('push.messageTextHint')}
           toggle={settings.notifyMessageText}
@@ -107,7 +114,6 @@ export function NotificationSettings() {
       )}
       {remindersSupported && (
         <ListItem
-          icon="trophy-outline"
           title={t('push.compToggle')}
           subtitle={profile?.clubId ? t('push.compHint') : t('push.compNoClub')}
           toggle={settings.notifyComp}
@@ -131,6 +137,6 @@ export function NotificationSettings() {
           />
         </View>
       </Sheet>
-    </ListGroup>
+    </Rows>
   );
 }

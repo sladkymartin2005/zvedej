@@ -35,7 +35,7 @@ export default function BlockedScreen() {
               return (
                 <ListItem
                   key={u.id}
-                  left={<Avatar uri={u.avatarUrl} name={name} size={36} />}
+                  left={<Avatar uri={u.avatarUrl} color={u.avatarColor} name={name} size={36} />}
                   title={name}
                   right={
                     <Button

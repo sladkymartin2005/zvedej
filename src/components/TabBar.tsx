@@ -380,7 +380,12 @@ function TabIcon({
     return (
       <View style={styles.avatar}>
         <GlideView glide={glow} track={FADE} style={[styles.avatarRing, { borderColor: look.on }]} />
-        <Avatar uri={profile?.avatarUrl} name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`} size={20} />
+        <Avatar
+          uri={profile?.avatarUrl}
+          color={profile?.avatarColor}
+          name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`}
+          size={20}
+        />
         <CountBadge n={inboxCount} top={-4} right={-8} />
       </View>
     );

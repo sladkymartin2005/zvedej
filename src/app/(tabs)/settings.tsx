@@ -3,11 +3,24 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { AccountSheets, type AccountSheet } from '../../components/AccountSheets';
-import { AppIcon } from '../../components/Logo';
-import { NotificationSettings } from '../../components/NotificationSettings';
-import { Banner, Button, Columns, Header, ListGroup, ListItem, Row, Screen, Segmented, Sheet, T } from '../../components/ui';
+import { NotificationSettings, useNotificationsLabel } from '../../components/NotificationSettings';
+import {
+  Banner,
+  Button,
+  Columns,
+  Header,
+  ListGroup,
+  ListItem,
+  Row,
+  Rows,
+  Screen,
+  Segmented,
+  Sheet,
+  T,
+  type IconName,
+} from '../../components/ui';
 import { TourTarget } from '../../components/tour/TourTarget';
 import { range, Wheel } from '../../components/WheelPicker';
 import { api } from '../../lib/api';
@@ -24,13 +37,19 @@ import { useSettings, type ThemeMode } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { errorText } from '../../lib/errors';
 import { useIsDesktop } from '../../lib/layout';
+import { useTabEnter } from '../../lib/tabReset';
+import { useRevealOpen } from '../../hooks/useRevealOpen';
 import { useAttempt } from '../../hooks/useRemote';
 
 const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export default function SettingsScreen() {
-  const { t, settings, update } = useSettings();
+  const { t, settings, update, colors } = useSettings();
+  const notifications = useNotificationsLabel();
+  /** rozbalená je vždy nejvýš jedna skupina */
+  const [open, setOpen] = useState<string | null>(null);
+  useTabEnter('settings', () => setOpen(null));
   const { session, profile, saveProfile } = useAuth();
   const attempt = useAttempt();
   const restLabel = (s: number) => (s === 0 ? t('st.off') : mmss(s));
@@ -60,42 +79,50 @@ export default function SettingsScreen() {
     }
   };
 
+  const logout = async () => {
+    // když se něco nestihlo odeslat, odhlášením by se to ztratilo
+    const saved = await saveEverything();
+    if (
+      await confirm(saved ? `${t('st.logout')}?` : t('st.logoutUnsaved'), {
+        ok: saved ? t('st.logout') : t('st.logoutAnyway'),
+        cancel: t('common.cancel'),
+        destructive: !saved,
+      })
+    ) {
+      await forgetDevice();
+      await api.signOut();
+    }
+  };
+
+  const fold = (key: string) => ({ open: open === key, onToggle: () => setOpen(open === key ? null : key) });
+  const restValue = settings.restSec === 0 ? null : t('st.restShort', { time: mmss(settings.restSec) });
+
   return (
     <Screen wide>
       <Header title={t('tab.settings')} />
       <View style={{ flex: 1 }}>
         <Screen wide scroll edges={[]}>
+          {session?.needsPassword && (
+            <ListGroup>
+              <ListItem
+                icon="lock-closed-outline"
+                title={t('guest.setPassword')}
+                subtitle={t('guest.setPasswordHint')}
+                onPress={() => router.push('/set-password')}
+              />
+            </ListGroup>
+          )}
           <Columns
             equal
             main={
-              <>
-                {session?.needsPassword && (
-                  <ListGroup>
-                    <ListItem
-                      icon="lock-closed-outline"
-                      title={t('guest.setPassword')}
-                      subtitle={t('guest.setPasswordHint')}
-                      onPress={() => router.push('/set-password')}
-                    />
-                  </ListGroup>
-                )}
-
-                <TourTarget id="st-help">
-                  <ListGroup>
-                    <ListItem
-                      icon="help-buoy-outline"
-                      title={t('help.entry')}
-                      subtitle={t('help.entrySub')}
-                      onPress={() => router.push('/help')}
-                    />
-                  </ListGroup>
-                </TourTarget>
-
-                <ListGroup title={t('st.appearance')}>
-                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
-                    <T v="small" muted>
-                      {t('st.theme')}
-                    </T>
+              <ListGroup>
+                <Fold
+                  icon="contrast-outline"
+                  title={t('st.appearance')}
+                  value={`${t(settings.theme === 'dark' ? 'st.theme.dark' : 'st.theme.light')}, ${LANG_LABELS[settings.lang].toLowerCase()}`}
+                  {...fold('look')}
+                >
+                  <Choice label={t('st.theme')}>
                     <Segmented<ThemeMode>
                       value={settings.theme}
                       onChange={(theme) => update({ theme })}
@@ -104,21 +131,15 @@ export default function SettingsScreen() {
                         { key: 'dark', label: t('st.theme.dark'), icon: 'moon-outline' },
                       ]}
                     />
-                  </View>
-                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
-                    <T v="small" muted>
-                      {t('st.language')}
-                    </T>
+                  </Choice>
+                  <Choice label={t('st.language')}>
                     <Segmented<Lang>
                       value={settings.lang}
                       onChange={(lang) => update({ lang })}
                       options={(Object.keys(LANG_LABELS) as Lang[]).map((l) => ({ key: l, label: LANG_LABELS[l] }))}
                     />
-                  </View>
-                  <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
-                    <T v="small" muted>
-                      {t('st.units')}
-                    </T>
+                  </Choice>
+                  <Choice label={t('st.units')}>
                     <Segmented
                       value={settings.unit}
                       onChange={(unit) => unit !== settings.unit && update({ unit, barKg: 20 })}
@@ -127,33 +148,33 @@ export default function SettingsScreen() {
                         { key: 'lb', label: t('st.lb') },
                       ]}
                     />
-                  </View>
+                  </Choice>
                   {Platform.OS === 'web' && !desktop && (
                     <ListItem
-                      icon="search-outline"
                       title={t('st.zoom')}
                       subtitle={t('st.zoomHint')}
                       toggle={settings.zoom}
                       onToggle={(zoom) => update({ zoom })}
                     />
                   )}
-                </ListGroup>
+                </Fold>
 
-                <ListGroup title={t('st.training')}>
+                <Fold
+                  icon="barbell-outline"
+                  title={t('st.training')}
+                  value={[settings.unit === 'kg' ? `${settings.barKg} kg` : null, restValue].filter(Boolean).join(', ')}
+                  {...fold('training')}
+                >
                   {settings.unit === 'kg' && (
-                    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
-                      <T v="small" muted>
-                        {t('st.barWeight')}
-                      </T>
+                    <Choice label={t('st.barWeight')}>
                       <Segmented
                         value={String(settings.barKg)}
                         onChange={(v) => update({ barKg: Number(v) })}
                         options={['20', '15', '10'].map((v) => ({ key: v, label: `${v} kg` }))}
                       />
-                    </View>
+                    </Choice>
                   )}
                   <ListItem
-                    icon="timer-outline"
                     title={t('st.restTimer')}
                     value={restLabel(settings.restSec)}
                     onPress={() => {
@@ -163,7 +184,6 @@ export default function SettingsScreen() {
                   />
                   {Platform.OS !== 'web' && (
                     <ListItem
-                      icon="notifications-outline"
                       title={t('st.notifyRest')}
                       subtitle={t('st.watchHint')}
                       toggle={settings.restNotify}
@@ -171,162 +191,121 @@ export default function SettingsScreen() {
                     />
                   )}
                   {Platform.OS !== 'web' && (
-                    <ListItem
-                      icon="pulse-outline"
-                      title={t('st.haptics')}
-                      toggle={settings.haptics}
-                      onToggle={(haptics) => update({ haptics })}
-                    />
+                    <ListItem title={t('st.haptics')} toggle={settings.haptics} onToggle={(haptics) => update({ haptics })} />
                   )}
-                </ListGroup>
+                </Fold>
 
-                <NotificationSettings />
+                <Fold icon="notifications-outline" title={t('push.section')} value={notifications} {...fold('push')}>
+                  <NotificationSettings />
+                </Fold>
 
-                <ListGroup title={t('st.challenge')}>
+                <Fold
+                  icon="play-circle-outline"
+                  title={t('st.videos')}
+                  value={t(settings.autoplay ? 'st.videosAuto' : 'st.videosTap')}
+                  {...fold('videos')}
+                >
+                  <ListItem title={t('st.autoplay')} toggle={settings.autoplay} onToggle={(autoplay) => update({ autoplay })} />
+                  <ListItem title={t('st.muted')} toggle={settings.muted} onToggle={(muted) => update({ muted })} />
+                </Fold>
+
+                <Fold icon="eye-outline" title={t('st.privacy')} {...fold('privacy')}>
                   <ListItem
-                    icon="play-outline"
-                    title={t('st.autoplay')}
-                    toggle={settings.autoplay}
-                    onToggle={(autoplay) => update({ autoplay })}
-                  />
-                  <ListItem
-                    icon="volume-mute-outline"
-                    title={t('st.muted')}
-                    toggle={settings.muted}
-                    onToggle={(muted) => update({ muted })}
-                  />
-                </ListGroup>
-              </>
-            }
-            side={
-              <>
-                <ListGroup title={t('st.privacy')}>
-                  <ListItem
-                    icon="eye-outline"
                     title={t('st.publicProfile')}
                     toggle={profile?.isPublic ?? true}
                     onToggle={(isPublic) => attempt(saveProfile({ isPublic }))}
                   />
                   <ListItem
-                    icon="radio-button-on-outline"
                     title={t('soc.showActivity')}
                     subtitle={t('soc.showActivityHint')}
                     toggle={profile?.showActivity ?? true}
                     onToggle={(showActivity) => attempt(saveProfile({ showActivity }))}
                   />
-                  <ListItem icon="ban-outline" title={t('safety.blockedUsers')} onPress={() => router.push('/blocked')} />
-                  <ListItem
-                    icon="shield-checkmark-outline"
-                    title={t('notice.listTitle')}
-                    onPress={() => router.push('/decisions')}
-                  />
-                </ListGroup>
+                  <ListItem title={t('safety.blockedUsers')} onPress={() => router.push('/blocked')} />
+                  <ListItem title={t('notice.listTitle')} onPress={() => router.push('/decisions')} />
+                </Fold>
 
-                <ListGroup title={t('coach.section')}>
-                  <ListItem icon="people-outline" title={t('coach.myCoaches')} onPress={() => router.push('/coaches')} />
+                <Fold icon="people-outline" title={t('coach.section')} {...fold('coach')}>
+                  <ListItem title={t('coach.myCoaches')} onPress={() => router.push('/coaches')} />
                   <ListItem
-                    icon="clipboard-outline"
                     title={t('coach.iAmCoach')}
                     subtitle={t('coach.iAmCoachHint')}
                     toggle={profile?.isCoach ?? false}
                     onToggle={(isCoach) => attempt(saveProfile({ isCoach }))}
                   />
-                </ListGroup>
-
-                {(profile?.isAdmin || profile?.adminMfa === 'locked') && (
-                  <ListGroup title={t('mod.section')}>
-                    <ListItem icon="shield-checkmark-outline" title={t('mod.title')} onPress={() => router.push('/moderation')} />
-                  </ListGroup>
-                )}
-
-                <ListGroup title={t('st.data')}>
-                  <ListItem icon="document-text-outline" title={t('st.exportPdf')} onPress={exportData} />
-                  <ListItem
-                    icon="download-outline"
-                    title={t('st.exportAll')}
-                    subtitle={t('st.exportAllHint')}
-                    onPress={exportAll}
-                  />
-                  <ListItem
-                    icon="refresh-outline"
-                    title={t('st.clearCache')}
-                    onPress={async () => {
-                      await clearFeedCache();
-                      notify(t('st.cacheCleared'));
-                    }}
-                  />
-                </ListGroup>
-
-                <ListGroup title={t('st.account')}>
-                  {session?.email ? <ListItem icon="mail-outline" title={t('st.signedInAs')} value={session.email} /> : null}
-                  {hasPassword && (
-                    <ListItem icon="at-outline" title={t('st.changeEmail')} onPress={() => setAccountSheet('email')} />
-                  )}
-                  {hasPassword && (
+                </Fold>
+              </ListGroup>
+            }
+            side={
+              <>
+                <ListGroup>
+                  <Fold icon="person-circle-outline" title={t('st.account')} {...fold('account')}>
+                    {session?.email ? <ListItem title={t('st.signedInAs')} value={session.email} /> : null}
+                    {hasPassword && <ListItem title={t('st.changeEmail')} onPress={() => setAccountSheet('email')} />}
+                    {hasPassword && <ListItem title={t('st.changePassword')} onPress={() => setAccountSheet('password')} />}
+                    <ListItem title={t('st.exportPdf')} onPress={exportData} />
+                    <ListItem title={t('st.exportAll')} subtitle={t('st.exportAllHint')} onPress={exportAll} />
+                    <ListItem danger title={t('st.deleteAccount')} onPress={() => setAccountSheet('delete')} />
+                  </Fold>
+                  <TourTarget id="st-help">
+                    <ListItem icon="help-buoy-outline" title={t('help.title')} onPress={() => router.push('/help')} />
+                  </TourTarget>
+                  <Fold icon="information-circle-outline" title={t('st.about')} {...fold('about')}>
+                    {FEEDBACK_EMAIL ? (
+                      <ListItem
+                        title={t('st.feedback')}
+                        onPress={() => Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=Zvedej`)}
+                      />
+                    ) : null}
+                    <ListItem title={t('st.csvWeb')} onPress={() => WebBrowser.openBrowserAsync(CSV_BASE)} />
+                    <ListItem title={t('st.licences')} onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}licence.txt`)} />
                     <ListItem
-                      icon="lock-closed-outline"
-                      title={t('st.changePassword')}
-                      onPress={() => setAccountSheet('password')}
+                      title={t('st.clearCache')}
+                      onPress={async () => {
+                        await clearFeedCache();
+                        notify(t('st.cacheCleared'));
+                      }}
+                    />
+                  </Fold>
+                  {(profile?.isAdmin || profile?.adminMfa === 'locked') && (
+                    <ListItem
+                      icon="shield-checkmark-outline"
+                      title={t('mod.section')}
+                      onPress={() => router.push('/moderation')}
                     />
                   )}
-                  <ListItem
-                    icon="log-out-outline"
-                    title={t('st.logout')}
-                    onPress={async () => {
-                      // když se něco nestihlo odeslat, odhlášením by se to ztratilo
-                      const saved = await saveEverything();
-                      if (
-                        await confirm(saved ? `${t('st.logout')}?` : t('st.logoutUnsaved'), {
-                          ok: saved ? t('st.logout') : t('st.logoutAnyway'),
-                          cancel: t('common.cancel'),
-                          destructive: !saved,
-                        })
-                      ) {
-                        await forgetDevice();
-                        await api.signOut();
-                      }
-                    }}
-                  />
-                  <ListItem icon="trash-outline" danger title={t('st.deleteAccount')} onPress={() => setAccountSheet('delete')} />
                 </ListGroup>
-
-                <ListGroup title={t('st.about')}>
-                  <ListItem
-                    icon="document-lock-outline"
-                    title={t('legal.privacy')}
-                    onPress={() => router.push('/legal/privacy')}
-                  />
-                  <ListItem icon="reader-outline" title={t('legal.terms')} onPress={() => router.push('/legal/terms')} />
-                  <ListItem icon="people-circle-outline" title={t('legal.rules')} onPress={() => router.push('/legal/rules')} />
-                  <ListItem icon="business-outline" title={t('legal.contact')} onPress={() => router.push('/legal/contact')} />
-                  <ListItem icon="flag-outline" title={t('dsa.open')} onPress={() => router.push('/report-content')} />
-                  <ListItem
-                    icon="code-slash-outline"
-                    title={t('st.licences')}
-                    onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}licence.txt`)}
-                  />
-                  <ListItem icon="globe-outline" title={t('st.csvWeb')} onPress={() => WebBrowser.openBrowserAsync(CSV_BASE)} />
-                  {FEEDBACK_EMAIL ? (
-                    <ListItem
-                      icon="chatbubble-ellipses-outline"
-                      title={t('st.feedback')}
-                      onPress={() => Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=Zvedej`)}
-                    />
-                  ) : null}
-                </ListGroup>
+                <Button kind="secondary" icon="log-out-outline" title={t('st.logout')} onPress={logout} />
               </>
             }
           />
+
+          {/*
+            Zásady, podmínky, kontakt a nahlášení obsahu musí být po ruce bez rozbalování (GDPR čl. 12, DSA čl. 12 a 16;
+            podmínky na ně odkazují přímo do Nastavení). Do sbaleného řádku je neschovávat.
+          */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 20, marginTop: 4 }}>
+            {(
+              [
+                ['legal.privacy', '/legal/privacy'],
+                ['legal.terms', '/legal/terms'],
+                ['legal.rules', '/legal/rules'],
+                ['legal.contact', '/legal/contact'],
+                ['dsa.open', '/report-content'],
+              ] as const
+            ).map(([label, href]) => (
+              <Pressable key={href} accessibilityRole="link" onPress={() => router.push(href)} style={{ paddingVertical: 10 }}>
+                <T v="small" color={colors.support} style={{ fontWeight: '600' }}>
+                  {t(label)}
+                </T>
+              </Pressable>
+            ))}
+          </View>
           {api.mode === 'demo' && <Banner text={t('common.demo')} />}
 
-          <View style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
-            <AppIcon size={64} />
-            <T v="h3">Zvedej!</T>
-            <T v="small" muted>
-              {t('st.version')} {Constants.expoConfig?.version ?? '1.0.0'}
-            </T>
-            <T v="small" muted>
-              {t('app.by')}
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <T v="caption" muted>
+              Zvedej! {Constants.expoConfig?.version ?? '1.0.0'}, {t('app.by')}
             </T>
             <T v="caption" muted style={{ textAlign: 'center', paddingHorizontal: 24 }}>
               {t('app.unofficial')}
@@ -353,5 +332,47 @@ export default function SettingsScreen() {
         </View>
       </Sheet>
     </Screen>
+  );
+}
+
+/** Řádek, který svůj obsah rozbalí přímo pod sebou. */
+function Fold({
+  icon,
+  title,
+  value,
+  open,
+  onToggle,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  /** co je teď nastavené; po rozbalení je to vidět v obsahu */
+  value?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  const box = useRevealOpen(open);
+  return (
+    <View ref={box}>
+      <ListItem icon={icon} title={title} value={open ? undefined : value} expanded={open} onPress={onToggle} />
+      {open && (
+        // obsah začíná pod názvem, ne pod ikonou
+        <View style={{ paddingLeft: 32, paddingBottom: 8 }}>
+          <Rows top>{children}</Rows>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Choice({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
+      <T v="small" muted>
+        {label}
+      </T>
+      {children}
+    </View>
   );
 }

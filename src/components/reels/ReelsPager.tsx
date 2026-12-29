@@ -92,8 +92,12 @@ export function ReelsPager({
   return (
     <View
       style={{ flex: 1, backgroundColor: NIGHT.backdrop }}
-      onLayout={({ nativeEvent: { layout: { width, height } } }) => {
-        setBox((prev) => prev.width === width && prev.height === height ? prev : { width, height });
+      onLayout={({
+        nativeEvent: {
+          layout: { width, height },
+        },
+      }) => {
+        setBox((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
       }}
     >
       {h > 0 && box.width > 0 && (
@@ -301,11 +305,7 @@ function ReelItem({
         <Ionicons name="heart" size={120} color={FLAG.white} />
       </GlideView>
 
-      <LinearGradient
-        pointerEvents="none"
-        {...SHADE}
-        style={[styles.bottomShade, { height: 260 + bottomInset }]}
-      />
+      <LinearGradient pointerEvents="none" {...SHADE} style={[styles.bottomShade, { height: 260 + bottomInset }]} />
 
       {rank !== null && rank <= 3 && (
         <View style={[styles.rank, { top: topInset + 8, backgroundColor: rank === 1 ? GOLD : 'rgba(255,255,255,0.9)' }]}>
@@ -335,7 +335,11 @@ function ReelItem({
           onPress={() => like(!video.likedByMe)}
           style={[styles.sideButton, { opacity: canLike ? 1 : 0.7 }]}
         >
-          <SwapIcon name={video.likedByMe ? 'heart' : 'heart-outline'} size={36} color={video.likedByMe ? colors.like : FLAG.white} />
+          <SwapIcon
+            name={video.likedByMe ? 'heart' : 'heart-outline'}
+            size={36}
+            color={video.likedByMe ? colors.like : FLAG.white}
+          />
           <T v="small" color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
             {video.likesCount}
           </T>
@@ -360,7 +364,7 @@ function ReelItem({
           onPress={() => router.push(`/user/${video.author.id}`)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
         >
-          <Avatar uri={video.author.avatarUrl} name={name} size={38} />
+          <Avatar uri={video.author.avatarUrl} color={video.author.avatarColor} name={name} size={38} />
           <View style={{ flexShrink: 1 }}>
             <T v="h3" color={FLAG.white} numberOfLines={1}>
               {name}
@@ -413,12 +417,10 @@ function ReelVideo({
   const [size, setSize] = useState<Size | null>(null);
   const measureVideo = useCallback(() => {
     const el = Platform.OS === 'web' ? webVideo(view.current) : null;
-    const dimensions = Platform.OS === 'web'
-      ? { width: el?.videoWidth, height: el?.videoHeight }
-      : player.videoTrack?.size;
+    const dimensions = Platform.OS === 'web' ? { width: el?.videoWidth, height: el?.videoHeight } : player.videoTrack?.size;
     if (!dimensions?.width || !dimensions.height) return;
     const { width, height } = dimensions;
-    setSize((prev) => prev?.width === width && prev.height === height ? prev : { width, height });
+    setSize((prev) => (prev?.width === width && prev.height === height ? prev : { width, height }));
   }, [player]);
 
   useEffect(() => {
