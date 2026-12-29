@@ -9,7 +9,18 @@ import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
 import { canShorten, shortened } from '../../lib/planCare';
-import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, missingMaxes, planFinished, planWeek, upcomingPlan, workoutFromDay } from '../../lib/training';
+import {
+  activePlan,
+  copyRoutine,
+  dayForDate,
+  dayLabel,
+  doneForDate,
+  missingMaxes,
+  planFinished,
+  planWeek,
+  upcomingPlan,
+  workoutFromDay,
+} from '../../lib/training';
 import type { AssignedPlan, MyCoach, PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -17,19 +28,18 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import { WeekHero } from './WeekHero';
 import { WellnessCard } from '../wellness/WellnessCard';
-import { ChipScroller } from '../ChipScroller';
-import { Banner, Button, Card, Chip, Columns, ProgressBar, Row, T } from '../ui';
+import { Banner, Button, Card, Chip, Columns, ListGroup, ListItem, ProgressBar, Row, Sheet, T } from '../ui';
 import { DayExercises } from './DayExercises';
-import { schemeLabel } from './format';
+import { schemeParts } from './format';
+import { MoreMenu } from './MoreMenu';
 import { PlanCareCard } from './PlanCareCard';
 import { MissingMaxes } from './MissingMaxes';
-import { useColumns, useIsDesktop } from '../../lib/layout';
+import { useIsDesktop } from '../../lib/layout';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 
 export function TodayView() {
   const { t, colors, settings, locale } = useSettings();
   const desktop = useIsDesktop();
-  const columns = useColumns();
   const training = useTraining();
   const { data, active } = training;
   const plan = activePlan(data);
@@ -73,10 +83,8 @@ export function TodayView() {
   };
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
   const label = (d: PlanDay) => dayLabel(d, wdName, todayWd);
-  const dayChip = (d: PlanDay) =>
-    d.nameAuto || !d.weekdays.length
-      ? label(d)
-      : `${d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join('/')}: ${label(d)}`;
+  const [picking, setPicking] = useState(false);
+  const dayDays = (d: PlanDay) => d.weekdays.map((w) => t(`tr.weekdayFull.${w}` as TKey)).join(', ');
   const pickDay = (id: string) => {
     setPick({ id, after: done?.id });
     setEditing(false);
@@ -102,29 +110,6 @@ export function TodayView() {
 
   const dateText = dayTitle(today, locale);
   const isToday = !!todayDay && day?.id === todayDay.id;
-
-  /* 6) jiné možnosti (s plánem; bez plánu jsou v hlavní kartě) */
-  const otherOptions = plan && (
-    <>
-      <SectionHead icon="ellipsis-horizontal-circle" color={colors.support} title={t('tr.otherOptions')} />
-      <Row gap={8}>
-        <Button
-          kind="secondary"
-          icon="flash-outline"
-          title={t('tr.freeWorkout')}
-          onPress={() => start(null, null)}
-          style={{ flex: 1 }}
-        />
-        <Button
-          kind="secondary"
-          icon="create-outline"
-          title={t('ql.short')}
-          onPress={() => router.push('/quick-log')}
-          style={{ flex: 1 }}
-        />
-      </Row>
-    </>
-  );
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
@@ -171,9 +156,7 @@ export function TodayView() {
                     <Ionicons name="barbell" size={24} color={colors.support} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <T v="h2">
-                      {t('tr.noActivePlan')}
-                    </T>
+                    <T v="h2">{t('tr.noActivePlan')}</T>
                     <T v="small" muted>
                       {t('tr.noPlanShort')}
                     </T>
@@ -185,12 +168,7 @@ export function TodayView() {
                   onPress={() => router.push('/plan/new')}
                   style={{ minHeight: 54, ...rounded(radius.md) }}
                 />
-                <Button
-                  kind="secondary"
-                  icon="options-outline"
-                  title={t('tm.title')}
-                  onPress={() => router.push('/tailored')}
-                />
+                <Button kind="secondary" icon="options-outline" title={t('tm.title')} onPress={() => router.push('/tailored')} />
                 {upcoming && (
                   <Banner
                     icon="calendar-outline"
@@ -239,15 +217,41 @@ export function TodayView() {
                       {dateText}
                     </T>
                   </View>
-                  {day && !plan.fromCoach && (
+                  {editing && day ? (
                     <Chip
-                      icon={editing ? 'checkmark' : 'create-outline'}
-                      label={editing ? t('tr.editDone') : t('common.edit')}
-                      on={editing}
+                      icon="checkmark"
+                      label={t('tr.editDone')}
+                      on
                       onPress={() => {
-                        if (editing) toast(t('tr.savedToPlan'));
-                        setEditing(!editing);
+                        toast(t('tr.savedToPlan'));
+                        setEditing(false);
                       }}
+                    />
+                  ) : (
+                    <MoreMenu
+                      title={t('tr.todayTitle')}
+                      items={[
+                        !!day &&
+                          !plan.fromCoach && {
+                            icon: 'create-outline',
+                            title: t('tr.editExercises'),
+                            onPress: () => setEditing(true),
+                          },
+                        // ve dni volna je tahle volba tlačítkem přímo v kartě
+                        (!!doneCard || (!!day && plan.days.length > 1)) && {
+                          icon: 'calendar-outline',
+                          title: t('tr.otherDayDo'),
+                          subtitle: t('tr.otherDayWhy'),
+                          onPress: () => setPicking(true),
+                        },
+                        { icon: 'checkmark-done-outline', title: t('tr.logDone'), onPress: () => router.push('/quick-log') },
+                        {
+                          icon: 'flash-outline',
+                          title: t('tr.freeWorkout'),
+                          subtitle: t('tr.freeWhy'),
+                          onPress: () => start(null, null),
+                        },
+                      ]}
                     />
                   )}
                 </Row>
@@ -288,11 +292,24 @@ export function TodayView() {
                               {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
                             </T>
                             <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
-                              {e.schemes.map((sc) => (
-                                <T key={sc.id} v="small" muted style={{ textAlign: 'right' }}>
-                                  {schemeLabel(sc, data, plan, week, settings.unit, ROUND_KG)}
-                                </T>
-                              ))}
+                              {e.schemes.map((sc) => {
+                                const { base, load, extra } = schemeParts(sc, data, plan, week, settings.unit, ROUND_KG);
+                                return (
+                                  <T key={sc.id} tabular muted style={{ textAlign: 'right' }}>
+                                    {base}
+                                    {load ? (
+                                      <T tabular color={colors.support} style={{ fontFamily: FONTS.bold }}>
+                                        {`  ${load}`}
+                                      </T>
+                                    ) : null}
+                                    {extra ? (
+                                      <T v="caption" tabular muted>
+                                        {` ${extra}`}
+                                      </T>
+                                    ) : null}
+                                  </T>
+                                );
+                              })}
                               {e.note ? (
                                 <T v="small" muted style={{ textAlign: 'right' }}>
                                   {e.note}
@@ -313,7 +330,13 @@ export function TodayView() {
                       ]}
                     />
                     {!active && !editing && canShorten(planned) && (
-                      <Button kind="ghost" small icon="time-outline" title={t('care.short')} onPress={() => start(plan, day, true)} />
+                      <Button
+                        kind="ghost"
+                        small
+                        icon="time-outline"
+                        title={t('care.short')}
+                        onPress={() => start(plan, day, true)}
+                      />
                     )}
                   </>
                 ) : doneCard ? (
@@ -321,9 +344,7 @@ export function TodayView() {
                     <Row gap={12}>
                       <Ionicons name="checkmark-circle" size={36} color={colors.support} />
                       <View style={{ flex: 1 }}>
-                        <T v="h2">
-                          {t('home.doneTitle')}
-                        </T>
+                        <T v="h2">{t('home.doneTitle')}</T>
                         <T muted>{doneCard.title}</T>
                       </View>
                     </Row>
@@ -331,40 +352,50 @@ export function TodayView() {
                   </View>
                 ) : (
                   <View style={{ gap: 8, paddingVertical: 4 }}>
-                    <T v="h2">
-                      {t('tr.restTitle')}
-                    </T>
+                    <T v="h2">{t('tr.restTitle')}</T>
                     <T muted>{t('tr.restHint')}</T>
-                  </View>
-                )}
-
-                {plan.days.length > 1 || !day ? (
-                  <View style={{ gap: 8 }}>
-                    <T v="caption" muted>
-                      {t('tr.pickDay')}
-                    </T>
-                    {desktop ? (
-                      <Row gap={8} style={{ flexWrap: 'wrap' }}>
-                        {plan.days.map((d) => (
-                          <Chip key={d.id} label={dayChip(d)} on={day?.id === d.id} onPress={() => pickDay(d.id)} />
-                        ))}
-                      </Row>
-                    ) : (
-                      <ChipScroller
-                        items={plan.days.map((d) => ({ key: d.id, label: dayChip(d) }))}
-                        value={day?.id}
-                        onChange={pickDay}
+                    {plan.days.length > 0 && (
+                      <Button
+                        kind="secondary"
+                        icon="calendar-outline"
+                        title={t('tr.otherDayDo')}
+                        onPress={() => setPicking(true)}
                       />
                     )}
                   </View>
-                ) : null}
+                )}
+
+                <Sheet visible={picking} onClose={() => setPicking(false)} title={t('tr.otherDayDo')}>
+                  <View style={{ paddingHorizontal: 16 }}>
+                    <ListGroup>
+                      {plan.days.map((d) => (
+                        <ListItem
+                          key={d.id}
+                          title={label(d)}
+                          subtitle={d.nameAuto ? undefined : dayDays(d)}
+                          right={day?.id === d.id ? <Ionicons name="checkmark" size={20} color={colors.support} /> : undefined}
+                          onPress={() => {
+                            setPicking(false);
+                            pickDay(d.id);
+                          }}
+                        />
+                      ))}
+                    </ListGroup>
+                  </View>
+                </Sheet>
               </Card>
             )}
 
             {/* plán s procenty bez maxim: jinak by v tréninku byly samé nuly */}
             {plan && day && !active && <MissingMaxes lifts={missingMaxes(day, data.maxes)} />}
             {plan?.fromCoach && planFinished(plan, now) && (
-              <Notice icon="flag" color={colors.primaryText} title={t('tr.planDone')} sub={t('tr.planDoneSub')} onPress={() => router.push('/tailored')} />
+              <Notice
+                icon="flag"
+                color={colors.primaryText}
+                title={t('tr.planDone')}
+                sub={t('tr.planDoneSub')}
+                onPress={() => router.push('/tailored')}
+              />
             )}
 
             {/* 3) upozornění (trenér, účet) – jen když nějaké jsou */}
@@ -409,7 +440,6 @@ export function TodayView() {
                 />
               </Card>
             )}
-            {columns && otherOptions}
           </>
         }
         side={
@@ -424,7 +454,7 @@ export function TodayView() {
                       {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
                     </T>
                     <T v="h3" color={colors.text} numberOfLines={1}>
-                      {plan.name}
+                      {plan.name || t('tr.newPlan')}
                     </T>
                   </View>
                   <T v="small" muted>
@@ -432,9 +462,7 @@ export function TodayView() {
                   </T>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Row>
-                {plan.weeks ? (
-                  <ProgressBar value={week / plan.weeks} color={colors.support} />
-                ) : null}
+                {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
                 {upcoming && (
                   <T v="caption" muted>
                     {t('tr.thenPlan')}: {upcoming.name} – {t('tr.since', { date: formatDate(upcoming.startDate, locale) })}
@@ -450,7 +478,6 @@ export function TodayView() {
           </>
         }
       />
-      {!columns && otherOptions}
     </ScrollView>
   );
 }
@@ -500,9 +527,7 @@ function SectionHead({
     // nadpis sekce bez barevného kolečka s ikonou: stačí text
     <Row gap={12} style={{ marginTop: 8 }}>
       <View style={{ flex: 1 }}>
-        <T v="h2">
-          {title}
-        </T>
+        <T v="h2">{title}</T>
         {sub ? (
           <T v="small" muted>
             {sub.charAt(0).toUpperCase() + sub.slice(1)}

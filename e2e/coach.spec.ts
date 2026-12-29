@@ -88,7 +88,7 @@ test('trenér se dozví, že se změna plánu ke svěřencům nedostala', async 
   };
   backend.failing = 'PATCH /rest/v1/assigned_plans';
   await login(page);
-  await page.goto('./plan/pl_1');
-  await page.getByRole('button', { name: 'Uložit', exact: true }).click();
+  await page.goto('./plan/pl_1?part=basics');
+  await page.getByLabel('Název plánu').fill('Příprava 2');
   await expect(page.getByText('změna se k nim zatím nedostala')).toBeVisible();
 });
