@@ -132,7 +132,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'My progress',
-        a: 'Log → My progress: a chart of your maxes (the ones you entered and the heaviest weights from workouts), tonnage by week and month, and readiness from the recovery diary.',
+        a: 'Log → My progress: your snatch and clean & jerk from competitions, from training and the max used for weights side by side, a chart of your maxes (the ones you entered and the heaviest weights from workouts), tonnage by week and month, and readiness from the recovery diary.',
       },
       {
         q: 'Recovery diary',
@@ -147,7 +147,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'My maxes',
-        a: 'Training → Tools → My maxes. Percentage loads are calculated from your maxes. Add more exercises with “Add exercise” and see how they develop in “Max progress chart”.',
+        a: 'Training → Tools → My maxes. Percentage loads are calculated from your maxes. Add more exercises with “Add exercise”.',
       },
       {
         q: 'Plate calculator',

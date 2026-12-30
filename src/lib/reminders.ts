@@ -89,7 +89,7 @@ export function competitionReminders(
     let when = at(addDays(date, -2), '18:00');
     if (when.getTime() <= now.getTime()) when = at(addDays(date, -1), '18:00');
     if (when.getTime() <= now.getTime()) continue;
-    out.push({ id: `c-${e.id}`.slice(0, 60), at: when, title: opts.title.replace('{title}', e.title), body: e.place ?? '', url: '/' });
+    out.push({ id: `c-${e.id}`.slice(0, 60), at: when, title: opts.title.replace('{title}', e.title), body: e.place ?? '', url: '/svaz' });
   }
   return out;
 }

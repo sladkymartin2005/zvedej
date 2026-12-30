@@ -1,5 +1,5 @@
-import { router, useIsFocused } from 'expo-router';
-import { Tabs } from 'expo-router/js-tabs';
+import { router, useIsFocused, usePathname } from 'expo-router';
+import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
 import { Platform, View } from 'react-native';
 import { FloatingTabBar } from '../../components/TabBar';
@@ -76,18 +76,26 @@ const KEEP_PREVIOUS = {
   sceneStyleInterpolator: () => ({ sceneStyle: {} }),
 };
 
+/** Rozcestník `/` není záložka, spodní lišta ho nezná. Než přesměruje, ukazuje lišta na Tréninky. */
+function visibleTabs(state: BottomTabBarProps['state']): BottomTabBarProps['state'] {
+  const routes = state.routes.filter((r) => r.name !== 'index');
+  const open = state.routes[state.index]?.name;
+  const index = routes.findIndex((r) => r.name === (open === 'index' ? 'training' : open));
+  return { ...state, routes, index } as BottomTabBarProps['state'];
+}
+
 /**
- * Nejčastěji otevíraná záložka Tréninky se vykreslí v klidu chvíli po spuštění, aby se po klepnutí ukázala hned.
+ * Svaz (nebo Tréninky, když se aplikace otevřela jinde) se vykreslí v klidu chvíli po spuštění, aby se po klepnutí ukázal hned.
  * Když se člověk zrovna něčeho dotýká, příprava počká, ať se nepotká s animací.
  */
-function prepareTraining() {
+function prepareTab(href: '/svaz' | '/training') {
   let timer: ReturnType<typeof setTimeout>;
   const plan = (ms: number) => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       stop();
       try {
-        router.prefetch('/training');
+        router.prefetch(href);
       } catch {}
     }, ms);
   };
@@ -104,11 +112,13 @@ function prepareTraining() {
 export default function TabsLayout() {
   // na počítači (široké okno v prohlížeči) je navigace vlevo (DesktopSidebar), na telefonu dole
   const desktop = useIsDesktop();
-  React.useEffect(prepareTraining, []);
+  const path = usePathname();
+  const [next] = React.useState<'/svaz' | '/training'>(() => (path === '/' || path === '/training' ? '/svaz' : '/training'));
+  React.useEffect(() => prepareTab(next), [next]);
   return (
     <Tabs
-      screenLayout={({ children }) => <TabScene>{children}</TabScene>}
-      tabBar={(p) => (desktop ? null : <FloatingTabBar {...p} />)}
+      screenLayout={({ route, children }) => (route.name === 'index' ? children : <TabScene>{children}</TabScene>)}
+      tabBar={(p) => (desktop ? null : <FloatingTabBar {...p} state={visibleTabs(p.state)} />)}
       screenOptions={{
         headerShown: false,
         tabBarPosition: 'bottom',
@@ -118,6 +128,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="svaz" />
       <Tabs.Screen name="challenge" />
       <Tabs.Screen name="training" />
       <Tabs.Screen name="profile" />

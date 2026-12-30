@@ -82,7 +82,7 @@ export function ConversationList({ activeId, onOpen }: { activeId?: string; onOp
     await load();
     refreshInbox();
   };
-  const findPeople = () => router.dismissTo('/?search=1');
+  const findPeople = () => router.dismissTo('/svaz?search=1');
 
   const time = (iso: string) => {
     const d = new Date(iso);

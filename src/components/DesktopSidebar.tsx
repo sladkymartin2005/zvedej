@@ -12,16 +12,16 @@ import { CsvBadge } from './ClubBadge';
 import { TourTarget } from './tour/TourTarget';
 import { Avatar, type IconName } from './ui';
 
-type Section = 'index' | 'challenge' | 'training' | 'team' | 'messages' | 'profile' | 'settings';
+type Section = 'svaz' | 'challenge' | 'training' | 'team' | 'messages' | 'profile' | 'settings';
 
 /** Do které sekce patří obrazovka otevřená nad záložkami (podle první části adresy). */
 const SECTION_OF: Record<string, Section> = {
-  '': 'index',
-  calendar: 'index',
-  news: 'index',
-  results: 'index',
-  documents: 'index',
-  club: 'index',
+  svaz: 'svaz',
+  calendar: 'svaz',
+  news: 'svaz',
+  results: 'svaz',
+  documents: 'svaz',
+  club: 'svaz',
   challenge: 'challenge',
   upload: 'challenge',
   videos: 'challenge',
@@ -115,21 +115,21 @@ export function DesktopSidebar() {
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Zvedej!"
-        onPress={() => openTab('index', '/')}
+        onPress={() => openTab('training', '/training')}
         style={styles.brandBox}
       >
         <Text style={[styles.brand, { color: colors.title }]}>Zvedej!</Text>
       </Pressable>
       {item(
-        'index',
+        'svaz',
         t('tab.csv'),
         <CsvBadge
           size={26}
-          color={current === 'index' ? colors.support : colors.textMuted}
+          color={current === 'svaz' ? colors.support : colors.textMuted}
           ink={colors.tabBar}
-          outline={current !== 'index'}
+          outline={current !== 'svaz'}
         />,
-        () => openTab('index', '/'),
+        () => openTab('svaz', '/svaz'),
       )}
       {item('challenge', t('tab.challenge'), icon('challenge', 'play-circle', 'play-circle-outline'), () =>
         openTab('challenge', '/challenge'),

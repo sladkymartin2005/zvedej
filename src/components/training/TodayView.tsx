@@ -4,7 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { dayTitle, formatDate, parseISODate, weekdayMon0 } from '../../lib/date';
+import { dayTitle, formatDate, parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
@@ -15,6 +15,7 @@ import {
   dayForDate,
   dayLabel,
   doneForDate,
+  firstTraining,
   missingMaxes,
   planFinished,
   planWeek,
@@ -28,10 +29,10 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import { WeekHero } from './WeekHero';
 import { WellnessCard } from '../wellness/WellnessCard';
-import { Banner, Button, Card, Chip, Columns, ListGroup, ListItem, ProgressBar, Row, Sheet, T } from '../ui';
+import { Button, Card, Chip, Columns, ListGroup, ListItem, ProgressBar, Row, Sheet, T } from '../ui';
 import { DayExercises } from './DayExercises';
-import { schemeParts } from './format';
-import { MoreMenu } from './MoreMenu';
+import { schemeParts, startsOn } from './format';
+import { MoreMenu, type MoreItem } from './MoreMenu';
 import { PlanCareCard } from './PlanCareCard';
 import { MissingMaxes } from './MissingMaxes';
 import { useIsDesktop } from '../../lib/layout';
@@ -108,6 +109,14 @@ export function TodayView() {
   // odhad délky dne; krátká verze nechá hlavní cviky
   const planned = plan && day ? workoutFromDay(day, plan, data, ROUND_KG, now) : [];
 
+  // plán, který teprve začne: karta ukáže jeho první trénink
+  const first = !plan && upcoming ? firstTraining(upcoming) : null;
+  const firstDate = first ? toISODate(first.date) : (upcoming?.startDate ?? today);
+  const withoutPlan: MoreItem[] = [
+    { icon: 'checkmark-done-outline', title: t('tr.logDone'), onPress: () => router.push('/quick-log') },
+    { icon: 'flash-outline', title: t('tr.freeWorkout'), subtitle: t('tr.freeWhy'), onPress: () => start(null, null) },
+  ];
+
   const dateText = dayTitle(today, locale);
   const isToday = !!todayDay && day?.id === todayDay.id;
 
@@ -140,7 +149,26 @@ export function TodayView() {
             {!active && <PlanCareCard today={today} name={label} onDay={pickDay} />}
 
             {/* 2) hlavní akce: bez plánu → vytvořit plán, s plánem → dnešní trénink */}
-            {!plan ? (
+            {!plan && upcoming ? (
+              <Card style={{ ...rounded(radius.lg), padding: 16, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1 }}>
+                    <T v="h2">{startsOn(t, firstDate, today)}</T>
+                    <T v="small" muted>
+                      {formatDate(firstDate, locale, { day: 'numeric', month: 'long' })}
+                    </T>
+                  </View>
+                  <MoreMenu title={t('tr.todayTitle')} items={withoutPlan} />
+                </Row>
+                {first && (
+                  <View>
+                    {!first.day.nameAuto && <T v="h3">{first.day.name}</T>}
+                    <DayTable day={first.day} plan={upcoming} week={planWeek(upcoming, first.date)} />
+                  </View>
+                )}
+                <Button kind="secondary" title={t('home.openPlan')} onPress={() => router.push(`/plan/${upcoming.id}`)} />
+              </Card>
+            ) : !plan ? (
               <Card style={{ ...rounded(radius.lg), padding: 16, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
                 <Row gap={12}>
                   <View
@@ -169,12 +197,6 @@ export function TodayView() {
                   style={{ minHeight: 54, ...rounded(radius.md) }}
                 />
                 <Button kind="secondary" icon="options-outline" title={t('tm.title')} onPress={() => router.push('/tailored')} />
-                {upcoming && (
-                  <Banner
-                    icon="calendar-outline"
-                    text={`${upcoming.name} – ${t('tr.since', { date: formatDate(upcoming.startDate, locale) })}`}
-                  />
-                )}
                 <View style={{ height: 1, backgroundColor: colors.border }} />
                 <T v="caption" muted style={{ textAlign: 'center' }}>
                   {t('tr.orWithoutPlan')}
@@ -244,13 +266,7 @@ export function TodayView() {
                           subtitle: t('tr.otherDayWhy'),
                           onPress: () => setPicking(true),
                         },
-                        { icon: 'checkmark-done-outline', title: t('tr.logDone'), onPress: () => router.push('/quick-log') },
-                        {
-                          icon: 'flash-outline',
-                          title: t('tr.freeWorkout'),
-                          subtitle: t('tr.freeWhy'),
-                          onPress: () => start(null, null),
-                        },
+                        ...withoutPlan,
                       ]}
                     />
                   )}
@@ -347,7 +363,7 @@ export function TodayView() {
             )}
 
             {/* plán s procenty bez maxim: jinak by v tréninku byly samé nuly */}
-            {plan && day && !active && <MissingMaxes lifts={missingMaxes(day, data.maxes)} />}
+            {(day ?? first?.day) && !active && <MissingMaxes lifts={missingMaxes((day ?? first?.day)!, data.maxes)} />}
             {plan?.fromCoach && planFinished(plan, now) && (
               <Notice
                 icon="flag"

@@ -23,7 +23,7 @@ const ICONS: Record<string, { on: IconName; off: IconName }> = {
   settings: { on: 'settings', off: 'settings-outline' },
 };
 const LABELS: Record<string, TKey> = {
-  index: 'tab.csv',
+  svaz: 'tab.csv',
   challenge: 'tab.challengeShort',
   training: 'tab.training',
   profile: 'tab.profile',
@@ -390,7 +390,7 @@ function TabIcon({
       </View>
     );
   const icon = (on: boolean) =>
-    name === 'index' ? (
+    name === 'svaz' ? (
       <CsvBadge size={28} color={on ? look.on : look.off} ink={look.pill} outline={!on} />
     ) : (
       <Ionicons name={ICONS[name][on ? 'on' : 'off']} size={22} color={on ? look.on : look.off} />

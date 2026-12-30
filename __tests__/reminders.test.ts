@@ -83,6 +83,7 @@ describe('cesty z upozornění', () => {
     expect(isSafeAppPath('/log/abc')).toBe(true);
     expect(isSafeAppPath('/team/log?athlete=1&log=2')).toBe(true);
     expect(isSafeAppPath('/')).toBe(true);
+    expect(isSafeAppPath('/svaz')).toBe(true);
     expect(isSafeAppPath('https://evil.example')).toBe(false);
     expect(isSafeAppPath('//evil.example/x')).toBe(false);
     expect(isSafeAppPath('javascript:alert(1)')).toBe(false);

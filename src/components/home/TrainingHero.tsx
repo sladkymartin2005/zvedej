@@ -4,14 +4,15 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
-import { parseISODate, weekdayMon0 } from '../../lib/date';
+import { parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, firstTraining, upcomingPlan, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
+import { startsOn } from '../training/format';
 import { PressScale, type IconName } from '../ui';
 
 /** Nejbližší další tréninkový den v plánu (zítra a dál). */
@@ -39,6 +40,7 @@ export function TrainingHero() {
   const today = useToday();
   const now = parseISODate(today);
   const plan = activePlan(data);
+  const upcoming = upcomingPlan(data);
   const day = plan ? dayForDate(plan, now) : null;
   const done = doneForDate(data, plan, today);
   const wdName = (w: number) => t(`tr.weekdayFull.${w}` as TKey);
@@ -98,6 +100,13 @@ export function TrainingHero() {
   } else if (plan) {
     title = t('tr.restTitle');
     sub = nextText(plan);
+    action = t('home.openPlan');
+    icon = 'chevron-forward';
+    go = () => router.push('/training');
+  } else if (upcoming) {
+    const first = firstTraining(upcoming);
+    title = startsOn(t, first ? toISODate(first.date) : upcoming.startDate, today);
+    sub = first ? disciplines(upcoming, first.day) : upcoming.name;
     action = t('home.openPlan');
     icon = 'chevron-forward';
     go = () => router.push('/training');

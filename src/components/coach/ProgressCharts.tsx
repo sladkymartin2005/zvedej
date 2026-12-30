@@ -29,9 +29,11 @@ type Pt = { date: string; kg: number };
 export function ProgressCharts({
   data,
   columns = false,
+  own = false,
 }: {
   data: TrainingData;
   /** na počítači grafy vedle sebe */ columns?: boolean;
+  /** vlastní pokrok: čísla trhu a nadhozu už jsou v tabulce nad grafy (LiftNumbers) */ own?: boolean;
 }) {
   const { t, settings, locale } = useSettings();
   const unit = settings.unit;
@@ -41,6 +43,7 @@ export function ProgressCharts({
 
   const maxes = maxSeries(data, lift);
   const best = bestLiftSeries(data.logs, lift);
+  const listed = own && (lift === 'snatch' || lift === 'clean_jerk');
   const curMax = data.maxes[lift] ?? null;
   const firstMax = maxes[0]?.kg ?? null;
   const gain = curMax && firstMax && maxes.length > 1 ? curMax - firstMax : null;
@@ -78,15 +81,17 @@ export function ProgressCharts({
               onChange={setLift}
             />
           )}
-          <Row gap={8} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Big label={t('prog.currentMax')} value={curMax ? w(curMax) : '—'} />
-            <Big
-              label={t('prog.gain')}
-              value={gain === null ? '—' : `${gain >= 0 ? '+' : ''}${w(gain)}`}
-              accent={!!gain && gain > 0}
-            />
-            <Big label={t('prog.topLift')} value={topLift ? w(topLift) : '—'} />
-          </Row>
+          {(!listed || gain !== null) && (
+            <Row gap={8} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              {!listed && <Big label={t('prog.currentMax')} value={curMax ? w(curMax) : '—'} />}
+              <Big
+                label={t('prog.gain')}
+                value={gain === null ? '—' : `${gain >= 0 ? '+' : ''}${w(gain)}`}
+                accent={!!gain && gain > 0}
+              />
+              {!listed && <Big label={t('prog.topLift')} value={topLift ? w(topLift) : '—'} />}
+            </Row>
+          )}
           {maxes.length || best.length ? (
             <>
               <Crossfade id={lift} style={{ height: CHART_H }}>
