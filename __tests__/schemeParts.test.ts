@@ -1,10 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
-import { schemeLabel, summarizeSets } from '../src/components/training/format';
+import { type SchemeParts, schemeParts, summarizeSets } from '../src/components/training/format';
 import type { SetScheme, TrainingData } from '../src/lib/types';
 
+const joined = (p: SchemeParts) => [p.base, p.load, p.extra].filter(Boolean).join(' ').replace(/\s/g, ' ');
 const data = (maxes: Record<string, number>) => ({ maxes }) as unknown as TrainingData;
 const label = (load: SetScheme['load'], maxes: Record<string, number> = { snatch: 100 }) =>
-  schemeLabel({ id: 's', sets: 3, reps: 2, load } as SetScheme, data(maxes), null, 1, 'kg', 2.5).replace(/\s/g, ' ');
+  joined(schemeParts({ id: 's', sets: 3, reps: 2, load } as SetScheme, data(maxes), null, 1, 'kg', 2.5));
 
 describe('zápis nástupů bez zavináče', () => {
   it('procenta: nástupy × opakování, váha a procenta v závorce', () => {
@@ -29,6 +30,6 @@ describe('zápis nástupů bez zavináče', () => {
       { reps: 2, kg: 75 },
       { reps: 10, kg: 0 },
     ];
-    expect(summarizeSets(sets, 'kg').replace(/\n/g, '|').replace(/\s/g, ' ')).toBe('2 × 2 70 kg|1 × 2 75 kg|1 × 10');
+    expect(summarizeSets(sets, 'kg').map(joined).join('|')).toBe('2 × 2 70 kg|1 × 2 75 kg|1 × 10');
   });
 });

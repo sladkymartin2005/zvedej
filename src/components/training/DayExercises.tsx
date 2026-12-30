@@ -14,7 +14,8 @@ import { Button, Chip, Field, IconButton, PressScale, Row, T } from '../ui';
 import { AnimatedRows } from '../AnimatedRows';
 import { ExercisePicker } from './ExercisePicker';
 import { SchemeSheet } from './SchemeSheet';
-import { schemeLabel } from './format';
+import { SchemeText } from './SchemeText';
+import { schemeParts } from './format';
 
 /**
  * Seznam cviků jednoho tréninkového dne: klepnutím na „3 × 2  70 kg (70 %)“ se otevře výběr
@@ -86,9 +87,7 @@ export function DayExercises({
                 <View style={{ flex: 1, gap: 2 }}>
                   <T style={{ fontFamily: FONTS.semi }}>{name}</T>
                   {e.schemes.map((s) => (
-                    <T key={s.id} v="small" muted>
-                      {schemeLabel(s, training.data, plan, week, settings.unit, ROUND_KG)}
-                    </T>
+                    <SchemeText key={s.id} parts={schemeParts(s, training.data, plan, week, settings.unit, ROUND_KG)} />
                   ))}
                   {e.note ? (
                     <T v="small" muted>
@@ -145,7 +144,7 @@ export function DayExercises({
                   <Chip
                     key={s.id}
                     icon="create-outline"
-                    label={schemeLabel(s, training.data, plan, week, settings.unit, ROUND_KG)}
+                    label={<SchemeText parts={schemeParts(s, training.data, plan, week, settings.unit, ROUND_KG)} />}
                     onPress={() => setEdit({ exId: e.id, scheme: s })}
                   />
                 ))}

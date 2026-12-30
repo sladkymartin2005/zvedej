@@ -15,6 +15,7 @@ import { logToText, parseQuickLog } from '../lib/quickLog';
 import { pickableExercises } from '../lib/training';
 import { FONTS, radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
+import { SchemeText } from '../components/training/SchemeText';
 import { summarizeSets } from '../components/training/format';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
@@ -163,9 +164,7 @@ export default function QuickLogScreen() {
                         {t(`ql.err.${p.error}` as TKey)}
                       </T>
                     ) : (
-                      <T v="small" muted>
-                        {summarizeSets(p.sets, settings.unit)}
-                      </T>
+                      summarizeSets(p.sets, settings.unit).map((parts, k) => <SchemeText key={k} parts={parts} />)
                     )}
                   </View>
                 </View>

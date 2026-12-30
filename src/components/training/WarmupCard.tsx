@@ -5,6 +5,7 @@ import { radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, IconButton, Row, SwapIcon, T } from '../ui';
+import { SchemeText } from './SchemeText';
 import { RoutinePickSheet, routineItemName, routineItemScheme } from './RoutineSheet';
 
 /** V tréninku: rozcvička k odškrtání (doplňkové cviky se přidávají přes „Přidat cvik“). */
@@ -86,9 +87,7 @@ export function WarmupCard() {
                   <T style={{ flex: 1, textDecorationLine: on ? 'line-through' : 'none', opacity: on ? 0.6 : 1 }}>
                     {routineItemName(it, settings.lang, training.data.customExercises)}
                   </T>
-                  <T v="small" muted style={{ fontVariant: ['tabular-nums'] }}>
-                    {routineItemScheme(it, settings.lang)}
-                  </T>
+                  <SchemeText parts={routineItemScheme(it, settings.lang)} />
                 </Pressable>
               );
             })}
