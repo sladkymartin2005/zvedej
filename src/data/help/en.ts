@@ -147,7 +147,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'My maxes',
-        a: 'Training → Tools → My maxes. Percentage loads are calculated from your maxes. You can enter what you can really lift, or the weight you want to reach. Add more exercises with “Add exercise”.',
+        a: 'Training → Tools → My maxes. Percentage loads are calculated from your maxes. You can enter your real maxes, or the weight you want to reach. Add more exercises with “Add exercise”.',
       },
       {
         q: 'Plate calculator',

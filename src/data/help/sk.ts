@@ -147,7 +147,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Moje maximá',
-        a: 'Tréningy → Nástroje → Moje maximá. Z maxím sa počítajú váhy v percentách. Zapísať môžeš, čo naozaj zdvihneš, alebo kilá, ktoré chceš dosiahnuť. Ďalšie cviky pridáš tlačidlom „Pridať cvik“.',
+        a: 'Tréningy → Nástroje → Moje maximá. Z maxím sa počítajú váhy v percentách. Zapísať môžeš svoje maximálky, alebo kilá, ktoré chceš dosiahnuť. Ďalšie cviky pridáš tlačidlom „Pridať cvik“.',
       },
       {
         q: 'Kalkulačka kotúčov',
