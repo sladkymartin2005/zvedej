@@ -15,7 +15,7 @@ import { logToText, parseQuickLog } from '../lib/quickLog';
 import { pickableExercises } from '../lib/training';
 import { FONTS, radius, rounded } from '../lib/theme';
 import type { LoggedExercise, WorkoutLog } from '../lib/types';
-import { formatWeight } from '../lib/units';
+import { summarizeSets } from '../components/training/format';
 import { useSettings } from '../providers/SettingsProvider';
 import { useTraining } from '../providers/TrainingProvider';
 
@@ -164,7 +164,7 @@ export default function QuickLogScreen() {
                       </T>
                     ) : (
                       <T v="small" muted>
-                        {summarize(p.sets, (kg) => formatWeight(kg, settings.unit))}
+                        {summarizeSets(p.sets, settings.unit)}
                       </T>
                     )}
                   </View>
@@ -178,17 +178,4 @@ export default function QuickLogScreen() {
       </KeyboardAvoidingView>
     </Screen>
   );
-}
-
-/** „3 × 2 @ 70 kg, 1 × 2 @ 75 kg“, bez zátěže „3 × 10“ */
-function summarize(sets: { reps: number; kg: number }[], w: (kg: number) => string) {
-  const out: string[] = [];
-  let i = 0;
-  while (i < sets.length) {
-    let n = 1;
-    while (i + n < sets.length && sets[i + n].reps === sets[i].reps && sets[i + n].kg === sets[i].kg) n++;
-    out.push(`${n} × ${sets[i].reps}${sets[i].kg ? ` @ ${w(sets[i].kg)}` : ''}`);
-    i += n;
-  }
-  return out.join(', ');
 }

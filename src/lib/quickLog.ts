@@ -6,7 +6,7 @@ import { formatNumber, lbToKg, toDisplay, type Unit } from './units';
  * Rychlý zápis tréninku textem (i diktováním z klávesnice). Jeden řádek = jeden cvik:
  *   Trh 70x2x3, 75x2          → 3× 2 opak. 70 kg, 1× 2 opak. 75 kg
  *   Dřep 5x5 100              → 5 nástupů po 5 opak. se 100 kg
- *   Nadhoz 3x1@85%            → 3× 1 opak. na 85 % maxima
+ *   Nadhoz 3x1 85%            → 3× 1 opak. na 85 % maxima
  *   Shyby 3x10                → 3× 10 opak. bez zátěže
  *   přední dřep 100 kg 3 krát 3
  * Váha se pozná podle „kg“ nebo „lb“, podle „@“ nebo podle velikosti čísla (≥ 20).
@@ -78,7 +78,7 @@ export function matchExercise(raw: string, custom: { id: string; name: string }[
   return contains?.id ?? null;
 }
 
-/** Jedna skupina nástupů z textu (např. „70x2x3“, „5x5 100“, „3x1@85%“). */
+/** Jedna skupina nástupů z textu (např. „70x2x3“, „5x5 100“, „3x1 85%“). */
 function parseChunk(chunk: string, maxKg: number | null, unit: Unit): LoggedSet[] | null {
   const toKg = (v: number) => (unit === 'lb' ? Math.round(lbToKg(v) * 100) / 100 : v);
   let s = chunk
@@ -91,8 +91,8 @@ function parseChunk(chunk: string, maxKg: number | null, unit: Unit): LoggedSet[
     .trim();
   if (!s) return null;
 
-  // procenta z maxima: 3x2@75% (3 nástupy po 2) / 2@80%
-  const pct = s.match(/^(?:(\d+)\s*x\s*)?(\d+)\s*@\s*(\d+(?:\.\d+)?)\s*%$/);
+  // procenta z maxima: 3x2 75% (3 nástupy po 2) / 2 80%, jde i starší 3x2@75%
+  const pct = s.match(/^(?:(\d+)\s*x\s*)?(\d+)(?:\s*@\s*|\s+)(\d+(?:\.\d+)?)\s*%$/);
   if (pct) {
     if (!maxKg) return null;
     return rep(pct[1] ? Number(pct[1]) : 1, Number(pct[2]), Math.round((maxKg * Number(pct[3])) / 100));

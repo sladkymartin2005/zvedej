@@ -627,7 +627,7 @@ test('trénink na míru: konkrétní problém přidá do plánu svoje cviky', as
   await page.getByRole('button', { name: 'Proč zrovna takhle' }).click();
   await expect(page.getByText('Trh: zadek mi jde od země moc brzo')).toBeVisible();
   await expect(page.getByText('Váhy podle RPE')).toBeVisible();
-  await expect(page.getByText(/@ RPE \d/).first()).toBeVisible();
+  await expect(page.getByText(/^\d+ × \d+\s+RPE \d/).first()).toBeVisible();
   await page.getByRole('button', { name: /^Začít/ }).click();
   await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Trh');
   const ids = saved(backend).plans.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)));

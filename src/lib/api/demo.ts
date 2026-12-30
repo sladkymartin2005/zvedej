@@ -338,7 +338,7 @@ async function ensureSeed() {
       month,
       videoUrl: SAMPLE_VIDEOS[2],
       thumbnailUrl: null,
-      caption: 'Dřep vpředu 3×3 @ 170',
+      caption: 'Dřep vpředu 3×3 170 kg',
       baseLikes: 31,
       createdAt: new Date(now - 86400000 * 5).toISOString(),
     },
