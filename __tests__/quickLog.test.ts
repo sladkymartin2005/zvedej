@@ -21,6 +21,11 @@ describe('Rychlý zápis tréninku', () => {
     const [p] = parseQuickLog('Nadhoz 3x1@85%', [], { clean_jerk: 120 });
     expect(sets(p.sets)).toBe('1x102 1x102 1x102');
   });
+  test('procenta z maxima jdou napsat i bez zavináče', () => {
+    const [p] = parseQuickLog('Nadhoz 3x1 85%', [], { clean_jerk: 120 });
+    expect(sets(p.sets)).toBe('1x102 1x102 1x102');
+    expect(parseQuickLog('Nadhoz 3x1 85 %')[0].error).toBe('noMax');
+  });
   test('procenta bez maxima = srozumitelná chyba', () => {
     expect(parseQuickLog('Nadhoz 3x1@85%')[0].error).toBe('noMax');
   });

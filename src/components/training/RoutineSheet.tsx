@@ -11,6 +11,7 @@ import { formatNumber } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, PressScale, Row, Sheet, T } from '../ui';
+import { withLoad } from './format';
 import { RoutineEditor, newRoutine } from './RoutineEditor';
 
 /** Název položky rozcvičky: „Overhead squat“ / „Kolo nebo veslo 5 min“. */
@@ -20,10 +21,10 @@ export function routineItemName(it: RoutineItem, lang: Lang, custom?: { id: stri
   return name.replace(/(\d) (s|min)(?=$|[ ,(])/g, '$1\u00a0$2');
 }
 
-/** Rozpis položky do sloupce vedle názvu: „2 × 5 @ 20 kg“. */
+/** Rozpis položky do sloupce vedle názvu: „2 × 5  20 kg“. */
 export function routineItemScheme(it: RoutineItem, lang: Lang) {
   const kg = it.kg ? `${formatNumber(it.kg, 1)} kg` : '';
-  return [routineScheme(it.sets, it.reps, lang), kg].filter(Boolean).join(' @ ');
+  return withLoad(routineScheme(it.sets, it.reps, lang), kg);
 }
 
 /** Výběr rozcvičky / doplňků (moje uložené + předlohy). */

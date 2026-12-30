@@ -17,7 +17,7 @@ import { SchemeSheet } from './SchemeSheet';
 import { schemeLabel } from './format';
 
 /**
- * Seznam cviků jednoho tréninkového dne: klepnutím na „3 × 2 @ 70 %“ se otevře výběr
+ * Seznam cviků jednoho tréninkového dne: klepnutím na „3 × 2  70 kg (70 %)“ se otevře výběr
  * nástupů a opakování (kolečka). Používá se v editoru plánu i přímo v záložce Dnes.
  */
 export function DayExercises({

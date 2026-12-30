@@ -62,7 +62,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Sets, reps and load',
-        a: 'For each exercise you set sets × reps and the load: a percentage of your max (20–150%, the app works out the kilos from your maxes), exact kilos, RPE (effort 1–10) or no load. One exercise can have several rows, e.g. 3 × 2 @ 75% and 2 × 1 @ 85%.',
+        a: 'For each exercise you set sets × reps and the load: a percentage of your max (20–150%, the app works out the kilos from your maxes), exact kilos, RPE (effort 1–10) or no load. One exercise can have several rows, e.g. 3 × 2, 75% and 2 × 1, 85%.',
       },
       {
         q: 'Weekly progression',
@@ -117,7 +117,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Quick log (also for past days)',
-        a: 'Log → Log: one line = one exercise. Examples: “Snatch 70x2x3, 75x2” (3× 2 reps at 70 kg and 1× 2 reps at 75 kg), “Back squat 5x5 100”, “Clean & jerk 3x1@85%” (of your max), “Pull-ups 3x10”. Dictation from the keyboard works too. You can change the date to an earlier day.',
+        a: 'Log → Log: one line = one exercise. Examples: “Snatch 70x2x3, 75x2” (3× 2 reps at 70 kg and 1× 2 reps at 75 kg), “Back squat 5x5 100”, “Clean & jerk 3x1 85%” (of your max), “Pull-ups 3x10”. Dictation from the keyboard works too. You can change the date to an earlier day.',
       },
     ],
   },

@@ -62,7 +62,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Nástupy, opakovania a záťaž',
-        a: 'Pri cviku nastavíš počet nástupov × opakovania a záťaž: percentá z maxima (20–150 %, aplikácia dopočíta kilá podľa tvojich maxím), presné kilá, RPE (náročnosť 1–10) alebo bez záťaže. Jeden cvik môže mať viac riadkov, napr. 3 × 2 @ 75 % a 2 × 1 @ 85 %.',
+        a: 'Pri cviku nastavíš počet nástupov × opakovania a záťaž: percentá z maxima (20–150 %, aplikácia dopočíta kilá podľa tvojich maxím), presné kilá, RPE (náročnosť 1–10) alebo bez záťaže. Jeden cvik môže mať viac riadkov, napr. 3 × 2, 75 % a 2 × 1, 85 %.',
       },
       {
         q: 'Týždenná progresia',
@@ -117,7 +117,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Rýchly zápis (aj spätne)',
-        a: 'Denník → Zapísať: jeden riadok = jeden cvik. Príklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Drep 5x5 100“, „Nadhod 3x1@85%“ (z maxima), „Zhyby 3x10“. Funguje aj diktovanie z klávesnice. Dátum môžeš zmeniť na skorší deň.',
+        a: 'Denník → Zapísať: jeden riadok = jeden cvik. Príklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Drep 5x5 100“, „Nadhod 3x1 85%“ (z maxima), „Zhyby 3x10“. Funguje aj diktovanie z klávesnice. Dátum môžeš zmeniť na skorší deň.',
       },
     ],
   },
