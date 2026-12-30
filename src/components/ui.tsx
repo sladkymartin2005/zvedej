@@ -789,7 +789,7 @@ export function Chip({
   icon,
   fill,
 }: {
-  label: string;
+  label: React.ReactNode;
   on?: boolean;
   onPress?: () => void;
   icon?: IconName;

@@ -41,7 +41,8 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { HitArea } from '../HitArea';
 import { Banner, Button, Chip, Field, type IconName, ProgressBar, Row, StepButton, T, TABULAR } from '../ui';
-import { schemeLabel } from './format';
+import { SchemeText } from './SchemeText';
+import { schemeParts } from './format';
 import { ProblemPicker } from './ProblemPicker';
 
 type Step = 'goal' | 'meet' | 'stage' | 'pause' | 'level' | 'body' | 'days' | 'load' | 'maxes' | 'weak' | 'notes' | 'plan';
@@ -519,9 +520,7 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
               </T>
               <View style={{ alignItems: 'flex-end' }}>
                 {e.schemes.map((s) => (
-                  <T key={s.id} v="small" style={TABULAR}>
-                    {schemeLabel(s, withMaxes, null, 1, settings.unit, ROUND_KG)}
-                  </T>
+                  <SchemeText key={s.id} parts={schemeParts(s, withMaxes, null, 1, settings.unit, ROUND_KG)} />
                 ))}
                 {e.note ? (
                   <T v="small" muted>

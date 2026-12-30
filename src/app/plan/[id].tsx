@@ -38,7 +38,8 @@ import { useTraining } from '../../providers/TrainingProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import { api } from '../../lib/api';
 import { exerciseName } from '../../data/exercises';
-import { schemeLabel } from '../../components/training/format';
+import { SchemeText } from '../../components/training/SchemeText';
+import { schemeParts } from '../../components/training/format';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 
 const WEEKS: number[] = [0, ...range(1, 24)];
@@ -583,9 +584,7 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
               >
                 <T v="h3">{exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName)}</T>
                 {e.schemes.map((s) => (
-                  <T key={s.id} muted>
-                    {schemeLabel(s, training.data, plan, week, settings.unit, ROUND_KG)}
-                  </T>
+                  <SchemeText key={s.id} v="body" parts={schemeParts(s, training.data, plan, week, settings.unit, ROUND_KG)} />
                 ))}
                 {e.note ? (
                   <T v="small" muted style={{ fontStyle: 'italic' }}>
