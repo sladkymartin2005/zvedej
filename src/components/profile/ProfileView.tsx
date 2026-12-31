@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
@@ -28,6 +29,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const desktop = useIsDesktop();
   const columns = useColumns();
   const width = useWideWidth();
+  const short = useShortPhone();
   const [stats, setStats] = useState<UserStats>({ videos: 0, likes: 0, wins: 0 });
   const [videos, setVideos] = useState<ChallengeVideo[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -62,7 +64,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
       ? `${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`.replace(/ /g, '\u00A0')
       : null;
   /** tři čísla vedle sebe i na nejužším telefonu */
-  const liftSize = Math.min(48, Math.floor((width - 40) / 7.2));
+  const liftSize = Math.min(34, Math.floor((width - 40) / 7.2));
   const openClub = () => router.push(`/club/${profile.clubId}`);
   /** co v profilu chybí a které políčko to doplní */
   const missing: { what: string; field: ProfileField }[] = own
@@ -128,13 +130,14 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           <View
             style={[
               styles.body,
+              short && styles.bodyShort,
               !own && { paddingTop: 8 },
               desktop && { paddingHorizontal: 0 },
               own && !incomplete && { paddingBottom: 0 },
             ]}
           >
-            {/* údaje drží těsně u sebe, ať se na telefon vejde i první řada videí */}
-            <View style={{ gap: 8 }}>
+            {/* jméno, fotka a čísla jsou tak velké, aby se na telefon vešla i celá první řada videí */}
+            <View style={{ gap: short ? 8 : 14 }}>
               <Row gap={12}>
                 <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
                 <PhotoAvatar uri={profile.avatarUrl} color={profile.avatarColor} name={name} size={PHOTO} />
@@ -227,7 +230,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
                 <Pressable
                   key={v.id}
                   accessibilityRole="button"
-                  style={{ width: tile, height: tile * 1.5, backgroundColor: BLUE[900] }}
+                  style={{ width: tile, height: Math.round(tile * (short ? 1.25 : 1.5)), backgroundColor: BLUE[900] }}
                   onPress={() => router.push({ pathname: '/videos', params: { user: profile.id, index: String(i) } })}
                 >
                   {v.thumbnailUrl ? (
@@ -258,6 +261,13 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   );
 }
 
+/** Telefon s nízkým oknem (Safari s lištami, malý iPhone): menší mezery a nižší náhledy, ať se první řada videí vejde celá. */
+function useShortPhone() {
+  const { height } = useWindowDimensions();
+  const { top, bottom } = useSafeAreaInsets();
+  return !useIsDesktop() && height - top - bottom < 720;
+}
+
 /** trh a nadhoz jen obrysem jako křestní jméno, Sinclair plně, protože to nejsou kila */
 function Lift({ label, value, size }: { label: string; value: number | null | undefined; size: number }) {
   const { settings } = useSettings();
@@ -274,7 +284,7 @@ function LiftCell({ label, text, size, outline }: { label: string; text: string;
       <T
         style={[
           styles.liftValue,
-          { fontSize: size, lineHeight: Math.round(size * 1.02), letterSpacing: size * (outline ? 0.035 : -0.045) },
+          { fontSize: size, lineHeight: Math.round(size * 1.1), letterSpacing: size * (outline ? 0.035 : -0.045) },
           outline && outlined(color, colors.bg, size),
         ]}
         color={color}
@@ -303,16 +313,17 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
 
 /** Kostra profilu: jméno, kolečko s fotkou a rekordy na stejných místech jako v hotovém profilu. */
 export function ProfileLoading() {
+  const short = useShortPhone();
   const desktop = useIsDesktop();
   const columns = useColumns();
   return (
     <SkeletonGroup>
       <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
-        <View style={[styles.body, desktop && { paddingHorizontal: 0 }]}>
+        <View style={[styles.body, short && styles.bodyShort, desktop && { paddingHorizontal: 0 }]}>
           <Row gap={12}>
             <View style={{ flex: 1, gap: 8 }}>
-              <Skeleton width="80%" height={48} />
-              <Skeleton width="90%" height={48} />
+              <Skeleton width="60%" height={34} />
+              <Skeleton width="75%" height={34} />
             </View>
             <Skeleton width={PHOTO} height={PHOTO} r={PHOTO / 2} />
           </Row>
@@ -321,9 +332,9 @@ export function ProfileLoading() {
             <Skeleton width="55%" />
           </Row>
           <View style={styles.lifts}>
-            <Skeleton width={80} height={48} />
-            <Skeleton width={80} height={48} />
-            <Skeleton width={112} height={48} />
+            <Skeleton width={60} height={34} />
+            <Skeleton width={60} height={34} />
+            <Skeleton width={84} height={34} />
           </View>
           <View style={{ gap: 32, paddingTop: 16 }}>
             <Skeleton width="50%" />
@@ -340,12 +351,13 @@ const SIDE_W = 460;
 /** okraj obsahu na telefonu */
 const SIDE_PAD = 16;
 /** průměr fotky */
-const PHOTO = 112;
+const PHOTO = 80;
 
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: SIDE_PAD, paddingBottom: 12, gap: 12 },
+  body: { paddingHorizontal: SIDE_PAD, paddingTop: 4, paddingBottom: 16, gap: 20 },
+  bodyShort: { paddingTop: 0, gap: 12 },
   lifts: { flexDirection: 'row', justifyContent: 'space-between', maxWidth: 400, paddingRight: 8 },
   twoLifts: { justifyContent: 'flex-start', gap: 36 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
