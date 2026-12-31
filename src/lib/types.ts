@@ -59,6 +59,8 @@ export interface Profile {
   bodyweight: number | null;
   /** Hmotnost (a Sinclair) vidí i ostatní – výchozí ne, zapíná se v úpravě profilu */
   showBodyweight: boolean;
+  /** Věkovou a hmotnostní kategorii vidí i ostatní – výchozí ano, vypíná se v úpravě profilu */
+  showCategory: boolean;
   /** přátelé vidí, kdy byl naposledy v aplikaci */
   showActivity?: boolean;
   isPublic: boolean;

@@ -36,14 +36,19 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     total && profile.gender && profile.bodyweight ? sinclairTotal(profile.gender, profile.bodyweight, Math.round(total)) : null;
   // na počítači jsou videa v pravém sloupci vedle rekordů, jinak pod nimi, zarovnaná s linkami řádků nad nimi
   const tile = Math.floor((width - (columns ? SIDE_W + 16 : desktop ? 32 : SIDE_PAD * 2) - 4) / 3);
-  const category = [
-    profile.ageGroup ? ageGroupLabel(profile.ageGroup, profile.gender, settings.lang) : null,
-    profile.weightCategory
-      ? profile.weightCategory.startsWith('+')
-        ? formatCategory(profile.weightCategory)
-        : t('pr.upTo', { w: formatCategory(profile.weightCategory) })
-      : null,
-  ]
+  // vlastní profil ukazuje totéž co ostatním; dřív uložený profil volbu ještě nemá
+  const category = (
+    profile.showCategory === false
+      ? []
+      : [
+          profile.ageGroup ? ageGroupLabel(profile.ageGroup, profile.gender, settings.lang) : null,
+          profile.weightCategory
+            ? profile.weightCategory.startsWith('+')
+              ? formatCategory(profile.weightCategory)
+              : t('pr.upTo', { w: formatCategory(profile.weightCategory) })
+            : null,
+        ]
+  )
     .filter(Boolean)
     .join(' ')
     // kategorie se nerozdělí, při dlouhém názvu klubu přejde na další řádek celá

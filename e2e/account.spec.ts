@@ -104,3 +104,18 @@ test('bez fotky jde vybrat barvu kolečka', async ({ page }) => {
   await page.getByRole('button', { name: 'Uložit', exact: true }).click();
   expect((await sent).postData()).toContain('"avatar_color":"purple"');
 });
+
+test('kategorii jde skrýt před ostatními', async ({ page }) => {
+  await login(page);
+  await page.goto('./profile-edit');
+  const toggle = page.getByRole('switch', { name: /^Ukázat kategorii ostatním / });
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  const priv = page.waitForRequest((r) => r.url().includes('/rest/v1/profile_private') && r.method() !== 'GET');
+  const sent = page.waitForRequest((r) => /\/rest\/v1\/profiles\b/.test(r.url()) && r.method() !== 'GET');
+  await page.getByRole('button', { name: 'Uložit', exact: true }).click();
+  // skutečná kategorie zůstane v soukromé části, kam ostatní nevidí
+  expect((await priv).postData()).toContain('"weight_category"');
+  expect((await sent).postData()).toContain('"show_category":false');
+});

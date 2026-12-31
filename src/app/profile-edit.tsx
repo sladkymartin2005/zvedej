@@ -107,6 +107,7 @@ export default function ProfileEdit() {
         weightCategory: p.weightCategory,
         bodyweight: p.bodyweight,
         showBodyweight: p.showBodyweight,
+        showCategory: p.showCategory !== false,
         prSnatch: p.prSnatch,
         prCleanJerk: p.prCleanJerk,
       });
@@ -234,6 +235,12 @@ export default function ProfileEdit() {
           </ListGroup>
 
           <ListGroup>
+            <ListItem
+              title={t('pr.showCategory')}
+              subtitle={p.gender && category !== '—' ? category : undefined}
+              toggle={p.showCategory !== false}
+              onToggle={(showCategory) => set({ showCategory })}
+            />
             <ListItem
               title={t('pr.showBodyweight')}
               toggle={p.showBodyweight}
