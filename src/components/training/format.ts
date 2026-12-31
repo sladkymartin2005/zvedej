@@ -1,3 +1,5 @@
+import { addDays, parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
+import type { TKey } from '../../lib/i18n';
 import { schemeAt, schemeKg } from '../../lib/training';
 import type { SetScheme, TrainingData, TrainingPlan } from '../../lib/types';
 import { formatNumber, formatWeight, type Unit } from '../../lib/units';
@@ -46,4 +48,11 @@ export function formatTonnage(kg: number, unit: Unit) {
     return lb >= 10000 ? `${formatNumber(lb / 1000, 1)}k lb` : `${Math.round(lb)} lb`;
   }
   return kg >= 1000 ? `${formatNumber(kg / 1000, 2)} t` : `${Math.round(kg)} kg`;
+}
+
+/** „Začínáš zítra“, „Začínáš v pondělí“ */
+export function startsOn(t: (k: TKey, p?: Record<string, string | number>) => string, date: string, today: string) {
+  const d = parseISODate(date);
+  const tomorrow = toISODate(addDays(parseISODate(today), 1)) === date;
+  return t('tr.startsOn', { day: tomorrow ? t('tr.tomorrow') : t(`tr.weekdayOn.${weekdayMon0(d)}` as TKey) });
 }

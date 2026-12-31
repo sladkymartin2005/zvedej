@@ -22,7 +22,7 @@ interface Step {
 
 export const TOUR_STEPS: Step[] = [
   { icon: 'hand-left', title: 'tour.0.t', text: 'tour.0.x' },
-  { target: 'tab-index', route: '/', icon: 'newspaper', title: 'tour.1.t', text: 'tour.1.x' },
+  { target: 'tab-svaz', route: '/svaz', icon: 'newspaper', title: 'tour.1.t', text: 'tour.1.x' },
   { target: 'tab-training', route: '/training', icon: 'barbell', title: 'tour.2.t', text: 'tour.2.x' },
   { target: 'tr-plans', route: '/training', corner: radius.lg, icon: 'calendar', title: 'tour.3.t', text: 'tour.3.x' },
   { target: 'tr-seg', route: '/training', icon: 'albums', title: 'tour.4.t', text: 'tour.4.x' },

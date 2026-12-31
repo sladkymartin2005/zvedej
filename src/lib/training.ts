@@ -94,6 +94,9 @@ export function nextDay(plan: TrainingPlan, date = new Date()) {
   return null;
 }
 
+/** První trénink plánu, který teprve začne. */
+export const firstTraining = (plan: TrainingPlan) => nextDay(plan, addDays(parseISODate(plan.startDate), -1));
+
 /** Plán právě běží: je spuštěný, už začal a ještě neskončil */
 export const planRunning = (p: TrainingPlan, today: string) =>
   p.status === 'active' && p.startDate <= today && (!p.endDate || p.endDate >= today);

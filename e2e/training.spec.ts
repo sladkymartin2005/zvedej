@@ -210,6 +210,7 @@ test('týdny v řadě jsou jen v přehledu týdne, na Svazu ne', async ({ page, 
     ],
   });
   await login(page);
+  await page.goto('./svaz');
   await expect(page.getByText('Dneska už hotovo')).toBeVisible();
   await expect(page.getByText(/v řadě/)).toHaveCount(0);
   await page.goto('./training');
@@ -421,7 +422,7 @@ const weekday = () => (pragueNow().getDay() + 6) % 7;
 test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní trénink', async ({ page, backend }) => {
   seed(backend, planFor([weekday()]));
   await login(page);
-  await page.goto('./');
+  await page.goto('./svaz');
   await expect(page.getByText('Dnes tě čeká')).toBeVisible();
   await page.getByRole('button', { name: 'Začít trénink' }).click();
   await page.getByRole('checkbox', { name: 'Úspěšný pokus 1', exact: true }).click();
@@ -430,7 +431,7 @@ test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní tré
   await expect(page.getByText('Trénink hotový')).toBeVisible();
   await expect.poll(() => saved(backend).logs.length, { timeout: 15_000 }).toBe(2);
 
-  await page.goto('./');
+  await page.goto('./svaz');
   await expect(page.getByText('Dneska už hotovo')).toBeVisible();
   await expect(page.getByText('Dnes tě čeká')).toBeHidden();
 
@@ -454,7 +455,7 @@ test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní tré
 test('v den bez tréninku je volno', async ({ page, backend }) => {
   seed(backend, planFor([(weekday() + 1) % 7]));
   await login(page);
-  await page.goto('./');
+  await page.goto('./svaz');
   await expect(page.getByText('Dnes je volno')).toBeVisible();
   await page.goto('./training');
   await expect(page.getByText('Dnes je volno')).toBeVisible();
@@ -491,12 +492,12 @@ test('označený závod odpočítává ve Svazu a jde zrušit', async ({ page, b
     .poll(() => saved(backend).goingMeets, { timeout: 15_000 })
     .toMatchObject([{ id: 'e1', date: day(-23), place: 'Havířov', going: true }]);
 
-  await page.goto('./');
+  await page.goto('./svaz');
   await expect(page.getByText('za 23 dní')).toBeVisible();
   await page.goto('./calendar');
   await going.click();
   await expect.poll(() => saved(backend).goingMeets?.[0].going, { timeout: 15_000 }).toBe(false);
-  await page.goto('./');
+  await page.goto('./svaz');
   await expect(
     page
       .getByText('Celý kalendář')
@@ -811,4 +812,40 @@ test('v dni volna jde odcvičit trénink z jiného dne a pomůcka se rozbalí v 
   await expect(page.getByText('Tělesná hmotnost')).toBeHidden();
   await page.getByRole('button', { name: 'Rozcvičky' }).click();
   await expect(page.getByRole('button', { name: 'Nová rozcvička' })).toBeVisible();
+});
+
+test('plán, který teprve začne, ukáže první trénink místo výzvy k vytvoření plánu', async ({ page, backend }) => {
+  const { plans } = planFor([(weekday() + 1) % 7]);
+  seed(backend, { plans: [{ ...plans[0], startDate: day(-1) }] });
+  await login(page);
+  await expect(page).toHaveURL(/\/training$/);
+  await expect(page.getByText('Začínáš zítra')).toBeVisible();
+  await expect(page.getByText('Trhy', { exact: true })).toBeVisible();
+  await expect(page.getByText('Nemáš aktivní tréninkový plán')).toHaveCount(0);
+  // trénovat bez plánu jde pořád, jen přes tři tečky
+  await page.getByRole('button', { name: 'Další možnosti' }).click();
+  await expect(page.getByRole('button', { name: /Volný trénink/ })).toBeVisible();
+  await page.goto('./svaz');
+  await expect(page.getByText('Začínáš zítra')).toBeVisible();
+});
+
+test('Můj pokrok ukazuje závodní rekord, osobák z tréninku i maximum pro výpočet vah', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.goto('./progress');
+  for (const name of ['Rekord ze závodů', 'Tréninkový osobák', 'Maximum pro výpočet vah'])
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+  await expect(page.getByText('100 kg', { exact: true })).toBeVisible();
+});
+
+test('aplikace se otevře na Trénincích a Svaz zůstane i po novém načtení', async ({ page, isMobile }) => {
+  await login(page);
+  await expect(page).toHaveURL(/\/training$/);
+  await page.getByRole(isMobile ? 'tab' : 'link', { name: 'Svaz' }).click();
+  await expect(page).toHaveURL(/\/svaz$/);
+  await expect(page.getByPlaceholder('Hledat vzpěrače nebo klub').first()).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/\/svaz$/);
+  await page.goto('./');
+  await expect(page).toHaveURL(/\/training$/);
 });

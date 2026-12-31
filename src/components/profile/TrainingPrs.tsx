@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { trainingPrs } from '../../lib/training';
 import { formatNumber, toDisplay } from '../../lib/units';
@@ -14,10 +13,6 @@ export function TrainingPrs() {
   if (!snatch && !cleanJerk) return null;
   const show = (kg: number | null) => (kg ? formatNumber(toDisplay(kg, settings.unit), 0) : '—');
   return (
-    <ProfileRow
-      title={t('pr.trainingPrs')}
-      value={`${show(snatch)} / ${show(cleanJerk)}`}
-      onPress={() => router.push('/progress')}
-    />
+    <ProfileRow title={t('pr.trainingPrs')} value={`${show(snatch)} / ${show(cleanJerk)}`} />
   );
 }

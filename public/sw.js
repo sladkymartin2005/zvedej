@@ -114,7 +114,7 @@ function assetClient(client) {
 
 // jen vnitřní cesty aplikace (stejné pravidlo jako src/lib/safePath.ts)
 function safePath(url) {
-  return typeof url === 'string' && url.length <= 300 && /^\/(?:(?:training|plans|team|friends|messages)|(?:chat|log|user|team)\/[\w-]+|team\/log\?athlete=[\w-]+&log=[\w-]+)?$/.test(url) ? url : '/';
+  return typeof url === 'string' && url.length <= 300 && /^\/(?:(?:svaz|training|plans|team|friends|messages)|(?:chat|log|user|team)\/[\w-]+|team\/log\?athlete=[\w-]+&log=[\w-]+)?$/.test(url) ? url : '/';
 }
 
 self.addEventListener('push', (e) => {
@@ -140,7 +140,9 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const path = safePath(e.notification.data && e.notification.data.url);
+  const url = safePath(e.notification.data && e.notification.data.url);
+  // „/“ otevírá Tréninky, odpočet do závodu (server ho posílá s „/“) patří na Svaz
+  const path = url === '/' ? '/svaz' : url;
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       const open = list.find(assetClient);

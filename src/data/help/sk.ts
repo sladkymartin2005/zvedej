@@ -132,7 +132,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Môj pokrok',
-        a: 'Denník → Môj pokrok: graf vývoja maxím (zapísané maximá aj najťažšie váhy z tréningov), tonáž po týždňoch a mesiacoch a pripravenosť z denníka regenerácie.',
+        a: 'Denník → Môj pokrok: trh a nadhod z pretekov, z tréningu a maximum na výpočet váh pokope, graf vývoja maxím (zapísané maximá aj najťažšie váhy z tréningov), tonáž po týždňoch a mesiacoch a pripravenosť z denníka regenerácie.',
       },
       {
         q: 'Denník regenerácie',
@@ -147,7 +147,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Moje maximá',
-        a: 'Tréningy → Nástroje → Moje maximá. Z maxím sa počítajú váhy v percentách. Ďalšie cviky pridáš tlačidlom „Pridať cvik“, vývoj uvidíš v „Graf vývoja maxím“.',
+        a: 'Tréningy → Nástroje → Moje maximá. Z maxím sa počítajú váhy v percentách. Zapísať môžeš svoje maximálky, alebo kilá, ktoré chceš dosiahnuť. Ďalšie cviky pridáš tlačidlom „Pridať cvik“.',
       },
       {
         q: 'Kalkulačka kotúčov',

@@ -1,5 +1,5 @@
 /** Obrazovky, které smí otevřít klepnutí na upozornění (cokoli jiného se ignoruje). */
-const ALLOWED = /^\/(?:(?:training|plans|team|friends|messages)|(?:chat|log|user|team)\/[\w-]+|team\/log\?athlete=[\w-]+&log=[\w-]+)?$/;
+const ALLOWED = /^\/(?:(?:svaz|training|plans|team|friends|messages)|(?:chat|log|user|team)\/[\w-]+|team\/log\?athlete=[\w-]+&log=[\w-]+)?$/;
 
 /** Je to obyčejná webová adresa (https:)? Brání otevření javascript:, data: a podobných schémat z cizích dat. */
 export function isSafeWebUrl(url: unknown): url is string {

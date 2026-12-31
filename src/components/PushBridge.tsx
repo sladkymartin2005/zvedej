@@ -33,7 +33,8 @@ export function PushBridge() {
     if (!pushSupported) return;
     return onNotificationOpen((url) => {
       // chvilka pro dokončení startu aplikace a navigátoru
-      setTimeout(() => router.push(url as never), 300);
+      // odpočet do závodu posílá server s adresou „/“ a patří na Svaz
+      setTimeout(() => router.push((url === '/' ? '/svaz' : url) as never), 300);
     });
   }, []);
 

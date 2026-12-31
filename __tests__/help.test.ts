@@ -64,7 +64,6 @@ describe('Návod', () => {
     'well.deleteDay',
     'tr.tools',
     'tr.maxes',
-    'prog.maxChartBtn',
     'st.exportPdf',
     'st.exportAll',
     'coach.section',
