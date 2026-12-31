@@ -192,33 +192,12 @@ export function TodayView() {
                 </Row>
                 <Button
                   icon="add"
-                  title={t('tr.createPlan')}
+                  title={t('tr.writeOwn')}
                   onPress={() => router.push('/plan/new')}
                   style={{ minHeight: 54, ...rounded(radius.md) }}
                 />
-                <Button kind="secondary" icon="options-outline" title={t('tm.title')} onPress={() => router.push('/tailored')} />
-                <View style={{ height: 1, backgroundColor: colors.border }} />
-                <T v="caption" muted style={{ textAlign: 'center' }}>
-                  {t('tr.orWithoutPlan')}
-                </T>
-                <Row gap={8}>
-                  <Button
-                    kind="secondary"
-                    small
-                    icon="flash-outline"
-                    title={t('tr.freeWorkout')}
-                    onPress={() => start(null, null)}
-                    style={{ flex: 1 }}
-                  />
-                  <Button
-                    kind="secondary"
-                    small
-                    icon="create-outline"
-                    title={t('ql.short')}
-                    onPress={() => router.push('/quick-log')}
-                    style={{ flex: 1 }}
-                  />
-                </Row>
+                <Button kind="secondary" icon="options-outline" title={t('tr.tailorPlan')} onPress={() => router.push('/tailored')} />
+                <Button kind="ghost" small title={t('tr.withoutPlan')} onPress={() => start(null, null)} />
               </Card>
             ) : (
               <Card

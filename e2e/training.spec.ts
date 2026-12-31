@@ -849,3 +849,16 @@ test('aplikace se otevře na Trénincích a Svaz zůstane i po novém načtení'
   await page.goto('./');
   await expect(page).toHaveURL(/\/training$/);
 });
+
+test('bez plánu je první vlastní plán, pod ním plán na míru a trénink bez plánu', async ({ page, backend }) => {
+  seed(backend);
+  await login(page);
+  await page.getByRole('button', { name: 'Napsat si vlastní' }).click();
+  await expect(page).toHaveURL(/\/plan\/new$/);
+  await page.goto('./training');
+  await page.getByRole('button', { name: 'Sestavit na míru' }).click();
+  await expect(page).toHaveURL(/\/tailored$/);
+  await page.goto('./training');
+  await page.getByRole('button', { name: 'Trénovat bez plánu' }).click();
+  await expect(page).toHaveURL(/\/workout$/);
+});
