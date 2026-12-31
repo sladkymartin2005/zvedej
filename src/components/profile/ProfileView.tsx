@@ -56,6 +56,11 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     // kategorie se nerozdělí, při dlouhém názvu klubu přejde na další řádek celá
     .replace(/ /g, '\u00A0')
     .replace(/–/g, '\u2060–\u2060');
+  // u vlastního profilu jen tehdy, když ji vidí i ostatní
+  const weight =
+    profile.bodyweight && profile.showBodyweight
+      ? `${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`.replace(/ /g, '\u00A0')
+      : null;
   /** tři čísla vedle sebe i na nejužším telefonu */
   const liftSize = Math.min(48, Math.floor((width - 40) / 7.2));
   const openClub = () => router.push(`/club/${profile.clubId}`);
@@ -120,13 +125,21 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
       <View style={columns ? { flexDirection: 'row', alignItems: 'flex-start' } : undefined}>
         <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
           {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
-          <View style={[styles.body, desktop && { paddingHorizontal: 0 }, own && !incomplete && { paddingBottom: 0 }]}>
-            <View style={{ gap: 12 }}>
+          <View
+            style={[
+              styles.body,
+              !own && { paddingTop: 8 },
+              desktop && { paddingHorizontal: 0 },
+              own && !incomplete && { paddingBottom: 0 },
+            ]}
+          >
+            {/* údaje drží těsně u sebe, ať se na telefon vejde i první řada videí */}
+            <View style={{ gap: 8 }}>
               <Row gap={12}>
                 <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
                 <PhotoAvatar uri={profile.avatarUrl} color={profile.avatarColor} name={name} size={PHOTO} />
               </Row>
-              {club || category ? (
+              {club || category || weight ? (
                 <Row gap={8} style={{ alignItems: 'flex-start' }}>
                   {club ? (
                     <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
@@ -140,10 +153,19 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
                         {club.name}
                       </T>
                     ) : null}
-                    {category ? (
-                      <T style={styles.meta} muted>
-                        {category}
-                      </T>
+                    {category || weight ? (
+                      <View style={styles.facts}>
+                        {category ? (
+                          <T style={styles.meta} muted>
+                            {category}
+                          </T>
+                        ) : null}
+                        {weight ? (
+                          <T style={styles.meta} muted>
+                            {weight}
+                          </T>
+                        ) : null}
+                      </View>
                     ) : null}
                   </View>
                 </Row>
@@ -151,12 +173,6 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
               {profile.motto ? (
                 <T muted style={{ fontStyle: 'italic' }}>
                   „{profile.motto}“
-                </T>
-              ) : null}
-              {/* u vlastního profilu jen tehdy, když ji vidí i ostatní */}
-              {profile.bodyweight && profile.showBodyweight ? (
-                <T v="small" muted>
-                  {`${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`}
                 </T>
               ) : null}
             </View>
@@ -258,7 +274,7 @@ function LiftCell({ label, text, size, outline }: { label: string; text: string;
       <T
         style={[
           styles.liftValue,
-          { fontSize: size, lineHeight: Math.round(size * 1.1), letterSpacing: size * (outline ? 0.035 : -0.045) },
+          { fontSize: size, lineHeight: Math.round(size * 1.02), letterSpacing: size * (outline ? 0.035 : -0.045) },
           outline && outlined(color, colors.bg, size),
         ]}
         color={color}
@@ -329,9 +345,10 @@ const PHOTO = 112;
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: SIDE_PAD, paddingTop: 8, paddingBottom: 16, gap: 16 },
+  body: { paddingHorizontal: SIDE_PAD, paddingBottom: 12, gap: 12 },
   lifts: { flexDirection: 'row', justifyContent: 'space-between', maxWidth: 400, paddingRight: 8 },
   twoLifts: { justifyContent: 'flex-start', gap: 36 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
   meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
   liftValue: { fontFamily: FONTS.black, fontVariant: ['tabular-nums'], transform: ITALIC },
   gridHeader: {
