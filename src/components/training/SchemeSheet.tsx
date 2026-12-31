@@ -226,3 +226,76 @@ function SetBody({ reps, kg, onClose, onSave, onDelete }: SetSheetProps) {
     </View>
   );
 }
+
+export interface SetGroup {
+  sets: number;
+  reps: number;
+  kg: number;
+}
+
+/** Zápis hotového cviku: nástupy, opakování a kila v tomhle pořadí. */
+interface GroupSheetProps {
+  visible: boolean;
+  group: SetGroup;
+  title: string;
+  onClose: () => void;
+  onSave: (group: SetGroup) => void;
+  onDelete?: () => void;
+}
+
+export function GroupSheet(props: GroupSheetProps) {
+  return (
+    <Sheet visible={props.visible} onClose={props.onClose} title={props.title}>
+      {props.visible && <GroupBody {...props} />}
+    </Sheet>
+  );
+}
+
+function GroupBody({ group, onClose, onSave, onDelete }: GroupSheetProps) {
+  const { t, settings } = useSettings();
+  const unit = settings.unit;
+  const [sets, setSets] = useState(group.sets);
+  const [reps, setReps] = useState(group.reps);
+  const [w, setW] = useState(() => Math.round(toDisplay(group.kg, unit)));
+
+  return (
+    <View style={{ paddingHorizontal: 16, gap: 16 }}>
+      <Row style={{ justifyContent: 'space-around' }} gap={0}>
+        <Wheel label={t('tr.sets')} values={withValue(SETS, group.sets)} value={sets} onChange={setSets} />
+        <T v="h2" muted style={{ marginTop: 24 }}>
+          ×
+        </T>
+        <Wheel label={t('tr.reps')} values={withValue(REPS, group.reps)} value={reps} onChange={setReps} />
+        <Wheel
+          label={unit}
+          values={unit === 'kg' ? KG_VALUES : LB_VALUES}
+          value={w}
+          onChange={setW}
+          format={(v) => formatNumber(v)}
+          width={100}
+        />
+      </Row>
+      <Row>
+        {onDelete && (
+          <Button
+            kind="ghost"
+            icon="trash-outline"
+            title={t('common.delete')}
+            onPress={() => {
+              onDelete();
+              onClose();
+            }}
+          />
+        )}
+        <Button
+          title={t('common.done')}
+          style={{ flex: 1 }}
+          onPress={() => {
+            onSave({ sets, reps, kg: editedKg(group.kg, w, unit) });
+            onClose();
+          }}
+        />
+      </Row>
+    </View>
+  );
+}

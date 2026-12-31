@@ -50,11 +50,30 @@ test('název hlavního skriptu odpovídá obsahu', async ({ page, request }) => 
 test('zapsaný trénink zůstane i po novém načtení', async ({ page, backend }) => {
   await login(page);
   await page.goto('./quick-log');
+  await page.getByRole('button', { name: 'Napsat nebo nadiktovat' }).click();
   await page.getByRole('textbox').first().fill('trh 60x2 65x2');
   await page.getByRole('button', { name: 'Uložit' }).first().click();
   await expect.poll(() => JSON.stringify(backend.training)).toContain('"kg":65');
   await page.goto('./log/' + (backend.training!.data as { logs: { id: string }[] }).logs[0].id);
   await expect(page.getByRole('button', { name: '2 × 65 kg' })).toBeVisible();
+});
+
+test('hotový trénink se zapíše výběrem: cvik, nástupy, opakování a kila', async ({ page, backend }) => {
+  await login(page);
+  await page.goto('./quick-log');
+  await page.getByRole('button', { name: 'Přidat cvik' }).click();
+  await page.getByText('Trh technický', { exact: true }).click();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await expect(page.getByRole('button', { name: '3 × 3' })).toBeVisible();
+  await page.getByRole('button', { name: 'Přidat další kila' }).click();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await expect(page.getByRole('button', { name: '3 × 3' })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Uložit' }).first().click();
+  await expect
+    .poll(
+      () => (backend.training?.data as { logs?: { exercises: { sets: unknown[] }[] }[] })?.logs?.[0]?.exercises[0].sets.length,
+    )
+    .toBe(6);
 });
 
 test('mladší 15 let se v Česku nezaregistruje', async ({ page, backend }) => {
@@ -189,8 +208,9 @@ test('neznámá adresa má českou stránku a cestu zpátky', async ({ page }) =
 
 test('otevřená aplikace si po nasazení sama načte novou verzi', async ({ page, baseURL }) => {
   // pwa-boot.js, sw.js i hlidani.sh poznají verzi podle názvu hlavního souboru „entry-…“
-  await page.route(`${baseURL}?v=*`, (r) =>
-    r.fulfill({ contentType: 'text/html', body: '<script src="/_expo/static/js/web/entry-novaverze.js"></script>' }),
+  await page.route(
+    `${baseURL}?v=*`,
+    (r) => r.fulfill({ contentType: 'text/html', body: '<script src="/_expo/static/js/web/entry-novaverze.js"></script>' }),
     { times: 1 },
   );
   await page.goto('./');
@@ -199,7 +219,9 @@ test('otevřená aplikace si po nasazení sama načte novou verzi', async ({ pag
 
 test('kontrola po nasazení pozná hotový web a jeho verzi', async ({ request, baseURL }) => {
   const version = (await (await request.get('./sw.js')).text()).match(/'(zvedej-[0-9a-f]{10})'/)![1];
-  const { stdout } = await promisify(execFile)('scripts/hlidani.sh', ['web', version], { env: { ...process.env, WEB_URL: baseURL } });
+  const { stdout } = await promisify(execFile)('scripts/hlidani.sh', ['web', version], {
+    env: { ...process.env, WEB_URL: baseURL },
+  });
   expect(stdout).toContain('V pořádku');
 });
 
