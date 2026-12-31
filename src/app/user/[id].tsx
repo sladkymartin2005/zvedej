@@ -1,12 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect } from 'react';
 import { ActivityText } from '../../components/ActivityText';
-import { ProfileLoading, ProfileView } from '../../components/profile/ProfileView';
+import { PROFILE_FILL, ProfileLoading, ProfileView } from '../../components/profile/ProfileView';
 import { UserSafetyMenu } from '../../components/safety/UserSafetyMenu';
 import { usePresence } from '../../hooks/usePresence';
 import { useSession } from '../../hooks/useSession';
 import { Empty, Header, IconButton, LoadFailed, Screen } from '../../components/ui';
 import { api } from '../../lib/api';
+import { useStatusBarTint } from '../../hooks/useStatusBarTint';
+import { useIsDesktop } from '../../lib/layout';
+import { FLAG } from '../../lib/theme';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useRemote } from '../../hooks/useRemote';
@@ -23,15 +26,22 @@ export default function UserScreen() {
   // cizí aktivitu server vydá jen u přátel, vlastní tu nemá smysl
   const seen = usePresence([id], id !== me && mine?.showActivity !== false)[id];
 
+  const desktop = useIsDesktop();
+  // chybová hláška a neznámý účet modrou hlavičku nemají
+  const fill = !desktop && (profile || (!data && !failed)) ? PROFILE_FILL : undefined;
+  useStatusBarTint(fill);
+  const tint = fill && FLAG.white;
+
   return (
-    <Screen wide>
+    <Screen wide style={fill && { backgroundColor: fill }}>
       <Header
-        left={<IconButton name="chevron-back" onPress={() => router.back()} label={t('common.back')} />}
+        fill={fill}
+        left={<IconButton name="chevron-back" color={tint} onPress={() => router.back()} label={t('common.back')} />}
         title={profile ? `${profile.firstName} ${profile.lastName}` : ''}
-        sub={profile ? <ActivityText seen={seen} tight /> : undefined}
+        sub={profile ? <ActivityText seen={seen} tight color={tint} /> : undefined}
         right={
           profile && profile.id !== me ? (
-            <UserSafetyMenu userId={profile.id} name={`${profile.firstName} ${profile.lastName}`.trim()} />
+            <UserSafetyMenu color={tint} userId={profile.id} name={`${profile.firstName} ${profile.lastName}`.trim()} />
           ) : undefined
         }
       />

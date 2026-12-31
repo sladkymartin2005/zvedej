@@ -220,8 +220,11 @@ export function Header({
   center,
   sub,
   alignLeft,
+  fill,
 }: {
   title?: string;
+  /** na telefonu barevné záhlaví s bílým nadpisem, plynule navazuje na barevný obsah pod sebou */
+  fill?: string;
   /** malý řádek pod nadpisem (aktivita přítele) */
   sub?: React.ReactNode;
   left?: React.ReactNode;
@@ -251,11 +254,18 @@ export function Header({
       </View>
     );
   return (
-    <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.bg }]}>
+    <View
+      style={[
+        styles.header,
+        { borderBottomColor: colors.border, backgroundColor: colors.bg },
+        // o bod přes obsah, jinak mezi stejně barevnými plochami prosvítá vlasová linka
+        !!fill && { borderBottomWidth: 0, backgroundColor: fill, height: 53, marginBottom: -1, zIndex: 1 },
+      ]}
+    >
       <View style={[styles.headerSide, alignLeft && styles.headerSideTight]}>{left}</View>
       <View style={[styles.headerCenter, alignLeft && { flexGrow: 1, alignItems: 'flex-start' }]}>
         {center ?? (
-          <T v="h3" numberOfLines={1}>
+          <T v="h3" numberOfLines={1} color={fill ? FLAG.white : undefined}>
             {title}
           </T>
         )}
@@ -968,15 +978,18 @@ export function Banner({
   text,
   error,
   icon = error ? 'alert-circle-outline' : 'information-circle-outline',
+  onPress,
 }: {
   text: string;
+  /** celý pruh jde klepnout a něco otevře */
+  onPress?: () => void;
   /** něco se nepovedlo nebo chybí: červeně, čtečka to přečte hned */
   error?: boolean;
   icon?: IconName;
 }) {
   const { colors } = useSettings();
   const color = error ? colors.accentText : colors.support;
-  return (
+  const row = (
     <Row
       role={error ? 'alert' : undefined}
       style={{ backgroundColor: error ? colors.accentSoft : colors.primarySoft, padding: 12, ...rounded(radius.md) }}
@@ -985,8 +998,10 @@ export function Banner({
       <T v="small" style={{ flex: 1 }} color={color}>
         {text}
       </T>
+      {onPress && <Ionicons name="chevron-forward" size={18} color={color} />}
     </Row>
   );
+  return onPress ? <PressScale onPress={onPress}>{row}</PressScale> : row;
 }
 
 /* ---------------------------- List rows ----------------------------- */

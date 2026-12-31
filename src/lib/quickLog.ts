@@ -1,6 +1,6 @@
 import { EXERCISES } from '../data/exercises';
-import type { LoggedExercise, LoggedSet, WorkoutLog } from './types';
-import { formatNumber, lbToKg, toDisplay, type Unit } from './units';
+import type { LoggedSet } from './types';
+import { lbToKg, type Unit } from './units';
 
 /**
  * Rychlý zápis tréninku textem (i diktováním z klávesnice). Jeden řádek = jeden cvik:
@@ -198,31 +198,4 @@ function splitGroups(spec: string) {
     else if (p) out.push(p);
   }
   return out;
-}
-
-/**
- * Trénink jako text k úpravě. Zápis musí jít přečíst zpátky beze změny, proto se u lehkých vah
- * a dlouhých sérií píše jednotka (jinak by se 3x25 četlo jako 3 opakování s 25 kg).
- */
-export function logToText(log: Pick<WorkoutLog, 'exercises'>, name: (e: LoggedExercise) => string, unit: Unit) {
-  return log.exercises
-    .map((e) => {
-      const done = e.sets.filter((s) => s.done);
-      const groups: string[] = [];
-      let i = 0;
-      while (i < done.length) {
-        const s = done[i];
-        let n = 1;
-        while (i + n < done.length && done[i + n].reps === s.reps && done[i + n].kg === s.kg) n++;
-        const w = toDisplay(s.kg, unit);
-        const clear = s.reps < 20 && n < 20;
-        if (clear && w >= 20) groups.push(`${formatNumber(w, 1)}x${s.reps}${n > 1 ? `x${n}` : ''}`);
-        else if (clear && !w) groups.push(`${n}x${s.reps}`);
-        else groups.push(`${formatNumber(w, 1)} ${unit} ${n}x${s.reps}`);
-        i += n;
-      }
-      return groups.length ? `${name(e)} ${groups.join(', ')}` : '';
-    })
-    .filter(Boolean)
-    .join('\n');
 }

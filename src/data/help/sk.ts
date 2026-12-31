@@ -58,7 +58,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Vytvorenie plánu',
-        a: 'Tréningy → Plány → Nový plán → Vlastný plán. Sprievodca má 3 kroky: názov a dĺžka plánu, dni v týždni, cviky na každý deň.',
+        a: 'Tréningy → Plány → Napísať si vlastný. Keď už nejaký plán máš, je to Nový plán → Vlastný plán. Sprievodca má 3 kroky: názov a dĺžka plánu, dni v týždni, cviky na každý deň.',
       },
       {
         q: 'Nástupy, opakovania a záťaž',
@@ -117,7 +117,7 @@ export const HELP_SK: HelpSection[] = [
       },
       {
         q: 'Rýchly zápis (aj spätne)',
-        a: 'Denník → Zapísať: jeden riadok = jeden cvik. Príklady: „Trh 70x2x3, 75x2“ (3× 2 opak. 70 kg a 1× 2 opak. 75 kg), „Drep 5x5 100“, „Nadhod 3x1 85%“ (z maxima), „Zhyby 3x10“. Funguje aj diktovanie z klávesnice. Dátum môžeš zmeniť na skorší deň.',
+        a: 'Denník → Zapísať: ťukni na „Pridať cvik“, vyber cvik a nastav nástupy, opakovania a kilá. Keď sa pri cviku menila váha, použi „Pridať ďalšie kilá“. Tréning sa dá aj napísať alebo nadiktovať, každý cvik na nový riadok, napríklad „Trh 3x2 70“ alebo „Nadhod 3x1 85%“ (z maxima). Dátum môžeš zmeniť na skorší deň.',
       },
     ],
   },

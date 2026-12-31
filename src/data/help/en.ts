@@ -58,7 +58,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Creating a plan',
-        a: 'Training → Plans → New plan → Build it yourself. The wizard has 3 steps: name and length of the plan, days of the week, exercises for each day.',
+        a: 'Training → Plans → Write my own. If you already have a plan, it is New plan → Build it yourself. The wizard has 3 steps: name and length of the plan, days of the week, exercises for each day.',
       },
       {
         q: 'Sets, reps and load',
@@ -117,7 +117,7 @@ export const HELP_EN: HelpSection[] = [
       },
       {
         q: 'Quick log (also for past days)',
-        a: 'Log → Log: one line = one exercise. Examples: “Snatch 70x2x3, 75x2” (3× 2 reps at 70 kg and 1× 2 reps at 75 kg), “Back squat 5x5 100”, “Clean & jerk 3x1 85%” (of your max), “Pull-ups 3x10”. Dictation from the keyboard works too. You can change the date to an earlier day.',
+        a: 'Log → Log: tap “Add exercise”, choose the exercise and set the sets, reps and weight. If the weight changed within an exercise, use “Add another weight”. You can also type or dictate the workout, one exercise per line, e.g. “Snatch 3x2 70” or “Clean & jerk 3x1 85%” (of your max). You can change the date to an earlier day.',
       },
     ],
   },

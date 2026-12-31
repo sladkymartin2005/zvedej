@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -46,7 +46,11 @@ export default function ProfileEdit() {
   const { profile, session, saveProfile } = useAuth();
   const unit = settings.unit;
   const [p, setP] = useState<Profile | null>(profile);
-  const [sheet, setSheet] = useState<'name' | 'motto' | 'club' | 'year' | 'bw' | 'category' | 'snatch' | 'cj' | null>(null);
+  // z profilu jde otevřít rovnou políčko, které v něm chybí
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  const [sheet, setSheet] = useState<'name' | 'motto' | 'club' | 'year' | 'bw' | 'category' | 'snatch' | 'cj' | null>(
+    open === 'club' || open === 'category' || open === 'snatch' || open === 'cj' ? open : null,
+  );
   const closeSheet = () => setSheet(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

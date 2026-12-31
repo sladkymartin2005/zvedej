@@ -11,6 +11,7 @@ import { weekReadiness, wellnessSeries } from '../../lib/wellness';
 import { formatNumber, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { formatTonnage } from '../training/format';
+import { MaxButtons } from '../training/MaxButtons';
 import { Crossfade } from '../Crossfade';
 import { Reveal } from '../Reveal';
 import { ChipScroller } from '../ChipScroller';
@@ -65,7 +66,9 @@ export function ProgressCharts({
   const w = (kg: number) => `${formatNumber(toDisplay(kg, unit), unit === 'kg' ? 1 : 0)} ${unit}`;
 
   if (!lifts.length && !data.logs.length && !data.wellness?.length)
-    return <Empty icon="trending-up-outline" text={t('prog.empty')} />;
+    return (
+      <Empty icon="trending-up-outline" text={t('prog.empty')} action={own && <MaxButtons lifts={['snatch', 'clean_jerk']} />} />
+    );
 
   return (
     <Columns
@@ -103,9 +106,12 @@ export function ProgressCharts({
               </Row>
             </>
           ) : (
-            <T v="small" muted>
-              {lifts.length ? t('prog.noMaxData') : t('prog.empty')}
-            </T>
+            <>
+              <T v="small" muted>
+                {lifts.length ? t('prog.noMaxData') : t('prog.empty')}
+              </T>
+              {own && <MaxButtons lifts={lifts.length ? [lift] : ['snatch', 'clean_jerk']} />}
+            </>
           )}
           <T v="caption" muted>
             {t('prog.maxHint')}

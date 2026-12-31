@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 
-const MAX = 44;
+const MAX = 62;
 /** ubírá sousedním řádkům výšku, kterou písmo nechává nad a pod písmeny */
 const LINE = 0.98;
 
@@ -91,7 +91,7 @@ function Line({
 }
 
 /** Obrys umí jen web; v nativní aplikaci zůstane křestní jméno plné (modré). */
-function outlined(line: string, fill: string, size: number): TextStyle | null {
+export function outlined(line: string, fill: string, size: number): TextStyle | null {
   if (Platform.OS !== 'web') return null;
   return {
     color: fill,
