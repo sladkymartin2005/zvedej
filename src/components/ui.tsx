@@ -220,11 +220,11 @@ export function Header({
   center,
   sub,
   alignLeft,
-  fill,
+  plain,
 }: {
   title?: string;
-  /** na telefonu barevné záhlaví s bílým nadpisem, plynule navazuje na barevný obsah pod sebou */
-  fill?: string;
+  /** na telefonu bez linky pod záhlavím */
+  plain?: boolean;
   /** malý řádek pod nadpisem (aktivita přítele) */
   sub?: React.ReactNode;
   left?: React.ReactNode;
@@ -255,17 +255,12 @@ export function Header({
     );
   return (
     <View
-      style={[
-        styles.header,
-        { borderBottomColor: colors.border, backgroundColor: colors.bg },
-        // o bod přes obsah, jinak mezi stejně barevnými plochami prosvítá vlasová linka
-        !!fill && { borderBottomWidth: 0, backgroundColor: fill, height: 53, marginBottom: -1, zIndex: 1 },
-      ]}
+      style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.bg }, plain && { borderBottomWidth: 0 }]}
     >
       <View style={[styles.headerSide, alignLeft && styles.headerSideTight]}>{left}</View>
       <View style={[styles.headerCenter, alignLeft && { flexGrow: 1, alignItems: 'flex-start' }]}>
         {center ?? (
-          <T v="h3" numberOfLines={1} color={fill ? FLAG.white : undefined}>
+          <T v="h3" numberOfLines={1}>
             {title}
           </T>
         )}

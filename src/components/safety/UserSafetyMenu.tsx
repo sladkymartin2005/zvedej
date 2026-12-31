@@ -15,11 +15,9 @@ export function UserSafetyMenu({
   userId,
   name,
   onBlockedChange,
-  color,
 }: {
   userId: string;
   name: string;
-  color?: string;
   onBlockedChange?: (blocked: boolean) => void;
 }) {
   const { t } = useSettings();
@@ -57,7 +55,7 @@ export function UserSafetyMenu({
 
   return (
     <View>
-      <IconButton name="ellipsis-horizontal" color={color} label={t('safety.more')} onPress={() => setOpen(true)} />
+      <IconButton name="ellipsis-horizontal" label={t('safety.more')} onPress={() => setOpen(true)} />
       <Sheet visible={open} onClose={() => setOpen(false)} title={name}>
         <View style={{ paddingHorizontal: 16 }}>
           <ListGroup>
