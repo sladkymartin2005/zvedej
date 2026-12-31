@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 
-const MAX = 62;
+const MAX = 44;
 /** ubírá sousedním řádkům výšku, kterou písmo nechává nad a pod písmeny */
 const LINE = 0.98;
 
@@ -95,7 +95,7 @@ export function outlined(line: string, fill: string, size: number): TextStyle | 
   if (Platform.OS !== 'web') return null;
   return {
     color: fill,
-    WebkitTextStroke: `${Math.max(2.5, size / 14).toFixed(1)}px ${line}`,
+    WebkitTextStroke: `${Math.max(2, size / 16).toFixed(1)}px ${line}`,
     paintOrder: 'stroke fill',
   } as TextStyle;
 }

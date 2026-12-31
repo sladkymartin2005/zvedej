@@ -577,7 +577,8 @@ test('karta týdne se pod prstem nakloní a po puštění se vrátí', async ({ 
   expect(await state()).toEqual([0, 0]);
   await point('pointerenter');
   await expect.poll(async () => (await state())[0]).toBeGreaterThan(0.15);
-  expect((await state())[1]).toBeGreaterThan(0.5);
+  // odlesk ještě nabíhá, hodnota se čte až po chvíli
+  await expect.poll(async () => (await state())[1]).toBeGreaterThan(0.5);
   await point('pointercancel');
   await expect.poll(state).toEqual([0, 0]);
 });
