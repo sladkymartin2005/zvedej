@@ -8,11 +8,11 @@ import { dayTitle, formatDate, parseISODate, toISODate, weekdayMon0 } from '../.
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
 import { plural, type TKey } from '../../lib/i18n';
-import { canShorten, shortened } from '../../lib/planCare';
 import {
   activePlan,
   copyRoutine,
   dayForDate,
+  daysNow,
   dayLabel,
   doneForDate,
   firstTraining,
@@ -20,6 +20,7 @@ import {
   planFinished,
   planWeek,
   upcomingPlan,
+  withDay,
   workoutFromDay,
 } from '../../lib/training';
 import type { AssignedPlan, MyCoach, PlanDay, TrainingPlan } from '../../lib/types';
@@ -57,7 +58,8 @@ export function TodayView() {
   const picked = pick && pick.after === done?.id ? pick.id : null;
   const [editing, setEditing] = useState(false);
   const doneCard = !active && !picked ? done : null;
-  const day = plan?.days.find((d) => d.id === picked) ?? (doneCard ? null : todayDay);
+  const planDays = plan ? daysNow(plan, now) : [];
+  const day = planDays.find((d) => d.id === picked) ?? (doneCard ? null : todayDay);
   const { session } = useAuth();
   const [invites, setInvites] = useState<MyCoach[]>([]);
   const [newPlans, setNewPlans] = useState<AssignedPlan[]>([]);
@@ -92,23 +94,20 @@ export function TodayView() {
     setEditing(false);
   };
 
-  const start = (p: TrainingPlan | null, d: PlanDay | null, short = false) => {
+  const start = (p: TrainingPlan | null, d: PlanDay | null) => {
     if (active) return router.push('/workout');
     training.startWorkout({
       date: today,
       planId: p?.id ?? null,
       dayId: d?.id ?? null,
       title: d ? label(d) : t('tr.freeWorkout'),
-      exercises: short ? shortened(planned) : p && d ? workoutFromDay(d, p, data, ROUND_KG, now) : [],
-      warmup: d?.warmup && !short ? { name: d.warmup.name, items: copyRoutine(d.warmup).items, done: [] } : null,
+      exercises: p && d ? workoutFromDay(d, p, data, ROUND_KG, now) : [],
+      warmup: d?.warmup ? { name: d.warmup.name, items: copyRoutine(d.warmup).items, done: [] } : null,
       // volný trénink: nejdřív se přidají cviky, čas se spustí až tlačítkem „Začít trénink“
       notStarted: !d,
     });
     router.push('/workout');
   };
-
-  // odhad délky dne; krátká verze nechá hlavní cviky
-  const planned = plan && day ? workoutFromDay(day, plan, data, ROUND_KG, now) : [];
 
   // plán, který teprve začne: karta ukáže jeho první trénink
   const first = !plan && upcoming ? firstTraining(upcoming) : null;
@@ -213,7 +212,7 @@ export function TodayView() {
                             onPress: () => setEditing(true),
                           },
                         // ve dni volna je tahle volba tlačítkem přímo v kartě
-                        (!!doneCard || (!!day && plan.days.length > 1)) && {
+                        ((!!doneCard && planDays.length > 0) || (!!day && planDays.length > 1)) && {
                           icon: 'calendar-outline',
                           title: t('tr.otherDayDo'),
                           subtitle: t('tr.otherDayWhy'),
@@ -240,7 +239,7 @@ export function TodayView() {
                         plan={plan}
                         day={day}
                         onChange={(fn) =>
-                          training.savePlan({ ...plan, days: plan.days.map((d) => (d.id === day.id ? fn(d) : d)) })
+                          training.savePlan(withDay(plan, day.id, fn))
                         }
                       />
                     ) : (
@@ -258,15 +257,6 @@ export function TodayView() {
                         desktop && { alignSelf: 'flex-start', minWidth: 260 },
                       ]}
                     />
-                    {!active && !editing && canShorten(planned) && (
-                      <Button
-                        kind="ghost"
-                        small
-                        icon="time-outline"
-                        title={t('care.short')}
-                        onPress={() => start(plan, day, true)}
-                      />
-                    )}
                   </>
                 ) : doneCard ? (
                   <View style={{ gap: 12, paddingVertical: 4 }}>
@@ -283,7 +273,7 @@ export function TodayView() {
                   <View style={{ gap: 8, paddingVertical: 4 }}>
                     <T v="h2">{t('tr.restTitle')}</T>
                     <T muted>{t('tr.restHint')}</T>
-                    {plan.days.length > 0 && (
+                    {planDays.length > 0 && (
                       <Button
                         kind="secondary"
                         icon="calendar-outline"
@@ -297,7 +287,7 @@ export function TodayView() {
                 <Sheet visible={picking} onClose={() => setPicking(false)} title={t('tr.otherDayDo')}>
                   <View style={{ paddingHorizontal: 16 }}>
                     <ListGroup>
-                      {plan.days.map((d) => (
+                      {planDays.map((d) => (
                         <ListItem
                           key={d.id}
                           title={label(d)}

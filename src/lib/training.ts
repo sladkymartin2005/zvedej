@@ -74,9 +74,23 @@ export function planFinished(plan: TrainingPlan, date = new Date()) {
   return !!plan.weeks && weekNumberSince(plan.startDate, date) > plan.weeks;
 }
 
+/** Tréninky, které platí v daném týdnu plánu: v týdnu závodu jsou jiné. */
+export const daysInWeek = (plan: TrainingPlan, week: number): PlanDay[] =>
+  plan.lastDays && plan.weeks && week >= plan.weeks ? plan.lastDays : plan.days;
+export const daysNow = (plan: TrainingPlan, date = new Date()) => daysInWeek(plan, planWeek(plan, date));
+/** Všechny tréninky plánu i s týdnem závodu. */
+export const allDays = (plan: TrainingPlan): PlanDay[] => [...plan.days, ...(plan.lastDays ?? [])];
+/** Upraví (nebo při null smaže) jeden trénink, ať patří do běžného týdne, nebo do týdne závodu. */
+export function withDay(plan: TrainingPlan, id: string, fn: (d: PlanDay) => PlanDay | null): TrainingPlan {
+  const one = (list: PlanDay[]) => list.flatMap((d) => (d.id === id ? (fn(d) ?? []) : d));
+  return { ...plan, days: one(plan.days), ...(plan.lastDays ? { lastDays: one(plan.lastDays) } : {}) };
+}
+
 export function dayForDate(plan: TrainingPlan, date = new Date()): PlanDay | null {
+  // po závodě se jeho lehké tréninky neopakují
+  if (plan.lastDays && planFinished(plan, date)) return null;
   const wd = weekdayMon0(date);
-  return plan.days.find((d) => d.weekdays.includes(wd)) ?? null;
+  return daysNow(plan, date).find((d) => d.weekdays.includes(wd)) ?? null;
 }
 
 /** Poslední trénink zapsaný k danému dni; když existuje, dnešek už je odtrénovaný. */
@@ -357,14 +371,16 @@ export function describeLoad(load: LoadSpec, opts: { pct?: number | null; kgText
 
 export function clonePlan(p: TrainingPlan, patch: Partial<TrainingPlan>): TrainingPlan {
   const now = new Date().toISOString();
+  const copy = (d: PlanDay): PlanDay => ({
+    ...d,
+    id: uid('pd'),
+    exercises: d.exercises.map((e) => ({ ...e, id: uid('pe'), schemes: e.schemes.map((s) => ({ ...s, id: uid('ss') })) })),
+  });
   return {
     ...p,
     id: uid('pl'),
-    days: p.days.map((d) => ({
-      ...d,
-      id: uid('pd'),
-      exercises: d.exercises.map((e) => ({ ...e, id: uid('pe'), schemes: e.schemes.map((s) => ({ ...s, id: uid('ss') })) })),
-    })),
+    days: p.days.map(copy),
+    ...(p.lastDays ? { lastDays: p.lastDays.map(copy) } : {}),
     createdAt: now,
     updatedAt: now,
     ...patch,

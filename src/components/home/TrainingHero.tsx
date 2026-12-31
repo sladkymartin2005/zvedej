@@ -7,24 +7,13 @@ import { exerciseName } from '../../data/exercises';
 import { parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, firstTraining, upcomingPlan, workoutFromDay } from '../../lib/training';
+import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, firstTraining, nextDay, upcomingPlan, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { startsOn } from '../training/format';
 import { PressScale, type IconName } from '../ui';
-
-/** Nejbližší další tréninkový den v plánu (zítra a dál). */
-function nextDay(plan: TrainingPlan, now: Date) {
-  const wd = weekdayMon0(now);
-  for (let i = 1; i <= 7; i++) {
-    const w = (wd + i) % 7;
-    const d = plan.days.find((x) => x.weekdays.includes(w));
-    if (d) return { day: d, weekday: w };
-  }
-  return null;
-}
 
 /** nejvýš tolik cviků se na kartě vypíše jménem, zbytek je jako počet */
 const NAMES = 2;
@@ -59,7 +48,7 @@ export function TrainingHero() {
 
   const nextText = (p: TrainingPlan) => {
     const next = nextDay(p, now);
-    return next ? t('home.restNext', { day: dayLabel(next.day, wdName, next.weekday) }) : null;
+    return next ? t('home.restNext', { day: dayLabel(next.day, wdName, weekdayMon0(next.date)) }) : null;
   };
   const disciplines = (p: TrainingPlan, d: PlanDay) => {
     const names = [

@@ -2,7 +2,7 @@ import { BODYWEIGHT, getExercise } from '../data/exercises';
 import { LIFT_RATIO, MIN_REPS, TYPICAL } from '../data/swaps';
 import { addDays, parseISODate, startOfWeek, toISODate } from './date';
 import type { Gender, LoggedExercise, PlanDay, SchemeWeek, SetScheme, TrainingData, TrainingPlan, WorkoutLog } from './types';
-import { activePlan, bestKg, dayForDate, isLogged, lastWeightFor, logAttempts, planFinished, planWeek, successRate, upcomingPlan, withResult } from './training';
+import { activePlan, bestKg, dayForDate, daysInWeek, isLogged, lastWeightFor, logAttempts, planFinished, planWeek, successRate, upcomingPlan, withResult } from './training';
 import { dayLimit, type TailorAnswers } from './tailor';
 import { ROUND_KG, roundTo } from './units';
 
@@ -49,6 +49,8 @@ export function planCare(d: TrainingData, today: string): Care | null {
 
   // vynechaný trénink z posledních tří dnů; kdo ho odcvičil jindy v týdnu, nic nevynechal
   if (d.logs.some((l) => l.date === today)) return null;
+  // v týdnu závodu se nic nedohání, poslední dny patří odpočinku
+  if (p.lastDays && planWeek(p, now) === p.weeks) return null;
   const since = [p.startDate, p.statusAt ? toISODate(new Date(p.statusAt)) : ''].sort()[1];
   for (let i = 1; i <= 3; i++) {
     const date = toISODate(addDays(now, -i));
@@ -67,7 +69,7 @@ function blockDone(p: TrainingPlan, logs: WorkoutLog[], today: string) {
   if (planFinished(p, now)) return true;
   const week = planWeek(p, now);
   if (!p.weeks) return !!p.tailor && week > 4 && week % 4 === 1 && logs.length >= 4;
-  return week === p.weeks && p.days.every((x) => logs.some((l) => l.dayId === x.id && l.date >= monday(today)));
+  return week === p.weeks && !!daysInWeek(p, week).length && daysInWeek(p, week).every((x) => logs.some((l) => l.dayId === x.id && l.date >= monday(today)));
 }
 
 /** Opakovaně nevyšlo → ubrat, všechno lehké → přidat. Potřebuje aspoň dva tréninky od poslední úpravy. */
@@ -80,7 +82,8 @@ function tuneFor(p: TrainingPlan, logs: WorkoutLog[], today: string): Care | nul
   if (recent.length < 2) return null;
   // týden, který už běží, se nemění pod rukama
   const week = planWeek(p, parseISODate(today)) + (recent.some((l) => l.date >= monday(today)) ? 1 : 0);
-  if (week > p.weeks) return null;
+  // týden závodu má svoje pevné lehké váhy
+  if (week > p.weeks || (p.lastDays && week === p.weeks)) return null;
   const tries = recent.map((l) => l.exercises.filter((e) => !isAcc(e.exerciseId)).flatMap((e) => e.sets.filter(isLogged).map((s) => s.done)));
   const all = tries.flat();
   const failed = all.filter((x) => !x).length;
@@ -158,7 +161,7 @@ export function reviewBlock(d: TrainingData, p: TrainingPlan, today: string): Bl
   for (const e of p.days.flatMap((x) => x.exercises)) for (const s of e.schemes) if (s.load.type === 'percent') of.set(e.exerciseId, s.load.of);
   // plán bez procent maxima nepotřebuje
   const ids = of.size ? [...new Set([...MAIN, ...of.values()])].filter((id) => d.maxes[id]) : [];
-  const planned = p.days.length * weeks;
+  const planned = p.lastDays ? p.days.length * (weeks - 1) + p.lastDays.length : p.days.length * weeks;
   const easy = logs.filter((l) => l.feeling === 'easy').length;
   const hard = logs.filter((l) => l.feeling === 'hard' || l.feeling === 'bad').length;
   const maxes = ids.map((id) => {
@@ -206,32 +209,6 @@ export function nextAnswers(p: TrainingPlan, maxes: Record<string, number>, toda
 }
 
 /* ------------------------------ kratší den ------------------------------ */
-
-const SET_MIN: Record<string, number> = { squat: 3.5, accessory: 1.5 };
-const minutesOf = (e: LoggedExercise, sets = e.sets.length) => {
-  const g = getExercise(e.exerciseId)?.group ?? 'accessory';
-  return sets * (SET_MIN[g] ?? 2.5) + (g === 'accessory' ? 0 : 3);
-};
-export const SHORT_MIN = 30;
-
-/** Vyplatí se nabídnout krátkou verzi? */
-export const canShorten = (list: LoggedExercise[]) => list.reduce((n, e) => n + minutesOf(e), 0) > SHORT_MIN + 5;
-
-/** Krátká verze: první zdvih a dřep, nejvýš tři nástupy na cvik, a co se do půl hodiny ještě vejde. */
-export function shortened(list: LoggedExercise[]): LoggedExercise[] {
-  const cut = list.map((e) => ({ ...e, sets: e.sets.slice(-3) }));
-  const main = cut.filter((e) => !isAcc(e.exerciseId));
-  const squat = main.find((e) => getExercise(e.exerciseId)?.group === 'squat');
-  const first = [...new Set([main[0] ?? cut[0], squat])].filter((e): e is LoggedExercise => !!e);
-  let left = SHORT_MIN - 4 - first.reduce((n, e) => n + minutesOf(e), 0);
-  const keep = new Set(first);
-  for (const e of [...main, ...cut.filter((x) => isAcc(x.exerciseId))]) {
-    if (keep.has(e) || minutesOf(e) > left) continue;
-    keep.add(e);
-    left -= minutesOf(e);
-  }
-  return cut.filter((e) => keep.has(e));
-}
 
 /* ------------------------------ náhrada cviku ------------------------------ */
 

@@ -46,8 +46,8 @@ export const MEET: Week[] = [
   w(77, 85, [81, 4], 80, 90, 74, 0.95),
   w(74, 80, [79, 5], 78, 88, 72),
 ];
-/** v týdnu závodu strop pro první, druhý a každý další trénink */
-export const MEET_WEEK_CAP = [84, 75, 60];
+/** v týdnu závodu už se jen udržuje technika: nejvýš tolik % maxima */
+export const MEET_WEEK_MAX = 60;
 /** nejtěžší jednička přípravy */
 export const meetPeak = (age: number, pro: boolean, weeks: number) =>
   Math.min(age < 18 ? 90 : age >= 65 ? 90 : age >= 50 ? 92 : pro ? 97 : 95, weeks <= 4 ? 92 : 100);

@@ -30,7 +30,7 @@ import { formatDate, nextMonday, toISODate, todayISO } from '../../lib/date';
 import { confirm, notify, toast, undoToast } from '../../lib/dialog';
 import { plural, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/id';
-import { dayLabel, isArchivedPlan, newPlan, planRunning, planWeek } from '../../lib/training';
+import { allDays, dayLabel, daysNow, isArchivedPlan, newPlan, planRunning, planWeek, withDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { formatNumber, ROUND_KG } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -269,6 +269,39 @@ function PlanOverview({ plan }: { plan: TrainingPlan }) {
     router.replace(`/plan/${training.changeFromNextWeek(plan)}`);
   };
 
+  const dayCard = (d: PlanDay) => (
+      <Card key={d.id} onPress={() => openDay(d.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <View
+          style={{
+            minWidth: 44,
+            height: 44,
+            paddingHorizontal: 8,
+            ...rounded(radius.md),
+            backgroundColor: colors.supportFill,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {d.weekdays.length ? (
+            <T v={d.weekdays.length > 1 ? 'caption' : 'h3'} color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
+              {d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join(', ')}
+            </T>
+          ) : (
+            <Ionicons name="barbell" size={20} color={FLAG.white} />
+          )}
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="h3">{dayLabel(d, wdName)}</T>
+          <T v="small" muted numberOfLines={2}>
+            {d.exercises
+              .map((e) => exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName))
+              .join(', ') || t('tr.noExercises')}
+          </T>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Card>
+  );
+
   return (
     <Screen>
       <Header
@@ -328,39 +361,16 @@ function PlanOverview({ plan }: { plan: TrainingPlan }) {
             }}
           />
         )}
-        {plan.days.map((d) => (
-          <Card key={d.id} onPress={() => openDay(d.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <View
-              style={{
-                minWidth: 44,
-                height: 44,
-                paddingHorizontal: 8,
-                ...rounded(radius.md),
-                backgroundColor: colors.supportFill,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {d.weekdays.length ? (
-                <T v={d.weekdays.length > 1 ? 'caption' : 'h3'} color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
-                  {d.weekdays.map((w) => t(`tr.weekday.${w}` as TKey)).join(', ')}
-                </T>
-              ) : (
-                <Ionicons name="barbell" size={20} color={FLAG.white} />
-              )}
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="h3">{dayLabel(d, wdName)}</T>
-              <T v="small" muted numberOfLines={2}>
-                {d.exercises
-                  .map((e) => exerciseName(e.exerciseId, settings.lang, training.data.customExercises, e.customName))
-                  .join(', ') || t('tr.noExercises')}
-              </T>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </Card>
-        ))}
+        {plan.days.map(dayCard)}
         <Button kind="secondary" icon="add" title={t('tr.addDay')} onPress={() => setAdding(true)} />
+        {plan.lastDays?.length ? (
+          <>
+            <T v="h2" style={{ marginTop: 12 }}>
+              {t('tm.meetWeek')}
+            </T>
+            {plan.lastDays.map(dayCard)}
+          </>
+        ) : null}
       </ScrollView>
       <Sheet visible={adding} onClose={() => setAdding(false)} title={t('tr.pickWeekday')}>
         <View style={{ paddingHorizontal: 16 }}>
@@ -395,20 +405,20 @@ function BasicsScreen({ plan }: { plan: TrainingPlan }) {
 function DayScreen({ plan, dayId }: { plan: TrainingPlan; dayId: string }) {
   const { t } = useSettings();
   const edit = usePlanEdit(plan);
-  const found = plan.days.find((d) => d.id === dayId);
+  const found = allDays(plan).find((d) => d.id === dayId);
   const [last, setLast] = useState(found);
   if (found && found !== last) setLast(found);
   const day = found ?? last;
   const [renaming, setRenaming] = useState(false);
   if (!day) return <Gone icon="calendar-outline" text={t('tr.planGone')} />;
-  const change = (fn: (d: PlanDay) => PlanDay) => edit((p) => ({ ...p, days: p.days.map((d) => (d.id === dayId ? fn(d) : d)) }));
+  const change = (fn: (d: PlanDay) => PlanDay) => edit((p) => withDay(p, dayId, fn));
   const label = dayLabel(day, (w) => t(`tr.weekdayFull.${w}` as TKey));
   const remove = () => {
-    const at = plan.days.findIndex((d) => d.id === dayId);
-    edit((p) => ({ ...p, days: p.days.filter((d) => d.id !== dayId) }));
+    const { days, lastDays } = plan;
+    edit((p) => withDay(p, dayId, () => null));
     router.back();
     undoToast(t('undo.day'), t('common.undo'), () =>
-      edit((p) => (p.days.some((d) => d.id === dayId) ? p : { ...p, days: [...p.days.slice(0, at), day, ...p.days.slice(at)] })),
+      edit((p) => (allDays(p).some((d) => d.id === dayId) ? p : { ...p, days, ...(lastDays ? { lastDays } : {}) })),
     );
   };
   return (
@@ -573,7 +583,7 @@ function CoachPlanView({ plan }: { plan: TrainingPlan }) {
             </T>
           ) : null}
         </Row>
-        {plan.days.map((d) => (
+        {daysNow(plan).map((d) => (
           <Card key={d.id} style={{ gap: 8 }}>
             <T v="h2">{dayLabel(d, wdName)}</T>
             {d.exercises.length === 0 && <T muted>{t('tr.noExercises')}</T>}

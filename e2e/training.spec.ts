@@ -760,13 +760,11 @@ test('když nástupy opakovaně nevyjdou, plán nabídne ubrat', async ({ page, 
   await expect.poll(() => saved(backend).plans[0].days[0].exercises[0].schemes[0].byWeek?.some((w) => w.pct === -5), { timeout: 15_000 }).toBe(true);
 });
 
-test('krátký den nechá hlavní cviky a cvik jde vyměnit za náhradu', async ({ page, backend }) => {
+test('cvik v tréninku jde vyměnit za náhradu', async ({ page, backend }) => {
   seed(backend, { plans: [block({ startDate: day(0) })], maxes, logs: [] });
   await login(page);
   await page.goto('./training');
-  await page.getByRole('button', { name: 'Mám jen 30 minut' }).click();
-  await expect(page.getByText('Dřep vzadu').last()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Vyměnit cvik: Nadhozový mrtvý tah' })).toBeHidden();
+  await page.getByRole('button', { name: 'Začít trénink' }).click();
   await page.getByRole('button', { name: 'Vyměnit cvik: Trh technický' }).click();
   await page.getByRole('button', { name: 'Trh do polodřepu' }).click();
   await expect(page.getByText('Trh do polodřepu').last()).toBeVisible();
