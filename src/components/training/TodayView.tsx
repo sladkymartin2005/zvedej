@@ -35,6 +35,7 @@ import { schemeParts, startsOn } from './format';
 import { MoreMenu, type MoreItem } from './MoreMenu';
 import { PlanCareCard } from './PlanCareCard';
 import { MissingMaxes } from './MissingMaxes';
+import { NoPlanCard } from './NoPlanCard';
 import { useIsDesktop } from '../../lib/layout';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 
@@ -169,36 +170,9 @@ export function TodayView() {
                 <Button kind="secondary" title={t('home.openPlan')} onPress={() => router.push(`/plan/${upcoming.id}`)} />
               </Card>
             ) : !plan ? (
-              <Card style={{ ...rounded(radius.lg), padding: 16, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
-                <Row gap={12}>
-                  <View
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 24,
-                      backgroundColor: colors.primarySoft,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name="barbell" size={24} color={colors.support} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <T v="h2">{t('tr.noActivePlan')}</T>
-                    <T v="small" muted>
-                      {t('tr.noPlanShort')}
-                    </T>
-                  </View>
-                </Row>
-                <Button
-                  icon="add"
-                  title={t('tr.writeOwn')}
-                  onPress={() => router.push('/plan/new')}
-                  style={{ minHeight: 54, ...rounded(radius.md) }}
-                />
-                <Button kind="secondary" icon="options-outline" title={t('tr.tailorPlan')} onPress={() => router.push('/tailored')} />
+              <NoPlanCard>
                 <Button kind="ghost" small title={t('tr.withoutPlan')} onPress={() => start(null, null)} />
-              </Card>
+              </NoPlanCard>
             ) : (
               <Card
                 style={{

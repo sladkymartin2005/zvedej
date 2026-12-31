@@ -28,6 +28,7 @@ import { SlotNumber } from '../SlotNumber';
 import { Button, Chip, Columns, Field, ListGroup, ListItem, Row, Sheet, T, TABULAR, type IconName } from '../ui';
 import { range, Wheel } from '../WheelPicker';
 import { ExercisePicker } from './ExercisePicker';
+import { MeetMaxesButton } from './MaxButtons';
 import { Routines } from './Routines';
 
 // váhy se zadávají po celých kilech (žádné půlkilo)
@@ -235,6 +236,7 @@ function Maxes() {
           {t('tr.maxesHint')}
         </T>
       </View>
+      <MeetMaxesButton />
       <ListGroup>
         {lifts.map((id) => (
           <ListItem

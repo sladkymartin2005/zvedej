@@ -968,15 +968,18 @@ export function Banner({
   text,
   error,
   icon = error ? 'alert-circle-outline' : 'information-circle-outline',
+  onPress,
 }: {
   text: string;
+  /** celý pruh jde klepnout a něco otevře */
+  onPress?: () => void;
   /** něco se nepovedlo nebo chybí: červeně, čtečka to přečte hned */
   error?: boolean;
   icon?: IconName;
 }) {
   const { colors } = useSettings();
   const color = error ? colors.accentText : colors.support;
-  return (
+  const row = (
     <Row
       role={error ? 'alert' : undefined}
       style={{ backgroundColor: error ? colors.accentSoft : colors.primarySoft, padding: 12, ...rounded(radius.md) }}
@@ -985,8 +988,10 @@ export function Banner({
       <T v="small" style={{ flex: 1 }} color={color}>
         {text}
       </T>
+      {onPress && <Ionicons name="chevron-forward" size={18} color={color} />}
     </Row>
   );
+  return onPress ? <PressScale onPress={onPress}>{row}</PressScale> : row;
 }
 
 /* ---------------------------- List rows ----------------------------- */

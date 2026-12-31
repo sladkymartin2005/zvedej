@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { CalendarPicker } from '../components/CalendarPicker';
 import { Banner, Button, Card, Chip, Field, Header, IconButton, Row, Screen, T, webNoOutline } from '../components/ui';
+import { MaxButtons } from '../components/training/MaxButtons';
 import { offerMaxes } from '../components/training/maxToast';
 import { exerciseName } from '../data/exercises';
 import { addDays, formatDate, toISODate, todayISO } from '../lib/date';
@@ -245,9 +246,12 @@ export default function QuickLogScreen() {
                           ) : null}
                         </T>
                         {p.error ? (
-                          <T v="small" color={colors.accentText}>
-                            {t(`ql.err.${p.error}` as TKey)}
-                          </T>
+                          <View style={{ gap: 8 }}>
+                            <T v="small" color={colors.accentText}>
+                              {t(`ql.err.${p.error}` as TKey)}
+                            </T>
+                            {p.error === 'noMax' && p.exerciseId ? <MaxButtons lifts={[p.exerciseId]} /> : null}
+                          </View>
                         ) : (
                           summarizeSets(p.sets, settings.unit).map((parts, k) => <SchemeText key={k} parts={parts} />)
                         )}

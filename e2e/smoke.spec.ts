@@ -76,6 +76,22 @@ test('hotový trénink se zapíše výběrem: cvik, nástupy, opakování a kila
     .toBe(6);
 });
 
+test('prázdná místa vedou rovnou dál: plány, maxima ze závodů a profil', async ({ page, backend }) => {
+  await login(page);
+  await page.goto('./plans');
+  await expect(page.getByRole('button', { name: 'Napsat si vlastní' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sestavit na míru' })).toBeVisible();
+  await page.goto('./progress');
+  await page.getByRole('button', { name: 'Použít 80 a 100 kg ze závodů' }).click();
+  await expect.poll(() => (backend.training?.data as { maxes?: unknown })?.maxes).toEqual({ snatch: 80, clean_jerk: 100 });
+  await expect(page.getByRole('button', { name: /ze závodů/ })).toHaveCount(0);
+  await page.goto('./profile');
+  // chybí jen klub, nic jiného se nevypisuje a klepnutí ho rovnou nabídne
+  await page.getByText('Doplň si klub.').click();
+  await expect(page).toHaveURL(/profile-edit\?open=club/);
+  await expect(page.getByText('Vyber klub')).toBeVisible();
+});
+
 test('mladší 15 let se v Česku nezaregistruje', async ({ page, backend }) => {
   await openLogin(page);
   await page.getByRole('button', { name: 'Zaregistruj se' }).click();

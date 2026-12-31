@@ -58,7 +58,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Vytvorenie plánu',
-        a: 'Tréningy → Plány → Nový plán → Vlastný plán. Sprievodca má 3 kroky: názov a dĺžka plánu, dni v týždni, cviky na každý deň.',
+        a: 'Tréningy → Plány → Napísať si vlastný. Keď už nejaký plán máš, je to Nový plán → Vlastný plán. Sprievodca má 3 kroky: názov a dĺžka plánu, dni v týždni, cviky na každý deň.',
       },
       {
         q: 'Nástupy, opakovania a záťaž',

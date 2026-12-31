@@ -21,6 +21,8 @@ import { SocialActions } from './SocialActions';
 import { TrainingPrs } from './TrainingPrs';
 import { HitArea } from '../HitArea';
 
+type ProfileField = 'club' | 'category' | 'snatch' | 'cj';
+
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
   const { t, colors, settings, locale } = useSettings();
   const desktop = useIsDesktop();
@@ -50,7 +52,26 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     .replace(/ /g, '\u00A0')
     .replace(/–/g, '\u2060–\u2060');
   const openClub = () => router.push(`/club/${profile.clubId}`);
-  const incomplete = own && (!profile.clubId || !profile.weightCategory || !profile.prSnatch);
+  /** co v profilu chybí a které políčko to doplní */
+  const missing: { what: string; field: ProfileField }[] = own
+    ? [
+        ...(profile.clubId ? [] : [{ what: t('pr.missing.club'), field: 'club' as const }]),
+        ...(profile.weightCategory ? [] : [{ what: t('pr.missing.category'), field: 'category' as const }]),
+        ...(profile.prSnatch && profile.prCleanJerk
+          ? []
+          : [{ what: t('pr.missing.prs'), field: profile.prSnatch ? ('cj' as const) : ('snatch' as const) }]),
+      ]
+    : [];
+  const incomplete = missing.length > 0;
+  const missingText = [
+    missing
+      .slice(0, -1)
+      .map((m) => m.what)
+      .join(', '),
+    missing.at(-1)?.what,
+  ]
+    .filter(Boolean)
+    .join(` ${t('common.and')} `);
 
   const load = useCallback(async () => {
     const [s, v] = await Promise.all([
@@ -164,7 +185,13 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           ) : (
             <SocialActions userId={profile.id} />
           )}
-          {incomplete && <Banner text={t('pr.completeProfile')} />}
+          {incomplete && (
+            <Banner
+              text={t('pr.completeProfile', { what: missingText })}
+              // chybí jediná věc: otevře se rovnou její políčko
+              onPress={() => router.push(missing.length === 1 ? `/profile-edit?open=${missing[0].field}` : '/profile-edit')}
+            />
+          )}
         </View>
 
         <View style={[columns && { flex: 1, minWidth: 0, paddingRight: 16 }, desktop && !columns && { paddingHorizontal: 16 }]}>

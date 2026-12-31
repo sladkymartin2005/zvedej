@@ -58,7 +58,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Creating a plan',
-        a: 'Training → Plans → New plan → Build it yourself. The wizard has 3 steps: name and length of the plan, days of the week, exercises for each day.',
+        a: 'Training → Plans → Write my own. If you already have a plan, it is New plan → Build it yourself. The wizard has 3 steps: name and length of the plan, days of the week, exercises for each day.',
       },
       {
         q: 'Sets, reps and load',

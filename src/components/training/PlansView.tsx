@@ -11,6 +11,7 @@ import type { TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
 import { Button, IconButton, ListGroup, ListItem, Sheet } from '../ui';
+import { NoPlanCard } from './NoPlanCard';
 import { PlanHero } from './PlanHero';
 
 /** místo pro koš na konci řádku v Archivu */
@@ -77,12 +78,16 @@ export function PlansView() {
       {running.map((p) => (
         <PlanHero key={p.id} plan={p} onPress={() => open(p)} />
       ))}
-      <Button
-        icon="add"
-        title={t('tr.newPlan')}
-        onPress={() => setAdding(true)}
-        style={desktop && { alignSelf: 'flex-start', minWidth: 260 }}
-      />
+      {plans.length ? (
+        <Button
+          icon="add"
+          title={t('tr.newPlan')}
+          onPress={() => setAdding(true)}
+          style={desktop && { alignSelf: 'flex-start', minWidth: 260 }}
+        />
+      ) : (
+        <NoPlanCard />
+      )}
       {upcoming.length > 0 && (
         <ListGroup title={t('tr.upcoming')}>
           {upcoming.map((p) => (
