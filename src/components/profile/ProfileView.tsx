@@ -15,7 +15,7 @@ import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { ClubBadge } from '../ClubBadge';
 import { Banner, Empty, Row, Skeleton, SkeletonGroup, T } from '../ui';
 import { PhotoAvatar } from './PhotoAvatar';
-import { ProfileName } from './ProfileName';
+import { outlined, ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
 import { SocialActions } from './SocialActions';
 import { TrainingPrs } from './TrainingPrs';
@@ -51,6 +51,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     // kategorie se nerozdělí, při dlouhém názvu klubu přejde na další řádek celá
     .replace(/ /g, '\u00A0')
     .replace(/–/g, '\u2060–\u2060');
+  /** tři čísla vedle sebe i na nejužším telefonu */
+  const liftSize = Math.min(48, Math.floor((width - 40) / 7.2));
   const openClub = () => router.push(`/club/${profile.clubId}`);
   /** co v profilu chybí a které políčko to doplní */
   const missing: { what: string; field: ProfileField }[] = own
@@ -96,6 +98,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
 
   return (
     <ScrollView
+      style={{ backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingBottom: 40 }}
       refreshControl={
         <RefreshControl
@@ -110,88 +113,73 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
       }
     >
       <View style={columns ? { flexDirection: 'row', alignItems: 'flex-start' } : undefined}>
-        {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
-        <View
-          style={[
-            styles.body,
-            own && !incomplete && { paddingBottom: 0 },
-            desktop && { paddingHorizontal: 16 },
-            columns && { width: SIDE_W, paddingRight: 32 },
-          ]}
-        >
-          <View style={{ gap: 8 }}>
-            <Row gap={16}>
-              <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
-              <PhotoAvatar uri={profile.avatarUrl} color={profile.avatarColor} name={name} size={80} />
-            </Row>
-            {club || category ? (
-              <Row gap={8}>
-                {club ? (
-                  <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
-                    <HitArea slop={8} />
-                    <ClubBadge club={club} size={26} />
-                  </Pressable>
-                ) : null}
-                <T style={styles.meta}>
+        <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
+          <Hero desktop={desktop}>
+            <Lift label={t('pr.snatch')} value={profile.prSnatch} size={liftSize} />
+            <Lift label={t('pr.cj')} value={profile.prCleanJerk} size={liftSize} />
+            {sinclair !== null ? <LiftCell label={t('pr.sinclair')} text={formatSinclair(sinclair)} size={liftSize} /> : null}
+          </Hero>
+          {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
+          <View style={[styles.body, { backgroundColor: colors.bg }, own && !incomplete && { paddingBottom: 0 }]}>
+            <View style={[styles.photo, { borderColor: colors.bg, backgroundColor: colors.bg }]}>
+              <PhotoAvatar uri={profile.avatarUrl} color={profile.avatarColor} name={name} size={PHOTO} />
+            </View>
+            <View style={{ gap: 12 }}>
+              <View style={styles.name}>
+                <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
+              </View>
+              {club || category ? (
+                <Row gap={8} style={{ alignItems: 'flex-start' }}>
                   {club ? (
-                    <T style={styles.meta} onPress={openClub}>
-                      {club.name}
-                    </T>
+                    <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
+                      <HitArea slop={8} />
+                      <ClubBadge club={club} size={26} />
+                    </Pressable>
                   ) : null}
-                  {club && category ? (
-                    <T style={styles.meta} muted>
-                      {' \u00A0/\u00A0 '}
-                    </T>
-                  ) : null}
-                  {category}
+                  <View style={{ flex: 1, paddingTop: club ? 3 : 0 }}>
+                    {club ? (
+                      <T style={styles.meta} onPress={openClub}>
+                        {club.name}
+                      </T>
+                    ) : null}
+                    {category ? (
+                      <T style={styles.meta} muted>
+                        {category}
+                      </T>
+                    ) : null}
+                  </View>
+                </Row>
+              ) : null}
+              {profile.motto ? (
+                <T muted style={{ fontStyle: 'italic' }}>
+                  „{profile.motto}“
                 </T>
-              </Row>
-            ) : null}
-            {profile.motto ? (
-              <T muted style={{ fontStyle: 'italic' }}>
-                „{profile.motto}“
-              </T>
-            ) : null}
-          </View>
-
-          {/* závodní rekordy mezi dvěma silnými linkami */}
-          <View style={{ gap: 8 }}>
-            <T style={styles.heading}>{t('pr.prs')}</T>
-            <View style={[styles.lines, { borderColor: colors.outline }]}>
-              <Lift label={t('pr.snatch')} value={profile.prSnatch} />
-              <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-              <Lift label={t('pr.cj')} value={profile.prCleanJerk} />
-              {sinclair !== null ? (
-                <>
-                  <View style={[styles.vsep, { backgroundColor: colors.border }]} />
-                  <LiftCell label={t('pr.sinclair')} text={formatSinclair(sinclair)} color={colors.nameText} />
-                </>
+              ) : null}
+              {/* u vlastního profilu jen tehdy, když ji vidí i ostatní */}
+              {profile.bodyweight && profile.showBodyweight ? (
+                <T v="small" muted>
+                  {`${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`}
+                </T>
               ) : null}
             </View>
-            {/* u vlastního profilu jen tehdy, když ji vidí i ostatní */}
-            {profile.bodyweight && profile.showBodyweight ? (
-              <T v="small" muted>
-                {`${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`}
-              </T>
-            ) : null}
-          </View>
 
-          {own ? (
-            <View>
-              <TrainingPrs />
-              {/* na cizím profilu je historie jen u přátel (SocialActions) */}
-              <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
-            </View>
-          ) : (
-            <SocialActions userId={profile.id} />
-          )}
-          {incomplete && (
-            <Banner
-              text={t('pr.completeProfile', { what: missingText })}
-              // chybí jediná věc: otevře se rovnou její políčko
-              onPress={() => router.push(missing.length === 1 ? `/profile-edit?open=${missing[0].field}` : '/profile-edit')}
-            />
-          )}
+            {own ? (
+              <View>
+                <TrainingPrs />
+                {/* na cizím profilu je historie jen u přátel (SocialActions) */}
+                <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
+              </View>
+            ) : (
+              <SocialActions userId={profile.id} />
+            )}
+            {incomplete && (
+              <Banner
+                text={t('pr.completeProfile', { what: missingText })}
+                // chybí jediná věc: otevře se rovnou její políčko
+                onPress={() => router.push(missing.length === 1 ? `/profile-edit?open=${missing[0].field}` : '/profile-edit')}
+              />
+            )}
+          </View>
         </View>
 
         <View style={[columns && { flex: 1, minWidth: 0, paddingRight: 16 }, desktop && !columns && { paddingHorizontal: 16 }]}>
@@ -249,19 +237,41 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   );
 }
 
-/** číslo rekordu – kurzíva jako jméno (zkosením, ať funguje i s vlastním písmem na iOS) */
-function Lift({ label, value }: { label: string; value: number | null | undefined }) {
-  const { settings, colors } = useSettings();
-  return <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} color={colors.title} />;
+/** Modrá hlavička s rekordy. Bílá plocha pod ní ji zespodu překrývá zaoblenými rohy. */
+function Hero({ desktop, children }: { desktop: boolean; children: React.ReactNode }) {
+  const { t } = useSettings();
+  return (
+    <View style={[styles.hero, desktop && styles.heroDesktop]} role="group" accessibilityLabel={t('pr.prs')}>
+      {/* při přetažení nahoru zůstane modrá i nad hlavičkou */}
+      {!desktop && <View style={styles.above} pointerEvents="none" />}
+      <View style={[styles.lifts, React.Children.toArray(children).length < 3 && styles.twoLifts]}>{children}</View>
+    </View>
+  );
 }
 
-function LiftCell({ label, text, color }: { label: string; text: string; color: string }) {
+/** trh a nadhoz jen obrysem jako křestní jméno, Sinclair plně, protože to nejsou kila */
+function Lift({ label, value, size }: { label: string; value: number | null | undefined; size: number }) {
+  const { settings } = useSettings();
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}>
-      <T style={styles.liftValue} color={color} numberOfLines={1}>
+    <LiftCell label={label} text={value ? formatNumber(toDisplay(value, settings.unit), 0) : '—'} size={size} outline={!!value} />
+  );
+}
+
+function LiftCell({ label, text, size, outline }: { label: string; text: string; size: number; outline?: boolean }) {
+  return (
+    <View>
+      <T
+        style={[
+          styles.liftValue,
+          { fontSize: size, lineHeight: Math.round(size * 1.1), letterSpacing: size * (outline ? 0.035 : -0.045) },
+          outline && outlined(FLAG.white, PROFILE_FILL, size),
+        ]}
+        color={FLAG.white}
+        numberOfLines={1}
+      >
         {text}
       </T>
-      <T v="small" muted>
+      <T v="small" color={FLAG.white}>
         {label}
       </T>
     </View>
@@ -283,33 +293,30 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
 /** Kostra profilu: jméno, kolečko s fotkou a rekordy na stejných místech jako v hotovém profilu. */
 export function ProfileLoading() {
   const { colors } = useSettings();
+  const desktop = useIsDesktop();
+  const columns = useColumns();
   return (
     <SkeletonGroup>
-      <View style={styles.body}>
-        <View style={{ gap: 8 }}>
-          <Row gap={16}>
-            <View style={{ flex: 1, gap: 8 }}>
-              <Skeleton width="60%" height={36} />
-              <Skeleton width="75%" height={36} />
-            </View>
-            <Skeleton width={80} height={80} r={40} />
-          </Row>
+      <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
+        <View style={[styles.hero, desktop && styles.heroDesktop]}>
+          <View style={{ height: 73 }} />
+        </View>
+        <View style={[styles.body, { backgroundColor: colors.bg }]}>
+          <View style={[styles.photo, { borderColor: colors.bg, backgroundColor: colors.bg }]}>
+            <Skeleton width={PHOTO} height={PHOTO} r={PHOTO / 2} />
+          </View>
+          <View style={[styles.name, { gap: 8 }]}>
+            <Skeleton width="80%" height={48} />
+            <Skeleton width="90%" height={48} />
+          </View>
           <Row gap={8}>
             <Skeleton width={26} height={26} r={13} />
             <Skeleton width="55%" />
           </Row>
-        </View>
-        <View style={{ gap: 8 }}>
-          <Skeleton width="45%" height={20} />
-          <View style={[styles.lines, { borderColor: colors.border, justifyContent: 'space-around', paddingVertical: 16 }]}>
-            <Skeleton width={56} height={32} />
-            <Skeleton width={56} height={32} />
-            <Skeleton width={56} height={32} />
+          <View style={{ gap: 32, paddingTop: 16 }}>
+            <Skeleton width="50%" />
+            <Skeleton width="40%" />
           </View>
-        </View>
-        <View style={{ gap: 32, paddingTop: 16 }}>
-          <Skeleton width="50%" />
-          <Skeleton width="40%" />
         </View>
       </View>
     </SkeletonGroup>
@@ -320,23 +327,35 @@ export function ProfileLoading() {
 const SIDE_W = 460;
 /** okraj obsahu na telefonu */
 const SIDE_PAD = 16;
+/** barva hlavičky s rekordy, stejná ve světlém i tmavém režimu */
+export const PROFILE_FILL = FLAG.blue;
+/** průměr fotky, okraj kolem ní a zaoblení bílé plochy */
+const PHOTO = 112;
+const RING = 6;
+const CORNER = 30;
 
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: SIDE_PAD, paddingTop: 16, paddingBottom: 16, gap: 16 },
-  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
-  heading: { fontFamily: FONTS.semi, fontSize: 15 },
-  lines: { flexDirection: 'row', borderTopWidth: 3, borderBottomWidth: 3 },
-  vsep: { width: StyleSheet.hairlineWidth, marginVertical: 8 },
-  liftValue: {
-    fontFamily: FONTS.black,
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -1.2,
-    fontVariant: ['tabular-nums'],
-    transform: ITALIC,
+  hero: { backgroundColor: PROFILE_FILL, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 38 + CORNER },
+  heroDesktop: { paddingTop: 24, borderTopLeftRadius: CORNER, borderTopRightRadius: CORNER },
+  above: { position: 'absolute', left: 0, right: 0, bottom: '100%', height: 1000, backgroundColor: PROFILE_FILL },
+  lifts: { flexDirection: 'row', justifyContent: 'space-between', maxWidth: 400 },
+  twoLifts: { justifyContent: 'flex-start', gap: 36 },
+  body: {
+    marginTop: -CORNER,
+    borderTopLeftRadius: CORNER,
+    borderTopRightRadius: CORNER,
+    paddingHorizontal: SIDE_PAD,
+    paddingTop: 26,
+    paddingBottom: 16,
+    gap: 16,
   },
+  photo: { position: 'absolute', top: -26, right: 16, borderWidth: RING, borderRadius: PHOTO / 2 + RING, zIndex: 1 },
+  // jméno vedle fotky; řádek s klubem začíná až pod ní
+  name: { marginRight: PHOTO + RING * 2 + 8, minHeight: PHOTO + RING * 2 - 48 },
+  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
+  liftValue: { fontFamily: FONTS.black, fontVariant: ['tabular-nums'], transform: ITALIC },
   gridHeader: {
     justifyContent: 'space-between',
     paddingHorizontal: SIDE_PAD,
