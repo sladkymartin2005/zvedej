@@ -250,7 +250,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Who can see my profile',
-        a: 'Settings → Privacy: whether your profile shows up in search. Only you see your bodyweight and Sinclair. To show them to others go to Profile → Edit profile → Show Sinclair and bodyweight to others. Profiles of minors are hidden automatically.',
+        a: 'Settings → Privacy: whether your profile shows up in search. Only you see your bodyweight and Sinclair. To show them to others go to Profile → Edit profile → Show Sinclair and bodyweight to others. To hide your age and weight category, turn off Show category to others in the same place. Profiles of minors are hidden automatically.',
       },
       {
         q: 'Changing your password or e-mail',

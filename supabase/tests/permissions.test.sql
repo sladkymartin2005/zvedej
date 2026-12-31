@@ -7,7 +7,7 @@ select t.user('a', '1990-01-01'), t.user('b', '1991-01-01'), t.user('c', '1992-0
        t.user('host', null, true);
 update public.profiles set is_admin = true where id = t.id('spravce');
 insert into public.user_training (user_id, data) values
-  (t.id('a'), '{"maxes":{"snatch":90},"logs":[],"meets":[{"id":"m1","name":"Tajný závod","bodyweight":81.2}]}'),
+  (t.id('a'), '{"maxes":{"snatch":90},"logs":[],"meets":[{"id":"m1","name":"Tajný závod","bodyweight":81.2,"weightCategory":"85"}]}'),
   (t.id('teen'), '{"maxes":{},"logs":[],"meets":[{"id":"m1","name":"Tajný závod"}]}');
 insert into public.monthly_challenges (month, title_cs) values (public.current_challenge_month(), 'Testovací téma') on conflict do nothing;
 
@@ -81,6 +81,33 @@ select t.denied('žádost nepřepíšu na přátelství s někým jiným',
 select t.allowed('žádost přijmu', $$update public.friendships set status = 'accepted' where requester_id = t.id('b') and addressee_id = t.id('a')$$);
 select t.login('b');
 select t.eq('přítel vidí závody bez tělesné hmotnosti', $$select (public.friend_meets(t.id('a')) -> 0 ->> 'name') || coalesce(public.friend_meets(t.id('a')) -> 0 ->> 'bodyweight', '')$$, 'Tajný závod');
+
+-- ---------------------------------------------------------------- skrytá kategorie
+select t.eq('přítel vidí kategorii u závodu, když ji člověk ukazuje', $$select public.friend_meets(t.id('a')) -> 0 ->> 'weightCategory'$$, '85');
+select t.login('a');
+select t.allowed('kategorii uložím i do soukromé části',
+  $$insert into public.profile_private (user_id, bodyweight, birth_year, age_group, weight_category) values (t.id('a'), 81.5, 1990, 'M35', '85')
+    on conflict (user_id) do update set user_id = excluded.user_id, bodyweight = excluded.bodyweight, birth_year = excluded.birth_year,
+      age_group = excluded.age_group, weight_category = excluded.weight_category$$);
+select t.allowed('kategorii ukážu',
+  $$update public.profiles set birth_year = 1990, age_group = 'M35', weight_category = '85', show_category = true where id = t.id('a')$$);
+select t.login('b');
+select t.eq('ukázanou kategorii vidí ostatní', $$select concat_ws(',', birth_year, age_group, weight_category) from public.profiles where id = t.id('a')$$, '1990,M35,85');
+select t.login('a');
+select t.allowed('kategorii skryju (upsert z aplikace)',
+  $$insert into public.profiles (id, birth_year, age_group, weight_category, show_category) values (t.id('a'), 1990, 'M35', '85', false)
+    on conflict (id) do update set id = excluded.id, birth_year = excluded.birth_year, age_group = excluded.age_group,
+      weight_category = excluded.weight_category, show_category = excluded.show_category$$);
+select t.eq('svou skrytou kategorii dál vidím', $$select concat_ws(',', birth_year, age_group, weight_category) from public.profile_private$$, '1990,M35,85');
+select t.login('b');
+select t.eq('skrytou kategorii ani ročník ostatní nezjistí', $$select concat_ws(',', birth_year, age_group, weight_category) from public.profiles where id = t.id('a')$$, '');
+select t.eq('přítel nevidí skrytou kategorii ani u závodu', $$select coalesce(public.friend_meets(t.id('a')) -> 0 ->> 'weightCategory', '')$$, '');
+select t.login('a');
+select t.allowed('starší aplikace skrytou kategorii neprozradí', $$update public.profiles set weight_category = '85' where id = t.id('a')$$);
+select t.eq('po zápisu je kategorie pořád skrytá', $$select coalesce(weight_category, '') from public.profiles where id = t.id('a')$$, '');
+select t.logout();
+update public.profiles set show_category = true where id = t.id('a');
+select t.login('b');
 
 -- ---------------------------------------------------------------- skrytý profil
 select t.logout();

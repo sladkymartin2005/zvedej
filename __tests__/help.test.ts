@@ -76,6 +76,7 @@ describe('Návod', () => {
     'tab.profile',
     'pr.edit',
     'pr.showBodyweight',
+    'pr.showCategory',
     'soc.deleteMessage',
     'ch.editCaption',
     'meet.title',

@@ -45,7 +45,7 @@ const videoStart = randomStart();
 const REEL_COLS = `id,user_id,month,video_url,thumbnail_url,caption,likes_count,created_at,author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`;
 // is_admin, banned_at a ban_reason databáze ostatním nevydá (audit N-03) – vybíráme proto sloupce výslovně
 const PROFILE_COLS =
-  'id, first_name, last_name, avatar_url, avatar_color, motto, club_id, gender, birth_year, age_group, weight_category, pr_snatch, pr_clean_jerk, bodyweight, show_bodyweight, show_activity, is_public, is_coach, created_at';
+  'id, first_name, last_name, avatar_url, avatar_color, motto, club_id, gender, birth_year, age_group, weight_category, pr_snatch, pr_clean_jerk, bodyweight, show_bodyweight, show_category, show_activity, is_public, is_coach, created_at';
 
 function mapProfile(r: Row): Profile {
   return {
@@ -64,6 +64,7 @@ function mapProfile(r: Row): Profile {
     prCleanJerk: r.pr_clean_jerk === null || r.pr_clean_jerk === undefined ? null : Number(r.pr_clean_jerk),
     bodyweight: r.bodyweight === null || r.bodyweight === undefined ? null : Number(r.bodyweight),
     showBodyweight: !!r.show_bodyweight,
+    showCategory: r.show_category ?? true,
     showActivity: r.show_activity ?? true,
     isPublic: r.is_public ?? true,
     isAdmin: false,
@@ -87,6 +88,7 @@ function profileToRow(p: Partial<Profile>): Row {
     ['prSnatch', 'pr_snatch'],
     ['prCleanJerk', 'pr_clean_jerk'],
     ['showBodyweight', 'show_bodyweight'],
+    ['showCategory', 'show_category'],
     ['showActivity', 'show_activity'],
     ['isCoach', 'is_coach'],
     ['isPublic', 'is_public'],
@@ -520,6 +522,12 @@ export function createSupabaseBackend(): Backend {
         if (e) throw e;
         p.bodyweight = priv?.bodyweight === null || priv?.bodyweight === undefined ? null : Number(priv.bodyweight);
         if (priv) {
+          // skrytou kategorii databáze v profilu nedrží, vlastník ji má v soukromé části
+          if (!p.showCategory) {
+            p.birthYear = priv.birth_year ?? null;
+            p.ageGroup = priv.age_group ?? null;
+            p.weightCategory = priv.weight_category ?? null;
+          }
           const bd = priv.birth_date as string | null;
           const age = bd ? ageOn(bd, new Date()) : p.birthYear ? new Date().getFullYear() - p.birthYear : null;
           p.isMinor = age !== null && age < 18;
@@ -529,8 +537,14 @@ export function createSupabaseBackend(): Backend {
       return p;
     },
     async updateProfile(id, patch) {
-      if ('bodyweight' in patch) {
-        const { error: e } = await sb.from('profile_private').upsert({ user_id: id, bodyweight: patch.bodyweight ?? null });
+      // hmotnost a kategorie i do soukromé části: do profilu je databáze pustí, jen když je člověk ukazuje
+      const priv: Row = {};
+      if ('bodyweight' in patch) priv.bodyweight = patch.bodyweight ?? null;
+      if ('birthYear' in patch) priv.birth_year = patch.birthYear ?? null;
+      if ('ageGroup' in patch) priv.age_group = patch.ageGroup ?? null;
+      if ('weightCategory' in patch) priv.weight_category = patch.weightCategory ?? null;
+      if (Object.keys(priv).length) {
+        const { error: e } = await sb.from('profile_private').upsert({ user_id: id, ...priv });
         if (e) throw e;
       }
       const { error } = await sb.from('profiles').upsert({ id, ...profileToRow(patch) });

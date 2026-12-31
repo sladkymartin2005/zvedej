@@ -204,6 +204,7 @@ function demoProfile(p: Partial<Profile> & { id: string }): Profile {
     prCleanJerk: null,
     bodyweight: null,
     showBodyweight: false,
+    showCategory: true,
     isPublic: true,
     createdAt: new Date().toISOString(),
     ...p,
@@ -432,10 +433,15 @@ export function createDemoBackend(): Backend {
       };
     });
   }
-  /** Cizí profil: hmotnost jen se souhlasem (jako v databázi) */
+  /** Cizí profil: hmotnost a kategorie jen se souhlasem (jako v databázi) */
+  const shown = (p: Profile): Profile => ({
+    ...p,
+    ...(p.showBodyweight ? null : { bodyweight: null }),
+    ...(p.showCategory === false ? { birthYear: null, ageGroup: null, weightCategory: null } : null),
+  });
   async function publicView(p: Profile): Promise<Profile> {
     const me = (await session())?.userId;
-    return p.id === me || p.showBodyweight ? p : { ...p, bodyweight: null };
+    return p.id === me ? p : shown(p);
   }
   async function blockedIds(me: string) {
     return get<string[]>(K.blocks(me), []);
@@ -695,7 +701,7 @@ export function createDemoBackend(): Backend {
         .filter((u) => (clubId ? u.clubId === clubId : true))
         .filter((u) => !nq || normalize(`${u.firstName} ${u.lastName}`).includes(nq))
         .sort((a, b) => a.lastName.localeCompare(b.lastName, 'cs'))
-        .map((u) => (u.showBodyweight ? u : { ...u, bodyweight: null }));
+        .map(shown);
     },
     async clubMemberCounts() {
       const out: Record<number, number> = {};
@@ -813,7 +819,11 @@ export function createDemoBackend(): Backend {
       if ((await backend.friendStatus(userId)) !== 'friends') return null;
       const p = (await users()).find((u) => u.id === userId);
       const meets = (await get<TrainingData | null>(K.training(userId), null))?.meets ?? (p ? fakeMeets(p) : []);
-      return meets.map(({ note: _, ...m }) => ({ ...m, bodyweight: p?.showBodyweight ? m.bodyweight : null }));
+      return meets.map(({ note: _, ...m }) => ({
+        ...m,
+        bodyweight: p?.showBodyweight ? m.bodyweight : null,
+        weightCategory: p?.showCategory === false ? null : m.weightCategory,
+      }));
     },
     async sendFriendRequest(userId) {
       const me = (await session())?.userId;
