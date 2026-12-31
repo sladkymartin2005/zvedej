@@ -45,7 +45,7 @@ describe('Konec plánu', () => {
       Math.max(...p.days[i].exercises.flatMap((e) => e.schemes.map((s) => schemeAt(s, p, w).pct ?? 0)));
     const lifts = p.days.flatMap((d) => d.exercises.filter((e) => ['snatch', 'clean_jerk'].includes(e.exerciseId)).flatMap((e) => e.schemes));
     for (let w = 1; w <= 6; w++) for (const s of lifts) expect(schemeAt(s, p, w).pct!).toBeLessThan(100);
-    for (const w of [6, 9]) [84, 75, 60].forEach((max, i) => expect(top(w, i)).toBeLessThanOrEqual(max));
+    for (const w of [6, 9]) p.days.forEach((_, i) => expect(top(w, i)).toBeLessThanOrEqual(60));
   });
 });
 

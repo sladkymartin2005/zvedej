@@ -6,7 +6,7 @@ import { WARMUP_DRILLS } from '../src/data/warmupDrills';
 import { parseISODate, weekdayMon0 } from '../src/lib/date';
 import type { TrainingPlan } from '../src/lib/types';
 import { asksMaxes, buildTailored, dayLimit, startFor, suggestWeak, type TailorAnswers, type TailorGoal } from '../src/lib/tailor';
-import { continuedPlan, EMPTY_TRAINING, newPlan, schemeAt, workoutFromDay } from '../src/lib/training';
+import { continuedPlan, EMPTY_TRAINING, newPlan, schemeAt, dayForDate, workoutFromDay } from '../src/lib/training';
 
 const monday = new Date('2026-11-02T12:00:00');
 const maxes = { snatch: 80, clean_jerk: 100, back_squat: 140, front_squat: 120 };
@@ -290,6 +290,34 @@ describe('Trénink na míru', () => {
     for (let n = 1; n <= 8; n++) {
       expect(build({ goal: 'competition', level: 'pro', weeksToMeet: n }).weekPcts[0]).toBeLessThanOrEqual(86);
     }
+  });
+  test('týden závodu: jen technika do 60 %, naposled ve čtvrtek a aspoň dva dny před závodem', () => {
+    for (const weekdays of [[0, 2, 4], [1, 3, 5], [4, 5, 6], [0, 1, 2, 3, 4]])
+      for (const load of ['kg', 'rpe', 'none'] as const)
+        for (const [meetDate, limit] of [['2026-12-19', 3], ['2026-12-20', 3], ['2026-12-18', 2], [undefined, 3]] as const) {
+          const { plan } = build({ goal: 'competition', weeksToMeet: 5, weekdays, load, meetDate });
+          expect(plan.note).not.toContain('poslední dva dny');
+          expect(plan.lastDays!.length).toBeGreaterThan(0);
+          for (const d of plan.lastDays!) {
+            expect(d.weekdays[0]).toBeLessThanOrEqual(limit);
+            expect(d.exercises.map((e) => e.exerciseId)).toEqual(['snatch', 'clean_jerk']);
+            for (const s of d.exercises.flatMap((e) => e.schemes)) {
+              expect(s.load.type).toBe({ kg: 'percent', rpe: 'rpe', none: 'none' }[load]);
+              if (s.load.type === 'percent') expect(s.load.value).toBeLessThanOrEqual(60);
+              if (s.load.type === 'rpe') expect(s.load.value).toBeLessThanOrEqual(6);
+            }
+          }
+        }
+    expect(build({ goal: 'competition', weeksToMeet: 5, meetDate: '2026-12-15' }).plan.lastDays).toEqual([]);
+    expect(build({ goal: 'total' }).plan.lastDays).toBeUndefined();
+  });
+  test('v týdnu závodu platí jeho tréninky, po závodě už žádné', () => {
+    const p = newPlan({ ...build({ goal: 'competition', weeksToMeet: 5, weekdays: [0, 2, 4] }).plan, startDate: '2026-11-02', status: 'active' });
+    const at = (iso: string) => dayForDate(p, parseISODate(iso));
+    expect(at('2026-12-04')?.id).toBe(p.days[2].id);
+    expect(at('2026-12-07')?.id).toBe(p.lastDays![0].id);
+    expect(at('2026-12-11')).toBeNull();
+    expect(at('2026-12-14')).toBeNull();
   });
   test('příprava na závod končí v týdnu závodu', () => {
     expect(build({ goal: 'competition', weeksToMeet: 5 }).plan.weeks).toBe(6);

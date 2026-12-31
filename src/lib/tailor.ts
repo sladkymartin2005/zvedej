@@ -8,7 +8,7 @@ import {
   liftCap,
   type LoadKey,
   MEET,
-  MEET_WEEK_CAP,
+  MEET_WEEK_MAX,
   meetPeak,
   type Pause,
   type Week,
@@ -16,7 +16,7 @@ import {
 import { ALL_NOTES, type NoteId } from '../data/planNotes';
 import { fullProblemName, getProblem, type Problem, problemText } from '../data/problems';
 import { drillName, WARMUP_DRILLS } from '../data/warmupDrills';
-import { addDays, nextMonday, startOfWeek, toISODate, weekdayMon0 } from './date';
+import { addDays, nextMonday, parseISODate, startOfWeek, toISODate, weekdayMon0 } from './date';
 import type { Lang } from './i18n';
 import { uid } from './id';
 import type { Gender, LoadSpec, PlanDay, Routine, SchemeWeek, TrainingPlan } from './types';
@@ -72,7 +72,7 @@ export interface Reason {
 }
 
 export interface TailoredPlan {
-  plan: Pick<TrainingPlan, 'name' | 'days' | 'weeks' | 'weeklyIncrementPct' | 'lastWeekMaxPct' | 'lastWeekSets' | 'note' | 'block'>;
+  plan: Pick<TrainingPlan, 'name' | 'days' | 'lastDays' | 'weeks' | 'weeklyIncrementPct' | 'lastWeekMaxPct' | 'note' | 'block'>;
   /** odhad délky jednotlivých tréninků i s rozcvičením */
   minutes: number[];
   startDate: string;
@@ -143,6 +143,8 @@ interface Slot {
   hint: Hint;
   /** co má přednost, když se všechno nevejde do času (menší = důležitější) */
   prio: number;
+  /** člověk si o něj řekl: do krátkého tréninku se vejde i za cenu kratších ostatních cviků */
+  must?: boolean;
   /** patří úplně na začátek (nácvik polohy před zdvihem) */
   first?: boolean;
   /** procenta z jiného maxima, než má cvik běžně */
@@ -560,13 +562,23 @@ function addExtras(days: Slot[][], problems: Problem[], a: TailorAnswers): Slot[
 }
 
 /** které poznámky u tohohle zaměření něco mění */
-export function notesFor(goal: TailorGoal, level: TailorLevel, pause?: Pause): NoteId[] {
+export function notesFor(goal: TailorGoal, level: TailorLevel, pause?: Pause, load?: TailorAnswers['load']): NoteId[] {
   const words = byWords({ goal, level, pause });
+  // bez předepsaných vah není co snižovat
+  const weights = !words && load !== 'none';
+  const basics = goal === 'basics';
   return ALL_NOTES.map((n) => n.id).filter((id) => {
     // bez procent a s lehkou vahou není co omezovat, před závodem jsou jedničky podstata přípravy
     if (id === 'no_heavy') return !words && goal !== 'competition';
     if (id === 'no_drop') return !words && goal !== 'competition';
     if (id === 'no_deadlift') return goal !== 'casual';
+    if (id === 'lighter') return weights && goal !== 'competition';
+    if (id === 'alone') return weights;
+    // na závodech se zvedá do hlubokého dřepu a základy se bez něj nenaučíš
+    if (id === 'only_power') return !basics && goal !== 'competition';
+    if (id === 'no_front_squat' || id === 'have_blocks' || id === 'have_dumbbells' || id === 'more_sets' || id === 'more_bench') return !basics;
+    // na začátek jsou moc těžké
+    if (id === 'have_ghd' || id === 'have_wheel') return level !== 'new' && !basics && !(goal === 'comeback' && pause === 'long');
     if (id === 'other_sport') return goal !== 'power' && goal !== 'basics';
     return true;
   });
@@ -575,7 +587,48 @@ export function notesFor(goal: TailorGoal, level: TailorLevel, pause?: Pause): N
 const FROM_FLOOR: [string, string, string] = ['Činku si přemísti ze země', 'Clean the bar from the floor first', 'Činku si premiestni zo zeme'];
 const SNATCH_UP: [string, string, string] = ['Činku si vytrhni ze země', 'Snatch the bar from the floor first', 'Činku si vytrhni zo zeme'];
 
-/** Upraví cviky jednoho tréninku podle poznámek. Zástupný cvik převezme místo i důležitost toho původního. */
+const POWER_NOTE: [string, string, string] = ['Výraz dělej do polodřepu', 'Jerk in the power position', 'Výraz rob do polodrepu'];
+
+/** cviky navíc za „Čeho chci víc“ a za kladku */
+const EXTRA_FOR: Partial<Record<NoteId, Pick<Slot, 'id' | 'sets'> & Partial<Slot>>> = {
+  more_glutes: { id: 'hip_thrust', sets: [[3, 10, 0]] },
+  more_back: { id: 'row', sets: [[3, 8, 0]] },
+  more_shoulders: { id: 'strict_press', kind: 'pull', load: 'press', rpe: 7, sets: [[3, 6, 0]] },
+  more_core: { id: 'core', sets: [[3, 15, 0]] },
+  more_grip: { id: 'farmer_walk', sets: [[3, 30, 0]], note: ['Opakování jsou kroky', 'Reps are steps', 'Opakovania sú kroky'] },
+  more_calves: { id: 'calf_raise', sets: [[3, 15, 0]] },
+  more_jumps: { id: 'box_jump', sets: [[4, 4, 0]] },
+  more_bench: { id: 'bench_press', kind: 'pull', load: 'press', rpe: 7, sets: [[3, 6, 0]] },
+  have_cable: { id: 'face_pull', sets: [[3, 15, 0]] },
+};
+/** čím může cvik navíc v plánu být po dalších úpravách */
+const EXTRA_AS: Record<string, string[]> = { row: ['row', 'db_row'], strict_press: ['strict_press', 'db_press'], core: ['core', 'ab_wheel'] };
+
+/**
+ * Rozdělí cviky navíc do týdne: každý nejvýš dvakrát, na den dva (víc, jen když by se jinak některý nedostal na řadu).
+ * Jdou hned za dřep, takže ho z tréninku nevytlačí, a první z nich se vejde i do krátkého tréninku.
+ */
+function addWanted(days: Slot[][], notes: NoteId[]): Slot[][] {
+  const wanted = notes.flatMap((n) => EXTRA_FOR[n] ?? []);
+  const out = days.map((d) => [...d]);
+  const got = days.map(() => 0);
+  let at = 0;
+  for (const round of [0, 1])
+    for (const x of wanted) {
+      const i = at++ % days.length;
+      if (round && (got[i] >= 2 || days.length < 2)) continue;
+      const main = Math.max(1.9, ...out[i].filter((s) => s.kind === 'squat' && !s.first).map((s) => s.prio));
+      const prio = main + 0.05 * (got[i] + 1);
+      const must = !got[i];
+      got[i]++;
+      const had = out[i].findIndex((s) => s.id === x.id);
+      if (had < 0) out[i].push({ kind: 'acc', load: 'none', rpe: 0, hint: 'light', prio, must, ...x });
+      else out[i][had] = { ...firstSets(out[i][had], out[i][had].sets[0][0] + 1), prio: Math.min(out[i][had].prio, prio), must };
+    }
+  return out;
+}
+
+/** Upraví cviky jednoho tréninku podle poznámek. Pořadí úprav je důležité: co se nesmí, má poslední slovo. Zástupný cvik převezme místo i důležitost toho původního. */
 function applyNotes(slots: Slot[], notes: NoteId[]): Slot[] {
   const has = (id: NoteId) => notes.includes(id);
   const swap = (s: Slot, id: string, x: Partial<Slot> = {}): Slot => ({ ...s, note: undefined, ...x, id });
@@ -601,29 +654,71 @@ function applyNotes(slots: Slot[], notes: NoteId[]): Slot[] {
     if (s.id === 'good_morning') return acc(s, 'rdl', 8);
     return s;
   };
+  /** co jde i s lehčí činkou */
+  const lightPlates = (s: Slot): Slot => {
+    if (s.id === 'snatch_deadlift') return swap(s, 'snatch_high_pull', { load: 'hp' });
+    if (s.id === 'clean_deadlift' || s.id === 'deadlift') return swap(s, 'clean_high_pull', { load: 'hp', sets: [[s.sets[0][0], 3, 0]] });
+    if (s.id === 'back_squat') return swap(s, 'pause_squat', { load: 'sq3', sets: [[s.sets[0][0], 3, -7]] });
+    return s;
+  };
+  /** do polodřepu se zvedne asi 88 % maxima, proto lehčí činka */
+  const powerOnly = (s: Slot): Slot => {
+    const light = { max: Math.min(82, s.max ?? 100), sets: s.sets.map(([n, r, d]) => [n, r, d - 8] as [number, number, number]) };
+    if (['snatch', 'hang_snatch', 'knee_snatch'].includes(s.id)) return swap(s, 'power_snatch', light);
+    if (['clean', 'hang_clean', 'knee_clean'].includes(s.id)) return swap(s, 'power_clean', light);
+    if (s.id === 'clean_jerk') return swap(s, 'power_clean_jerk', light);
+    if (s.id === 'snatch_balance' || s.id === 'overhead_squat') return swap(s, 'muscle_snatch', { max: 55, first: undefined });
+    return s;
+  };
   let list = slots.map((s) => {
     let x = s;
     if (has('no_box')) {
-      if (x.id === 'box_jump') x = acc(x, 'lunges', 8);
       if (x.id === 'box_squat') x = swap(x, 'pause_squat');
       if (x.id === 'step_up') x = acc(x, 'bulgarian', 8);
     }
-    if (has('no_bar') && x.id === 'pullups') x = acc(x, 'row', 8);
+    if ((has('no_box') || has('no_jumps')) && x.id === 'box_jump') x = acc(x, 'lunges', 8);
+    if (has('no_lunges') && ['lunges', 'bulgarian', 'step_up'].includes(x.id)) x = acc(x, 'hip_thrust', 10);
+    if ((has('no_bar') || has('no_pullups')) && x.id === 'pullups') x = acc(x, 'row', 8);
+    if (has('few_plates')) x = lightPlates(x);
+    if (has('only_power')) x = powerOnly(x);
+    if (has('have_blocks')) {
+      if (x.id === 'hang_snatch' || x.id === 'knee_snatch') x = swap(x, 'block_snatch');
+      if (x.id === 'hang_clean' || x.id === 'knee_clean') x = swap(x, 'block_clean');
+    }
+    if (has('no_front_squat') && x.id === 'front_squat') x = swap(x, 'back_squat');
     if (has('no_deadlift') && /deadlift$/.test(x.id)) x = acc(x, 'back_ext', 12);
     if (has('no_heavy') && (x.load === 'heavySnatch' || x.load === 'heavyCj'))
       x = { ...x, load: 'lift', sets: [[x.sets.reduce((n, [k]) => n + k, 0), 2, 0]] };
     if (has('no_heavy') && x.kind === 'lift') x = { ...x, max: Math.min(80, x.max ?? 100) };
     if (has('no_drop') && (x.kind === 'lift' || x.load === 'hp')) x = { ...x, max: Math.min(70, x.max ?? 100) };
-    if (x.kind === 'squat' && (has('more_squat') || has('other_sport')))
-      x = firstSets(x, Math.max(2, x.sets[0][0] + (has('more_squat') ? 1 : -1)));
-    return has('no_rack') ? rackless(x) : x;
+    const squat = x.kind === 'squat';
+    const change =
+      (squat && has('more_squat') ? 1 : 0) -
+      (squat && has('other_sport') ? 1 : 0) -
+      (has('physical_job') && (squat || ['dl', 'hp'].includes(x.load)) ? 1 : 0) +
+      (has('more_sets') && x.kind === 'lift' && x.prio < 2 ? 1 : 0);
+    if (change) x = firstSets(x, Math.max(Math.min(2, x.sets[0][0]), x.sets[0][0] + change));
+    if (has('no_rack')) x = rackless(x);
+    if (squat && has('alone')) x = { ...x, max: Math.min(80, x.max ?? 100) };
+    if (has('no_split')) {
+      if (x.id === 'split_jerk') x = { ...x, id: 'power_jerk' };
+      if (x.id === 'clean_jerk' || x.id === 'jerk_rack') x = { ...x, note: x.note ?? POWER_NOTE };
+    }
+    if (has('have_ghd') && x.id === 'back_ext') x = acc(x, 'glute_ham', 6);
+    if (has('no_backext') && x.id === 'back_ext') x = has('no_rack') ? (has('no_deadlift') ? acc(x, 'hip_thrust', 10) : acc(x, 'rdl', 8)) : acc(x, 'good_morning', 8);
+    if (has('have_wheel') && x.id === 'core') x = swap(x, 'ab_wheel', { sets: [[x.sets[0][0], 8, 0]] });
+    if (has('have_dumbbells') && x.id === 'row') x = swap(x, 'db_row');
+    if (has('have_dumbbells') && x.id === 'strict_press') x = acc(x, 'db_press', 8);
+    const lower = (has('lighter') ? 5 : 0) + (has('tired') ? 3 : 0);
+    return lower && x.load !== 'none' ? { ...x, rpe: x.rpe - lower / 10, sets: x.sets.map(([n, r, d]) => [n, r, d - lower] as [number, number, number]) } : x;
   });
   // náhrada se může potkat s cvikem, který v tréninku už je
   list = list.filter((s, i) => list.findIndex((x) => x.id === s.id) === i);
   // bez stojanů jsou dřepy lehčí, sílu nohou doplní cvik na jednu nohu
-  const single = list.some((s) => s.id === 'lunges' || s.id === 'bulgarian');
+  const leg = has('no_lunges') ? 'hip_thrust' : 'bulgarian';
+  const single = list.some((s) => s.id === 'lunges' || s.id === leg);
   if (has('no_rack') && !single && slots.some((s) => s.kind === 'squat'))
-    list.push({ id: 'bulgarian', kind: 'acc', load: 'none', sets: [[3, 8, 0]], rpe: 0, hint: 'light', prio: 2.2 });
+    list.push({ id: leg, kind: 'acc', load: 'none', sets: [[3, 8, 0]], rpe: 0, hint: 'light', prio: 2.2 });
   return list;
 }
 
@@ -647,8 +742,9 @@ const firstSets = (s: Slot, n: number): Slot => ({ ...s, sets: s.sets.map(([, r,
 const countSets = (s: Slot) => s.sets.reduce((x, [n]) => x + n, 0);
 
 /** Nechá v tréninku to nejdůležitější, co se vejde do času; pořadí je od nejrychlejších cviků po doplňky. */
-function fit(slots: Slot[], minutes: SessionMinutes, volume: number, words: boolean, most = 99) {
-  const budget = minutes - WARMUP[minutes];
+function fit(slots: Slot[], minutes: SessionMinutes, volume: number, words: boolean, { most = 99, rest = 1, warmup = 0 } = {}) {
+  const warm = WARMUP[minutes] + warmup;
+  const budget = (minutes - warm) / rest;
   let out: Slot[] = [];
   const fits = (list: Slot[]) => timeOf(list, words) <= budget;
   for (const s of [...slots].sort((x, y) => x.prio - y.prio)) {
@@ -657,7 +753,7 @@ function fit(slots: Slot[], minutes: SessionMinutes, volume: number, words: bool
       out.push(s);
       continue;
     }
-    if (s.prio > 2) continue;
+    if (s.prio > 2 && !s.must) continue;
     // důležitý cvik se radši zkrátí, a když to nestačí, zkrátí se i ty před ním
     let list = [...out, s];
     for (let guard = 0; guard < 40 && !fits(list); guard++) {
@@ -678,7 +774,7 @@ function fit(slots: Slot[], minutes: SessionMinutes, volume: number, words: bool
     .map((s, i) => ({ s, i }))
     .sort((x, y) => orderOf(x.s) - orderOf(y.s) || x.i - y.i)
     .map(({ s }) => s);
-  return { slots: list, minutes: Math.min(minutes, Math.round((timeOf(list, words) + WARMUP[minutes]) / 5) * 5) };
+  return { slots: list, minutes: Math.min(minutes, Math.round((timeOf(list, words) * rest + warm) / 5) * 5) };
 }
 
 /** Procenta a opakování jednoho předpisu v daném týdnu. */
@@ -867,9 +963,9 @@ function planNote(a: TailorAnswers, l: Lang) {
     parts.push(
       say(
         l,
-        'V týdnu závodu poslední dva dny před startem odpočívej a tréninky, které na ně vyjdou, vynech. Když ti dvě jedničky po sobě nevyjdou, ten den s těžkými pokusy skonči.',
-        'In competition week rest for the last two days before the meet and skip any sessions that fall on them. If you miss two singles in a row, stop the heavy attempts for that day.',
-        'V týždni pretekov posledné dva dni pred štartom oddychuj a tréningy, ktoré na ne vyjdú, vynechaj. Keď ti dva jednotlivé pokusy po sebe nevyjdú, ten deň s ťažkými pokusmi skonči.',
+        'Když ti dvě jedničky po sobě nevyjdou, ten den s těžkými pokusy skonči.',
+        'If you miss two singles in a row, stop the heavy attempts for that day.',
+        'Keď ti dva jednotlivé pokusy po sebe nevyjdú, ten deň s ťažkými pokusmi skonči.',
       ),
     );
   if (a.age < 18)
@@ -991,14 +1087,14 @@ function goalReason(a: TailorAnswers, l: Lang): string {
         ? learn
         : say(
             l,
-            'Váhy rostou až k nácviku závodních pokusů. V týdnu závodu plán výrazně ubere.',
-            'Weights build up to practising competition attempts. In competition week the plan backs off.',
-            'Váhy rastú až k nácviku pretekových pokusov. V týždni pretekov plán výrazne uberie.',
+            'Váhy rostou až k nácviku závodních pokusů. V týdnu závodu už je jen lehká technika.',
+            'Weights build up to practising competition attempts. Competition week is light technique only.',
+            'Váhy rastú až k nácviku pretekových pokusov. V týždni pretekov už je len ľahká technika.',
           );
   }
 }
 
-function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words: boolean; loose: boolean; problems: { p: Problem; ex: string[] }[]; notes: { id: NoteId; changed: boolean }[] }): Reason[] {
+function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words: boolean; loose: boolean; problems: { p: Problem; ex: string[] }[]; notes: { id: NoteId; effect: 'done' | 'same' | 'time' }[] }): Reason[] {
   const r: Reason[] = [];
   const add = (icon: ReasonIcon, title: string, text: string) => r.push({ icon, title, text });
 
@@ -1032,14 +1128,16 @@ function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words:
     add('fitness', fullProblemName(p, l), parts.filter(Boolean).join(' '));
   }
 
-  for (const { id, changed } of x.notes) {
+  for (const { id, effect } of x.notes) {
     const n = ALL_NOTES.find((y) => y.id === id)!;
     add(
       'options',
       say(l, ...n.name),
-      changed
+      effect === 'done'
         ? say(l, ...n.done)
-        : say(l, 'Tenhle plán to nemění, vyhovuje ti už tak.', 'This plan already fits, so nothing had to change.', 'Tento plán to nemení, vyhovuje ti už tak.'),
+        : effect === 'time'
+          ? say(l, 'Do tréninku se to už nevešlo. Pomůže víc času nebo míň zaškrtnutých věcí.', 'It didn’t fit into the session. More time or fewer picks would help.', 'Do tréningu sa to už nezmestilo. Pomôže viac času alebo menej zaškrtnutých vecí.')
+          : say(l, 'Tenhle plán to nemění, vyhovuje ti už tak.', 'This plan already fits, so nothing had to change.', 'Tento plán to nemení, vyhovuje ti už tak.'),
     );
   }
 
@@ -1138,9 +1236,9 @@ function reasonsFor(a: TailorAnswers, l: Lang, x: { weeks: number | null; words:
           ? a.goal === 'competition'
             ? say(
                 l,
-                ' Směrem k závodu přidávej a v posledním týdnu uber.',
-                ' Go heavier towards the meet and ease off in the last week.',
-                ' Smerom k pretekom pridávaj a v poslednom týždni uber.',
+                ' Směrem k závodu přidávej.',
+                ' Go heavier towards the meet.',
+                ' Smerom k pretekom pridávaj.',
               )
             : say(
               l,
@@ -1235,6 +1333,45 @@ export function buildTailored(answers: TailorAnswers, lang: Lang, now = new Date
   };
 }
 
+/**
+ * Týden závodu: jen technika trhu a nadhozu do 60 % maxima, naposled ve čtvrtek (závodí se většinou v sobotu)
+ * a vždycky aspoň dva dny před závodem. Koho by to nechalo bez tréninku, ten má jeden v poslední možný den.
+ */
+function meetWeekDays(a: TailorAnswers, weekdays: number[], words: boolean, power: boolean, l: Lang): PlanDay[] {
+  const last = Math.min(3, (a.meetDate ? weekdayMon0(parseISODate(a.meetDate)) : 5) - 2);
+  if (last < 0) return [];
+  const fits = weekdays.filter((w) => w <= last).slice(-3);
+  const on = fits.length ? fits : [last];
+  return on.map((w, i) => {
+    const final = i === on.length - 1;
+    const lift = (id: string, max: string, sets: [number, number, number][]) => {
+      const known = !words && (a.load ?? 'kg') === 'kg' && !!a.maxes[max];
+      const plain = words || a.load === 'none';
+      const rows = plain ? ([[sets[0][0] + sets[1][0], sets[1][1], 0]] as typeof sets) : sets;
+      return {
+        id: uid('pe'),
+        exerciseId: id,
+        schemes: rows.map(([n, reps, pct]) => ({
+          id: uid('ss'),
+          sets: n,
+          reps,
+          load: (known ? { type: 'percent', value: pct, of: max } : plain ? { type: 'none' } : { type: 'rpe', value: pct > 55 ? 6 : 5 }) as LoadSpec,
+        })),
+        ...(known ? {} : { note: say(l, 'Lehká a rychlá činka', 'Light and fast bar', 'Ľahká a rýchla činka') }),
+      };
+    };
+    return {
+      id: uid('pd'),
+      name: say(l, 'Technika před závodem', 'Pre-meet technique', 'Technika pred pretekmi'),
+      weekdays: [w],
+      exercises: [
+        lift(power ? 'power_snatch' : 'snatch', 'snatch', final ? [[2, 2, 50], [2, 1, MEET_WEEK_MAX]] : [[2, 2, 50], [3, 2, MEET_WEEK_MAX]]),
+        lift(power ? 'power_clean_jerk' : 'clean_jerk', 'clean_jerk', final ? [[2, 1, 50], [1, 1, MEET_WEEK_MAX]] : [[2, 1, 50], [3, 1, MEET_WEEK_MAX]]),
+      ],
+    };
+  });
+}
+
 function buildBlock(answers: TailorAnswers, lang: Lang, now: Date): TailoredPlan {
   // po víc než roce se začíná znovu po částech, ať byla praxe jakákoli
   const a: TailorAnswers = answers.goal === 'comeback' && answers.pause === 'long' ? { ...answers, level: 'new' } : answers;
@@ -1243,24 +1380,42 @@ function buildBlock(answers: TailorAnswers, lang: Lang, now: Date): TailoredPlan
   const weekdays = [...new Set(a.weekdays)].sort((x, y) => x - y);
   const roles = rolesFor(a, weekdays.length);
   // s prázdnou osou není z čeho ubírat, začátečník ji potřebuje co nejčastěji
-  const allowed = notesFor(a.goal, a.level, a.pause);
+  const allowed = notesFor(a.goal, a.level, a.pause, a.load);
   const notes = (a.notes ?? []).filter((id) => allowed.includes(id));
   const volume =
-    (a.goal === 'basics' ? 1 : ageVolume(a.age) * (a.goal === 'comeback' && words ? 0.7 : 1)) * (notes.includes('less_sets') ? 0.8 : 1);
+    (a.goal === 'basics' ? 1 : ageVolume(a.age) * (a.goal === 'comeback' && words ? 0.7 : 1)) * (notes.includes('less_sets') ? 0.8 : 1) *
+    (notes.includes('tired') ? 0.9 : 1);
   const start = startFor(weekdays, now);
   const later = weekdayMon0(start) === 0 && toISODate(start) !== toISODate(now);
 
   const problems = asksWeak(a.goal) ? a.weak.flatMap((id) => getProblem(id) ?? []) : [];
   const raw = addExtras(roles.slice(0, weekdays.length).map((role) => slotsFor(role, a)), problems, a);
   const compose = (list: NoteId[]) =>
-    raw.map((slots, i) => ({
+    addWanted(raw, list).map((slots, i) => ({
       role: roles[i],
-      ...fit(list.length ? applyNotes(slots, list) : slots, a.minutes, volume, words, list.includes('simple') ? 4 : undefined),
+      ...fit(list.length ? applyNotes(slots, list) : slots, a.minutes, volume, words, {
+        most: list.includes('simple') ? 4 : undefined,
+        rest: list.includes('long_rest') ? 1.2 : 1,
+        warmup: list.includes('long_warmup') ? 10 : 0,
+      }),
     }));
   const days = compose(notes);
-  // o poznámce, která v tomhle plánu nemá co změnit, to řekneme na rovinu
-  const shape = JSON.stringify(days);
-  const applied = notes.map((id) => ({ id, changed: id === 'less_sets' || JSON.stringify(compose(notes.filter((x) => x !== id))) !== shape }));
+  // o poznámce, která v tomhle plánu nemá co změnit nebo se nevešla, to řekneme na rovinu
+  const same = (x: NoteId[], y: NoteId[]) => JSON.stringify(compose(x)) === JSON.stringify(compose(y));
+  const plain = compose(notes.filter((n) => !EXTRA_FOR[n]));
+  const setsOf = (list: typeof days, ids: string[]) => list.flatMap((d) => d.slots).reduce((n, s) => n + (ids.includes(s.id) ? countSets(s) : 0), 0);
+  const effect = (id: NoteId): 'done' | 'same' | 'time' => {
+    const extra = EXTRA_FOR[id];
+    if (extra) {
+      const as = EXTRA_AS[extra.id] ?? [extra.id];
+      return setsOf(days, as) > setsOf(plain, as) ? 'done' : 'time';
+    }
+    if (id === 'less_sets' || id === 'tired' || !same(notes, notes.filter((x) => x !== id))) return 'done';
+    // dvě poznámky mohou chtít totéž, pak platí obě
+    if (!same([id], [])) return 'done';
+    return id === 'more_sets' || id === 'more_squat' ? 'time' : 'same';
+  };
+  const applied = notes.map((id) => ({ id, effect: effect(id) }));
   const warmup = warmupFor(problems, lang);
   const table = words ? [] : weeksFor(a, later);
   const cap = meet ? (a.age < 18 ? 90 : 100) : liftCap(a.age);
@@ -1289,7 +1444,9 @@ function buildBlock(answers: TailorAnswers, lang: Lang, now: Date): TailoredPlan
         schemes: (a.load === 'none' ? mergeSets(s.sets) : s.sets).map(([sets, reps, d]) => {
           const at = table.map((row, wi) => {
             const v = valueAt(row, s.load, reps, d, Math.min(cap, s.max ?? 100));
-            return isMeetWeek(wi) ? { ...v, pct: Math.min(v.pct, MEET_WEEK_CAP[Math.min(i, MEET_WEEK_CAP.length - 1)]) } : v;
+            // u dřepů platí strop jen z poznámky, věk hlídá jejich vlastní tabulka
+            if (s.kind === 'squat' && s.max && s.load !== 'lift') v.pct = Math.min(v.pct, s.max);
+            return isMeetWeek(wi) ? { ...v, pct: Math.min(v.pct, MEET_WEEK_MAX) } : v;
           });
           if (known && s.kind === 'lift') at.forEach((v, wi) => (weekPcts[wi] = Math.max(weekPcts[wi], v.pct)));
           const rpe = rpeByWeek(at, s.rpe, a.goal);
@@ -1312,6 +1469,11 @@ function buildBlock(answers: TailorAnswers, lang: Lang, now: Date): TailoredPlan
   }));
 
   const weeks = table.length || (meet ? Math.max(1, (a.weeksToMeet ?? 6) + (later ? 0 : 1)) : null);
+  const lastDays = meet ? meetWeekDays(a, weekdays, words, notes.includes('only_power'), lang).map((d) => ({ ...d, ...(warmup ? { warmup } : {}) })) : undefined;
+  // závod už tenhle týden: celý plán je týden závodu
+  const only = weeks === 1 && !!lastDays?.length;
+  // bez tréninku v týdnu závodu není co ukazovat
+  if (lastDays && !lastDays.length) weekPcts.pop();
   const used = new Set(days.flatMap((d) => d.slots.map((s) => s.id)));
   const solved = problems
     .map((p) => ({ p, ex: picksOf(p, a).map(exerciseOf).filter((id) => used.has(id)) }))
@@ -1319,16 +1481,15 @@ function buildBlock(answers: TailorAnswers, lang: Lang, now: Date): TailoredPlan
   return {
     plan: {
       name: goalName(lang, a.goal),
-      days: planDays,
+      days: only ? lastDays! : planDays,
+      ...(lastDays && !only ? { lastDays } : {}),
       weeks,
       weeklyIncrementPct: 0,
-      // začátečník před závodem nemá procenta, v posledním týdnu mu jen ubudou nástupy
-      ...(words && meet ? { lastWeekSets: 0.6 } : {}),
       note: [planNote(a, lang), a.noteText?.trim() ? `${say(lang, 'Tvoje poznámka', 'Your note', 'Tvoja poznámka')}: ${a.noteText.trim()}` : '']
         .filter(Boolean)
         .join('\n') || undefined,
     },
-    minutes: days.map((d) => d.minutes),
+    minutes: only ? lastDays!.map(() => 30) : days.map((d) => d.minutes),
     startDate: toISODate(later ? start : now),
     weekPcts: weekPcts.some(Boolean) ? weekPcts : [],
     reasons: reasonsFor(a, lang, { weeks, words, loose, problems: solved, notes: applied }),

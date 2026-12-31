@@ -34,7 +34,7 @@ import {
 } from '../../lib/tailor';
 import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, newPlan } from '../../lib/training';
-import type { Gender } from '../../lib/types';
+import type { Gender, PlanDay } from '../../lib/types';
 import { formatNumber, parseNum, ROUND_KG, toDisplay, toStoredKg } from '../../lib/units';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
@@ -134,7 +134,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
   const [minDays, maxDays] = dayLimit(goal ?? 'total', level ?? 'mid');
 
   // napsaný text zaškrtne poznámky, které v něm poznáme; ručně zaškrtnuté zůstávají
-  const allowed = notesFor(goal ?? 'total', level ?? 'mid', pause ?? undefined);
+  const allowed = notesFor(goal ?? 'total', level ?? 'mid', pause ?? undefined, load);
   const typed = readNote(noteText, allowed);
   const notes = typed.found.reduce((x, id) => (x.includes(id) ? x : toggleNote(x, id)), notesPick.filter((id) => allowed.includes(id)));
 
@@ -242,6 +242,9 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                     </T>
                   ) : null}
                 </View>
+                <T v="small" muted>
+                  {t('tm.meetWeek.step')}
+                </T>
             </>
           )}
 
@@ -437,6 +440,44 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
   const shortest = Math.min(...built.minutes);
   const withMaxes = useMemo(() => ({ ...data, maxes: answers.maxes }), [data, answers.maxes]);
   const today = built.startDate === todayISO();
+  // bez procent se lehká váha musí popsat slovy
+  const types = new Set(plan.lastDays?.flatMap((d) => d.exercises.flatMap((e) => e.schemes.map((x) => x.load.type))));
+  const meetWeekText: TKey = types.has('rpe') ? 'tm.meetWeek.rpe' : types.has('none') ? 'tm.meetWeek.none' : 'tm.meetWeek.kg';
+
+  const dayCard = (d: PlanDay, minutes?: number) => (
+    <View key={d.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 10 }}>
+      <Row style={{ justifyContent: 'space-between' }} gap={12}>
+        <View style={{ flex: 1 }}>
+          <T v="small" muted>
+            {t(`tr.weekdayFull.${d.weekdays[0]}` as TKey)}
+          </T>
+          <T v="h3">{d.name}</T>
+        </View>
+        {minutes ? (
+          <T v="small" muted>
+            {t('tm.about', { time: plural(settings.lang, 'minute', minutes) })}
+          </T>
+        ) : null}
+      </Row>
+      {d.exercises.map((e) => (
+        <Row key={e.id} style={{ justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border }} gap={12}>
+          <T v="small" style={{ flex: 1, fontFamily: FONTS.semi }}>
+            {exerciseName(e.exerciseId, settings.lang)}
+          </T>
+          <View style={{ alignItems: 'flex-end' }}>
+            {e.schemes.map((s) => (
+              <SchemeText key={s.id} parts={schemeParts(s, withMaxes, null, 1, settings.unit, ROUND_KG)} />
+            ))}
+            {e.note ? (
+              <T v="small" muted>
+                {e.note}
+              </T>
+            ) : null}
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
 
   return (
     <>
@@ -500,38 +541,18 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
       <T v="h2" style={{ marginTop: 12 }}>
         {t('tm.firstWeek')}
       </T>
-      {plan.days.map((d, i) => (
-        <View key={d.id} style={{ backgroundColor: colors.surface, ...rounded(radius.lg), padding: 16, gap: 10 }}>
-          <Row style={{ justifyContent: 'space-between' }} gap={12}>
-            <View style={{ flex: 1 }}>
-              <T v="small" muted>
-                {t(`tr.weekdayFull.${d.weekdays[0]}` as TKey)}
-              </T>
-              <T v="h3">{d.name}</T>
-            </View>
+      {plan.days.map((d, i) => dayCard(d, built.minutes[i]))}
+      {plan.lastDays?.length ? (
+        <>
+          <View style={{ gap: 4, marginTop: 12 }}>
+            <T v="h2">{t('tm.meetWeek')}</T>
             <T v="small" muted>
-              {t('tm.about', { time: plural(settings.lang, 'minute', built.minutes[i]) })}
+              {t(meetWeekText)}
             </T>
-          </Row>
-          {d.exercises.map((e) => (
-            <Row key={e.id} style={{ justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border }} gap={12}>
-              <T v="small" style={{ flex: 1, fontFamily: FONTS.semi }}>
-                {exerciseName(e.exerciseId, settings.lang)}
-              </T>
-              <View style={{ alignItems: 'flex-end' }}>
-                {e.schemes.map((s) => (
-                  <SchemeText key={s.id} parts={schemeParts(s, withMaxes, null, 1, settings.unit, ROUND_KG)} />
-                ))}
-                {e.note ? (
-                  <T v="small" muted>
-                    {e.note}
-                  </T>
-                ) : null}
-              </View>
-            </Row>
-          ))}
-        </View>
-      ))}
+          </View>
+          {plan.lastDays.map((d) => dayCard(d))}
+        </>
+      ) : null}
       {plan.note ? <Banner icon="information-circle-outline" text={plan.note} /> : null}
       <Pressable
         accessibilityRole="button"

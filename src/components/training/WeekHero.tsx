@@ -8,7 +8,7 @@ import { goalDone, pluralWord, type TKey } from '../../lib/i18n';
 import { Glide } from '../../lib/glide';
 import { withAlpha } from '../../lib/gradient';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
-import { weekStats, weekStreak } from '../../lib/training';
+import { daysNow, weekStats, weekStreak } from '../../lib/training';
 import type { TrainingData, TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { GlideView, type Track } from '../GlideView';
@@ -74,7 +74,7 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
   const loggedDates = new Set(data.logs.map((l) => l.date));
   const monday = parseISODate(mondayISO);
   const trained = Array.from({ length: 7 }, (_, i) => loggedDates.has(toISODate(addDays(monday, i))));
-  const planned = new Set(plan?.days.flatMap((d) => d.weekdays) ?? []);
+  const planned = new Set((plan ? daysNow(plan, now) : []).flatMap((d) => d.weekdays));
   // cíl: počet tréninkových dní v plánu, bez plánu 3 tréninky týdně
   const goal = Math.max(1, planned.size || 3);
   const done = stats.count;

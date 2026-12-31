@@ -258,6 +258,8 @@ export interface TrainingPlan {
   endDate: string | null;
   status: 'active' | 'archived' | 'draft';
   days: PlanDay[];
+  /** jiné tréninky v posledním týdnu plánu (týden závodu); prázdné = celý týden volno */
+  lastDays?: PlanDay[];
   note?: string;
   /** Plánovaná délka bloku v týdnech (volitelné) */
   weeks?: number | null;

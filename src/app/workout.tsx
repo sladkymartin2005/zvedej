@@ -13,7 +13,7 @@ import { MissingMaxes } from '../components/training/MissingMaxes';
 import { RestOverScreen } from '../components/training/RestOverScreen';
 import { WarmupCard } from '../components/training/WarmupCard';
 import { FormBanner } from '../components/training/FormBanner';
-import { fillMissingWeights, isLogged, missingMaxes, withResult, plannedPct, workoutFromDay } from '../lib/training';
+import { allDays, fillMissingWeights, isLogged, missingMaxes, withResult, plannedPct, workoutFromDay } from '../lib/training';
 import { Button, Empty, Field, Header, IconButton, Row, Screen, Sheet, T, TABULAR, type IconName } from '../components/ui';
 import { exerciseName } from '../data/exercises';
 import { confirm, notify, toast, undoToast } from '../lib/dialog';
@@ -371,7 +371,7 @@ export default function WorkoutScreen() {
   const elapsed = active.notStarted ? 0 : Math.max(0, Math.floor((clock - new Date(active.startedAt).getTime()) / 1000));
   // trénink z plánu, kterému chybí maxima: váhy jdou doplnit bez odchodu z tréninku
   const plan = training.data.plans.find((p) => p.id === active.planId);
-  const planDay = plan?.days.find((d) => d.id === active.dayId);
+  const planDay = plan && allDays(plan).find((d) => d.id === active.dayId);
   const noWeight = active.exercises.some((e) => e.sets.some((s) => !s.kg && !isLogged(s)));
   const lifts = planDay && noWeight ? missingMaxes(planDay, training.data.maxes) : [];
   // hodiny mimo pauzu stojí: první překreslení po odškrtnutí by jinak ukázalo víc, než kolik pauza má

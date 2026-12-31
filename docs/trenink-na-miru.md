@@ -31,7 +31,7 @@ Nahrazuje knihovnu plánů. Obrazovka `src/app/tailored.tsx`, otázky a výslede
 | Trh, Nadhoz | vybraný zdvih má lehčí den a cviky navíc, druhý se udržuje |
 | Technika | o 6 procentních bodů lehčí, cviky z visu místo tahů |
 | Síla | víc dřepů a těžší mrtvé tahy |
-| Příprava na závody | tabulka podle toho, kolik týdnů zbývá, vrchol 90 až 97 % podle věku a zkušeností, v týdnu závodu odlehčení |
+| Příprava na závody | tabulka podle toho, kolik týdnů zbývá, vrchol 90 až 97 % podle věku a zkušeností, v týdnu závodu jen technika trhu a nadhozu do 60 %, naposled ve čtvrtek (`lastDays`, `meetWeekDays`) |
 
 ## Bloky až k závodu
 
@@ -51,7 +51,7 @@ bez klepnutí. Plánů od trenéra se to netýká.
 | nezdařené pokusy, nebo naopak rezerva | ubrat 5 %, nebo přidat 2 % |
 | vynechaný trénink | dohnat ho |
 
-V tréninku jde navíc zkrátit den na 30 minut (`shortened`) a vyměnit cvik (`src/data/swaps.ts`, váha se přepočte přes
+V tréninku jde navíc vyměnit cvik (`src/data/swaps.ts`, váha se přepočte přes
 `LIFT_RATIO`). Odpovědi z průvodce jsou uložené u plánu (`tailor`), při sdílení se odstraní (`planToShare`). Plány bez nich
 nabídnou zopakování bloku.
 

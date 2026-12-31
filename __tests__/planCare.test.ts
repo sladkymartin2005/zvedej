@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { CATALOG } from '../src/data/exercises';
 import { LIFT_RATIO, swapsFor } from '../src/data/swaps';
-import { canShorten, nextAnswers, planCare, resumed, reviewBlock, shortened, swapKg, swapped, tuned } from '../src/lib/planCare';
+import { nextAnswers, planCare, resumed, reviewBlock, swapKg, swapped, tuned } from '../src/lib/planCare';
 import { blockRoadmap, buildTailored, type TailorAnswers } from '../src/lib/tailor';
 import { EMPTY_TRAINING, newPlan, planToShare, planWeek, schemeAt, workoutFromDay } from '../src/lib/training';
 import { parseISODate } from '../src/lib/date';
@@ -139,20 +139,6 @@ describe('Péče o plán', () => {
           // poslední blok končí v neděli týdne závodu
           expect(Math.round((from.getTime() - at.getTime()) / 86_400_000)).toBe(2);
         }
-  });
-
-  test('krátká verze má nejvýš půl hodiny a nechá zdvih i dřep', () => {
-    for (const goal of ['total', 'snatch', 'strength', 'casual'] as const) {
-      const p = make({ goal, minutes: 90 });
-      for (const day of p.days) {
-        const all = workoutFromDay(day, p, data(p, []), 1, parseISODate(START));
-        const short = shortened(all);
-        expect(canShorten(all)).toBe(true);
-        expect(canShorten(short)).toBe(false);
-        expect(short[0].exerciseId).toBe(all[0].exerciseId);
-        expect(short.every((e) => e.sets.length <= 3 && e.sets.length > 0)).toBe(true);
-      }
-    }
   });
 
   test('náhrady: jen cviky z katalogu, váha podle poměru a skutečných maxim', () => {
