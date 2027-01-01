@@ -851,18 +851,14 @@ function AvatarImage({
   name,
   size = 44,
   ring,
-  onDark,
 }: {
   uri?: string | null;
   color?: AvatarColor | null;
   name?: string;
   size?: number;
   ring?: boolean;
-  onDark?: boolean;
 }) {
-  const { colors, isDark } = useSettings();
-  // tmavě modré kolečko by na tmavém pozadí splynulo, tak má tenký světlý okraj
-  const edge = (isDark || onDark) && (!color || color === 'blue');
+  const { colors } = useSettings();
   const initials = (name ?? '?')
     .split(' ')
     .filter(Boolean)
@@ -880,8 +876,6 @@ function AvatarImage({
         height: size,
         borderRadius: size / 2,
         backgroundColor: color ? AVATAR_COLORS[color] : colors.supportFill,
-        borderWidth: edge ? 1 : 0,
-        borderColor: 'rgba(255,255,255,0.4)',
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -903,8 +897,6 @@ export function Avatar({
   name?: string;
   size?: number;
   ring?: boolean;
-  /** kolečko leží na tmavé ploše i ve světlém režimu (videa) */
-  onDark?: boolean;
   /** zelená tečka vpravo dole – přítel je teď v aplikaci */
   online?: boolean;
 }) {
@@ -1570,7 +1562,7 @@ export function Loading({
 const NO_SELECT = (Platform.OS === 'web' ? { userSelect: 'none', cursor: 'grab', touchAction: 'none' } : {}) as ViewStyle;
 
 /** vybraná dlaždice přepínače se jemně zvedá nad podklad (jako systémový přepínač na iPhonu) */
-const SEGMENT_SHADOW: ViewStyle = { boxShadow: '0 1px 3px rgba(5,32,60,0.14), 0 1px 1px rgba(5,32,60,0.06)' };
+const SEGMENT_SHADOW: ViewStyle = { boxShadow: '0 1px 3px rgba(11,27,51,0.14), 0 1px 1px rgba(11,27,51,0.06)' };
 
 /** na webu skryje výchozí rámeček prohlížeče u vstupních polí */
 export const webNoOutline = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;

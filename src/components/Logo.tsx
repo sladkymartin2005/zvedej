@@ -96,7 +96,7 @@ export function AppIcon({ size = 96 }: { size?: number }) {
         borderRadius: size * 0.225,
         borderCurve: 'continuous',
         borderWidth: 1,
-        borderColor: 'rgba(5,32,60,0.12)',
+        borderColor: 'rgba(11,27,51,0.12)',
       }}
       contentFit="cover"
       accessibilityLabel="Zvedej!"

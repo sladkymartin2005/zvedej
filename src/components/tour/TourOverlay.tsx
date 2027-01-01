@@ -132,7 +132,7 @@ export function TourOverlay() {
             ...rounded(radius.lg),
             padding: 16,
             gap: 12,
-            shadowColor: '#05203C',
+            shadowColor: '#0B1B33',
             shadowOpacity: 0.25,
             shadowRadius: 20,
             elevation: 8,
