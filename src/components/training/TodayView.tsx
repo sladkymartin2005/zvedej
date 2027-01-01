@@ -7,7 +7,7 @@ import { exerciseName } from '../../data/exercises';
 import { dayTitle, formatDate, parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
 import { toast } from '../../lib/dialog';
 import { api } from '../../lib/api';
-import { plural, type TKey } from '../../lib/i18n';
+import { type TKey } from '../../lib/i18n';
 import {
   activePlan,
   copyRoutine,
@@ -41,7 +41,7 @@ import { useIsDesktop } from '../../lib/layout';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 
 export function TodayView() {
-  const { t, colors, settings, locale } = useSettings();
+  const { t, colors, locale } = useSettings();
   const desktop = useIsDesktop();
   const training = useTraining();
   const { data, active } = training;
@@ -177,19 +177,24 @@ export function TodayView() {
                 style={{
                   ...rounded(radius.lg),
                   padding: 16,
-                  gap: 12,
+                  paddingTop: 12,
+                  gap: 8,
                   borderWidth: 1.5,
                   borderColor: colors.todayOutline,
                 }}
               >
+                {/* název dne je hned v záhlaví, ať se i dlouhý trénink vejde na obrazovku bez posouvání */}
                 <Row style={{ justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
-                    <T v="label" color={day ? colors.accentText : colors.primaryText}>
-                      {isToday || !day ? t('tr.todayTitle') : t('tr.otherDay')}
-                    </T>
-                    <T v="small" muted>
-                      {dateText}
-                    </T>
+                    <Row style={{ flexWrap: 'wrap', columnGap: 8, rowGap: 0, alignItems: 'baseline' }}>
+                      <T v="label" color={day ? colors.accentText : colors.primaryText}>
+                        {isToday || !day ? t('tr.todayTitle') : t('tr.otherDay')}
+                      </T>
+                      <T v="small" muted>
+                        {dateText}
+                      </T>
+                    </Row>
+                    {day && <T v="h2">{label(day)}</T>}
                   </View>
                   {editing && day ? (
                     <Chip
@@ -226,14 +231,6 @@ export function TodayView() {
 
                 {day ? (
                   <>
-                    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                      <T v="h1" style={{ flex: 1 }}>
-                        {label(day)}
-                      </T>
-                      <T v="small" muted style={{ marginBottom: 4 }}>
-                        {plural(settings.lang, 'exercise', day.exercises.length)}
-                      </T>
-                    </Row>
                     {editing ? (
                       <DayExercises plan={plan} day={day} onChange={(fn) => training.savePlan(withDay(plan, day.id, fn))} />
                     ) : (
@@ -247,7 +244,7 @@ export function TodayView() {
                       title={active && !active.notStarted ? t('tr.continue') : t('tr.start')}
                       onPress={() => start(plan, day)}
                       style={[
-                        { minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent },
+                        { minHeight: 48, ...rounded(radius.md), backgroundColor: colors.accent },
                         desktop && { alignSelf: 'flex-start', minWidth: 260 },
                       ]}
                     />
@@ -453,11 +450,13 @@ function SectionHead({
   );
 }
 
-/** Cviky dne jako tabulka: nástupy, kila a procenta mají vlastní sloupce, aby čísla nebyla nalepená na sobě. */
+/**
+ * Cviky dne jako tabulka: nástupy, kila a procenta mají vlastní sloupce, aby čísla nebyla nalepená na sobě.
+ * Název i čísla jsou na jednom řádku, aby se šest a víc cviků vešlo na telefon bez posouvání.
+ */
 function DayTable({ day, plan, week }: { day: PlanDay; plan: TrainingPlan; week: number }) {
   const { colors, settings } = useSettings();
   const { data } = useTraining();
-  // na telefonu by vedle čísel na název nezbylo místo, jdou pod něj
   const narrow = useWindowDimensions().width < 600;
   const rows = day.exercises.map((e) => ({
     e,
@@ -466,46 +465,43 @@ function DayTable({ day, plan, week }: { day: PlanDay; plan: TrainingPlan; week:
   const all = rows.flatMap((r) => r.parts);
   const hasLoad = all.some((p) => p.load);
   const hasExtra = all.some((p) => p.extra);
+  // každý řádek má svoje sloupce: šířka podle nejdelšího zápisu dne, ať čísla stojí přesně pod sebou
+  const longest = (texts: (string | undefined)[]) => Math.max(0, ...texts.map((x) => x?.length ?? 0));
+  const baseWidth = Math.max(40, longest(all.map((p) => p.base)) * 8);
+  const loadWidth = Math.max(54, longest(all.map((p) => p.load)) * 8.5);
   return (
     <>
       {rows.map(({ e, parts }, i) => (
-        <View
-          key={e.id}
-          style={{
-            flexDirection: narrow ? 'column' : 'row',
-            gap: narrow ? 4 : 12,
-            paddingVertical: 10,
-            borderTopWidth: i ? 1 : 0,
-            borderTopColor: colors.border,
-          }}
-        >
-          <T style={[{ fontWeight: '700' }, !narrow && { flex: 1 }]}>
-            {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
-          </T>
-          <View style={{ gap: 4, maxWidth: narrow ? undefined : '62%' }}>
-            {parts.map((p) => (
-              <Row key={p.id} gap={16} style={{ alignItems: 'baseline', justifyContent: narrow ? 'flex-start' : 'flex-end' }}>
-                <T tabular muted style={{ minWidth: 40 }}>
-                  {p.base}
-                </T>
-                {hasLoad && (
-                  <T tabular color={colors.support} style={{ fontFamily: FONTS.bold, minWidth: 54, textAlign: 'right' }}>
-                    {p.load ?? ''}
+        <View key={e.id} style={{ paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+          <Row gap={narrow ? 8 : 12} style={{ alignItems: 'flex-start' }}>
+            <T style={{ flex: 1, fontWeight: '700' }}>
+              {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
+            </T>
+            <View>
+              {parts.map((p) => (
+                <Row key={p.id} gap={narrow ? 8 : 16} style={{ alignItems: 'baseline', justifyContent: 'flex-end' }}>
+                  <T tabular muted style={{ minWidth: baseWidth }}>
+                    {p.base}
                   </T>
-                )}
-                {hasExtra && (
-                  <T v="caption" tabular muted style={{ minWidth: 42, textAlign: 'right' }}>
-                    {p.extra ?? ''}
-                  </T>
-                )}
-              </Row>
-            ))}
-            {e.note ? (
-              <T v="small" muted style={{ textAlign: narrow ? 'left' : 'right' }}>
-                {e.note}
-              </T>
-            ) : null}
-          </View>
+                  {hasLoad && (
+                    <T tabular color={colors.support} style={{ fontFamily: FONTS.bold, minWidth: loadWidth, textAlign: 'right' }}>
+                      {p.load ?? ''}
+                    </T>
+                  )}
+                  {hasExtra && (
+                    <T v="caption" tabular muted style={{ minWidth: 42, textAlign: 'right' }}>
+                      {p.extra ?? ''}
+                    </T>
+                  )}
+                </Row>
+              ))}
+            </View>
+          </Row>
+          {e.note ? (
+            <T v="small" muted>
+              {e.note}
+            </T>
+          ) : null}
         </View>
       ))}
     </>
