@@ -30,7 +30,7 @@ export type TodayWidgetProps = {
 
 const TodayWidget = (props: TodayWidgetProps, env: WidgetEnvironment) => {
   'widget';
-  const BLUE = '#05203C';
+  const BLUE = '#032F57';
   const RED = '#A50F15';
   const names = props.dayNames.split(',');
   const dots = props.days.split('').map((d, i) => (
