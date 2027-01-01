@@ -112,6 +112,7 @@ export default function ProfileEdit() {
         bodyweight: p.bodyweight,
         showBodyweight: p.showBodyweight,
         showCategory: p.showCategory !== false,
+        showTrainingPrs: !!p.showTrainingPrs,
         prSnatch: p.prSnatch,
         prCleanJerk: p.prCleanJerk,
       });
@@ -249,6 +250,11 @@ export default function ProfileEdit() {
               title={t('pr.showBodyweight')}
               toggle={p.showBodyweight}
               onToggle={(showBodyweight) => set({ showBodyweight })}
+            />
+            <ListItem
+              title={t('pr.showTrainingPrs')}
+              toggle={!!p.showTrainingPrs}
+              onToggle={(showTrainingPrs) => set({ showTrainingPrs })}
             />
           </ListGroup>
         </ScrollView>

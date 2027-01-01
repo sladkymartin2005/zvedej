@@ -13,6 +13,7 @@ aplikace. Druhá vrstva jsou práva tabulek: role dostane jen to, co aplikace op
 | Datum narození | ne | ne | jen svoje | ne | ne | ne | ne | čte, sám nezmění | ne |
 | Tělesná hmotnost | ne | ne | jen svoje | ne | jen se svolením | jen se svolením | ne | mění | ne |
 | Tréninky a maxima | ne | jen svoje | jen svoje | ne | ne | čte | ne | mění | ne |
+| Tréninkové osobáky (trh a nadhoz) | ne | ne | jen se svolením | jen se svolením | jen se svolením | čte | ne | mění | ne |
 | Regenerace (údaj o zdraví) | ne | jen svoje | jen svoje | ne | ne | jen se svolením | ne | mění | ne |
 | Historie závodů | ne | jen svoje | jen svoje | ne | čte | čte | ne | mění | ne |
 | Tréninkové video pro trenéra | ne | ne | ne | ne | ne | čte | ne | nahraje, smaže | ne |

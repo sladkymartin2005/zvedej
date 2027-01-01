@@ -181,3 +181,26 @@ test('na profilu je první řada videí vidět celá na každém telefonu', asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+test('ukázané tréninkové osobáky jsou na cizím profilu', async ({ page }) => {
+  await page.context().route(/\/rest\/v1\/profiles\?.*22222222/, async (route) => {
+    const res = { id: FRIEND_ID, first_name: 'Eva', last_name: 'Zkušební', show_training_prs: true, is_public: true, created_at: '2026-01-01T00:00:00Z' };
+    const single = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    await route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      contentType: 'application/json',
+      body: JSON.stringify(single ? res : [res]),
+    });
+  });
+  await page.context().route('**/rest/v1/rpc/shared_training_prs', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      contentType: 'application/json',
+      body: JSON.stringify({ snatch: 92.5, cleanJerk: 115 }),
+    }),
+  );
+  await login(page);
+  await page.goto(`./user/${FRIEND_ID}`);
+  await expect(page.getByText('Tréninkové osobáky')).toBeVisible();
+  await expect(page.getByText(/^9[23](,5)? \/ 115$/)).toBeVisible();
+});

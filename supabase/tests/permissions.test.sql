@@ -109,6 +109,32 @@ select t.logout();
 update public.profiles set show_category = true where id = t.id('a');
 select t.login('b');
 
+-- ---------------------------------------------------------------- tréninkové osobáky
+select t.logout();
+update public.user_training set data = data || '{"logs":[{"exercises":[
+  {"exerciseId":"snatch","sets":[{"reps":1,"kg":92.5,"done":true},{"reps":1,"kg":99,"done":false,"failed":true},{"reps":1,"kg":"120","done":true}]},
+  {"exerciseId":"clean_jerk","sets":[{"reps":1,"kg":115,"done":true},{"reps":2,"kg":110,"done":true}]}]}]}' where user_id = t.id('a');
+select t.login('b');
+select t.eq('tréninkové osobáky jsou výchozí skryté', $$select show_training_prs::text from public.profiles where id = t.id('a')$$, 'false');
+select t.denied('skryté tréninkové osobáky nezjistí ani přítel', $$select 1 where public.shared_training_prs(t.id('a')) is not null$$);
+select t.denied('cizí tréninkové osobáky nezapnu', $$update public.profiles set show_training_prs = true where id = t.id('a')$$);
+select t.login('a');
+select t.allowed('svoje tréninkové osobáky ukážu', $$update public.profiles set show_training_prs = true where id = t.id('a')$$);
+select t.login('c');
+select t.eq('ukázané tréninkové osobáky vidí i cizí, nezdařené pokusy ne',
+  $$select concat_ws('/', p ->> 'snatch', p ->> 'cleanJerk') from public.shared_training_prs(t.id('a')) p$$, '92.5/115');
+select t.eq('samotný trénink cizí dál nečte', $$select count(*)::text from public.user_training where user_id = t.id('a')$$, '0');
+select t.login('host');
+select t.denied('host tréninkové osobáky nečte', $$select 1 where public.shared_training_prs(t.id('a')) is not null$$);
+select t.logout();
+update public.profiles set is_public = false where id = t.id('a');
+select t.login('c');
+select t.denied('u skrytého profilu cizí tréninkové osobáky nečte', $$select 1 where public.shared_training_prs(t.id('a')) is not null$$);
+select t.login('b');
+select t.allowed('přítel je u skrytého profilu vidí', $$select 1 where public.shared_training_prs(t.id('a')) is not null$$);
+select t.logout();
+update public.profiles set is_public = true where id = t.id('a');
+
 -- ---------------------------------------------------------------- skrytý profil
 select t.logout();
 update public.profiles set is_public = false where id = t.id('c');
@@ -178,6 +204,7 @@ select t.denied('zablokovaný nevidí můj profil', $$select 1 from public.profi
 select t.denied('zablokovaný nevidí moje videa', $$select 1 from public.challenge_videos where user_id = t.id('a')$$);
 select t.denied('zablokovaný mi nenapíše', $$insert into public.messages (sender_id, recipient_id, body) values (t.id('b'), t.id('a'), 'x')$$, 'BLOCKED');
 select t.denied('zablokovaný nepošle žádost', $$insert into public.friendships (requester_id, addressee_id) values (t.id('b'), t.id('a'))$$);
+select t.denied('zablokovaný nečte moje tréninkové osobáky', $$select 1 where public.shared_training_prs(t.id('a')) is not null$$);
 select t.denied('zablokovaný nečte moje závody', $$select 1 where public.friend_meets(t.id('a')) is not null$$);
 select t.denied('nezjistím, že mě někdo zablokoval', $$select 1 from public.user_blocks$$);
 

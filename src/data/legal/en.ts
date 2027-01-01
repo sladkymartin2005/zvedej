@@ -50,7 +50,7 @@ export const en = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '5. Who can see your data',
       p: [
-        'Other signed-in users: name, photo, club, category and records if your profile is public, and the videos you enter in the challenge. Without an account no people or videos are visible in the app.',
+        'Other signed-in users: name, photo, club, category and records if your profile is public, and the videos you enter in the challenge. They see your training records only if you allow it. Without an account no people or videos are visible in the app.',
         'A hidden profile is visible only to friends, people you send a friend request to, your coach or athletes, people you message with and the administrator.',
         'Friends also see your competition history. They see bodyweight and Sinclair only if you allow it.',
         'A coach you connect with: training diary, maxes, plans, competition results and training videos. Bodyweight and recovery only with separate consent. You end the connection in Settings → My coaches.',

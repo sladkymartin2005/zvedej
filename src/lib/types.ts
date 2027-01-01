@@ -61,6 +61,8 @@ export interface Profile {
   showBodyweight: boolean;
   /** Věkovou a hmotnostní kategorii vidí i ostatní – výchozí ano, vypíná se v úpravě profilu */
   showCategory: boolean;
+  /** Tréninkové osobáky vidí i ostatní – výchozí ne, zapíná se v úpravě profilu (dřív uložený profil volbu nemá) */
+  showTrainingPrs?: boolean;
   /** přátelé vidí, kdy byl naposledy v aplikaci */
   showActivity?: boolean;
   isPublic: boolean;
@@ -75,6 +77,12 @@ export interface Profile {
   /** Správce, dvoufázové ověření: vypnuté / zapnuté a zadané / čeká na kód (do té doby isAdmin neplatí) */
   adminMfa?: 'off' | 'on' | 'locked';
   createdAt: string;
+}
+
+/** Nejtěžší odtrénovaný trh a nadhoz (kg) */
+export interface TrainingPrValues {
+  snatch: number | null;
+  cleanJerk: number | null;
 }
 
 export type ReportKind = 'user' | 'message' | 'video' | 'external';

@@ -10,13 +10,13 @@ import { Button, Row, useNarrow } from '../ui';
 import { ProfileRow } from './ProfileRow';
 import { useAttempt } from '../../hooks/useRemote';
 
-/** Tlačítka „Přidat do přátel“ a „Napsat zprávu“ na cizím profilu, u přítele i jeho historie závodů. */
-export function SocialActions({ userId }: { userId: string }) {
+/** Tlačítka „Přidat do přátel“ a „Napsat zprávu“ na cizím profilu, u přítele i jeho historie závodů. `children` = řádky nad ní. */
+export function SocialActions({ userId, children }: { userId: string; children?: React.ReactNode }) {
   // vlastní profil otevřený přes klub nebo video: sebe si do přátel přidat nejde
-  return useSession() === userId ? null : <Actions userId={userId} />;
+  return useSession() === userId ? <>{children}</> : <Actions userId={userId}>{children}</Actions>;
 }
 
-function Actions({ userId }: { userId: string }) {
+function Actions({ userId, children }: { userId: string; children?: React.ReactNode }) {
   const { t } = useSettings();
   const [status, setStatus] = useState<FriendStatus | null>(null);
   const attempt = useAttempt();
@@ -32,7 +32,7 @@ function Actions({ userId }: { userId: string }) {
 
   // místo pro tlačítka a řádek s historií, ať videa pod nimi po načtení neposkočí
   const narrow = useNarrow();
-  if (status === null) return <View style={{ height: 92 }} />;
+  if (status === null) return <View style={{ paddingTop: 48, paddingBottom: 44 }}>{children}</View>;
   // na nejužších telefonech dostane delší text víc místa, aby se nezalomil
   const half = narrow ? { flexGrow: 1 } : { flex: 1 };
   const run = (p: Promise<unknown>) => attempt(p).then(load);
@@ -106,11 +106,14 @@ function Actions({ userId }: { userId: string }) {
           onPress={() => router.push(`/chat/${userId}`)}
         />
       </Row>
-      {status === 'friends' ? (
-        <FriendMeets userId={userId} />
-      ) : (
-        <ProfileRow title={t('meet.title')} value={t('meet.onlyFriends')} />
-      )}
+      <View>
+        {children}
+        {status === 'friends' ? (
+          <FriendMeets userId={userId} />
+        ) : (
+          <ProfileRow title={t('meet.title')} value={t('meet.onlyFriends')} />
+        )}
+      </View>
     </View>
   );
 }

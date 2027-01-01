@@ -5,8 +5,18 @@ import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { PressScale, T } from '../ui';
 
-/** Řádek profilu, který vede na další obrazovku; bez `onPress` jen informuje (se zámkem). */
-export function ProfileRow({ title, value, onPress }: { title: string; value?: string; onPress?: () => void }) {
+/** Řádek profilu, který vede na další obrazovku; bez `onPress` jen informuje. Zámek = ostatní to nevidí. */
+export function ProfileRow({
+  title,
+  value,
+  onPress,
+  locked = !onPress,
+}: {
+  title: string;
+  value?: string;
+  onPress?: () => void;
+  locked?: boolean;
+}) {
   const { colors } = useSettings();
   const style = [styles.row, { borderColor: colors.border }];
   const body = (
@@ -19,7 +29,13 @@ export function ProfileRow({ title, value, onPress }: { title: string; value?: s
           {value}
         </T>
       ) : null}
-      <Ionicons name={onPress ? 'chevron-forward' : 'lock-closed-outline'} size={onPress ? 18 : 16} color={colors.textMuted} />
+      {onPress || locked ? (
+        <Ionicons
+          name={onPress ? 'chevron-forward' : 'lock-closed-outline'}
+          size={onPress ? 18 : 16}
+          color={colors.textMuted}
+        />
+      ) : null}
     </>
   );
   return onPress ? (

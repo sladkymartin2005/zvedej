@@ -50,7 +50,7 @@ export const cs = ({ op, email, reportUrl }: LegalVars): Record<LegalDoc, LegalS
     {
       h: '5. Kdo tvoje údaje uvidí',
       p: [
-        'Ostatní přihlášení: jméno, fotku, klub, kategorii a osobáky, když máš veřejný profil, a videa, která dáš do výzvy. Bez účtu nejsou v aplikaci vidět žádní lidé ani videa.',
+        'Ostatní přihlášení: jméno, fotku, klub, kategorii a osobáky, když máš veřejný profil, a videa, která dáš do výzvy. Tréninkové osobáky uvidí jen tehdy, když to povolíš. Bez účtu nejsou v aplikaci vidět žádní lidé ani videa.',
         'Skrytý profil uvidí jen přátelé, lidé, kterým pošleš žádost o přátelství, tvůj trenér nebo svěřenci, lidé, se kterými si píšeš, a správce.',
         'Přátelé uvidí i historii závodů. Tělesnou hmotnost a Sinclair uvidí jen tehdy, když to povolíš.',
         'Trenér, ke kterému se připojíš: deník tréninků, maxima, plány, výsledky závodů a tréninková videa. Hmotnost a regeneraci jen se zvláštním souhlasem. Spojení zrušíš v Nastavení → Moji trenéři.',

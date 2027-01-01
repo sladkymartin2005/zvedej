@@ -250,7 +250,7 @@ export const HELP_CS: HelpSection[] = [
     items: [
       {
         q: 'Kdo vidí můj profil',
-        a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání. Hmotnost a Sinclair vidíš jen ty; ostatním je ukážeš v Profil → Upravit profil → Ukázat Sinclair a hmotnost ostatním. Na stejném místě skryješ věkovou a hmotnostní kategorii, vypni Ukázat kategorii ostatním. Profily nezletilých jsou skryté automaticky.',
+        a: 'Nastavení → Soukromí: viditelnost profilu ve vyhledávání. Hmotnost a Sinclair vidíš jen ty; ostatním je ukážeš v Profil → Upravit profil → Ukázat Sinclair a hmotnost ostatním. Na stejném místě skryješ věkovou a hmotnostní kategorii, vypni Ukázat kategorii ostatním. Tréninkové osobáky vidíš jen ty, dokud tam nezapneš Ukázat tréninkové osobáky ostatním. Profily nezletilých jsou skryté automaticky.',
       },
       {
         q: 'Změna hesla a e-mailu',

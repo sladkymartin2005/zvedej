@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { currentMonthKey, prevMonthKey } from '../date';
 import { uuid } from '../id';
-import { activePlan } from '../training';
+import { activePlan, trainingPrs } from '../training';
 import { fallbackTheme } from '../../data/themes';
 import { ageOn, isTooYoung } from '../age';
 import type {
@@ -205,6 +205,7 @@ function demoProfile(p: Partial<Profile> & { id: string }): Profile {
     bodyweight: null,
     showBodyweight: false,
     showCategory: true,
+    showTrainingPrs: false,
     isPublic: true,
     createdAt: new Date().toISOString(),
     ...p,
@@ -225,6 +226,7 @@ const SEED_USERS: Profile[] = [
     prCleanJerk: 96,
     bodyweight: 60.4,
     showBodyweight: true,
+    showTrainingPrs: true,
     motto: 'Rychlé lokty, klidná hlava.',
   }),
   demoProfile({
@@ -824,6 +826,11 @@ export function createDemoBackend(): Backend {
         bodyweight: p?.showBodyweight ? m.bodyweight : null,
         weightCategory: p?.showCategory === false ? null : m.weightCategory,
       }));
+    },
+    async sharedTrainingPrs(userId) {
+      const p = (await users()).find((u) => u.id === userId);
+      if (!p?.showTrainingPrs) return null;
+      return trainingPrs((await get<TrainingData | null>(K.training(userId), null)) ?? fakeTraining(p));
     },
     async sendFriendRequest(userId) {
       const me = (await session())?.userId;
