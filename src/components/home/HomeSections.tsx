@@ -147,7 +147,7 @@ function CompCard({
         {
           backgroundColor: light ? FLAG.white : colors.surface,
           borderColor: colors.outline,
-          boxShadow: light ? '0 1px 2px rgba(11,27,51,0.06), 0 8px 24px rgba(11,27,51,0.08)' : undefined,
+          boxShadow: light ? '0 1px 2px rgba(5,32,60,0.06), 0 8px 24px rgba(5,32,60,0.08)' : undefined,
         },
       ]}
     >
@@ -314,9 +314,9 @@ const styles = StyleSheet.create({
     right: -38,
     top: 11,
     borderTopWidth: 1,
-    borderColor: 'rgba(11,27,51,0.12)',
+    borderColor: 'rgba(5,32,60,0.12)',
     transform: [{ rotate: '45deg' }],
-    boxShadow: '0 1px 3px rgba(11,27,51,0.18)',
+    boxShadow: '0 1px 3px rgba(5,32,60,0.18)',
   },
   wide: { flexDirection: 'row', alignItems: 'center', gap: 12, ...rounded(radius.lg), padding: 16 },
   folderIcon: { width: 42, height: 42, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },

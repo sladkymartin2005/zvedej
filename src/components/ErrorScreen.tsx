@@ -53,8 +53,8 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10, backgroundColor: '#FFFFFF' },
   icon: { marginBottom: 4 },
-  title: { fontSize: 24, fontWeight: '800', color: '#0B1B33', textAlign: 'center' },
-  text: { fontSize: 16, color: '#0B1B33', textAlign: 'center', lineHeight: 22 },
+  title: { fontSize: 24, fontWeight: '800', color: '#05203C', textAlign: 'center' },
+  text: { fontSize: 16, color: '#05203C', textAlign: 'center', lineHeight: 22 },
   sub: { fontSize: 13, color: '#5B6B84', textAlign: 'center' },
   btn: { marginTop: 10, backgroundColor: '#A50F15', ...rounded(radius.md), paddingHorizontal: 28, paddingVertical: 14 },
   btnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },

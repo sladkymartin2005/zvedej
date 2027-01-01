@@ -240,7 +240,7 @@ export function FloatingTabBar({
     bubbleAlpha: 1,
     on: colors.support,
     off: colors.textMuted,
-    shadow: isDark ? SHADOW_DARK : '0 6px 20px rgba(11,27,51,0.10)',
+    shadow: isDark ? SHADOW_DARK : '0 6px 20px rgba(5,32,60,0.10)',
   };
   const names = routes.map((r) => r.name);
   return (
@@ -396,6 +396,7 @@ function TabIcon({
           color={profile?.avatarColor}
           name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`}
           size={20}
+          onDark={look === NIGHT_LOOK}
         />
         <CountBadge n={inboxCount} top={-4} right={-8} />
       </View>
