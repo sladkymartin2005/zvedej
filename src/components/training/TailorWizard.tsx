@@ -32,7 +32,7 @@ import {
   type TailorLevel,
   type TailorLoad,
 } from '../../lib/tailor';
-import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, newPlan } from '../../lib/training';
 import type { Gender, PlanDay } from '../../lib/types';
 import { formatNumber, parseNum, ROUND_KG, toDisplay, toStoredKg } from '../../lib/units';
@@ -196,7 +196,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
             <Ionicons name={idx > 0 || closeLabel ? 'chevron-back' : 'close'} size={26} color={colors.title} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <ProgressBar value={step === 'plan' ? 1 : (idx + 1) / (questions + 1)} color={BRAND} track={colors.segmentTrack} />
+            <ProgressBar value={step === 'plan' ? 1 : (idx + 1) / (questions + 1)} color={colors.primary} track={colors.segmentTrack} />
           </View>
           <T v="small" muted style={[{ minWidth: 34, textAlign: 'right' }, TABULAR]}>
             {step === 'plan' ? '' : `${idx + 1}/${questions}`}
@@ -622,7 +622,7 @@ function WeekBars({ pcts, rising }: { pcts: number[]; rising: boolean }) {
               <T v="small" style={[{ fontFamily: FONTS.bold }, TABULAR]}>
                 {formatNumber(p)} %
               </T>
-              <View style={{ width: '100%', height: h(p), ...rounded(radius.xs), backgroundColor: easy ? colors.border : colors.supportFill }} />
+              <View style={{ width: '100%', height: h(p), ...rounded(radius.xs), backgroundColor: easy ? colors.border : colors.picked }} />
               <T v="caption" muted>
                 {pcts.length > 5 ? `${i + 1}.` : t('tm.weekN', { n: i + 1 })}
               </T>
@@ -650,7 +650,7 @@ function Question({ title, sub }: { title: string; sub?: string }) {
 
 function useOption(on: boolean) {
   const { colors } = useSettings();
-  return { backgroundColor: on ? colors.primarySoft : colors.surface, borderWidth: 2, borderColor: on ? colors.outline : colors.surface };
+  return { backgroundColor: on ? colors.primarySoft : colors.surface, borderWidth: 2, borderColor: on ? colors.picked : colors.surface };
 }
 
 function Option({ on, title, sub, icon, small, onPress }: { on: boolean; title: string; sub?: string; icon?: IconName; small?: boolean; onPress: () => void }) {
@@ -677,7 +677,7 @@ function Option({ on, title, sub, icon, small, onPress }: { on: boolean; title: 
           </T>
         ) : null}
       </View>
-      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? BRAND : colors.border} />
+      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.primary : colors.border} />
     </Pressable>
   );
 }

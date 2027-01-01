@@ -287,7 +287,7 @@ function AthleteRow({
           {text}
         </T>
         {warning ? (
-          <T v="small" color={colors.accentText} style={{ fontWeight: '600' }} numberOfLines={2}>
+          <T v="small" color={colors.dangerText} style={{ fontWeight: '600' }} numberOfLines={2}>
             {warning}
           </T>
         ) : null}

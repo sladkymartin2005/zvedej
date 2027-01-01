@@ -8,7 +8,7 @@ import { welcomeKey } from '../components/WelcomeGate';
 import { TailorWizard } from '../components/training/TailorWizard';
 import { Button, ProgressBar, Row, T } from '../components/ui';
 import { useBottomInset, useTopInset } from '../lib/insets';
-import { BRAND, FONTS, radius, rounded } from '../lib/theme';
+import { FONTS, radius, rounded } from '../lib/theme';
 import { startTour } from '../lib/tour';
 import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
@@ -31,6 +31,7 @@ function useWelcomeColors() {
     off: colors.textMuted,
     okBg: colors.primarySoft,
     ok: colors.success,
+    action: colors.primary,
     wordmark: isDark ? WORDMARK_WHITE : WORDMARK,
   };
 }
@@ -99,7 +100,7 @@ export default function Welcome() {
               <View style={{ width: 26 }} />
             )}
             <View style={{ flex: 1 }}>
-              <ProgressBar value={idx / (ORDER.length - 1)} color={BRAND} track={c.line} />
+              <ProgressBar value={idx / (ORDER.length - 1)} color={c.action} track={c.line} />
             </View>
             {step !== 'done' ? (
               <Pressable accessibilityRole="button" onPress={skip} hitSlop={10}>
@@ -240,7 +241,7 @@ function Choice({ on, title, sub, onPress }: { on: boolean; title: string; sub?:
           </T>
         ) : null}
       </View>
-      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? BRAND : c.off} />
+      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? c.action : c.off} />
     </Pressable>
   );
 }
@@ -256,13 +257,14 @@ function Big({
   disabled?: boolean;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
 }) {
+  const { colors } = useSettings();
   return (
     <Button
       title={title}
       icon={icon}
       onPress={onPress}
       disabled={disabled}
-      style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: BRAND }}
+      style={{ minHeight: 56, ...rounded(radius.md), backgroundColor: colors.primary }}
     />
   );
 }

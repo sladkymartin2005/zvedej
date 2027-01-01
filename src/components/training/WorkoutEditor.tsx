@@ -372,8 +372,8 @@ function SetCheck({ kind, on, label, onToggle }: { kind: 'done' | 'failed'; on: 
   const { colors } = useSettings();
   const failed = kind === 'failed';
   // povedený pokus zeleně, nepovedený červeně
-  const fill = failed ? colors.primary : colors.success;
-  const line = failed ? colors.primaryText : colors.success;
+  const fill = failed ? colors.danger : colors.success;
+  const line = failed ? colors.dangerText : colors.success;
   const [press] = useState(() => new Glide(0, 0.01));
   const [mark] = useState(() => new Glide(on ? 1 : 0, 0.005));
   useEffect(() => mark.to(on ? 1 : 0, { response: on ? 0.28 : 0.2, fade: true }), [on, mark]);

@@ -6,7 +6,7 @@ import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
 import { parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
 import type { TKey } from '../../lib/i18n';
-import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { activePlan, copyRoutine, dayForDate, dayLabel, doneForDate, firstTraining, nextDay, upcomingPlan, workoutFromDay } from '../../lib/training';
 import type { PlanDay, TrainingPlan } from '../../lib/types';
 import { ROUND_KG } from '../../lib/units';
@@ -23,7 +23,7 @@ const NAMES = 2;
  * Stavy: rozpracovaný trénink / dnes už hotovo / dnešní trénink / volno / bez plánu.
  */
 export function TrainingHero() {
-  const { t, settings, tap } = useSettings();
+  const { t, settings, colors, tap } = useSettings();
   const training = useTraining();
   const { data, active } = training;
   const today = useToday();
@@ -116,7 +116,7 @@ export function TrainingHero() {
       }}
       accessibilityLabel={`${action}: ${sub ? `${title}, ${sub}` : title}`}
       scaleTo={0.98}
-      style={styles.card}
+      style={[styles.card, { backgroundColor: colors.primary }]}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.title} numberOfLines={1}>
@@ -129,7 +129,7 @@ export function TrainingHero() {
         ) : null}
       </View>
       <View style={styles.go}>
-        <Ionicons name={icon} size={18} color={BRAND} />
+        <Ionicons name={icon} size={18} color={colors.primary} />
       </View>
     </PressScale>
   );
@@ -140,7 +140,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: BRAND,
     ...rounded(radius.lg),
     paddingVertical: 12,
     paddingHorizontal: 16,

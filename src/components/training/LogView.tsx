@@ -445,7 +445,7 @@ function WeekStrip({
                       borderRadius: 7,
                       borderWidth: 2,
                       borderColor: picked ? colors.segmentThumb : colors.primarySoft,
-                      backgroundColor: colors.supportFill,
+                      backgroundColor: colors.picked,
                     }}
                   />
                 ) : null}
