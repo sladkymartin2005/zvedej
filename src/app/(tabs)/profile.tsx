@@ -28,7 +28,7 @@ export default function ProfileTab() {
           />
         }
       />
-      {profile ? <ProfileView profile={profile} own onRefresh={refreshProfile} /> : <ProfileLoading />}
+      {profile ? <ProfileView profile={profile} own onRefresh={refreshProfile} /> : <ProfileLoading own />}
     </Screen>
   );
 }
