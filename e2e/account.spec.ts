@@ -119,3 +119,15 @@ test('kategorii jde skrýt před ostatními', async ({ page }) => {
   expect((await priv).postData()).toContain('"weight_category"');
   expect((await sent).postData()).toContain('"show_category":false');
 });
+
+test('tréninkové osobáky jsou skryté, dokud je člověk neukáže', async ({ page }) => {
+  await login(page);
+  await page.goto('./profile-edit');
+  const toggle = page.getByRole('switch', { name: /^Ukázat tréninkové osobáky ostatním / });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  const sent = page.waitForRequest((r) => /\/rest\/v1\/profiles\b/.test(r.url()) && r.method() !== 'GET');
+  await page.getByRole('button', { name: 'Uložit', exact: true }).click();
+  expect((await sent).postData()).toContain('"show_training_prs":true');
+});

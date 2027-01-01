@@ -29,6 +29,7 @@ import type {
   MonthlyWinner,
   Profile,
   TrainingData,
+  TrainingPrValues,
   InboxSummary,
 } from '../types';
 import type { Backend, Session, UploadVideoInput, VideoSort } from './types';
@@ -45,7 +46,7 @@ const videoStart = randomStart();
 const REEL_COLS = `id,user_id,month,video_url,thumbnail_url,caption,likes_count,created_at,author:profiles!challenge_videos_user_id_fkey(${AUTHOR_COLS})`;
 // is_admin, banned_at a ban_reason databáze ostatním nevydá (audit N-03) – vybíráme proto sloupce výslovně
 const PROFILE_COLS =
-  'id, first_name, last_name, avatar_url, avatar_color, motto, club_id, gender, birth_year, age_group, weight_category, pr_snatch, pr_clean_jerk, bodyweight, show_bodyweight, show_category, show_activity, is_public, is_coach, created_at';
+  'id, first_name, last_name, avatar_url, avatar_color, motto, club_id, gender, birth_year, age_group, weight_category, pr_snatch, pr_clean_jerk, bodyweight, show_bodyweight, show_category, show_training_prs, show_activity, is_public, is_coach, created_at';
 
 function mapProfile(r: Row): Profile {
   return {
@@ -65,6 +66,7 @@ function mapProfile(r: Row): Profile {
     bodyweight: r.bodyweight === null || r.bodyweight === undefined ? null : Number(r.bodyweight),
     showBodyweight: !!r.show_bodyweight,
     showCategory: r.show_category ?? true,
+    showTrainingPrs: !!r.show_training_prs,
     showActivity: r.show_activity ?? true,
     isPublic: r.is_public ?? true,
     isAdmin: false,
@@ -89,6 +91,7 @@ function profileToRow(p: Partial<Profile>): Row {
     ['prCleanJerk', 'pr_clean_jerk'],
     ['showBodyweight', 'show_bodyweight'],
     ['showCategory', 'show_category'],
+    ['showTrainingPrs', 'show_training_prs'],
     ['showActivity', 'show_activity'],
     ['isCoach', 'is_coach'],
     ['isPublic', 'is_public'],
@@ -810,6 +813,11 @@ export function createSupabaseBackend(): Backend {
       if (error?.code === 'PGRST202') return null;
       if (error) throw error;
       return data as Meet[] | null;
+    },
+    async sharedTrainingPrs(userId) {
+      const { data, error } = await sb.rpc('shared_training_prs', { p_user: userId });
+      if (error) throw error;
+      return data as TrainingPrValues | null;
     },
     async sendFriendRequest(userId) {
       const me = await myId();

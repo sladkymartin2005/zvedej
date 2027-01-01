@@ -19,7 +19,7 @@ import { PhotoAvatar } from './PhotoAvatar';
 import { outlined, ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
 import { SocialActions } from './SocialActions';
-import { TrainingPrs } from './TrainingPrs';
+import { TrainingPrs, TrainingPrsRow, useSharedPrs } from './TrainingPrs';
 import { VideoTile } from './VideoTile';
 import { HitArea } from '../HitArea';
 
@@ -32,6 +32,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const width = useWideWidth();
   const [stats, setStats] = useState<UserStats>({ videos: 0, likes: 0, wins: 0 });
   const [videos, setVideos] = useState<ChallengeVideo[]>([]);
+  const sharedPrs = useSharedPrs(profile, own);
   const [refreshing, setRefreshing] = useState(false);
   const club = getClub(profile.clubId);
   const name = `${profile.firstName} ${profile.lastName}`.trim();
@@ -86,7 +87,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     tile,
     room,
     info: facts || profile.motto ? (info ?? (facts ? (club ? 43 : 20) : 0) + (profile.motto ? 30 : 0)) : 0,
-    rows,
+    rows: rows ?? (!own && profile.showTrainingPrs ? 140 : undefined),
     flush: own && !incomplete,
   });
   /** tři čísla vedle sebe i na nejužším telefonu */
@@ -210,12 +211,14 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
             <View style={{ gap: 12 }} onLayout={(e) => setRows(e.nativeEvent.layout.height)}>
               {own ? (
                 <View>
-                  <TrainingPrs />
+                  <TrainingPrs shared={!!profile.showTrainingPrs} />
                   {/* na cizím profilu je historie jen u přátel (SocialActions) */}
                   <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
                 </View>
               ) : (
-                <SocialActions userId={profile.id} />
+                <SocialActions userId={profile.id}>
+                  <TrainingPrsRow prs={sharedPrs} />
+                </SocialActions>
               )}
               {incomplete && (
                 <Banner

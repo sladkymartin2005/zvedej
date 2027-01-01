@@ -25,6 +25,7 @@ import type {
   MonthlyWinner,
   Profile,
   TrainingData,
+  TrainingPrValues,
   IllegalCategory,
 } from '../types';
 
@@ -161,6 +162,8 @@ export interface Backend {
   removeFriend(userId: string): Promise<void>;
   /** závody přítele (bez poznámek, hmotnost jen když ji ukazuje); null = není přítel nebo to databáze ještě neumí */
   friendMeets(userId: string): Promise<Meet[] | null>;
+  /** tréninkové osobáky někoho jiného; null = neukazuje je */
+  sharedTrainingPrs(userId: string): Promise<TrainingPrValues | null>;
 
   // zprávy
   listConversations(): Promise<Conversation[]>;
