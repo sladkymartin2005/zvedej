@@ -461,6 +461,42 @@ test('v den bez tréninku je volno', async ({ page, backend }) => {
   await expect(page.getByText('Dnes je volno')).toBeVisible();
 });
 
+test('karty závodů ve Svazu drží na mobilu šířku vyhledávání', async ({ page, backend, isMobile }) => {
+  test.skip(!isMobile, 'na počítači jsou karty v mřížce');
+  seed(backend);
+  await page.addInitScript(
+    (items) => {
+      localStorage.setItem('zvedej:feed2:calendar', JSON.stringify({ at: Date.now(), items }));
+    },
+    ['První závod', 'Druhý závod', 'Třetí závod'].map((title, i) => ({
+      id: `z${i}`,
+      title,
+      link: 'https://www.vzpirani.cz/kalendar/x',
+      date: day(-10 - i),
+      endDate: null,
+      place: 'Havířov',
+      kind: null,
+      category: 'liga',
+    })),
+  );
+  await login(page);
+  await page.goto('./svaz');
+  const edges = async (name: string) => {
+    const box = await page.getByLabel(name, { exact: true }).boundingBox();
+    return { left: Math.round(box!.x), right: Math.round(box!.x + box!.width) };
+  };
+  await expect(page.getByLabel('Druhý závod', { exact: true })).toBeVisible();
+  const [first, second, third] = [await edges('První závod'), await edges('Druhý závod'), await edges('Třetí závod')];
+  const width = page.viewportSize()!.width;
+  // okraje jako vyhledávání (16 bodů) a třetí karta nekouká useknutá
+  expect(first.left).toBe(16);
+  expect(second.right).toBe(width - 16);
+  expect(third.left).toBeGreaterThanOrEqual(width);
+  // dlaždice pod nimi leží přesně ve stejných sloupcích
+  expect(await edges('Novinky')).toEqual(first);
+  expect(await edges('Výsledky')).toEqual(second);
+});
+
 test('označený závod odpočítává ve Svazu a jde zrušit', async ({ page, backend }) => {
   seed(backend);
   const event = (id: string, title: string, inDays: number) => ({
