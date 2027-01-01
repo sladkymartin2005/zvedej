@@ -1,19 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
-import { formatMonth } from '../../lib/date';
 import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatBodyweight, formatNumber, formatSinclair, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
 import { useBottomInset, useTopInset } from '../../lib/insets';
-import { fitProfile, LIFT_LINE, ROOMY_PROFILE, LYING_PROFILE, type FitInput } from '../../lib/profileFit';
-import { BLUE, FLAG, FONTS } from '../../lib/theme';
+import { fitProfile, LIFT_LINE, ROOMY_PROFILE, LYING_PROFILE, videoRow, type FitInput } from '../../lib/profileFit';
+import { FONTS } from '../../lib/theme';
 import { tabBarHeight } from '../TabBar';
 import { ClubBadge } from '../ClubBadge';
 import { Banner, Empty, HEADER_H, HEADER_PLAIN_H, Row, Skeleton, SkeletonGroup, T } from '../ui';
@@ -22,12 +20,13 @@ import { outlined, ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
 import { SocialActions } from './SocialActions';
 import { TrainingPrs } from './TrainingPrs';
+import { VideoTile } from './VideoTile';
 import { HitArea } from '../HitArea';
 
 type ProfileField = 'club' | 'category' | 'snatch' | 'cj';
 
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
-  const { t, colors, settings, locale } = useSettings();
+  const { t, colors, settings } = useSettings();
   const desktop = useIsDesktop();
   const { columns, side } = useSideBySide();
   const width = useWideWidth();
@@ -40,7 +39,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const sinclair =
     total && profile.gender && profile.bodyweight ? sinclairTotal(profile.gender, profile.bodyweight, Math.round(total)) : null;
   // na počítači jsou videa v pravém sloupci vedle rekordů, jinak pod nimi, zarovnaná s linkami řádků nad nimi
-  const tile = Math.floor((width - (columns ? side + 16 : desktop ? 32 : SIDE_PAD * 2) - 4) / 3);
+  const gridWidth = Math.floor(width - (columns ? side + 16 : desktop ? 32 : SIDE_PAD * 2));
+  const tile = Math.floor((gridWidth - 4) / 3);
   // vlastní profil ukazuje totéž co ostatním; dřív uložený profil volbu ještě nemá
   const category = (
     profile.showCategory === false
@@ -90,6 +90,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     flush: own && !incomplete,
   });
   /** tři čísla vedle sebe i na nejužším telefonu */
+  const row = videoRow(gridWidth, Math.round(tile * fit.ratio));
   const liftSize = Math.min(fit.lift, Math.floor((width - 40) / 7.2));
   const missingText = [
     missing
@@ -248,34 +249,21 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
             <Empty icon="videocam-outline" text={t('pr.noVideos')} />
           ) : (
             <View
-              style={[styles.grid, !desktop && { paddingLeft: columns ? 0 : SIDE_PAD, paddingRight: columns ? 0 : SIDE_PAD }]}
+              style={[
+                styles.grid,
+                { columnGap: row.gap },
+                !desktop && { paddingLeft: columns ? 0 : SIDE_PAD, paddingRight: columns ? 0 : SIDE_PAD },
+              ]}
             >
               {videos.map((v, i) => (
-                <Pressable
+                <VideoTile
                   key={v.id}
-                  accessibilityRole="button"
-                  style={{ width: tile, height: Math.round(tile * fit.ratio), backgroundColor: BLUE[900] }}
+                  video={v}
+                  width={row.width}
+                  height={row.height}
+                  maxWidth={gridWidth}
                   onPress={() => router.push({ pathname: '/videos', params: { user: profile.id, index: String(i) } })}
-                >
-                  {v.thumbnailUrl ? (
-                    <Image source={{ uri: v.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-                  ) : (
-                    <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-                      <Ionicons name="play" size={28} color="rgba(255,255,255,0.6)" />
-                    </View>
-                  )}
-                  <View style={styles.tileMeta}>
-                    <Row gap={4}>
-                      <Ionicons name="heart" size={12} color={FLAG.white} />
-                      <T v="caption" color={FLAG.white} style={{ fontWeight: '700' }}>
-                        {v.likesCount}
-                      </T>
-                    </Row>
-                    <T v="caption" color={FLAG.white} numberOfLines={1}>
-                      {formatMonth(v.month, locale)}
-                    </T>
-                  </View>
-                </Pressable>
+                />
               ))}
             </View>
           )}
@@ -421,6 +409,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  tileMeta: { position: 'absolute', left: 6, right: 6, bottom: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });

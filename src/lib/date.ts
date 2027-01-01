@@ -44,6 +44,16 @@ export function formatMonth(key: string, locale: string) {
   return capital(s);
 }
 
+/** jen jméno měsíce bez roku; krátce pro úzká místa */
+export function monthName(key: string, locale: string, short = false) {
+  const [y, m] = key.split('-').map(Number);
+  return capital(
+    new Intl.DateTimeFormat(locale, { month: short ? 'short' : 'long', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(y, m - 1, 15)),
+    ),
+  );
+}
+
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* --------- lokální kalendářní data (YYYY-MM-DD) pro tréninky --------- */

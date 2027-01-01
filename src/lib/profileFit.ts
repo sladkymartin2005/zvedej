@@ -27,7 +27,7 @@ export type FitInput = {
   info: number;
   /** řádky a tlačítka pod čísly */
   rows: number;
-  /** šířka náhledu videa */
+  /** třetina šířky řádku s videi; výška náhledu je její násobek (`ratio`) */
   tile: number;
   /** poslední řádek končí hned u linky nad videi */
   flush: boolean;
@@ -77,3 +77,20 @@ export function fitProfile(input: FitInput): Sizes {
 export const ROOMY_PROFILE = ROOMY;
 /** telefon naležato: videa jsou vedle, rekordy se mají vejít nad spodní lištu */
 export const LYING_PROFILE: Sizes = { ...TIGHT, near: 6, far: 10 };
+
+/** natočené telefonem na výšku; přesný poměr se zná až po načtení náhledu */
+export const PORTRAIT = 9 / 16;
+const TILE_GAP = { min: 6, max: 16 };
+
+/**
+ * Náhledy ukazují celý záběr, takže šířku určuje výška. V řadě jich je tolik, aby vyšla od kraje ke kraji:
+ * zbylé místo jde do mezer, a když by byly moc velké, přidá se další náhled a všechny se trochu zmenší.
+ */
+export function videoRow(width: number, height: number): { width: number; height: number; gap: number } {
+  const tile = Math.floor(height * PORTRAIT);
+  const fits = Math.max(1, Math.floor((width + TILE_GAP.min) / (tile + TILE_GAP.min)));
+  const gap = fits > 1 ? Math.floor((width - fits * tile) / (fits - 1)) : Infinity;
+  if (gap <= TILE_GAP.max) return { width: tile, height, gap };
+  const more = Math.floor((width - fits * 8) / (fits + 1));
+  return { width: more, height: Math.round(more / PORTRAIT), gap: 8 };
+}
