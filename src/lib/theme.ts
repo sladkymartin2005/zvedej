@@ -57,8 +57,8 @@ export interface Palette {
   other: string;
 }
 
-/** Barvy aplikace: modrá z loga ČSV (#003E71), tmavší červená (#A50F15), bílá */
-export const FLAG = { blue: '#003E71', red: '#A50F15', white: '#FFFFFF' };
+/** Barvy aplikace: tmavě modrá (#05203C, odstín vybral majitel podle Skyscanneru), tmavší červená (#A50F15), bílá */
+export const FLAG = { blue: '#05203C', red: '#A50F15', white: '#FFFFFF' };
 
 /** hlavní barva aplikace: tmavší červená (stejná jako načítací obrazovka) */
 export const BRAND = '#A50F15';
@@ -84,18 +84,18 @@ export const BLUE = {
   300: '#6F93C3',
   400: '#3F6FAE',
   500: '#1A56A0',
-  600: '#003E71',
-  700: '#0B3260',
-  800: '#082447',
-  900: '#071B35',
-  950: '#07142A',
+  600: '#05203C',
+  700: '#041B33',
+  800: '#03172B',
+  900: '#031324',
+  950: '#020E1B',
 };
 
 /** Zlatá karta za splněný týdenní cíl: přechod zlaté (odlesk kreslí TiltCard) a barva písma na ní (stejná v obou režimech). */
 export const GOLD_CARD = {
   colors: ['#C98F12', '#EDB330', '#FFDC78', '#F3BE3E', '#D49A18', '#E9B436'],
   locations: [0, 0.22, 0.44, 0.62, 0.84, 1],
-  ink: '#00335C',
+  ink: '#05203C',
   /** tmavá linka spodní hrany */
   groove: '#784B00',
 } as const;
@@ -105,7 +105,7 @@ export const lightPalette: Palette = {
   surface: '#F5F7FA',
   surfaceAlt: '#EEF3F9',
   border: '#B9CBE1',
-  text: '#0B1B33',
+  text: '#05203C',
   textMuted: '#52627A',
   primary: BRAND,
   primaryStrong: '#7F0A0F',
@@ -134,7 +134,7 @@ export const lightPalette: Palette = {
   segmentTrack: '#EEF1F5',
   segmentThumb: '#FFFFFF',
   segmentOn: FLAG.blue,
-  overlay: 'rgba(7,20,42,0.55)',
+  overlay: 'rgba(5,32,60,0.55)',
   mcr: BRAND,
   liga: FLAG.blue,
   other: '#5F6E84',
@@ -226,7 +226,7 @@ export const space = (n: number) => n * 4;
 
 /** Barvy kolečka s iniciálami místo fotky; bílé písmo je na všech dobře čitelné (kontrast aspoň 4,5). */
 export const AVATAR_COLORS = {
-  blue: '#003E71',
+  blue: '#05203C',
   red: '#A50F15',
   orange: '#B4500B',
   green: '#1F6B3B',

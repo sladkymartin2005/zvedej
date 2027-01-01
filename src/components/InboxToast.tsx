@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     ...rounded(radius.lg),
     borderWidth: 1,
-    boxShadow: '0 10px 30px rgba(11,27,51,0.18)',
+    boxShadow: '0 10px 30px rgba(5,32,60,0.18)',
   },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });

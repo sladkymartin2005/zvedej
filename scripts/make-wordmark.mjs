@@ -14,8 +14,8 @@ const FONT = readFileSync(
   join(root, 'node_modules/@expo-google-fonts/kanit/800ExtraBold_Italic/Kanit_800ExtraBold_Italic.ttf'),
 ).toString('base64');
 
-/** modrá z loga ČSV (FLAG.blue v src/lib/theme.ts) */
-const BLUE = '#003E71';
+/** tmavě modrá aplikace (FLAG.blue v src/lib/theme.ts) */
+const BLUE = '#05203C';
 /** světlejší modrá (primaryText v tmavé paletě) – vykřičník na tmavém pozadí, kde by modrá z vlajky zanikla */
 const BLUE_ON_DARK = '#8CB8EE';
 const PAD = 8;
