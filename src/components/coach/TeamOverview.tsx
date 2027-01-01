@@ -50,9 +50,9 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
         </T>
       )}
 
-      <Section icon="bandage" color={colors.danger} title={t('team.pain')} rows={o.pain}>
+      <Section icon="bandage" color={colors.dangerText} title={t('team.pain')} rows={o.pain}>
         {(r) => (
-          <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.danger}>
+          <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.dangerText}>
             {r.pain?.area
               ? t('well.painOf', { area: t(`well.area.${r.pain.area}` as TKey), level: r.pain.level ?? 0 })
               : t('team.feltBad')}
@@ -71,9 +71,9 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
         )}
       </Section>
 
-      <Section icon="calendar-clear" color={colors.accentText} title={t('team.missed')} rows={o.missed}>
+      <Section icon="calendar-clear" color={colors.dangerText} title={t('team.missed')} rows={o.missed}>
         {(r) => (
-          <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.accentText}>
+          <Item key={r.member.profile.id} r={r} name={name(r)} color={colors.dangerText}>
             {r.missed.map(dayText).join(', ')}
           </Item>
         )}

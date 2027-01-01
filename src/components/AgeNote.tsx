@@ -13,8 +13,8 @@ export function AgeNote({ day, month, year, country }: { day: string; month: str
   if (!birthDate || !isTooYoung(birthDate, country)) return null;
   return (
     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 2 }}>
-      <Ionicons name="close-circle" size={16} color={colors.danger} style={{ marginTop: 2 }} />
-      <T v="caption" color={colors.danger} style={{ flex: 1 }}>
+      <Ionicons name="close-circle" size={16} color={colors.dangerText} style={{ marginTop: 2 }} />
+      <T v="caption" color={colors.dangerText} style={{ flex: 1 }}>
         {t('auth.underAge')}
       </T>
     </View>

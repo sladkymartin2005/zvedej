@@ -16,7 +16,7 @@ import { currentMonthKey, formatMonth, timeLeftInMonth } from '../../lib/date';
 import { notify, toast } from '../../lib/dialog';
 import { easedGradient } from '../../lib/gradient';
 import { useReducedMotion } from '../../lib/motion';
-import { BLUE, BRAND, FLAG, FONTS, GOLD, NIGHT, radius } from '../../lib/theme';
+import { BLUE, FLAG, FONTS, GOLD, NIGHT, radius } from '../../lib/theme';
 import { useTabEnter } from '../../lib/tabReset';
 import { SIDEBAR_WIDTH, useIsDesktop } from '../../lib/layout';
 import type { ChallengeTheme, ChallengeVideo, MonthlyWinner } from '../../lib/types';
@@ -325,7 +325,7 @@ export default function ChallengeScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('ch.upload')}
               onPress={() => (myVideo ? notify(`${t('ch.uploaded')}. ${t('ch.onePerMonth')}`) : router.push('/upload'))}
-              style={[styles.circle, myVideo ? styles.glass : styles.uploadBtn]}
+              style={[styles.circle, myVideo ? styles.glass : { backgroundColor: colors.primary }]}
               hitSlop={6}
             >
               <HitArea slop={6} />
@@ -470,6 +470,7 @@ function RankRow({
   likes: number;
   onPress?: () => void;
 }) {
+  const { colors } = useSettings();
   const name = `${author.firstName} ${author.lastName}`.trim();
   return (
     <Pressable
@@ -489,7 +490,7 @@ function RankRow({
         </T>
       </View>
       <Row gap={4}>
-        <Ionicons name="heart" size={16} color={BRAND} />
+        <Ionicons name="heart" size={16} color={colors.like} />
         <T color={FLAG.white} style={{ fontFamily: FONTS.bold }}>
           {likes}
         </T>
@@ -523,7 +524,6 @@ const styles = StyleSheet.create({
   headerShade: { position: 'absolute', top: 0, left: 0, right: 0 },
   glass: { backgroundColor: 'rgba(0,0,0,0.28)' },
   circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  uploadBtn: { backgroundColor: BRAND },
   tabText: { fontFamily: FONTS.bold, paddingBottom: 4, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
   tabTextOn: { borderBottomColor: FLAG.white },
   themePill: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, flexShrink: 1 },

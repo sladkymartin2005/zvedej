@@ -833,7 +833,7 @@ export function Chip({
       style={[
         styles.chip,
         fill && { flex: 1, justifyContent: 'center', paddingHorizontal: 0 },
-        { borderColor: on ? colors.supportFill : colors.border, backgroundColor: on ? colors.supportFill : colors.surface },
+        { borderColor: on ? colors.picked : colors.border, backgroundColor: on ? colors.picked : colors.surface },
       ]}
     >
       <HitArea slop={6} />
@@ -1004,11 +1004,11 @@ export function Banner({
   icon?: IconName;
 }) {
   const { colors } = useSettings();
-  const color = error ? colors.accentText : colors.support;
+  const color = error ? colors.dangerText : colors.support;
   const row = (
     <Row
       role={error ? 'alert' : undefined}
-      style={{ backgroundColor: error ? colors.accentSoft : colors.primarySoft, padding: 12, ...rounded(radius.md) }}
+      style={{ backgroundColor: error ? colors.dangerSoft : colors.primarySoft, padding: 12, ...rounded(radius.md) }}
     >
       <Ionicons name={icon} size={18} color={color} />
       <T v="small" style={{ flex: 1 }} color={color}>
@@ -1087,7 +1087,7 @@ export function ListItem({
   right?: React.ReactNode;
 }) {
   const { colors, tap } = useSettings();
-  const color = danger ? colors.danger : colors.text;
+  const color = danger ? colors.dangerText : colors.text;
   // u přepínačů jde o vysvětlení nastavení – nezkracuje se
   const full = wrap || toggle !== undefined;
   // krátká hodnota (2:00, 84 kg) se ukáže vždy celá; dlouhá (název klubu) dostane všechno, co nepotřebuje název, a zkrátí se
@@ -1101,7 +1101,7 @@ export function ListItem({
       {left}
       {icon && !left && (
         <View style={styles.listIcon}>
-          <Ionicons name={icon} size={20} color={danger ? colors.danger : colors.textMuted} />
+          <Ionicons name={icon} size={20} color={danger ? colors.dangerText : colors.textMuted} />
         </View>
       )}
       <View
@@ -1142,7 +1142,7 @@ export function ListItem({
             tap();
             onToggle?.(v);
           }}
-          trackColor={{ true: colors.supportFill, false: colors.border }}
+          trackColor={{ true: colors.picked, false: colors.border }}
           thumbColor={FLAG.white}
           {...(Platform.OS === 'web' ? ({ activeThumbColor: FLAG.white } as object) : {})}
         />

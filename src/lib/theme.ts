@@ -29,6 +29,14 @@ export interface Palette {
   /** modrý obrys karet, seznamů a tabulek (vnitřní linky mají světlejší border) */
   outline: string;
   danger: string;
+  /** červená pro text a ikony chyb, bolesti a nepovedených pokusů (v tmavém režimu světlejší, ale ne růžová) */
+  dangerText: string;
+  /** podklad chybové hlášky */
+  dangerSoft: string;
+  /** modrá pro to, co je vybrané nebo zapnuté: čipy, přepínače, sloupce */
+  picked: string;
+  /** obrys karty s dnešním tréninkem (v tmavém režimu splývá s kartou) */
+  todayOutline: string;
   success: string;
   /** zelená pro drobný text (na světlém pozadí tmavší odstín kvůli čitelnosti) */
   successText: string;
@@ -109,6 +117,10 @@ export const lightPalette: Palette = {
   accentText: BRAND,
   nameText: BRAND,
   danger: '#A50F15',
+  dangerText: BRAND,
+  dangerSoft: '#F9DCDD',
+  picked: FLAG.blue,
+  todayOutline: BRAND,
   support: FLAG.blue,
   title: FLAG.blue,
   supportFill: FLAG.blue,
@@ -129,41 +141,46 @@ export const lightPalette: Palette = {
 };
 
 export const darkPalette: Palette = {
-  // grafit s jemným modrým nádechem: plochy se od sebe liší světlostí, modrá zůstává jen pro akce a zvýraznění
-  bg: '#0D1117',
-  surface: '#171C25',
-  surfaceAlt: '#1F2531',
-  border: '#2C3E5A',
-  text: '#F3F5F8',
-  textMuted: '#A0AABB',
-  // plochy s bílým textem (kontrast 5,1 : 1); text a ikony mají světlejší primaryText (8,3 : 1)
-  primary: BRAND,
-  primaryStrong: '#FFB3B3',
-  primarySoft: '#1C2B43',
-  primaryText: '#FF7A7E',
+  // Modrá je jen na tom, na co se klepe (a na odznacích), všechno ostatní je bílé a šedé. Červená hlavní barva tu není:
+  // tmavá na černé zanikala a zesvětlená byla růžová. Zůstala jen u chyb, bolesti a nepovedených pokusů.
+  bg: '#0B0F15',
+  surface: '#171D26',
+  surfaceAlt: '#222A36',
+  border: '#2C3543',
+  text: '#F4F7FB',
+  textMuted: '#A9B4C3',
+  // bílý text na modré má kontrast 4,6 : 1, světlejší modrá pro text na kartě 8,2 : 1
+  primary: '#2B74D6',
+  primaryStrong: '#BBD6F7',
+  primarySoft: '#222A36',
+  primaryText: '#7DB8FF',
   onPrimary: '#FFFFFF',
-  accent: BRAND,
-  accentSoft: '#3A1517',
-  accentText: '#FF7A7E',
-  nameText: '#FF7A7E',
-  danger: '#E5484D',
-  support: '#8CB8EE',
-  title: '#CFE0F6',
-  supportFill: '#2F6EC0',
-  outline: '#3F6699',
+  accent: '#2B74D6',
+  accentSoft: '#1C2F4A',
+  accentText: '#7DB8FF',
+  nameText: '#FFFFFF',
+  danger: '#D9332A',
+  dangerText: '#FF6352',
+  dangerSoft: '#3A1A17',
+  picked: '#2B74D6',
+  todayOutline: '#171D26',
+  support: '#FFFFFF',
+  title: '#F4F7FB',
+  supportFill: '#222A36',
+  outline: '#171D26',
   success: '#3FB561',
   successText: '#4CC46E',
   warning: '#B35F00',
   sinclair: '#FFA000',
-  like: '#FF7A7E',
-  tabBar: '#121720',
-  segmentTrack: '#1F2531',
-  segmentThumb: '#38425A',
+  like: '#FF4A3D',
+  tabBar: '#171D26',
+  segmentTrack: '#171D26',
+  segmentThumb: '#3A4555',
   segmentOn: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.65)',
-  mcr: BRAND,
-  liga: '#2F6EC0',
-  other: '#8B93A0',
+  mcr: '#2B74D6',
+  liga: '#3A4555',
+  other: '#5F6E84',
 };
 
 /** Písmo Plus Jakarta Sans (zaoblené, dobře čitelné) pro nadpisy, čísla a tlačítka; běžné věty a odstavce mají systémové písmo */

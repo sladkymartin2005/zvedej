@@ -97,7 +97,7 @@ export function CheckIn({
         onPress={() => setPainOn(!painOn)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >
-        <SwapIcon name={painOn ? 'checkbox' : 'square-outline'} size={22} color={painOn ? colors.accentText : colors.textMuted} />
+        <SwapIcon name={painOn ? 'checkbox' : 'square-outline'} size={22} color={painOn ? colors.dangerText : colors.textMuted} />
         <T style={{ fontWeight: '600' }}>{t('well.painToggle')}</T>
       </Pressable>
       {painOn && (
@@ -124,9 +124,9 @@ export function CheckIn({
                   ...rounded(radius.sm),
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: n <= level ? colors.primary : colors.surface,
+                  backgroundColor: n <= level ? colors.danger : colors.surface,
                   borderWidth: 1,
-                  borderColor: n <= level ? colors.primary : colors.border,
+                  borderColor: n <= level ? colors.danger : colors.border,
                 }}
               >
                 <HitArea slop={{ top: 8, bottom: 8 }} />

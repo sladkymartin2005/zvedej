@@ -150,7 +150,7 @@ export function TodayView() {
 
             {/* 2) hlavní akce: bez plánu → vytvořit plán, s plánem → dnešní trénink */}
             {!plan && upcoming ? (
-              <Card style={{ ...rounded(radius.lg), padding: 16, gap: 12, borderWidth: 1.5, borderColor: colors.primary }}>
+              <Card style={{ ...rounded(radius.lg), padding: 16, gap: 12, borderWidth: 1.5, borderColor: colors.todayOutline }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
                     <T v="h2">{startsOn(t, firstDate, today)}</T>
@@ -179,7 +179,7 @@ export function TodayView() {
                   padding: 16,
                   gap: 12,
                   borderWidth: 1.5,
-                  borderColor: day ? colors.accent : colors.primary,
+                  borderColor: colors.todayOutline,
                 }}
               >
                 <Row style={{ justifyContent: 'space-between' }}>

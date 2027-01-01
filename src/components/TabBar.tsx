@@ -8,7 +8,7 @@ import type { TKey } from '../lib/i18n';
 import { useBottomInset } from '../lib/insets';
 import { afterPaint, isReducedMotion, project, rubberband } from '../lib/motion';
 import { emitTabEnter } from '../lib/tabReset';
-import { BRAND, NIGHT, radius } from '../lib/theme';
+import { NIGHT, radius } from '../lib/theme';
 import { useAuth } from '../providers/AuthProvider';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
@@ -373,14 +373,16 @@ function TabIcon({
   inboxCount: number;
 }) {
   const { profile } = useAuth();
+  const { colors, isDark } = useSettings();
   const glow = m.glow[index];
-  // Tréninky: vždy červený zaoblený čtverec uvnitř lišty; když jsou vybrané, má okraj
+  // Tréninky: vždy barevný zaoblený čtverec uvnitř lišty (světlý režim červený, tmavý modrý); když jsou vybrané, má okraj
+  const box = [styles.fill, styles.box, { backgroundColor: colors.primary }];
   if (name === 'training')
     return (
       <GlideView glide={m.dive} track={BOX_SCALE} style={styles.boxSize}>
-        <GlideView glide={m.dive} track={FADE_OUT} style={[styles.fill, styles.box, styles.boxShadow]} />
-        <GlideView glide={m.dive} track={FADE} style={[styles.fill, styles.box, styles.boxHalo]} />
-        <View style={[styles.fill, styles.box]}>
+        <GlideView glide={m.dive} track={FADE_OUT} style={[box, isDark ? styles.boxShadowDark : styles.boxShadow]} />
+        <GlideView glide={m.dive} track={FADE} style={[box, isDark ? styles.boxHaloDark : styles.boxHalo]} />
+        <View style={box}>
           <Ionicons name="barbell" size={22} color={NIGHT.on} />
         </View>
       </GlideView>
@@ -443,12 +445,13 @@ const styles = StyleSheet.create({
   box: {
     borderRadius: radius.md,
     borderCurve: 'continuous',
-    backgroundColor: BRAND,
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxShadow: { boxShadow: '0 4px 10px rgba(165,15,21,0.35)' },
   boxHalo: { boxShadow: '0 0 0 3px rgba(165,15,21,0.22), 0 4px 12px rgba(165,15,21,0.45)' },
+  boxShadowDark: { boxShadow: '0 4px 10px rgba(0,0,0,0.35)' },
+  boxHaloDark: { boxShadow: '0 0 0 3px rgba(43,116,214,0.28), 0 4px 12px rgba(0,0,0,0.45)' },
   avatar: { padding: 3 },
   avatarRing: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2, borderRadius: radius.pill },
 });

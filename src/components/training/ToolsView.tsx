@@ -433,7 +433,7 @@ function PlateCalculator() {
         {t('tr.perSide')}: {r.plates.length ? r.plates.map((p) => formatNumber(p)).join(' + ') : '—'}
       </T>
       {Math.abs(r.remainder) > 0.01 && (
-        <T v="small" color={colors.danger}>
+        <T v="small" color={colors.dangerText}>
           {t('tr.cantLoad')} ({formatNumber(r.remainder)} {unit})
         </T>
       )}

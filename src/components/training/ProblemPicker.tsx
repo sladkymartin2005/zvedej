@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { PROBLEM_AREAS, problemText, toggleProblem } from '../../data/problems';
-import { BRAND, FLAG, FONTS, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { T } from '../ui';
 
@@ -29,7 +29,7 @@ export function ProblemPicker({ picked, onChange }: { picked: string[]; onChange
         return (
           <View
             key={a.id}
-            style={{ ...rounded(radius.lg), backgroundColor: on ? colors.primarySoft : colors.surface, borderWidth: 2, borderColor: on ? colors.outline : colors.surface }}
+            style={{ ...rounded(radius.lg), backgroundColor: on ? colors.primarySoft : colors.surface, borderWidth: 2, borderColor: on ? colors.picked : colors.surface }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
               <Check
@@ -76,7 +76,7 @@ export function ProblemPicker({ picked, onChange }: { picked: string[]; onChange
                       onPress={() => toggle(i.id)}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingLeft: 52, paddingRight: 16, paddingVertical: 8, opacity: off ? 0.45 : 1 }}
                     >
-                      <Ionicons name={sel ? 'checkbox' : 'square-outline'} size={22} color={sel ? BRAND : colors.textMuted} />
+                      <Ionicons name={sel ? 'checkbox' : 'square-outline'} size={22} color={sel ? colors.primary : colors.textMuted} />
                       <T style={{ flex: 1, fontFamily: FONTS.semi }}>{problemText(i.name, l)}</T>
                     </Pressable>
                   );
@@ -102,11 +102,11 @@ function Check({ state, label, disabled, onPress }: { state: 'on' | 'part' | 'of
       style={{ width: 52, minHeight: 52, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}
     >
       {state === 'part' ? (
-        <View style={{ width: 20, height: 20, ...rounded(4), backgroundColor: BRAND, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 20, height: 20, ...rounded(4), backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="remove" size={16} color={FLAG.white} />
         </View>
       ) : (
-        <Ionicons name={state === 'on' ? 'checkbox' : 'square-outline'} size={24} color={state === 'on' ? BRAND : colors.textMuted} />
+        <Ionicons name={state === 'on' ? 'checkbox' : 'square-outline'} size={24} color={state === 'on' ? colors.primary : colors.textMuted} />
       )}
     </Pressable>
   );

@@ -88,7 +88,7 @@ export function WarmupDrillPicker({
     const sectionIndex = sections.findIndex((x) => x.key === g);
     if (sectionIndex >= 0) list.current?.scrollToLocation({ sectionIndex, itemIndex: 0, viewOffset: 40, animated: true });
   };
-  const frame = (g: DrillGroup) => (g === newGroup ? colors.outline : 'transparent');
+  const frame = (g: DrillGroup) => (g === newGroup ? colors.picked : 'transparent');
   const create = () => {
     if (!newName.trim()) return;
     const id = training.addCustomDrill(newName, newGroup);

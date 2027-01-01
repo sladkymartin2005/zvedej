@@ -208,9 +208,9 @@ function History({ meets, gender, name, own }: { meets: Meet[]; gender: Gender |
 
 /** Počet závodů a názvy sloupců nad seznamem. */
 function ListHead({ count }: { count: number }) {
-  const { t, settings, colors } = useSettings();
+  const { t, settings, colors, isDark } = useSettings();
   return (
-    <View style={[styles.head, { borderBottomColor: colors.outline }]}>
+    <View style={[styles.head, { borderBottomColor: isDark ? colors.border : colors.outline }]}>
       <T v="h3" style={{ flex: 1 }}>
         {plural(settings.lang, 'meet', count)}
       </T>
@@ -337,7 +337,7 @@ function Best({
                   tap();
                   onYear(y);
                 }}
-                style={[styles.year, { borderBottomColor: on ? colors.outline : 'transparent' }]}
+                style={[styles.year, { borderBottomColor: on ? colors.picked : 'transparent' }]}
               >
                 <HitArea slop={{ left: 12, right: 12 }} />
                 <T tabular muted={!on} style={{ fontFamily: FONTS.bold }}>

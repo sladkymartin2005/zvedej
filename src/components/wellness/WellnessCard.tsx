@@ -46,7 +46,7 @@ export function WellnessCard() {
           </T>
           <T style={{ fontFamily: FONTS.bold }}>{readinessText(score, t)}</T>
           {today.pain ? (
-            <T v="caption" color={colors.accentText}>
+            <T v="caption" color={colors.dangerText}>
               {t('well.painNoted')}
             </T>
           ) : null}
