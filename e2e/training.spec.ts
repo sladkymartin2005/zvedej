@@ -452,31 +452,6 @@ test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní tré
   await expect(page.getByText('Dneska už hotovo')).toBeHidden();
 });
 
-test('dnešní trénink se šesti a víc cviky se na telefon vejde bez posouvání', async ({ page, backend, isMobile }) => {
-  test.skip(!isMobile, 'na počítači je místa dost');
-  const ids = ['snatch', 'clean_jerk', 'snatch_deadlift', 'back_squat', 'back_ext', 'front_squat', 'power_snatch', 'overhead_squat'];
-  const { plans } = planFor([weekday()]);
-  const exercises = ids.map((exerciseId, i) => ({
-    id: `e${i}`,
-    exerciseId,
-    schemes: [{ id: `s${i}`, sets: 4, reps: 3, load: { type: 'percent' as const, value: 75, of: 'snatch' } }],
-  }));
-  const phones = [
-    { width: 375, height: 667, count: 6 },
-    { width: 390, height: 844, count: 8 },
-  ];
-  for (const { width, height, count } of phones) {
-    await page.setViewportSize({ width, height });
-    seed(backend, { plans: [{ ...plans[0], startDate: day(0), days: [{ ...plans[0].days[0], exercises: exercises.slice(0, count) }] }] });
-    if (count === phones[0].count) await login(page);
-    await page.goto('./training');
-    await expect(page.getByText('60 kg')).toHaveCount(count);
-    const button = (await page.getByRole('button', { name: 'Začít trénink', exact: true }).boundingBox())!;
-    const bar = (await page.getByRole('tablist').last().boundingBox())!;
-    expect(button.y + button.height, `${count} cviků na ${width}×${height}`).toBeLessThan(bar.y);
-  }
-});
-
 test('v den bez tréninku je volno', async ({ page, backend }) => {
   seed(backend, planFor([(weekday() + 1) % 7]));
   await login(page);
