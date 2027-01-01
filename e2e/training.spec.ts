@@ -461,6 +461,42 @@ test('v den bez tréninku je volno', async ({ page, backend }) => {
   await expect(page.getByText('Dnes je volno')).toBeVisible();
 });
 
+test('karty závodů ve Svazu drží na mobilu šířku vyhledávání', async ({ page, backend, isMobile }) => {
+  test.skip(!isMobile, 'na počítači jsou karty v mřížce');
+  seed(backend);
+  await page.addInitScript(
+    (items) => {
+      localStorage.setItem('zvedej:feed2:calendar', JSON.stringify({ at: Date.now(), items }));
+    },
+    ['První závod', 'Druhý závod', 'Třetí závod'].map((title, i) => ({
+      id: `z${i}`,
+      title,
+      link: 'https://www.vzpirani.cz/kalendar/x',
+      date: day(-10 - i),
+      endDate: null,
+      place: 'Havířov',
+      kind: null,
+      category: 'liga',
+    })),
+  );
+  await login(page);
+  await page.goto('./svaz');
+  const edges = async (name: string) => {
+    const box = await page.getByLabel(name, { exact: true }).boundingBox();
+    return { left: Math.round(box!.x), right: Math.round(box!.x + box!.width) };
+  };
+  await expect(page.getByLabel('Druhý závod', { exact: true })).toBeVisible();
+  const [first, second, third] = [await edges('První závod'), await edges('Druhý závod'), await edges('Třetí závod')];
+  const width = page.viewportSize()!.width;
+  // okraje jako vyhledávání (16 bodů) a třetí karta nekouká useknutá
+  expect(first.left).toBe(16);
+  expect(second.right).toBe(width - 16);
+  expect(third.left).toBeGreaterThanOrEqual(width);
+  // dlaždice pod nimi leží přesně ve stejných sloupcích
+  expect(await edges('Novinky')).toEqual(first);
+  expect(await edges('Výsledky')).toEqual(second);
+});
+
 test('označený závod odpočítává ve Svazu a jde zrušit', async ({ page, backend }) => {
   seed(backend);
   const event = (id: string, title: string, inDays: number) => ({
@@ -657,11 +693,16 @@ test('trénink na míru: úplné základy se zeptají, co už umíš', async ({ 
   await expect(page.getByText('Nemám stojany')).toBeVisible();
   await expect(page.getByText(/Další krok: až budou ve dvou trénincích/)).toBeVisible();
   await page.getByRole('button', { name: /^Začít/ }).click();
-  await expect.poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 }).toBe('Úplné základy');
+  await expect
+    .poll(() => saved(backend).plans.find((p) => p.status === 'active')?.name, { timeout: 15_000 })
+    .toBe('Úplné základy');
 });
 
 for (const worked of [false, true])
-  test(`nový plán nabídne začít, ne pokračovat ve starém tréninku (${worked ? 'něco odcvičeno' : 'nic odcvičeno'})`, async ({ page, backend }) => {
+  test(`nový plán nabídne začít, ne pokračovat ve starém tréninku (${worked ? 'něco odcvičeno' : 'nic odcvičeno'})`, async ({
+    page,
+    backend,
+  }) => {
     const plan = (id: string, name: string, status: 'active' | 'draft') => ({
       id,
       name,
@@ -677,7 +718,13 @@ for (const worked of [false, true])
           id: `d_${id}`,
           name: `Den ${name}`,
           weekdays: [0, 1, 2, 3, 4, 5, 6],
-          exercises: [{ id: `e_${id}`, exerciseId: 'snatch', schemes: [{ id: `s_${id}`, sets: 2, reps: 2, load: { type: 'kg' as const, value: 60 } }] }],
+          exercises: [
+            {
+              id: `e_${id}`,
+              exerciseId: 'snatch',
+              schemes: [{ id: `s_${id}`, sets: 2, reps: 2, load: { type: 'kg' as const, value: 60 } }],
+            },
+          ],
         },
       ],
     });
@@ -715,14 +762,37 @@ const block = (more: Partial<TrainingData['plans'][number]> = {}): TrainingData[
       name: 'Trh',
       weekdays: [0, 1, 2, 3, 4, 5, 6],
       exercises: [
-        { id: 'e1', exerciseId: 'snatch', schemes: [{ id: 's1', sets: 5, reps: 2, load: { type: 'percent', value: 75, of: 'snatch' } }] },
-        { id: 'e2', exerciseId: 'clean_deadlift', schemes: [{ id: 's2', sets: 4, reps: 3, load: { type: 'percent', value: 90, of: 'clean_jerk' } }] },
-        { id: 'e3', exerciseId: 'back_squat', schemes: [{ id: 's3', sets: 5, reps: 5, load: { type: 'percent', value: 72, of: 'back_squat' } }] },
+        {
+          id: 'e1',
+          exerciseId: 'snatch',
+          schemes: [{ id: 's1', sets: 5, reps: 2, load: { type: 'percent', value: 75, of: 'snatch' } }],
+        },
+        {
+          id: 'e2',
+          exerciseId: 'clean_deadlift',
+          schemes: [{ id: 's2', sets: 4, reps: 3, load: { type: 'percent', value: 90, of: 'clean_jerk' } }],
+        },
+        {
+          id: 'e3',
+          exerciseId: 'back_squat',
+          schemes: [{ id: 's3', sets: 5, reps: 5, load: { type: 'percent', value: 72, of: 'back_squat' } }],
+        },
         { id: 'e4', exerciseId: 'core', schemes: [{ id: 's4', sets: 3, reps: 15, load: { type: 'none' } }] },
       ],
     },
   ],
-  tailor: { goal: 'total', level: 'mid', gender: 'M', age: 28, heightCm: 0, weightKg: 80, weekdays: [0, 2, 4], minutes: 60, maxes: {}, weak: [] },
+  tailor: {
+    goal: 'total',
+    level: 'mid',
+    gender: 'M',
+    age: 28,
+    heightCm: 0,
+    weightKg: 80,
+    weekdays: [0, 2, 4],
+    minutes: 60,
+    maxes: {},
+    weak: [],
+  },
   ...more,
 });
 const maxes = { snatch: 80, clean_jerk: 100, back_squat: 140, front_squat: 120 };
@@ -733,7 +803,18 @@ const worked = (id: string, back: number, failed = 0) => ({
   dayId: 'd_blok',
   title: 'Trh',
   createdAt: `${day(back)}T10:00:00Z`,
-  exercises: [{ id: `x_${id}`, exerciseId: 'snatch', sets: Array.from({ length: 6 }, (_, i) => ({ reps: 2, kg: 60, done: i >= failed, ...(i < failed ? { failed: true } : {}) })) }],
+  exercises: [
+    {
+      id: `x_${id}`,
+      exerciseId: 'snatch',
+      sets: Array.from({ length: 6 }, (_, i) => ({
+        reps: 2,
+        kg: 60,
+        done: i >= failed,
+        ...(i < failed ? { failed: true } : {}),
+      })),
+    },
+  ],
 });
 
 test('konec bloku navrhne maxima a jedním klepnutím spustí další blok', async ({ page, backend }) => {
@@ -758,7 +839,9 @@ test('když nástupy opakovaně nevyjdou, plán nabídne ubrat', async ({ page, 
   await expect(page.getByText('Ubrat váhy?')).toBeVisible();
   await page.getByRole('button', { name: 'Ubrat', exact: true }).click();
   await expect(page.getByText('Ubrat váhy?')).toBeHidden();
-  await expect.poll(() => saved(backend).plans[0].days[0].exercises[0].schemes[0].byWeek?.some((w) => w.pct === -5), { timeout: 15_000 }).toBe(true);
+  await expect
+    .poll(() => saved(backend).plans[0].days[0].exercises[0].schemes[0].byWeek?.some((w) => w.pct === -5), { timeout: 15_000 })
+    .toBe(true);
 });
 
 test('cvik v tréninku jde vyměnit za náhradu', async ({ page, backend }) => {

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { isSafeWebUrl } from '../../lib/safePath';
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { useFeed } from '../../hooks/useFeed';
 import { useGoingRefresh } from '../../hooks/useGoing';
@@ -19,6 +19,22 @@ import { CountdownLine } from './CountdownLine';
 const open = (url: string) => {
   if (isSafeWebUrl(url)) void WebBrowser.openBrowserAsync(url).catch(() => {});
 };
+
+/** okraj stránky, stejný jako u vyhledávání */
+const EDGE = 16;
+/** nejmenší šířka karty závodu, od které se jich vedle sebe vejde víc než dvě */
+const COMP_MIN = 160;
+
+/**
+ * Šířka karty závodu na telefonu: celé karty vyplní přesně šířku vyhledávání (na mobilu dvě).
+ * Mezera je stejná jako okraj stránky, takže další karta začíná až za okrajem displeje a žádná nekouká useknutá.
+ */
+function useCompWidth(count?: number) {
+  const { width } = useWindowDimensions();
+  const fit = Math.max(2, Math.floor((width - EDGE) / (COMP_MIN + EDGE)));
+  const shown = count ? Math.min(fit, count) : fit;
+  return (width - EDGE) / shown - EDGE;
+}
 
 function SectionTitle({ title, link, onLink, first }: { title: string; link?: string; onLink?: () => void; first?: boolean }) {
   const { colors } = useSettings();
@@ -53,6 +69,7 @@ export function CompetitionsSection() {
     const mcr = upcoming.find((i) => i.category === 'mcr');
     return mcr && !first.includes(mcr) ? [...first, mcr] : first;
   }, [upcoming]);
+  const cardWidth = useCompWidth(cards.length);
 
   return (
     <View>
@@ -60,11 +77,11 @@ export function CompetitionsSection() {
       <CountdownLine today={today} />
       {feed.loading ? (
         <SkeletonGroup>
-          {/* stejná výška a mezery jako hotové karty, třetí končí u okraje displeje */}
-          <View style={{ flexDirection: 'row', gap: 12, paddingTop: 2, paddingBottom: 16, marginRight: -16, overflow: 'hidden' }}>
-            <Skeleton width={160} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
-            <Skeleton width={160} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
-            <Skeleton width={160} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
+          {/* stejná výška, šířka a mezery jako hotové karty */}
+          <View style={{ flexDirection: 'row', gap: EDGE, paddingTop: 2, paddingBottom: 16, overflow: 'hidden' }}>
+            <Skeleton width={desktop ? COMP_MIN : cardWidth} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
+            <Skeleton width={desktop ? COMP_MIN : cardWidth} height={157} r={radius.lg} style={{ flexShrink: 0 }} />
+            {desktop && <Skeleton width={COMP_MIN} height={157} r={radius.lg} style={{ flexShrink: 0 }} />}
           </View>
         </SkeletonGroup>
       ) : upcoming.length === 0 ? (
@@ -80,16 +97,16 @@ export function CompetitionsSection() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          // karty dojedou až k okraji displeje, první začíná zarovnaná s nadpisem
-          style={{ marginHorizontal: -16, marginBottom: -16 }}
+          // při posouvání karty jedou až k okraji displeje, v klidu jsou zarovnané s vyhledáváním
+          style={{ marginHorizontal: -EDGE, marginBottom: -16 }}
           // spodní odsazení je větší kvůli stínu karet (jinak ho posuvník usekne rovnou hranou)
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 32, gap: 12 }}
+          contentContainerStyle={{ paddingHorizontal: EDGE, paddingTop: 2, paddingBottom: 32, gap: EDGE }}
           decelerationRate="fast"
-          snapToInterval={172}
+          snapToInterval={cardWidth + EDGE}
           snapToAlignment="start"
         >
           {cards.map((c) => (
-            <CompCard key={c.id} item={c} today={today} locale={locale} colors={colors} />
+            <CompCard key={c.id} item={c} today={today} locale={locale} colors={colors} style={{ width: cardWidth }} />
           ))}
         </ScrollView>
       )}
@@ -181,6 +198,8 @@ function Ribbon({ label }: { label: string }) {
 export function FoldersSection() {
   const { t, colors, isDark } = useSettings();
   const columns = useColumns();
+  // na telefonu stejná mezera jako mezi kartami závodů, aby dlaždice ležely přesně pod nimi
+  const gap = useIsDesktop() ? 12 : EDGE;
   const light = !isDark;
   const items: { icon: IconName; title: string; sub: string; bg: string; fg: string; go: () => void }[] = [
     {
@@ -215,7 +234,7 @@ export function FoldersSection() {
     <View>
       {/* na počítači je to pravý sloupec, který začíná nahoře vedle karty tréninku */}
       <SectionTitle title={t('home.more')} first={columns} />
-      <View style={styles.grid}>
+      <View style={[styles.grid, { gap }]}>
         {items.map((f) => (
           <PressScale
             key={f.title}
@@ -247,7 +266,7 @@ export function FoldersSection() {
           onPress={w.go}
           accessibilityLabel={w.title}
           scaleTo={0.98}
-          style={[styles.wide, { backgroundColor: w.bg }]}
+          style={[styles.wide, { backgroundColor: w.bg, marginTop: gap }]}
         >
           <View style={[styles.folderIcon, { backgroundColor: tileBg }]}>
             <Ionicons name={w.icon} size={21} color={w.fg} />
@@ -269,7 +288,7 @@ export function FoldersSection() {
 
 const styles = StyleSheet.create({
   secTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 36, marginBottom: 16 },
-  comp: { width: 160, ...rounded(radius.lg), padding: 16, borderWidth: 1.5 },
+  comp: { ...rounded(radius.lg), padding: 16, borderWidth: 1.5 },
   // jen na webu (počítač): tři stejně široké karty v řadě
   compGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 } as unknown as ViewStyle,
   compCell: { width: 'auto' },
@@ -284,8 +303,8 @@ const styles = StyleSheet.create({
   },
   dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: FLAG.white },
   badgeText: { color: FLAG.white, fontFamily: FONTS.bold, fontSize: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  folder: { flexBasis: '47%', flexGrow: 1, ...rounded(radius.lg), padding: 16, minHeight: 132 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  folder: { flexBasis: '45%', flexGrow: 1, ...rounded(radius.lg), padding: 16, minHeight: 132 },
   ribbonClip: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, ...rounded(radius.lg), overflow: 'hidden' },
   // 45° šerpa: střed ~22 px od rohu, přesahy ořízne zaoblení karty
   sash: {
@@ -299,6 +318,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
     boxShadow: '0 1px 3px rgba(11,27,51,0.18)',
   },
-  wide: { flexDirection: 'row', alignItems: 'center', gap: 12, ...rounded(radius.lg), padding: 16, marginTop: 12 },
+  wide: { flexDirection: 'row', alignItems: 'center', gap: 12, ...rounded(radius.lg), padding: 16 },
   folderIcon: { width: 42, height: 42, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
 });
