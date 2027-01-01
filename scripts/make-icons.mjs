@@ -16,7 +16,7 @@ const FONT = readFileSync(
 ).toString('base64');
 
 /** tmavě modrá aplikace (FLAG.blue v src/lib/theme.ts) */
-const BLUE = '#05203C';
+const BLUE = '#032F57';
 
 const files = [
   // iOS / obecná ikona – bez průhlednosti, iOS si rohy zaoblí sám; nápis zabere 80 % šířky
