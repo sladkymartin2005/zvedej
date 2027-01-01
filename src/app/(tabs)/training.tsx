@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { LogView } from '../../components/training/LogView';
+import { PlansView } from '../../components/training/PlansView';
 import { TodayView } from '../../components/training/TodayView';
 import { ToolsView } from '../../components/training/ToolsView';
 import { OfflineBadge } from '../../components/OfflineBadge';
@@ -16,7 +17,7 @@ import { useTabEnter } from '../../lib/tabReset';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 
-const TABS = ['today', 'log', 'tools'] as const;
+const TABS = ['today', 'log', 'plans', 'tools'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function TrainingScreen() {
@@ -46,16 +47,8 @@ export default function TrainingScreen() {
         }
       />
       {/* Plány (a u trenéra Svěřenci) jako samostatná tlačítka mezi nadpisem a přepínačem */}
-      {!desktop && (
+      {!desktop && coach && (
         <TourTarget id="tr-plans" style={{ flexDirection: 'row', gap: 12, marginHorizontal: 16, marginTop: 12 }}>
-          <BigLink
-            icon="calendar"
-            title={t('tr.sheetPlans')}
-            sub={coach ? t('tr.plansSubShort') : t('tr.plansSub')}
-            color={colors.supportFill}
-            onPress={() => router.push('/plans')}
-            compact={coach}
-          />
           {coach && (
             <BigLink
               icon="people"
@@ -63,7 +56,6 @@ export default function TrainingScreen() {
               sub={t('coach.teamSub')}
               color={colors.accent}
               onPress={() => router.push('/team')}
-              compact
             />
           )}
         </TourTarget>
@@ -79,13 +71,14 @@ export default function TrainingScreen() {
             options={[
               { key: 'today', label: t('tr.today') },
               { key: 'log', label: t('tr.log') },
+              { key: 'plans', label: t('tr.sheetPlans') },
               { key: 'tools', label: t('tr.tools') },
             ]}
           />
         </TourTarget>
       </View>
       <Sections pager={pager} keys={TABS} value={tab} onChange={setTab}>
-        {(k) => (k === 'today' ? <TodayView /> : k === 'log' ? <LogView /> : <ToolsView />)}
+        {(k) => (k === 'today' ? <TodayView /> : k === 'log' ? <LogView /> : k === 'plans' ? <PlansView /> : <ToolsView />)}
       </Sections>
     </Screen>
   );

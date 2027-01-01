@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
 import { dayTitle, formatDate, parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
@@ -39,6 +39,8 @@ import { MissingMaxes } from './MissingMaxes';
 import { NoPlanCard } from './NoPlanCard';
 import { useIsDesktop } from '../../lib/layout';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
+
+const V: string = (globalThis as any).__V ?? '0';
 
 export function TodayView() {
   const { t, colors, settings, locale } = useSettings();
@@ -117,6 +119,8 @@ export function TodayView() {
     { icon: 'flash-outline', title: t('tr.freeWorkout'), subtitle: t('tr.freeWhy'), onPress: () => start(null, null) },
   ];
 
+  const openPlan = () => plan && router.push(`/plan/${plan.id}`);
+  const weekText = plan?.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week });
   const dateText = dayTitle(today, locale);
   const isToday = !!todayDay && day?.id === todayDay.id;
 
@@ -179,9 +183,24 @@ export function TodayView() {
                   padding: 16,
                   gap: 12,
                   borderWidth: 1.5,
-                  borderColor: colors.todayOutline,
+                  borderColor: V === 'B' ? colors.supportFill : colors.todayOutline,
+                  overflow: 'hidden',
                 }}
               >
+                {V === 'B' && (
+                  <Pressable onPress={openPlan} style={{ margin: -16, marginBottom: 4, paddingHorizontal: 16, paddingVertical: 12, gap: 8, backgroundColor: colors.supportFill }}>
+                    <Row gap={8}>
+                      <T color={FLAG.white} numberOfLines={1} style={{ flex: 1, fontFamily: FONTS.bold }}>{plan.name}</T>
+                      <T v="small" color="rgba(255,255,255,0.9)">{weekText}</T>
+                      <Ionicons name="chevron-forward" size={18} color={FLAG.white} />
+                    </Row>
+                    {plan.weeks ? (
+                      <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)' }}>
+                        <View style={{ height: 4, borderRadius: 2, backgroundColor: FLAG.white, width: `${(week / plan.weeks) * 100}%` }} />
+                      </View>
+                    ) : null}
+                  </Pressable>
+                )}
                 <Row style={{ justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
                     <T v="label" color={day ? colors.accentText : colors.primaryText}>
@@ -190,6 +209,15 @@ export function TodayView() {
                     <T v="small" muted>
                       {dateText}
                     </T>
+                    {V === 'C' && (
+                      <Pressable onPress={openPlan}>
+                        <Row gap={4} style={{ marginTop: 2 }}>
+                          <T v="small" color={colors.support} numberOfLines={1} style={{ fontFamily: FONTS.bold, flexShrink: 1 }}>{plan.name},</T>
+                          <T v="small" color={colors.support}>{weekText.toLowerCase()}</T>
+                          <Ionicons name="chevron-forward" size={14} color={colors.support} />
+                        </Row>
+                      </Pressable>
+                    )}
                   </View>
                   {editing && day ? (
                     <Chip
@@ -278,6 +306,17 @@ export function TodayView() {
                   </View>
                 )}
 
+                {V === 'A' && (
+                  <Pressable onPress={openPlan} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, marginTop: 4, gap: 8 }}>
+                    <Row gap={8}>
+                      <T color={colors.support} numberOfLines={1} style={{ flex: 1, fontFamily: FONTS.bold }}>{plan.name}</T>
+                      <T v="small" muted>{weekText}</T>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                    </Row>
+                    {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
+                  </Pressable>
+                )}
+
                 <Sheet visible={picking} onClose={() => setPicking(false)} title={t('tr.otherDayDo')}>
                   <View style={{ paddingHorizontal: 16 }}>
                     <ListGroup>
@@ -358,7 +397,7 @@ export function TodayView() {
         side={
           <>
             {/* 4) aktivní plán – kompaktně */}
-            {plan && (
+            {plan && V === '0' && (
               <Card onPress={() => router.push(`/plan/${plan.id}`)} style={{ gap: 8 }}>
                 <Row gap={12}>
                   <Ionicons name="calendar" size={20} color={colors.support} />
