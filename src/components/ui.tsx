@@ -213,6 +213,10 @@ export function GridCell({ children }: { children: React.ReactNode }) {
   return <View style={styles.gridCell}>{children}</View>;
 }
 
+/** výška záhlaví na telefonu; bez nadpisu a linky stačí výška ikon */
+export const HEADER_H = 52;
+export const HEADER_PLAIN_H = 44;
+
 export function Header({
   title,
   left,
@@ -255,7 +259,11 @@ export function Header({
     );
   return (
     <View
-      style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.bg }, plain && { borderBottomWidth: 0 }]}
+      style={[
+        styles.header,
+        { borderBottomColor: colors.border, backgroundColor: colors.bg },
+        plain && { borderBottomWidth: 0, height: HEADER_PLAIN_H },
+      ]}
     >
       <View style={[styles.headerSide, alignLeft && styles.headerSideTight]}>{left}</View>
       <View style={[styles.headerCenter, alignLeft && { flexGrow: 1, alignItems: 'flex-start' }]}>
@@ -1544,7 +1552,7 @@ export const webNoOutline = (Platform.OS === 'web' ? { outlineStyle: 'none' } : 
 
 const styles = StyleSheet.create({
   header: {
-    height: 52,
+    height: HEADER_H,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,

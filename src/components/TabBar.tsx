@@ -31,6 +31,14 @@ const LABELS: Record<string, TKey> = {
 };
 
 const BAR_H = 62;
+const BAR_TOP = 8;
+/**
+ * Lišta se nesmí dotýkat spodního okraje displeje: nad domovskou čárou malá mezera,
+ * na telefonech bez spodního odsazení větší.
+ */
+const barBottom = (inset: number) => (inset > 0 ? inset + 8 : 26);
+/** celá výška spodní lišty i s mezerami */
+export const tabBarHeight = (inset: number) => BAR_TOP + BAR_H + barBottom(inset);
 /** mezera mezi horním/dolním okrajem pilulky a bublinou */
 const PAD = 4;
 /** vnitřní odsazení lišty po stranách */
@@ -126,7 +134,8 @@ export function FloatingTabBar({
 
   // kam lišta ukazuje; obrazovka se otevře až snímek potom, aby její vykreslení nezdrželo pohyb
   const at = React.useRef(index);
-  const placed = React.useRef(false);
+  /** šířka lišty, pro kterou bublina stojí na svém místě */
+  const placedFor = React.useRef(0);
   const cancelOpen = React.useRef<() => void>(undefined);
 
   const point = (i: number, velocity?: number) => {
@@ -144,12 +153,14 @@ export function FloatingTabBar({
     }
   };
 
-  // změna odjinud než z lišty (zpět, odkaz) a první rozměření
+  // změna odjinud než z lišty (zpět, odkaz), první rozměření a otočení nebo rozložení telefonu
   React.useLayoutEffect(() => {
     if (!w) return;
-    if (!placed.current) {
-      placed.current = true;
+    if (placedFor.current !== w) {
+      placedFor.current = w;
+      at.current = index;
       place(center(index));
+      m.light(index);
       m.dive.set(index === training ? 1 : 0);
     } else if (at.current !== index) point(index);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- jen při změně záložky a šířky
@@ -236,10 +247,8 @@ export function FloatingTabBar({
     <View
       style={{
         paddingHorizontal: 6,
-        paddingTop: 8,
-        // lišta se nesmí dotýkat spodního okraje displeje: nad domovskou čárou malá mezera,
-        // na iPhonech s tlačítkem (bez spodního odsazení) větší
-        paddingBottom: bottomInset > 0 ? bottomInset + 8 : 26,
+        paddingTop: BAR_TOP,
+        paddingBottom: barBottom(bottomInset),
       }}
     >
       <Skin look={day} names={names} motion={m} width={w} inboxCount={inboxCount} />

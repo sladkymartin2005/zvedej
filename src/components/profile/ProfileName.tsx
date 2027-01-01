@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { NAME_LINE } from '../../lib/profileFit';
 import { FONTS } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 
+/** velikost neviditelné předlohy, podle které se měří šířka */
 const MAX = 44;
-/** ubírá sousedním řádkům výšku, kterou písmo nechává nad a pod písmeny */
-const LINE = 0.98;
 
 /** zkosení přidá na šířce asi šestinu výšky písma */
 const SKEW_ROOM = MAX * 0.16;
@@ -14,7 +14,7 @@ const SKEW_ROOM = MAX * 0.16;
  * Velké jméno kurzívou: křestní modrým obrysem, příjmení plné červené, obě stejně velká.
  * Velikost určuje to delší z nich, aby se vešlo na řádek.
  */
-export function ProfileName({ firstName, lastName }: { firstName: string; lastName: string }) {
+export function ProfileName({ firstName, lastName, max = MAX }: { firstName: string; lastName: string; max?: number }) {
   const [room, setRoom] = useState(0);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const lines = [
@@ -24,7 +24,7 @@ export function ProfileName({ firstName, lastName }: { firstName: string; lastNa
   const key = (l: { text: string; outline: boolean }) => `${l.outline}:${l.text}`;
   const ready = room > 0 && lines.every((l) => widths[key(l)]);
   const longest = Math.max(...lines.map((l) => widths[key(l)] ?? 0));
-  const size = ready ? Math.min(MAX, Math.floor((MAX * room) / (longest + SKEW_ROOM))) : MAX;
+  const size = ready ? Math.min(max, Math.floor((MAX * room) / (longest + SKEW_ROOM))) : max;
   return (
     <View
       style={{ flex: 1 }}
@@ -80,7 +80,7 @@ function Line({
         style={[
           styles.name,
           styles.shown,
-          { color, fontSize: size, lineHeight: Math.round(size * LINE), letterSpacing: size * spacing },
+          { color, fontSize: size, lineHeight: Math.round(size * NAME_LINE), letterSpacing: size * spacing },
           outline && outlined(color, colors.bg, size),
         ]}
       >

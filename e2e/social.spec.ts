@@ -108,3 +108,70 @@ test('popisek vlastního videa jde opravit', async ({ page, backend }) => {
   await expect(page.getByText('Trh 80').first()).toBeVisible();
   expect(backend.videos[0].caption).toBe('Trh 80');
 });
+
+test('na profilu je první řada videí vidět celá na každém telefonu', async ({ page, backend, isMobile }) => {
+  test.skip(!isMobile, 'na počítači jsou videa vedle');
+  backend.videos = [0, 1, 2].map((i) => ({
+    id: `v${i}`,
+    user_id: USER_ID,
+    month: `2026-1${i}-01`,
+    video_url: 'https://test-projekt.supabase.co/v.mp4',
+    thumbnail_url: null,
+    caption: null,
+    likes_count: 3,
+    created_at: '2026-12-10T10:00:00Z',
+  }));
+  // nejvyšší podoba profilu: klub, kategorie i motto
+  await page.route('**/rest/v1/profiles?*', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const person = {
+      id: USER_ID,
+      first_name: 'Jana',
+      last_name: 'Testovací',
+      gender: 'F',
+      birth_year: 1999,
+      age_group: 'SENIOR',
+      weight_category: '69',
+      pr_snatch: 80,
+      pr_clean_jerk: 100,
+      club_id: 51,
+      motto: 'Nejdřív technika, potom kila',
+      show_activity: true,
+      is_public: true,
+      is_coach: false,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const single = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    return route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      contentType: 'application/json',
+      body: JSON.stringify(single ? person : [person]),
+    });
+  });
+  await login(page);
+  await page.goto('./profile');
+  const video = page.getByRole('button', { name: /2026/ }).first();
+  await expect(video).toBeVisible();
+  for (const [width, height] of [
+    [360, 616],
+    [375, 647],
+    [390, 664],
+    [414, 716],
+    [360, 776],
+    [412, 891],
+    [440, 956],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(
+        async () => {
+          const tile = (await video.boundingBox())!;
+          const bar = (await page.getByRole('tablist').last().boundingBox())!;
+          return Math.round(bar.y - tile.y - tile.height);
+        },
+        { message: `místo mezi videem a lištou při ${width} × ${height}` },
+      )
+      .toBeGreaterThanOrEqual(8);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+});

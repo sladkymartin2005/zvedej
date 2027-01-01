@@ -3,7 +3,6 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
@@ -12,9 +11,12 @@ import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatBodyweight, formatNumber, formatSinclair, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
+import { useBottomInset, useTopInset } from '../../lib/insets';
+import { fitProfile, LIFT_LINE, ROOMY_PROFILE, type FitInput } from '../../lib/profileFit';
 import { BLUE, FLAG, FONTS } from '../../lib/theme';
+import { tabBarHeight } from '../TabBar';
 import { ClubBadge } from '../ClubBadge';
-import { Banner, Empty, Row, Skeleton, SkeletonGroup, T } from '../ui';
+import { Banner, Empty, HEADER_H, HEADER_PLAIN_H, Row, Skeleton, SkeletonGroup, T } from '../ui';
 import { PhotoAvatar } from './PhotoAvatar';
 import { outlined, ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
@@ -29,7 +31,6 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const desktop = useIsDesktop();
   const columns = useColumns();
   const width = useWideWidth();
-  const short = useShortPhone();
   const [stats, setStats] = useState<UserStats>({ videos: 0, likes: 0, wins: 0 });
   const [videos, setVideos] = useState<ChallengeVideo[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -63,8 +64,6 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     profile.bodyweight && profile.showBodyweight
       ? `${t('meet.weight')} ${formatBodyweight(profile.bodyweight, settings.unit)}`.replace(/ /g, '\u00A0')
       : null;
-  /** tři čísla vedle sebe i na nejužším telefonu */
-  const liftSize = Math.min(34, Math.floor((width - 40) / 7.2));
   const openClub = () => router.push(`/club/${profile.clubId}`);
   /** co v profilu chybí a které políčko to doplní */
   const missing: { what: string; field: ProfileField }[] = own
@@ -77,6 +76,21 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
       ]
     : [];
   const incomplete = missing.length > 0;
+  /** naměřené výšky částí, které se nezmenšují */
+  const [room, setRoom] = useState<number>();
+  const [info, setInfo] = useState<number>();
+  const [rows, setRows] = useState<number>();
+  const facts = !!(club || category || weight);
+  const fit = useProfileFit({
+    own,
+    tile,
+    room,
+    info: facts || profile.motto ? (info ?? (facts ? (club ? 43 : 20) : 0) + (profile.motto ? 30 : 0)) : 0,
+    rows,
+    flush: own && !incomplete,
+  });
+  /** tři čísla vedle sebe i na nejužším telefonu */
+  const liftSize = Math.min(fit.lift, Math.floor((width - 40) / 7.2));
   const missingText = [
     missing
       .slice(0, -1)
@@ -111,6 +125,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   return (
     <ScrollView
       style={{ backgroundColor: colors.bg }}
+      onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
       contentContainerStyle={{ paddingBottom: 40 }}
       refreshControl={
         <RefreshControl
@@ -130,53 +145,55 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           <View
             style={[
               styles.body,
-              short && styles.bodyShort,
-              !own && { paddingTop: 8 },
+              { paddingTop: fit.top + (own ? 0 : FRIEND_TOP), paddingBottom: own && !incomplete ? 0 : fit.near, gap: fit.far },
               desktop && { paddingHorizontal: 0 },
-              own && !incomplete && { paddingBottom: 0 },
             ]}
           >
             {/* jméno, fotka a čísla jsou tak velké, aby se na telefon vešla i celá první řada videí */}
-            <View style={{ gap: short ? 8 : 14 }}>
+            <View style={{ gap: fit.near }}>
               <Row gap={12}>
-                <ProfileName firstName={profile.firstName} lastName={profile.lastName} />
-                <PhotoAvatar uri={profile.avatarUrl} color={profile.avatarColor} name={name} size={PHOTO} />
+                <ProfileName firstName={profile.firstName} lastName={profile.lastName} max={fit.name} />
+                <PhotoAvatar uri={profile.avatarUrl} color={profile.avatarColor} name={name} size={fit.photo} />
               </Row>
-              {club || category || weight ? (
-                <Row gap={8} style={{ alignItems: 'flex-start' }}>
-                  {club ? (
-                    <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
-                      <HitArea slop={8} />
-                      <ClubBadge club={club} size={26} />
-                    </Pressable>
-                  ) : null}
-                  <View style={{ flex: 1, paddingTop: club ? 3 : 0 }}>
-                    {club ? (
-                      <T style={styles.meta} onPress={openClub}>
-                        {club.name}
-                      </T>
-                    ) : null}
-                    {category || weight ? (
-                      <View style={styles.facts}>
-                        {category ? (
-                          <T style={styles.meta} muted>
-                            {category}
+              {facts || profile.motto ? (
+                <View style={{ gap: 8 }} onLayout={(e) => setInfo(e.nativeEvent.layout.height)}>
+                  {facts ? (
+                    <Row gap={8} style={{ alignItems: 'flex-start' }}>
+                      {club ? (
+                        <Pressable onPress={openClub} hitSlop={8} accessibilityRole="link" accessibilityLabel={club.name}>
+                          <HitArea slop={8} />
+                          <ClubBadge club={club} size={26} />
+                        </Pressable>
+                      ) : null}
+                      <View style={{ flex: 1, paddingTop: club ? 3 : 0 }}>
+                        {club ? (
+                          <T style={styles.meta} onPress={openClub}>
+                            {club.name}
                           </T>
                         ) : null}
-                        {weight ? (
-                          <T style={styles.meta} muted>
-                            {weight}
-                          </T>
+                        {category || weight ? (
+                          <View style={styles.facts}>
+                            {category ? (
+                              <T style={styles.meta} muted>
+                                {category}
+                              </T>
+                            ) : null}
+                            {weight ? (
+                              <T style={styles.meta} muted>
+                                {weight}
+                              </T>
+                            ) : null}
+                          </View>
                         ) : null}
                       </View>
-                    ) : null}
-                  </View>
-                </Row>
-              ) : null}
-              {profile.motto ? (
-                <T muted style={{ fontStyle: 'italic' }}>
-                  „{profile.motto}“
-                </T>
+                    </Row>
+                  ) : null}
+                  {profile.motto ? (
+                    <T muted style={{ fontStyle: 'italic' }}>
+                      „{profile.motto}“
+                    </T>
+                  ) : null}
+                </View>
               ) : null}
             </View>
 
@@ -187,22 +204,24 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
               {sinclair !== null ? <LiftCell label={t('pr.sinclair')} text={formatSinclair(sinclair)} size={liftSize} /> : null}
             </View>
 
-            {own ? (
-              <View>
-                <TrainingPrs />
-                {/* na cizím profilu je historie jen u přátel (SocialActions) */}
-                <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
-              </View>
-            ) : (
-              <SocialActions userId={profile.id} />
-            )}
-            {incomplete && (
-              <Banner
-                text={t('pr.completeProfile', { what: missingText })}
-                // chybí jediná věc: otevře se rovnou její políčko
-                onPress={() => router.push(missing.length === 1 ? `/profile-edit?open=${missing[0].field}` : '/profile-edit')}
-              />
-            )}
+            <View style={{ gap: 12 }} onLayout={(e) => setRows(e.nativeEvent.layout.height)}>
+              {own ? (
+                <View>
+                  <TrainingPrs />
+                  {/* na cizím profilu je historie jen u přátel (SocialActions) */}
+                  <ProfileRow title={t('meet.title')} onPress={() => router.push('/meets')} />
+                </View>
+              ) : (
+                <SocialActions userId={profile.id} />
+              )}
+              {incomplete && (
+                <Banner
+                  text={t('pr.completeProfile', { what: missingText })}
+                  // chybí jediná věc: otevře se rovnou její políčko
+                  onPress={() => router.push(missing.length === 1 ? `/profile-edit?open=${missing[0].field}` : '/profile-edit')}
+                />
+              )}
+            </View>
           </View>
         </View>
 
@@ -230,7 +249,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
                 <Pressable
                   key={v.id}
                   accessibilityRole="button"
-                  style={{ width: tile, height: Math.round(tile * (short ? 1.25 : 1.5)), backgroundColor: BLUE[900] }}
+                  style={{ width: tile, height: Math.round(tile * fit.ratio), backgroundColor: BLUE[900] }}
                   onPress={() => router.push({ pathname: '/videos', params: { user: profile.id, index: String(i) } })}
                 >
                   {v.thumbnailUrl ? (
@@ -261,11 +280,21 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   );
 }
 
-/** Telefon s nízkým oknem (Safari s lištami, malý iPhone): menší mezery a nižší náhledy, ať se první řada videí vejde celá. */
-function useShortPhone() {
+/** Velikosti podle místa na displeji; než se části změří, počítá se s obvyklými výškami. */
+function useProfileFit({
+  own,
+  room,
+  rows = own ? 88 : 96,
+  ...input
+}: { own: boolean; room?: number; rows?: number } & Omit<FitInput, 'room' | 'rows'>) {
   const { height } = useWindowDimensions();
-  const { top, bottom } = useSafeAreaInsets();
-  return !useIsDesktop() && height - top - bottom < 720;
+  const top = useTopInset();
+  const bottom = useBottomInset();
+  const desktop = useIsDesktop();
+  if (desktop) return ROOMY_PROFILE;
+  const estimate = own ? height - top - HEADER_PLAIN_H - tabBarHeight(bottom) : height - top - HEADER_H;
+  // na cizím profilu není spodní lišta, jen domovská čára
+  return fitProfile({ ...input, rows, room: (room ?? estimate) - (own ? 0 : bottom + FRIEND_TOP) });
 }
 
 /** trh a nadhoz jen obrysem jako křestní jméno, Sinclair plně, protože to nejsou kila */
@@ -284,7 +313,7 @@ function LiftCell({ label, text, size, outline }: { label: string; text: string;
       <T
         style={[
           styles.liftValue,
-          { fontSize: size, lineHeight: Math.round(size * 1.1), letterSpacing: size * (outline ? 0.035 : -0.045) },
+          { fontSize: size, lineHeight: Math.round(size * LIFT_LINE), letterSpacing: size * (outline ? 0.035 : -0.045) },
           outline && outlined(color, colors.bg, size),
         ]}
         color={color}
@@ -312,20 +341,27 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
 }
 
 /** Kostra profilu: jméno, kolečko s fotkou a rekordy na stejných místech jako v hotovém profilu. */
-export function ProfileLoading() {
-  const short = useShortPhone();
+export function ProfileLoading({ own = false }: { own?: boolean }) {
+  const width = useWideWidth();
+  const fit = useProfileFit({ own, tile: Math.floor((width - SIDE_PAD * 2 - 4) / 3), info: 73, flush: own });
   const desktop = useIsDesktop();
   const columns = useColumns();
   return (
     <SkeletonGroup>
       <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
-        <View style={[styles.body, short && styles.bodyShort, desktop && { paddingHorizontal: 0 }]}>
+        <View
+          style={[
+            styles.body,
+            { paddingTop: fit.top + (own ? 0 : FRIEND_TOP), gap: fit.far },
+            desktop && { paddingHorizontal: 0 },
+          ]}
+        >
           <Row gap={12}>
             <View style={{ flex: 1, gap: 8 }}>
               <Skeleton width="60%" height={34} />
               <Skeleton width="75%" height={34} />
             </View>
-            <Skeleton width={PHOTO} height={PHOTO} r={PHOTO / 2} />
+            <Skeleton width={fit.photo} height={fit.photo} r={fit.photo / 2} />
           </Row>
           <Row gap={8}>
             <Skeleton width={26} height={26} r={13} />
@@ -350,14 +386,13 @@ export function ProfileLoading() {
 const SIDE_W = 460;
 /** okraj obsahu na telefonu */
 const SIDE_PAD = 16;
-/** průměr fotky */
-const PHOTO = 80;
+/** cizí profil má nad jménem linku záhlaví */
+const FRIEND_TOP = 8;
 
 const ITALIC = [{ skewX: '-9deg' }] as const;
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: SIDE_PAD, paddingTop: 4, paddingBottom: 16, gap: 20 },
-  bodyShort: { paddingTop: 0, gap: 12 },
+  body: { paddingHorizontal: SIDE_PAD },
   lifts: { flexDirection: 'row', justifyContent: 'space-between', maxWidth: 400, paddingRight: 8 },
   twoLifts: { justifyContent: 'flex-start', gap: 36 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
@@ -370,5 +405,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  tileMeta: { position: 'absolute', left: 8, right: 8, bottom: 8 },
+  tileMeta: { position: 'absolute', left: 6, right: 6, bottom: 8 },
 });
