@@ -9,7 +9,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../providers/AuthProvider';
 import { Gone } from '../../components/Gone';
 import { LogDetails } from '../../components/training/LogDetails';
-import { Button, Card, Field, Header, IconButton, Row, Screen, Stat } from '../../components/ui';
+import { Button, Card, Field, Header, IconButton, Row, Screen, Stat, useNarrow } from '../../components/ui';
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 import { dayTitle, todayISO } from '../../lib/date';
 import { confirm, undoToast } from '../../lib/dialog';
@@ -37,6 +37,7 @@ function LogDetail({ orig }: { orig: WorkoutLog }) {
   const { t, settings, locale } = useSettings();
   const training = useTraining();
   const { width } = useWindowDimensions();
+  const narrow = useNarrow();
   const [log, setLog] = useState<WorkoutLog>(orig);
   const allowLeave = useUnsavedGuard(JSON.stringify(log) !== JSON.stringify(orig));
   const [sharing, setSharing] = useState(false);
@@ -114,15 +115,21 @@ function LogDetail({ orig }: { orig: WorkoutLog }) {
           multiline
         />
         {hasCoach && session ? <LogFeedback athleteId={session.userId} logId={log.id} /> : null}
-        <Row>
+        <Row style={{ flexWrap: 'wrap' }}>
           <Button
             kind="secondary"
             icon="share-outline"
             title={t('share.shareLog')}
-            style={{ flex: 1 }}
+            style={narrow ? { flexGrow: 1 } : { flex: 1 }}
             onPress={() => setSharing(true)}
           />
-          <Button kind="secondary" icon="repeat-outline" title={t('tr.repeatLast')} style={{ flex: 1 }} onPress={repeat} />
+          <Button
+            kind="secondary"
+            icon="repeat-outline"
+            title={t('tr.repeatLast')}
+            style={narrow ? { flexGrow: 1 } : { flex: 1 }}
+            onPress={repeat}
+          />
         </Row>
         <Button
           kind="ghost"

@@ -3,7 +3,20 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, Share, View } from 'react-native';
 import { QrCode } from '../../components/coach/QrCode';
-import { Avatar, Banner, Button, Card, Empty, Header, IconButton, Row, Screen, SearchBar, T } from '../../components/ui';
+import {
+  Avatar,
+  Banner,
+  Button,
+  Card,
+  Empty,
+  Header,
+  IconButton,
+  Row,
+  Screen,
+  SearchBar,
+  T,
+  useNarrow,
+} from '../../components/ui';
 import { api } from '../../lib/api';
 import { joinLink } from '../../lib/coach';
 import { notify, toast } from '../../lib/dialog';
@@ -17,6 +30,7 @@ import { errorText } from '../../lib/errors';
 export default function InviteScreen() {
   const { t } = useSettings();
   const { session } = useAuth();
+  const narrow = useNarrow();
   const me = session?.userId ?? '';
   const link = joinLink(me);
   const [q, setQ] = useState('');
@@ -73,9 +87,10 @@ export default function InviteScreen() {
           <View style={{ padding: 12, backgroundColor: FLAG.white, ...rounded(radius.lg) }}>
             <QrCode value={link} size={210} />
           </View>
-          <Row style={{ alignSelf: 'stretch' }}>
-            <Button icon="share-outline" title={t('coach.shareLink')} onPress={share} style={{ flex: 1 }} />
+          <Row style={{ alignSelf: 'stretch', flexWrap: 'wrap' }}>
+            <Button icon="share-outline" title={t('coach.shareLink')} onPress={share} style={{ flexGrow: 1 }} />
             <Button
+              style={{ flexGrow: narrow ? 1 : 0 }}
               kind="secondary"
               icon="copy-outline"
               title={t('coach.copy')}

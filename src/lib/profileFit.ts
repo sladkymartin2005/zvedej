@@ -5,7 +5,7 @@
 type Sizes = { top: number; name: number; photo: number; lift: number; near: number; far: number; end: number; ratio: number };
 
 /** nejmenší telefony a Safari s lištami: krajní velikosti, menší už by se špatně četly */
-const TINY: Sizes = { top: 0, name: 30, photo: 58, lift: 26, near: 6, far: 10, end: 4, ratio: 1 };
+const TINY: Sizes = { top: 0, name: 30, photo: 58, lift: 26, near: 5, far: 8, end: 4, ratio: 0.8 };
 /** malé telefony, třeba iPhone SE */
 const TIGHT: Sizes = { top: 0, name: 36, photo: 70, lift: 30, near: 10, far: 14, end: 8, ratio: 1.15 };
 const ROOMY: Sizes = { top: 4, name: 44, photo: 80, lift: 34, near: 16, far: 22, end: 16, ratio: 1.5 };
@@ -75,3 +75,5 @@ export function fitProfile(input: FitInput): Sizes {
 
 /** počítač: výška okna nerozhoduje */
 export const ROOMY_PROFILE = ROOMY;
+/** telefon naležato: videa jsou vedle, rekordy se mají vejít nad spodní lištu */
+export const LYING_PROFILE: Sizes = { ...TIGHT, near: 6, far: 10 };

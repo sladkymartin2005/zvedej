@@ -12,7 +12,7 @@ import { formatBodyweight, formatNumber, formatSinclair, toDisplay } from '../..
 import { useSettings } from '../../providers/SettingsProvider';
 import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
 import { useBottomInset, useTopInset } from '../../lib/insets';
-import { fitProfile, LIFT_LINE, ROOMY_PROFILE, type FitInput } from '../../lib/profileFit';
+import { fitProfile, LIFT_LINE, ROOMY_PROFILE, LYING_PROFILE, type FitInput } from '../../lib/profileFit';
 import { BLUE, FLAG, FONTS } from '../../lib/theme';
 import { tabBarHeight } from '../TabBar';
 import { ClubBadge } from '../ClubBadge';
@@ -29,7 +29,7 @@ type ProfileField = 'club' | 'category' | 'snatch' | 'cj';
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
   const { t, colors, settings, locale } = useSettings();
   const desktop = useIsDesktop();
-  const columns = useColumns();
+  const { columns, side } = useSideBySide();
   const width = useWideWidth();
   const [stats, setStats] = useState<UserStats>({ videos: 0, likes: 0, wins: 0 });
   const [videos, setVideos] = useState<ChallengeVideo[]>([]);
@@ -40,7 +40,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const sinclair =
     total && profile.gender && profile.bodyweight ? sinclairTotal(profile.gender, profile.bodyweight, Math.round(total)) : null;
   // na počítači jsou videa v pravém sloupci vedle rekordů, jinak pod nimi, zarovnaná s linkami řádků nad nimi
-  const tile = Math.floor((width - (columns ? SIDE_W + 16 : desktop ? 32 : SIDE_PAD * 2) - 4) / 3);
+  const tile = Math.floor((width - (columns ? side + 16 : desktop ? 32 : SIDE_PAD * 2) - 4) / 3);
   // vlastní profil ukazuje totéž co ostatním; dřív uložený profil volbu ještě nemá
   const category = (
     profile.showCategory === false
@@ -140,7 +140,9 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
       }
     >
       <View style={columns ? { flexDirection: 'row', alignItems: 'flex-start' } : undefined}>
-        <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
+        <View
+          style={[desktop && { paddingHorizontal: 16 }, columns && { width: side }, columns && desktop && { paddingRight: 32 }]}
+        >
           {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
           <View
             style={[
@@ -230,8 +232,9 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
             style={[
               styles.gridHeader,
               { borderColor: colors.border },
-              desktop && { paddingHorizontal: 0 },
-              columns && { borderTopWidth: 0, paddingTop: 16 },
+              (desktop || columns) && { paddingHorizontal: 0 },
+              columns && { borderTopWidth: 0 },
+              columns && desktop && { paddingTop: 16 },
             ]}
           >
             <T v="label">{own ? t('pr.myVideos') : t('pr.videos')}</T>
@@ -244,7 +247,9 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           {videos.length === 0 ? (
             <Empty icon="videocam-outline" text={t('pr.noVideos')} />
           ) : (
-            <View style={[styles.grid, !desktop && { paddingHorizontal: SIDE_PAD }]}>
+            <View
+              style={[styles.grid, !desktop && { paddingLeft: columns ? 0 : SIDE_PAD, paddingRight: columns ? 0 : SIDE_PAD }]}
+            >
               {videos.map((v, i) => (
                 <Pressable
                   key={v.id}
@@ -280,6 +285,14 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   );
 }
 
+/** Videa vedle rekordů: na širokém počítači a na telefonu naležato, kde by pod nimi nebyla vidět. */
+function useSideBySide() {
+  const { width, height } = useWindowDimensions();
+  const wide = useColumns();
+  const lying = !useIsDesktop() && width > height && height < 500;
+  return { columns: wide || lying, side: wide ? SIDE_W : Math.floor(width / 2) };
+}
+
 /** Velikosti podle místa na displeji; než se části změří, počítá se s obvyklými výškami. */
 function useProfileFit({
   own,
@@ -291,7 +304,9 @@ function useProfileFit({
   const top = useTopInset();
   const bottom = useBottomInset();
   const desktop = useIsDesktop();
+  const { columns } = useSideBySide();
   if (desktop) return ROOMY_PROFILE;
+  if (columns) return LYING_PROFILE;
   const estimate = own ? height - top - HEADER_PLAIN_H - tabBarHeight(bottom) : height - top - HEADER_H;
   // na cizím profilu není spodní lišta, jen domovská čára
   return fitProfile({ ...input, rows, room: (room ?? estimate) - (own ? 0 : bottom + FRIEND_TOP) });
@@ -345,10 +360,12 @@ export function ProfileLoading({ own = false }: { own?: boolean }) {
   const width = useWideWidth();
   const fit = useProfileFit({ own, tile: Math.floor((width - SIDE_PAD * 2 - 4) / 3), info: 73, flush: own });
   const desktop = useIsDesktop();
-  const columns = useColumns();
+  const { columns, side } = useSideBySide();
   return (
     <SkeletonGroup>
-      <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
+      <View
+        style={[desktop && { paddingHorizontal: 16 }, columns && { width: side }, columns && desktop && { paddingRight: 32 }]}
+      >
         <View
           style={[
             styles.body,

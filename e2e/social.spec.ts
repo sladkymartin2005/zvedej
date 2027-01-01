@@ -153,6 +153,9 @@ test('na profilu je první řada videí vidět celá na každém telefonu', asyn
   const video = page.getByRole('button', { name: /2026/ }).first();
   await expect(video).toBeVisible();
   for (const [width, height] of [
+    // nejmenší iPhone a malý iPhone v Safari s lištami
+    [320, 548],
+    [375, 553],
     [360, 616],
     [375, 647],
     [390, 664],
@@ -160,6 +163,9 @@ test('na profilu je první řada videí vidět celá na každém telefonu', asyn
     [360, 776],
     [412, 891],
     [440, 956],
+    // naležato jsou videa vedle rekordů
+    [667, 375],
+    [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
     await expect

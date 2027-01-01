@@ -1217,10 +1217,13 @@ const cs = {
   'tm.weekN': '{n}. týden',
   'tm.firstWeek': 'První týden',
   'tm.meetWeek': 'Týden závodu',
-  'tm.meetWeek.step': 'Poslední týden před závodem je jen technika trhu a nadhozu do 60 % maxima. Naposled trénuješ nejpozději ve čtvrtek, pak odpočíváš.',
+  'tm.meetWeek.step':
+    'Poslední týden před závodem je jen technika trhu a nadhozu do 60 % maxima. Naposled trénuješ nejpozději ve čtvrtek, pak odpočíváš.',
   'tm.meetWeek.kg': 'Jen technika trhu a nadhozu do 60 % maxima. Pak už odpočívej, ať máš na závod sílu.',
-  'tm.meetWeek.rpe': 'Jen technika trhu a nadhozu. RPE 5 až 6 je lehká a rychlá činka, zhruba 60 % toho, co zvedneš. Pak už odpočívej, ať máš na závod sílu.',
-  'tm.meetWeek.none': 'Jen technika trhu a nadhozu. Naložit si můžeš zhruba 60 % toho, co zvedneš, každý pokus má být lehký a rychlý. Pak už odpočívej, ať máš na závod sílu.',
+  'tm.meetWeek.rpe':
+    'Jen technika trhu a nadhozu. RPE 5 až 6 je lehká a rychlá činka, zhruba 60 % toho, co zvedneš. Pak už odpočívej, ať máš na závod sílu.',
+  'tm.meetWeek.none':
+    'Jen technika trhu a nadhozu. Naložit si můžeš zhruba 60 % toho, co zvedneš, každý pokus má být lehký a rychlý. Pak už odpočívej, ať máš na závod sílu.',
   'tm.about': 'asi {time}',
   'tm.disclaimer': 'Nenahrazuje trenéra ani lékaře. Při ostré bolesti cvik ukonči.',
   'tm.replaceQ': 'Nahradit plán „{name}“? Najdeš ho pak v archivu.',
@@ -2644,10 +2647,13 @@ const en: Dict = {
   'tm.weekN': 'Week {n}',
   'tm.firstWeek': 'First week',
   'tm.meetWeek': 'Competition week',
-  'tm.meetWeek.step': 'The last week before the meet is only snatch and C&J technique up to 60% of your max. Your last session is Thursday at the latest, then you rest.',
+  'tm.meetWeek.step':
+    'The last week before the meet is only snatch and C&J technique up to 60% of your max. Your last session is Thursday at the latest, then you rest.',
   'tm.meetWeek.kg': 'Only snatch and C&J technique up to 60% of your max. Then rest, so you are fresh for the meet.',
-  'tm.meetWeek.rpe': 'Only snatch and C&J technique. RPE 5 to 6 is a light, fast bar, about 60% of what you can lift. Then rest, so you are fresh for the meet.',
-  'tm.meetWeek.none': 'Only snatch and C&J technique. Load up to about 60% of what you can lift; every attempt should be light and fast. Then rest, so you are fresh for the meet.',
+  'tm.meetWeek.rpe':
+    'Only snatch and C&J technique. RPE 5 to 6 is a light, fast bar, about 60% of what you can lift. Then rest, so you are fresh for the meet.',
+  'tm.meetWeek.none':
+    'Only snatch and C&J technique. Load up to about 60% of what you can lift; every attempt should be light and fast. Then rest, so you are fresh for the meet.',
   'tm.about': 'about {time}',
   'tm.disclaimer': 'Not a substitute for a coach or doctor. Stop if you feel sharp pain.',
   'tm.replaceQ': 'Replace “{name}”? You will find it in the archive.',
@@ -2748,7 +2754,7 @@ const en: Dict = {
   'meet.medal.1': 'gold medal',
   'meet.medal.2': 'silver medal',
   'meet.medal.3': 'bronze medal',
-  'meet.pick': 'Choose a competition',
+  'meet.pick': 'Choose competition',
   'meet.searchPh': 'Search or type your own',
   'meet.title': 'Competition history',
   'meet.add': 'Add competition',
@@ -3299,7 +3305,7 @@ const sk: Dict = {
   'soc.outgoing': 'Odoslané žiadosti',
   'soc.accept': 'Prijať',
   'soc.decline': 'Odmietnuť',
-  'soc.addFriend': 'Pridať medzi priateľov',
+  'soc.addFriend': 'Pridať k priateľom',
   'soc.requestSent': 'Žiadosť odoslaná',
   'soc.respond': 'Odpovedať na žiadosť',
   'soc.isFriend': 'Priatelia',
@@ -4064,10 +4070,13 @@ const sk: Dict = {
   'tm.weekN': '{n}. týždeň',
   'tm.firstWeek': 'Prvý týždeň',
   'tm.meetWeek': 'Týždeň pretekov',
-  'tm.meetWeek.step': 'Posledný týždeň pred pretekmi je len technika trhu a nadhodu do 60 % maxima. Naposledy trénuješ najneskôr vo štvrtok, potom oddychuješ.',
+  'tm.meetWeek.step':
+    'Posledný týždeň pred pretekmi je len technika trhu a nadhodu do 60 % maxima. Naposledy trénuješ najneskôr vo štvrtok, potom oddychuješ.',
   'tm.meetWeek.kg': 'Len technika trhu a nadhodu do 60 % maxima. Potom už oddychuj, nech máš na preteky silu.',
-  'tm.meetWeek.rpe': 'Len technika trhu a nadhodu. RPE 5 až 6 je ľahká a rýchla činka, zhruba 60 % toho, čo zdvihneš. Potom už oddychuj, nech máš na preteky silu.',
-  'tm.meetWeek.none': 'Len technika trhu a nadhodu. Naložiť si môžeš zhruba 60 % toho, čo zdvihneš, každý pokus má byť ľahký a rýchly. Potom už oddychuj, nech máš na preteky silu.',
+  'tm.meetWeek.rpe':
+    'Len technika trhu a nadhodu. RPE 5 až 6 je ľahká a rýchla činka, zhruba 60 % toho, čo zdvihneš. Potom už oddychuj, nech máš na preteky silu.',
+  'tm.meetWeek.none':
+    'Len technika trhu a nadhodu. Naložiť si môžeš zhruba 60 % toho, čo zdvihneš, každý pokus má byť ľahký a rýchly. Potom už oddychuj, nech máš na preteky silu.',
   'tm.about': 'asi {time}',
   'tm.disclaimer': 'Nenahrádza trénera ani lekára. Pri ostrej bolesti cvik ukonči.',
   'tm.replaceQ': 'Nahradiť plán „{name}“? Nájdeš ho potom v archíve.',

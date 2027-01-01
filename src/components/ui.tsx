@@ -20,6 +20,7 @@ import {
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
 import { useBottomInset, useTopInset } from '../lib/insets';
 import { useDrag } from '../hooks/useDrag';
@@ -408,6 +409,9 @@ export function Spacer({ h = 8 }: { h?: number }) {
 
 /* ------------------------------ Buttons ----------------------------- */
 
+/** nejužší telefony (starý iPhone SE, 320 px): vedle sebe se vejde o dost méně */
+export const useNarrow = () => useWindowDimensions().width < 350;
+
 export function Button({
   title,
   onPress,
@@ -432,6 +436,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, tap } = useSettings();
+  const narrow = useNarrow();
   const busyRef = React.useRef(false);
   const [busy, setBusy] = React.useState(false);
   const press = () => {
@@ -465,7 +470,13 @@ export function Button({
       accessibilityLabel={title}
       busy={showSpinner}
       onPress={press}
-      style={[styles.btn, small && styles.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 }, style]}
+      style={[
+        styles.btn,
+        small && styles.btnSmall,
+        narrow && styles.btnNarrow,
+        { backgroundColor: bg, opacity: disabled ? 0.45 : 1 },
+        style,
+      ]}
     >
       {showSpinner ? (
         <ActivityIndicator color={fg} />
@@ -921,8 +932,10 @@ function OnlineDot({ size }: { size: number }) {
 
 export function Stat({ value, label }: { value: string | number; label: string }) {
   return (
-    <View style={{ alignItems: 'center', minWidth: 56, flexShrink: 1 }}>
-      <T v="h2">{value}</T>
+    <View style={{ alignItems: 'center', minWidth: 44 }}>
+      <T v="h2" numberOfLines={1}>
+        {value}
+      </T>
       <T v="caption" muted>
         {label}
       </T>
@@ -1078,7 +1091,11 @@ export function ListItem({
   // u přepínačů jde o vysvětlení nastavení – nezkracuje se
   const full = wrap || toggle !== undefined;
   // krátká hodnota (2:00, 84 kg) se ukáže vždy celá; dlouhá (název klubu) dostane všechno, co nepotřebuje název, a zkrátí se
-  const longValue = !!value && value.length > 9;
+  const long = !!value && value.length > 9;
+  // kde by z ní zbylo pár písmen (nejužší telefony, dlouhý název), jde pod název
+  const { width } = useWindowDimensions();
+  const under = long && !subtitle && width < (title.length > 20 ? 400 : 350);
+  const longValue = long && !under;
   const content = (
     <Row style={{ paddingVertical: 12, paddingHorizontal: 16, minHeight: 52 }} gap={12}>
       {left}
@@ -1097,13 +1114,13 @@ export function ListItem({
         <T color={color} numberOfLines={full ? undefined : 2} style={{ fontWeight: '600' }}>
           {title}
         </T>
-        {subtitle && (
+        {(subtitle || under) && (
           <T v="caption" muted numberOfLines={full ? undefined : 2}>
-            {subtitle}
+            {subtitle || value}
           </T>
         )}
       </View>
-      {value && (
+      {value && !under && (
         <T
           v="small"
           muted
@@ -1592,6 +1609,7 @@ const styles = StyleSheet.create({
     ...rounded(radius.md),
   },
   step: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  btnNarrow: { paddingHorizontal: 8, gap: 6 },
   btnSmall: { minHeight: 36, paddingHorizontal: 12, ...rounded(radius.md) },
   face: {
     position: 'absolute',

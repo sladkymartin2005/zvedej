@@ -40,7 +40,9 @@ export default function AuthScreen() {
   const topInset = useTopInset();
   const bottomInset = useBottomInset();
   const isDark = settings.theme === 'dark';
-  const { width: screenW } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  // telefon naležato: nad tlačítka se vejde jen malý nápis
+  const low = screenH < 500;
   const [appear] = useState(() => new Glide(0, 0.005));
   useEffect(() => {
     appear.to(1, { response: 0.45 });
@@ -213,9 +215,9 @@ export default function AuthScreen() {
   if (!formOpen) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <GlideView glide={appear} track={APPEAR} style={[styles.heroArea, { paddingTop: topInset + 16 }]}>
-          <View style={{ alignItems: 'center', gap: 16 }}>
-            {wordmark(Math.min(screenW - 56, 380))}
+        <GlideView glide={appear} track={APPEAR} style={[styles.heroArea, { paddingTop: topInset + (low ? 8 : 16) }]}>
+          <View style={{ alignItems: 'center', gap: low ? 8 : 16 }}>
+            {wordmark(low ? 180 : Math.min(screenW - 56, 380))}
             <T muted style={{ textAlign: 'center', paddingHorizontal: 40, lineHeight: 22 }}>
               {t('auth.subtitle')}
             </T>

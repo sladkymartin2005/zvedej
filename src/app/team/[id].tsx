@@ -79,7 +79,7 @@ export default function AthleteScreen() {
       <Row gap={12}>
         <Avatar uri={profile?.avatarUrl} color={profile?.avatarColor} name={name} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
-          <T v="h2" numberOfLines={1}>
+          <T v="h2" numberOfLines={3}>
             {name}
           </T>
           {profile?.bodyweight ? (
