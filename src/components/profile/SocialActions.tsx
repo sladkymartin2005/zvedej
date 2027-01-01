@@ -6,7 +6,7 @@ import { confirm } from '../../lib/dialog';
 import { useSession } from '../../hooks/useSession';
 import type { FriendStatus } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
-import { Button, Row } from '../ui';
+import { Button, Row, useNarrow } from '../ui';
 import { ProfileRow } from './ProfileRow';
 import { useAttempt } from '../../hooks/useRemote';
 
@@ -31,7 +31,10 @@ function Actions({ userId }: { userId: string }) {
   useEffect(load, [load]);
 
   // místo pro tlačítka a řádek s historií, ať videa pod nimi po načtení neposkočí
+  const narrow = useNarrow();
   if (status === null) return <View style={{ height: 92 }} />;
+  // na nejužších telefonech dostane delší text víc místa, aby se nezalomil
+  const half = narrow ? { flexGrow: 1 } : { flex: 1 };
   const run = (p: Promise<unknown>) => attempt(p).then(load);
 
   return (
@@ -42,7 +45,7 @@ function Actions({ userId }: { userId: string }) {
             small
             icon="person-add-outline"
             title={t('soc.addFriend')}
-            style={{ flex: 1 }}
+            style={half}
             onPress={() => run(api.sendFriendRequest(userId))}
           />
         )}
@@ -52,7 +55,7 @@ function Actions({ userId }: { userId: string }) {
             kind="secondary"
             icon="time-outline"
             title={t('soc.requestSent')}
-            style={{ flex: 1 }}
+            style={half}
             onPress={() => run(api.removeFriend(userId))}
           />
         )}
@@ -62,14 +65,14 @@ function Actions({ userId }: { userId: string }) {
               small
               icon="checkmark"
               title={t('soc.accept')}
-              style={{ flex: 1 }}
+              style={half}
               onPress={() => run(api.respondFriendRequest(userId, true))}
             />
             <Button
               small
               kind="secondary"
               title={t('soc.decline')}
-              style={{ flex: 1 }}
+              style={half}
               onPress={() => run(api.respondFriendRequest(userId, false))}
             />
           </>
@@ -80,7 +83,7 @@ function Actions({ userId }: { userId: string }) {
             kind="secondary"
             icon="people"
             title={t('soc.isFriend')}
-            style={{ flex: 1 }}
+            style={half}
             onPress={async () => {
               if (
                 await confirm(t('soc.removeFriendQ'), {
@@ -99,7 +102,7 @@ function Actions({ userId }: { userId: string }) {
           icon="chatbubble-ellipses-outline"
           title={t('soc.message')}
           // vedle Přijmout a Odmítnout by se text nevešel na řádek
-          style={status === 'incoming' ? { flexBasis: '100%' } : { flex: 1 }}
+          style={status === 'incoming' ? { flexBasis: '100%' } : half}
           onPress={() => router.push(`/chat/${userId}`)}
         />
       </Row>

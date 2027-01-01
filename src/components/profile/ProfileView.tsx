@@ -1,19 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { api, type UserStats } from '../../lib/api';
 import { ageGroupLabel, formatCategory, sinclairTotal } from '../../lib/categories';
 import { getClub } from '../../lib/clubs';
-import { formatMonth } from '../../lib/date';
 import type { ChallengeVideo, Profile } from '../../lib/types';
 import { formatBodyweight, formatNumber, formatSinclair, toDisplay } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useColumns, useIsDesktop, useWideWidth } from '../../lib/layout';
 import { useBottomInset, useTopInset } from '../../lib/insets';
-import { fitProfile, LIFT_LINE, ROOMY_PROFILE, type FitInput } from '../../lib/profileFit';
-import { BLUE, FLAG, FONTS } from '../../lib/theme';
+import { fitProfile, LIFT_LINE, ROOMY_PROFILE, LYING_PROFILE, videoRow, type FitInput } from '../../lib/profileFit';
+import { FONTS } from '../../lib/theme';
 import { tabBarHeight } from '../TabBar';
 import { ClubBadge } from '../ClubBadge';
 import { Banner, Empty, HEADER_H, HEADER_PLAIN_H, Row, Skeleton, SkeletonGroup, T } from '../ui';
@@ -22,14 +20,15 @@ import { outlined, ProfileName } from './ProfileName';
 import { ProfileRow } from './ProfileRow';
 import { SocialActions } from './SocialActions';
 import { TrainingPrs } from './TrainingPrs';
+import { VideoTile } from './VideoTile';
 import { HitArea } from '../HitArea';
 
 type ProfileField = 'club' | 'category' | 'snatch' | 'cj';
 
 export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own: boolean; onRefresh?: () => Promise<void> }) {
-  const { t, colors, settings, locale } = useSettings();
+  const { t, colors, settings } = useSettings();
   const desktop = useIsDesktop();
-  const columns = useColumns();
+  const { columns, side } = useSideBySide();
   const width = useWideWidth();
   const [stats, setStats] = useState<UserStats>({ videos: 0, likes: 0, wins: 0 });
   const [videos, setVideos] = useState<ChallengeVideo[]>([]);
@@ -40,7 +39,8 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
   const sinclair =
     total && profile.gender && profile.bodyweight ? sinclairTotal(profile.gender, profile.bodyweight, Math.round(total)) : null;
   // na počítači jsou videa v pravém sloupci vedle rekordů, jinak pod nimi, zarovnaná s linkami řádků nad nimi
-  const tile = Math.floor((width - (columns ? SIDE_W + 16 : desktop ? 32 : SIDE_PAD * 2) - 4) / 3);
+  const gridWidth = Math.floor(width - (columns ? side + 16 : desktop ? 32 : SIDE_PAD * 2));
+  const tile = Math.floor((gridWidth - 4) / 3);
   // vlastní profil ukazuje totéž co ostatním; dřív uložený profil volbu ještě nemá
   const category = (
     profile.showCategory === false
@@ -90,6 +90,7 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
     flush: own && !incomplete,
   });
   /** tři čísla vedle sebe i na nejužším telefonu */
+  const row = videoRow(gridWidth, Math.round(tile * fit.ratio));
   const liftSize = Math.min(fit.lift, Math.floor((width - 40) / 7.2));
   const missingText = [
     missing
@@ -140,7 +141,9 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
       }
     >
       <View style={columns ? { flexDirection: 'row', alignItems: 'flex-start' } : undefined}>
-        <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
+        <View
+          style={[desktop && { paddingHorizontal: 16 }, columns && { width: side }, columns && desktop && { paddingRight: 32 }]}
+        >
           {/* poslední řádek končí hned u linky nad videi, ať je stejně vysoký jako ten nad ním */}
           <View
             style={[
@@ -230,8 +233,9 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
             style={[
               styles.gridHeader,
               { borderColor: colors.border },
-              desktop && { paddingHorizontal: 0 },
-              columns && { borderTopWidth: 0, paddingTop: 16 },
+              (desktop || columns) && { paddingHorizontal: 0 },
+              columns && { borderTopWidth: 0 },
+              columns && desktop && { paddingTop: 16 },
             ]}
           >
             <T v="label">{own ? t('pr.myVideos') : t('pr.videos')}</T>
@@ -244,33 +248,22 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
           {videos.length === 0 ? (
             <Empty icon="videocam-outline" text={t('pr.noVideos')} />
           ) : (
-            <View style={[styles.grid, !desktop && { paddingHorizontal: SIDE_PAD }]}>
+            <View
+              style={[
+                styles.grid,
+                { columnGap: row.gap },
+                !desktop && { paddingLeft: columns ? 0 : SIDE_PAD, paddingRight: columns ? 0 : SIDE_PAD },
+              ]}
+            >
               {videos.map((v, i) => (
-                <Pressable
+                <VideoTile
                   key={v.id}
-                  accessibilityRole="button"
-                  style={{ width: tile, height: Math.round(tile * fit.ratio), backgroundColor: BLUE[900] }}
+                  video={v}
+                  width={row.width}
+                  height={row.height}
+                  maxWidth={gridWidth}
                   onPress={() => router.push({ pathname: '/videos', params: { user: profile.id, index: String(i) } })}
-                >
-                  {v.thumbnailUrl ? (
-                    <Image source={{ uri: v.thumbnailUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-                  ) : (
-                    <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-                      <Ionicons name="play" size={28} color="rgba(255,255,255,0.6)" />
-                    </View>
-                  )}
-                  <View style={styles.tileMeta}>
-                    <Row gap={4}>
-                      <Ionicons name="heart" size={12} color={FLAG.white} />
-                      <T v="caption" color={FLAG.white} style={{ fontWeight: '700' }}>
-                        {v.likesCount}
-                      </T>
-                    </Row>
-                    <T v="caption" color={FLAG.white} numberOfLines={1}>
-                      {formatMonth(v.month, locale)}
-                    </T>
-                  </View>
-                </Pressable>
+                />
               ))}
             </View>
           )}
@@ -278,6 +271,14 @@ export function ProfileView({ profile, own, onRefresh }: { profile: Profile; own
       </View>
     </ScrollView>
   );
+}
+
+/** Videa vedle rekordů: na širokém počítači a na telefonu naležato, kde by pod nimi nebyla vidět. */
+function useSideBySide() {
+  const { width, height } = useWindowDimensions();
+  const wide = useColumns();
+  const lying = !useIsDesktop() && width > height && height < 500;
+  return { columns: wide || lying, side: wide ? SIDE_W : Math.floor(width / 2) };
 }
 
 /** Velikosti podle místa na displeji; než se části změří, počítá se s obvyklými výškami. */
@@ -291,7 +292,9 @@ function useProfileFit({
   const top = useTopInset();
   const bottom = useBottomInset();
   const desktop = useIsDesktop();
+  const { columns } = useSideBySide();
   if (desktop) return ROOMY_PROFILE;
+  if (columns) return LYING_PROFILE;
   const estimate = own ? height - top - HEADER_PLAIN_H - tabBarHeight(bottom) : height - top - HEADER_H;
   // na cizím profilu není spodní lišta, jen domovská čára
   return fitProfile({ ...input, rows, room: (room ?? estimate) - (own ? 0 : bottom + FRIEND_TOP) });
@@ -345,10 +348,12 @@ export function ProfileLoading({ own = false }: { own?: boolean }) {
   const width = useWideWidth();
   const fit = useProfileFit({ own, tile: Math.floor((width - SIDE_PAD * 2 - 4) / 3), info: 73, flush: own });
   const desktop = useIsDesktop();
-  const columns = useColumns();
+  const { columns, side } = useSideBySide();
   return (
     <SkeletonGroup>
-      <View style={[desktop && { paddingHorizontal: 16 }, columns && { width: SIDE_W, paddingRight: 32 }]}>
+      <View
+        style={[desktop && { paddingHorizontal: 16 }, columns && { width: side }, columns && desktop && { paddingRight: 32 }]}
+      >
         <View
           style={[
             styles.body,
@@ -404,6 +409,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  tileMeta: { position: 'absolute', left: 6, right: 6, bottom: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });

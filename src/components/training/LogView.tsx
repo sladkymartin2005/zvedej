@@ -459,7 +459,7 @@ function WeekStrip({
         onPress={onWhole}
         scaleTo={0.98}
         accessibilityLabel={t('log.wholeWeek')}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4 }}
+        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingRight: 16 }}
       >
         <WeekNum value={String(week.logs.length)} label={pluralWord(settings.lang, 'workout', week.logs.length)} />
         <WeekNum value={String(week.sets)} label={pluralWord(settings.lang, 'set', week.sets)} />

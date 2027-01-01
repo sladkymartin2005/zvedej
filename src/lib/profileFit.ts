@@ -5,7 +5,7 @@
 type Sizes = { top: number; name: number; photo: number; lift: number; near: number; far: number; end: number; ratio: number };
 
 /** nejmenší telefony a Safari s lištami: krajní velikosti, menší už by se špatně četly */
-const TINY: Sizes = { top: 0, name: 30, photo: 58, lift: 26, near: 6, far: 10, end: 4, ratio: 1 };
+const TINY: Sizes = { top: 0, name: 30, photo: 58, lift: 26, near: 5, far: 8, end: 4, ratio: 0.8 };
 /** malé telefony, třeba iPhone SE */
 const TIGHT: Sizes = { top: 0, name: 36, photo: 70, lift: 30, near: 10, far: 14, end: 8, ratio: 1.15 };
 const ROOMY: Sizes = { top: 4, name: 44, photo: 80, lift: 34, near: 16, far: 22, end: 16, ratio: 1.5 };
@@ -27,7 +27,7 @@ export type FitInput = {
   info: number;
   /** řádky a tlačítka pod čísly */
   rows: number;
-  /** šířka náhledu videa */
+  /** třetina šířky řádku s videi; výška náhledu je její násobek (`ratio`) */
   tile: number;
   /** poslední řádek končí hned u linky nad videi */
   flush: boolean;
@@ -75,3 +75,22 @@ export function fitProfile(input: FitInput): Sizes {
 
 /** počítač: výška okna nerozhoduje */
 export const ROOMY_PROFILE = ROOMY;
+/** telefon naležato: videa jsou vedle, rekordy se mají vejít nad spodní lištu */
+export const LYING_PROFILE: Sizes = { ...TIGHT, near: 6, far: 10 };
+
+/** natočené telefonem na výšku; přesný poměr se zná až po načtení náhledu */
+export const PORTRAIT = 9 / 16;
+const TILE_GAP = { min: 6, max: 16 };
+
+/**
+ * Náhledy ukazují celý záběr, takže šířku určuje výška. V řadě jich je tolik, aby vyšla od kraje ke kraji:
+ * zbylé místo jde do mezer, a když by byly moc velké, přidá se další náhled a všechny se trochu zmenší.
+ */
+export function videoRow(width: number, height: number): { width: number; height: number; gap: number } {
+  const tile = Math.floor(height * PORTRAIT);
+  const fits = Math.max(1, Math.floor((width + TILE_GAP.min) / (tile + TILE_GAP.min)));
+  const gap = fits > 1 ? Math.floor((width - fits * tile) / (fits - 1)) : Infinity;
+  if (gap <= TILE_GAP.max) return { width: tile, height, gap };
+  const more = Math.floor((width - fits * 8) / (fits + 1));
+  return { width: more, height: Math.round(more / PORTRAIT), gap: 8 };
+}

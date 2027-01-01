@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals';
-import { fitProfile, profileHeight } from '../src/lib/profileFit';
+import { fitProfile, PORTRAIT, profileHeight, videoRow } from '../src/lib/profileFit';
 
 const tile = (width: number) => Math.floor((width - 36) / 3);
 /** plný vlastní profil: klub, kategorie, motto, osobáky i historie */
@@ -34,4 +34,20 @@ test('naležato se profil nezmenšuje, videa by se stejně nevešla', () => {
   const sizes = fitProfile({ ...full(844), room: 250 });
   expect(sizes.name).toBe(44);
   expect(sizes.ratio).toBe(1.5);
+});
+
+test.each([
+  [343, 134],
+  [288, 76],
+  [380, 190],
+  [317, 121],
+  [580, 285],
+])('náhledy videí mají poměr telefonu a vyplní řadu (%i × %i)', (width, height) => {
+  const row = videoRow(width, height);
+  expect(Math.abs(row.width / row.height - PORTRAIT)).toBeLessThan(0.02);
+  expect(row.height).toBeLessThanOrEqual(height);
+  const n = Math.round((width + row.gap) / (row.width + row.gap));
+  const used = n * row.width + (n - 1) * row.gap;
+  expect(used).toBeLessThanOrEqual(width);
+  expect(width - used).toBeLessThan(n);
 });

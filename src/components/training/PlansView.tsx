@@ -10,7 +10,7 @@ import { isArchivedPlan, planRunning } from '../../lib/training';
 import type { TrainingPlan } from '../../lib/types';
 import { useSettings } from '../../providers/SettingsProvider';
 import { useTraining } from '../../providers/TrainingProvider';
-import { Button, IconButton, ListGroup, ListItem, Sheet } from '../ui';
+import { Button, IconButton, ListGroup, ListItem, Sheet, useNarrow } from '../ui';
 import { NoPlanCard } from './NoPlanCard';
 import { PlanHero } from './PlanHero';
 
@@ -23,6 +23,9 @@ function PlanRow({ p, onRemove }: { p: TrainingPlan; onRemove?: () => void }) {
   const { t, colors, locale, settings } = useSettings();
   const name = p.name || t('tr.newPlan');
   const weeks = p.endDate ? weeksBetween(p.startDate, p.endDate) : p.weeks;
+  const length = weeks ? plural(settings.lang, 'week', weeks) : undefined;
+  // na nejužších telefonech je délka za datem, aby zbylo místo na název
+  const narrow = useNarrow();
   return (
     <View style={onRemove && { paddingRight: TRASH_W }}>
       <ListItem
@@ -34,10 +37,11 @@ function PlanRow({ p, onRemove }: { p: TrainingPlan; onRemove?: () => void }) {
             : p.status === 'draft'
               ? ''
               : t('tr.since', { date: formatDate(p.startDate, locale) }),
+          narrow && length,
         ]
           .filter(Boolean)
           .join(', ')}
-        value={weeks ? plural(settings.lang, 'week', weeks) : undefined}
+        value={narrow ? undefined : length}
         onPress={() => open(p)}
       />
       {/* vedle řádku, ne uvnitř: tlačítko v tlačítku by čtečka nepřečetla */}

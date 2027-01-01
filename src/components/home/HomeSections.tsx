@@ -253,7 +253,7 @@ export function FoldersSection() {
             <Ionicons name={w.icon} size={21} color={w.fg} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T v="h3" numberOfLines={1}>
+            <T v="h3" numberOfLines={2}>
               {w.title}
             </T>
             <T v="caption" muted numberOfLines={2} style={{ marginTop: 2 }}>
@@ -299,6 +299,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
     boxShadow: '0 1px 3px rgba(11,27,51,0.18)',
   },
-  wide: { flexDirection: 'row', alignItems: 'center', gap: 16, ...rounded(radius.lg), padding: 16, marginTop: 12 },
+  wide: { flexDirection: 'row', alignItems: 'center', gap: 12, ...rounded(radius.lg), padding: 16, marginTop: 12 },
   folderIcon: { width: 42, height: 42, ...rounded(radius.md), alignItems: 'center', justifyContent: 'center' },
 });

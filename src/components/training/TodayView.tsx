@@ -235,13 +235,7 @@ export function TodayView() {
                       </T>
                     </Row>
                     {editing ? (
-                      <DayExercises
-                        plan={plan}
-                        day={day}
-                        onChange={(fn) =>
-                          training.savePlan(withDay(plan, day.id, fn))
-                        }
-                      />
+                      <DayExercises plan={plan} day={day} onChange={(fn) => training.savePlan(withDay(plan, day.id, fn))} />
                     ) : (
                       <View>
                         {day.exercises.length === 0 && <T muted>{t('tr.noExercises')}</T>}
@@ -369,16 +363,18 @@ export function TodayView() {
                 <Row gap={12}>
                   <Ionicons name="calendar" size={20} color={colors.support} />
                   <View style={{ flex: 1 }}>
-                    <T v="caption" color={colors.support} style={{ fontFamily: FONTS.bold }}>
-                      {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
-                    </T>
-                    <T v="h3" color={colors.text} numberOfLines={1}>
+                    <Row gap={8} style={{ justifyContent: 'space-between' }}>
+                      <T v="caption" color={colors.support} style={{ fontFamily: FONTS.bold, flexShrink: 1 }}>
+                        {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
+                      </T>
+                      <T v="caption" muted>
+                        {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
+                      </T>
+                    </Row>
+                    <T v="h3" color={colors.text} numberOfLines={2}>
                       {plan.name || t('tr.newPlan')}
                     </T>
                   </View>
-                  <T v="small" muted>
-                    {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
-                  </T>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Row>
                 {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
