@@ -15,7 +15,7 @@ const FONT = readFileSync(
 ).toString('base64');
 
 /** tmavě modrá aplikace (FLAG.blue v src/lib/theme.ts) */
-const BLUE = '#0C2F73';
+const BLUE = '#0F2D5B';
 /** světlejší modrá (primaryText v tmavé paletě) – vykřičník na tmavém pozadí, kde by modrá z vlajky zanikla */
 const BLUE_ON_DARK = '#8CB8EE';
 const PAD = 8;

@@ -58,7 +58,7 @@
     "android": {
       "package": "cz.sladkyvejvoda.zvedej",
       "adaptiveIcon": {
-        "backgroundColor": "#0C2F73",
+        "backgroundColor": "#0F2D5B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -109,7 +109,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#0C2F73"
+          "color": "#0F2D5B"
         }
       ],
       "expo-sharing",
