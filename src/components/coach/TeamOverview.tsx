@@ -124,7 +124,7 @@ export function TeamOverview({ team }: { team: TeamMember[] }) {
 function Big({ value, label, warn }: { value: string; label: string; warn?: boolean }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <T tabular style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, color: warn ? GOLD : FLAG.white }}>
+      <T tabular style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.logo, color: warn ? GOLD : FLAG.white }}>
         {value}
       </T>
       <T v="caption" color="rgba(255,255,255,0.95)" style={{ textAlign: 'center' }}>

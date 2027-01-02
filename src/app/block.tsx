@@ -107,7 +107,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   const { colors } = useSettings();
   return (
     <Card style={{ flex: 1, gap: 2 }}>
-      <T color={colors.title} style={[{ fontFamily: FONTS.black, fontSize: 28, lineHeight: 34 }, TABULAR]}>
+      <T color={colors.title} style={[{ fontFamily: FONTS.logo, fontSize: 28, lineHeight: 34 }, TABULAR]}>
         {value}
       </T>
       <T v="small" muted>

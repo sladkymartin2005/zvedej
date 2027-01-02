@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   // jen na webu (počítač): tři stejně široké karty v řadě
   compGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 } as unknown as ViewStyle,
   compCell: { width: 'auto' },
-  day: { fontFamily: FONTS.black, fontSize: 28, lineHeight: 30, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  day: { fontFamily: FONTS.logo, fontSize: 28, lineHeight: 32, fontVariant: ['tabular-nums'] },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

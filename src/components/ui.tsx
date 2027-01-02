@@ -45,10 +45,11 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'body' | 'small' | 'caption' | 'label';
 
 const VARIANTS: Record<Variant, TextStyle> = {
+  // velké nadpisy mají písmo loga (bez zúžení mezer, kurzíva je už tak hustá)
   /** jen celoobrazovkové hlášky (konec pauzy, hotový trénink) */
-  display: { fontSize: 34, lineHeight: 40, fontFamily: FONTS.black, letterSpacing: -0.8 },
-  h1: { fontSize: 28, lineHeight: 33, fontFamily: FONTS.black, letterSpacing: -0.6 },
-  h2: { fontSize: 22, lineHeight: 27, fontFamily: FONTS.black, letterSpacing: -0.4 },
+  display: { fontSize: 34, lineHeight: 42, fontFamily: FONTS.logo },
+  h1: { fontSize: 28, lineHeight: 35, fontFamily: FONTS.logo },
+  h2: { fontSize: 22, lineHeight: 29, fontFamily: FONTS.logo },
   h3: { fontSize: 17, lineHeight: 22, fontFamily: FONTS.bold, letterSpacing: -0.1 },
   body: { fontSize: 15, lineHeight: 21 },
   small: { fontSize: 13, lineHeight: 18 },
@@ -269,7 +270,8 @@ export function Header({
       <View style={[styles.headerSide, alignLeft && styles.headerSideTight]}>{left}</View>
       <View style={[styles.headerCenter, alignLeft && { flexGrow: 1, alignItems: 'flex-start' }]}>
         {center ?? (
-          <T v="h3" numberOfLines={1}>
+          // v chatu je nadpisem jméno člověka, to zůstává běžným písmem
+          <T v="h3" numberOfLines={1} style={!alignLeft && { fontFamily: FONTS.logo, fontSize: 20, lineHeight: 28, paddingHorizontal: 3 }}>
             {title}
           </T>
         )}
@@ -422,7 +424,6 @@ export function Button({
   small,
   style,
   textColor,
-  textStyle,
 }: {
   title: string;
   /** když vrátí Promise, tlačítko je do jejího dokončení zamčené (dvojí klepnutí nic neodešle dvakrát) */
@@ -430,7 +431,6 @@ export function Button({
   kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
   /** barva textu a ikony (např. na tmavém pozadí) */
   textColor?: string;
-  textStyle?: StyleProp<TextStyle>;
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
@@ -455,6 +455,8 @@ export function Button({
     }
   };
   const showSpinner = loading || busy;
+  // velké hlavní tlačítko má písmo loga
+  const loud = kind === 'primary' && !small;
   const bg =
     kind === 'primary'
       ? colors.primary
@@ -488,7 +490,7 @@ export function Button({
           {/* na úzkém displeji se text radši zalomí, než aby se usekl */}
           <RNText
             numberOfLines={2}
-            style={[{ color: fg, fontFamily: FONTS.bold, fontSize: small ? 13 : 15, flexShrink: 1, textAlign: 'center' }, textStyle]}
+            style={[{ color: fg, fontFamily: FONTS.bold, fontSize: small ? 13 : 15, flexShrink: 1, textAlign: 'center' }, loud && { fontFamily: FONTS.logo, fontSize: 18 }]}
           >
             {title}
           </RNText>

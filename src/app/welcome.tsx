@@ -123,7 +123,7 @@ export default function Welcome() {
                   accessibilityLabel="Zvedej!"
                   style={{ width: 240, height: 240 / WORDMARK_RATIO, alignSelf: 'center', marginBottom: 4 }}
                 />
-                <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, textAlign: 'center' }}>
+                <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.logo, textAlign: 'center' }}>
                   {t('wel.hello')}
                 </T>
                 <T color={c.muted} style={{ textAlign: 'center' }}>
@@ -159,7 +159,7 @@ export default function Welcome() {
                 >
                   <Ionicons name="checkmark" size={54} color={c.ok} />
                 </View>
-                <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, textAlign: 'center' }}>
+                <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.logo, textAlign: 'center' }}>
                   {t('wel.doneTitle')}
                 </T>
                 <T color={c.muted} style={{ textAlign: 'center' }}>
@@ -193,7 +193,7 @@ function Q({ title, sub }: { title: string; sub?: string }) {
   const c = useWelcomeColors();
   return (
     <View style={{ gap: 8, marginBottom: 8 }}>
-      <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black }}>
+      <T color={c.ink} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.logo }}>
         {title}
       </T>
       {sub ? <T color={c.muted}>{sub}</T> : null}

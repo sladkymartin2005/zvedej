@@ -10,7 +10,7 @@ import { firstSet, isLogged, withResult } from '../../lib/training';
 import type { LoggedExercise, LoggedSet } from '../../lib/types';
 import { formatNumber, formatWeight } from '../../lib/units';
 import { adjustUndone, exerciseSuggestion, heavier, lowReadiness } from '../../lib/suggest';
-import { radius, rounded } from '../../lib/theme';
+import { FONTS, radius, rounded } from '../../lib/theme';
 import { Glide } from '../../lib/glide';
 import { RowKeys } from '../../lib/rowKeys';
 import { plural } from '../../lib/i18n';
@@ -225,7 +225,11 @@ export function WorkoutEditor({
                             {s.kg ? `${s.reps} ×` : `${s.reps}×`}
                           </T>
                           {s.kg > 0 && (
-                            <T v="h3" color={s.failed ? colors.textMuted : colors.primaryText} style={s.failed && styles.struck}>
+                            <T
+                              v="h3"
+                              color={s.failed ? colors.textMuted : colors.primaryText}
+                              style={[{ fontFamily: FONTS.logo, fontSize: 19 }, s.failed && styles.struck]}
+                            >
                               {formatWeight(s.kg, settings.unit)}
                             </T>
                           )}
