@@ -78,8 +78,6 @@ jobs:
         run: npm run e2e:build
       - name: Instalace prohlížečů
         run: bash scripts/install-browsers.sh ${{ matrix.engines }}
-        env:
-          INSTALL_LIMIT: 8 # DOČASNĚ, ověření druhého pokusu
       - name: Proklikání
         run: npm run e2e -- $ARGS
         env:
