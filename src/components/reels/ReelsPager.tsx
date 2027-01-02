@@ -364,7 +364,7 @@ function ReelItem({
           onPress={() => router.push(`/user/${video.author.id}`)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
         >
-          <Avatar uri={video.author.avatarUrl} color={video.author.avatarColor} name={name} size={38} onDark />
+          <Avatar uri={video.author.avatarUrl} color={video.author.avatarColor} name={name} size={38} />
           <View style={{ flexShrink: 1 }}>
             <T v="h3" color={FLAG.white} numberOfLines={1}>
               {name}
