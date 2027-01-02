@@ -57,8 +57,8 @@ export interface Palette {
   other: string;
 }
 
-/** Barvy aplikace: tmavě modrá (#0C2F73, odstín vybral majitel: č. 18 z návrhů), tmavší červená (#A50F15), bílá */
-export const FLAG = { blue: '#0C2F73', red: '#A50F15', white: '#FFFFFF' };
+/** Barvy aplikace: tmavě modrá (#0F2D5B, odstín vybral majitel: č. 13 z návrhů), tmavší červená (#A50F15), bílá */
+export const FLAG = { blue: '#0F2D5B', red: '#A50F15', white: '#FFFFFF' };
 
 /** hlavní barva aplikace: tmavší červená (stejná jako načítací obrazovka) */
 export const BRAND = '#A50F15';
@@ -84,18 +84,18 @@ export const BLUE = {
   300: '#6F93C3',
   400: '#3F6FAE',
   500: '#1A56A0',
-  600: '#0C2F73',
-  700: '#0A2860',
-  800: '#08204D',
-  900: '#071A3D',
-  950: '#06132E',
+  600: '#0F2D5B',
+  700: '#0C254C',
+  800: '#0A1E3F',
+  900: '#081932',
+  950: '#061226',
 };
 
 /** Zlatá karta za splněný týdenní cíl: přechod zlaté (odlesk kreslí TiltCard) a barva písma na ní (stejná v obou režimech). */
 export const GOLD_CARD = {
   colors: ['#C98F12', '#EDB330', '#FFDC78', '#F3BE3E', '#D49A18', '#E9B436'],
   locations: [0, 0.22, 0.44, 0.62, 0.84, 1],
-  ink: '#0C2F73',
+  ink: '#0F2D5B',
   /** tmavá linka spodní hrany */
   groove: '#784B00',
 } as const;
@@ -105,7 +105,7 @@ export const lightPalette: Palette = {
   surface: '#F5F7FA',
   surfaceAlt: '#EEF3F9',
   border: '#B9CBE1',
-  text: '#0C2F73',
+  text: '#0F2D5B',
   textMuted: '#52627A',
   primary: BRAND,
   primaryStrong: '#7F0A0F',
@@ -226,7 +226,7 @@ export const space = (n: number) => n * 4;
 
 /** Barvy kolečka s iniciálami místo fotky; bílé písmo je na všech dobře čitelné (kontrast aspoň 4,5). */
 export const AVATAR_COLORS = {
-  blue: '#0C2F73',
+  blue: '#0F2D5B',
   red: '#A50F15',
   orange: '#B4500B',
   green: '#1F6B3B',
