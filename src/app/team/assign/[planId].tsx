@@ -24,7 +24,7 @@ import { planToShare } from '../../../lib/training';
 import type { CoachGroup } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
 import { useTraining } from '../../../providers/TrainingProvider';
-import { radius, rounded } from '../../../lib/theme';
+import { FONTS, radius, rounded } from '../../../lib/theme';
 import { errorText } from '../../../lib/errors';
 import { acceptedTeam, useRemote } from '../../../hooks/useRemote';
 
@@ -152,7 +152,7 @@ export default function AssignScreen() {
               >
                 <Avatar uri={m.profile.avatarUrl} color={m.profile.avatarColor} name={name} size={36} />
                 <View style={{ flex: 1 }}>
-                  <T style={{ fontWeight: '700' }}>{name}</T>
+                  <T style={{ fontFamily: FONTS.bold }}>{name}</T>
                   {has && (
                     <T v="caption" color={colors.successText}>
                       {t('coach.alreadyHas')}

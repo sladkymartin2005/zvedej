@@ -121,7 +121,7 @@ export function DialogHost() {
               style={[styles.toast, { backgroundColor: colors.supportFill }, toastMsg.action && { paddingRight: 8 }]}
             >
               {!toastMsg.action && <Ionicons name="checkmark-circle" size={20} color={colors.onPrimary} />}
-              <T color={colors.onPrimary} style={{ fontWeight: '700', flexShrink: 1 }}>
+              <T color={colors.onPrimary} style={{ fontFamily: FONTS.bold, flexShrink: 1 }}>
                 {toastMsg.message}
               </T>
               {toastMsg.action && (

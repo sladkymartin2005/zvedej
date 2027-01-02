@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
   tile: { overflow: 'hidden', backgroundColor: BLUE[900], ...rounded(radius.md) },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '38%' },
   meta: { position: 'absolute', left: 8, right: 4, bottom: 7 },
-  month: { fontFamily: FONTS.black, lineHeight: 18, letterSpacing: -0.4, transform: [{ skewX: '-9deg' }] },
+  month: { fontFamily: FONTS.name, lineHeight: 18, letterSpacing: -0.4, transform: [{ skewX: '-9deg' }] },
 });

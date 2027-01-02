@@ -7,6 +7,7 @@ import { api } from '../lib/api';
 import { formatDate, toISODate } from '../lib/date';
 import type { TKey } from '../lib/i18n';
 import { useSettings } from '../providers/SettingsProvider';
+import { FONTS } from '../lib/theme';
 
 /** Rozhodnutí správce o mém obsahu a nahlášeních: oznámení po přihlášení zmizí, tady zůstanou i s možností přezkumu. */
 export default function DecisionsScreen() {
@@ -35,7 +36,7 @@ export default function DecisionsScreen() {
               <T v="caption" muted>
                 {formatDate(toISODate(new Date(n.createdAt)), locale)}
               </T>
-              <T style={{ fontWeight: '600' }}>{t(`notice.${n.kind}` as TKey)}</T>
+              <T style={{ fontFamily: FONTS.semi }}>{t(`notice.${n.kind}` as TKey)}</T>
               {n.reason ? (
                 <T v="small">
                   {t('notice.reason')}: {n.reason}

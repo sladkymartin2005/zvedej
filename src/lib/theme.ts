@@ -189,18 +189,24 @@ export const darkPalette: Palette = {
   other: '#5F6E84',
 };
 
-/** Písmo Plus Jakarta Sans (zaoblené, dobře čitelné) pro nadpisy, čísla a tlačítka; běžné věty a odstavce mají systémové písmo */
+/**
+ * Celá aplikace má jedno písmo, Kanit: rovné v textu, skloněné 800 (písmo loga) ve velkých nadpisech a kilech.
+ * Tučnost se volí rodinou odsud, ne přes `fontWeight`: každý řez je samostatný soubor a prohlížeč by ho jen uměle ztučnil.
+ */
 export const FONTS = {
-  black: 'PlusJakartaSans_800ExtraBold',
-  bold: 'PlusJakartaSans_700Bold',
-  semi: 'PlusJakartaSans_600SemiBold',
-  medium: 'PlusJakartaSans_500Medium',
+  regular: 'Kanit_400Regular',
+  semi: 'Kanit_500Medium',
+  bold: 'Kanit_600SemiBold',
+  /** jméno na profilu a čísla pod ním, číslo na medaili */
+  name: 'PlusJakartaSans_800ExtraBold',
   /** velmi tenké, jen pro „By“ na načítací obrazovce */
   thin: 'PlusJakartaSans_200ExtraLight',
   /** písmo loga Zvedej (Kanit 800 skloněný), i názvy a kila na kartě dnešního tréninku */
   logo: 'Kanit_800ExtraBold_Italic',
   /** hranatější písmo zlaté karty týdne */
   gold: 'Saira_700Bold',
+  /** běžící čas: Kanit nemá stejně široké číslice, takže by při odpočtu poskakoval */
+  timer: 'Saira_700Bold',
 };
 
 /**

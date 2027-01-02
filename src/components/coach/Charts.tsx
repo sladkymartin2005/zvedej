@@ -5,6 +5,7 @@ import { useSettings } from '../../providers/SettingsProvider';
 import { GlideView, MOVE_Y } from '../GlideView';
 import { useFirstSeen } from '../Reveal';
 import { T } from '../ui';
+import { FONTS } from '../../lib/theme';
 
 const H = 150;
 const GAP = 4;
@@ -95,5 +96,5 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', gap: GAP, height: H },
   window: { flex: 1, overflow: 'hidden', borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
   bar: { height: H, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  label: { position: 'absolute', width: LABEL_W, fontWeight: '600' },
+  label: { position: 'absolute', width: LABEL_W, fontFamily: FONTS.semi },
 });

@@ -161,7 +161,7 @@ function CompCard({
           </View>
         ) : null}
       </View>
-      <T v="caption" muted numberOfLines={1} style={{ marginTop: 2, fontWeight: '600' }}>
+      <T v="caption" muted numberOfLines={1} style={{ marginTop: 2, fontFamily: FONTS.semi }}>
         {mcr && item.endDate && item.endDate !== item.date
           ? `${month} ${d ? d.getDate() : ''}.–${new Date(`${item.endDate}T12:00:00`).getDate()}.`
           : `${month}, ${weekday}`}

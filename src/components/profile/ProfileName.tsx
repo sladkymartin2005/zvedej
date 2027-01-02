@@ -103,6 +103,6 @@ export function outlined(line: string, fill: string, size: number): TextStyle | 
 const styles = StyleSheet.create({
   // široká obálka, aby předlohu nezúžil rodič
   measure: { position: 'absolute', width: 3000, height: 0, overflow: 'hidden', opacity: 0, alignItems: 'flex-start' },
-  name: { fontFamily: FONTS.black, alignSelf: 'flex-start' },
+  name: { fontFamily: FONTS.name, alignSelf: 'flex-start' },
   shown: { transform: [{ skewX: '-9deg' }], ...(Platform.OS === 'web' ? ({ whiteSpace: 'pre' } as TextStyle) : null) },
 });

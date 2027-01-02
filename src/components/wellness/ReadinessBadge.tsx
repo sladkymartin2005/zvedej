@@ -31,7 +31,7 @@ export function ReadinessRing({ score, size = 64 }: { score: number; size?: numb
           strokeDashoffset={c * (1 - score / 100)}
         />
       </Svg>
-      <T style={{ fontFamily: FONTS.black, fontSize: size * 0.3 }}>{score}</T>
+      <T style={{ fontFamily: FONTS.bold, fontSize: size * 0.3 }}>{score}</T>
     </View>
   );
 }

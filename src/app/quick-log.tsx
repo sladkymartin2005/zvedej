@@ -214,6 +214,7 @@ export default function QuickLogScreen() {
                     backgroundColor: colors.surface,
                     color: colors.text,
                     padding: 16,
+                    fontFamily: FONTS.regular,
                     fontSize: 17,
                     lineHeight: 25,
                     textAlignVertical: 'top',

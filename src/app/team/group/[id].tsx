@@ -8,7 +8,7 @@ import { api } from '../../../lib/api';
 import { confirm, notify } from '../../../lib/dialog';
 import type { CoachGroup } from '../../../lib/types';
 import { useSettings } from '../../../providers/SettingsProvider';
-import { radius, rounded } from '../../../lib/theme';
+import { FONTS, radius, rounded } from '../../../lib/theme';
 import { errorText } from '../../../lib/errors';
 import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import { acceptedTeam, useAttempt, useRemote } from '../../../hooks/useRemote';
@@ -118,7 +118,7 @@ function GroupEditor({ initial }: { initial: CoachGroup }) {
                 }}
               >
                 <Avatar uri={m.profile.avatarUrl} color={m.profile.avatarColor} name={name} size={36} />
-                <T style={{ flex: 1, fontWeight: '700' }}>{name}</T>
+                <T style={{ flex: 1, fontFamily: FONTS.bold }}>{name}</T>
                 <Ionicons
                   name={on ? 'checkbox' : 'square-outline'}
                   size={24}

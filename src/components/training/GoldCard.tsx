@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   sub: { color: INK, fontFamily: FONTS.semi },
   days: { flexDirection: 'row', marginTop: 6 },
   day: { color: withAlpha(INK, 0.5), fontFamily: FONTS.semi },
-  dayOn: { color: INK, fontFamily: FONTS.black },
+  dayOn: { color: INK, fontFamily: FONTS.bold },
   inside: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   count: { color: INK, fontFamily: FONTS.gold },
   weeks: { color: INK, fontFamily: FONTS.semi, textAlign: 'center' },

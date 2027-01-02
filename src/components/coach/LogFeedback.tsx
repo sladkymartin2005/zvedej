@@ -254,6 +254,7 @@ export function LogFeedback({ athleteId, logId }: { athleteId: string; logId: st
                 paddingHorizontal: 16,
                 paddingTop: 12,
                 paddingBottom: 12,
+                fontFamily: FONTS.regular,
                 fontSize: 16,
               },
               webNoOutline,

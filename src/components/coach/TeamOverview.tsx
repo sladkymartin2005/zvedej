@@ -206,7 +206,7 @@ function Item({
         <View
           style={{ minWidth: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: color }}
         >
-          <T v="small" color={FLAG.white} style={{ fontFamily: FONTS.black, textAlign: 'center' }}>
+          <T v="small" color={FLAG.white} style={{ fontFamily: FONTS.bold, textAlign: 'center' }}>
             {badge}
           </T>
         </View>

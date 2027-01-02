@@ -200,7 +200,7 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
           <T v="h2" color={FLAG.white} style={{ lineHeight: 26 }}>
             {d ? d.getDate() : '?'}
           </T>
-          <T v="caption" color="rgba(255,255,255,0.92)" style={{ fontWeight: '700', textTransform: 'uppercase' }}>
+          <T v="caption" color="rgba(255,255,255,0.92)" style={{ fontFamily: FONTS.bold, textTransform: 'uppercase' }}>
             {month}
           </T>
         </View>
@@ -223,7 +223,7 @@ export function EventCard({ item, locale, past }: { item: FeedItem; locale: stri
           )}
           <Row gap={8}>
             <View style={[styles.tag, { backgroundColor: catStyle.soft.bg }]}>
-              <T v="caption" color={catStyle.soft.fg} style={{ fontWeight: '700' }}>
+              <T v="caption" color={catStyle.soft.fg} style={{ fontFamily: FONTS.bold }}>
                 {catStyle.label}
               </T>
             </View>

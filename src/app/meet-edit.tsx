@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
   // 16 px, aby Safari na iPhonu při psaní stránku nepřiblížilo
   input: { fontSize: 16, fontFamily: FONTS.bold, height: 50, padding: 0 },
   value: { fontSize: 16, fontFamily: FONTS.bold },
-  total: { fontSize: 22, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  total: { fontSize: 22, fontFamily: FONTS.bold, fontVariant: ['tabular-nums'] },
   club: { paddingVertical: 16 },
   medal: { alignItems: 'center', gap: 4 },
   mark: { width: 18, height: 2, borderRadius: 1 },

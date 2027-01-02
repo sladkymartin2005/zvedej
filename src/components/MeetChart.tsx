@@ -306,7 +306,7 @@ function Plot({
                   tabular
                   color={line[k]}
                   // podklad, aby vybraným číslem neprocházela svislá čára
-                  style={p.id === cur.id ? { fontFamily: FONTS.bold, backgroundColor: colors.bg } : { fontFamily: FONTS.medium }}
+                  style={p.id === cur.id ? { fontFamily: FONTS.bold, backgroundColor: colors.bg } : { fontFamily: FONTS.regular }}
                 >
                   {chartValue(p.v, k, settings.unit)}
                 </T>

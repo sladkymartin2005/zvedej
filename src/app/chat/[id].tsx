@@ -366,7 +366,7 @@ function ChatScreenInner() {
                   {name}
                 </T>
                 {typing ? (
-                  <T v="caption" numberOfLines={1} color={colors.primaryText} style={{ fontWeight: '700', marginTop: -1 }}>
+                  <T v="caption" numberOfLines={1} color={colors.primaryText} style={{ fontFamily: FONTS.bold, marginTop: -1 }}>
                     {t('soc.typing')}
                   </T>
                 ) : (
@@ -418,7 +418,7 @@ function ChatScreenInner() {
                     borderColor: colors.border,
                   }}
                 >
-                  <T muted style={{ fontSize: 17, lineHeight: 20, letterSpacing: 2, fontWeight: '800' }}>
+                  <T muted style={{ fontSize: 17, lineHeight: 20, letterSpacing: 2, fontFamily: FONTS.bold }}>
                     •••
                   </T>
                 </View>
@@ -544,6 +544,7 @@ function ChatScreenInner() {
                     paddingHorizontal: 16,
                     paddingTop: 12,
                     paddingBottom: 12,
+                    fontFamily: FONTS.regular,
                     fontSize: 16,
                   },
                   webNoOutline,

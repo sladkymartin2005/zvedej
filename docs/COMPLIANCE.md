@@ -30,7 +30,7 @@ moderace v [vydani/moderace.md](vydani/moderace.md).
 | Riziko | Stav v aplikaci |
 | --- | --- |
 | Věk a souhlas rodiče | ✅ Registrace se ptá na zemi a datum narození. Pod 15 let (CZ) / 16 let (SK a jinde) nejde vůbec (hlídá i databáze), souhlas rodičů proto odpadl. |
-| Fonty | ✅ Písmo Plus Jakarta Sans je přibalené v aplikaci (`@expo-google-fonts`) a web ho servíruje ze své domény – žádný požadavek na Google Fonts. |
+| Fonty | ✅ Písma Kanit, Plus Jakarta Sans a Saira jsou přibalená v aplikaci (`@expo-google-fonts`) a web je servíruje ze své domény – žádný požadavek na Google Fonts. |
 | Analytika a nahrávání relací | ✅ Aplikace neobsahuje žádnou analytiku, sledování ani nahrávání relací, proto lišta se souhlasem s cookies není potřeba (jen nezbytné úložiště). **Pokud ji někdy přidáš**: spouštět až po souhlasu v liště a maskovat všechna pole formulářů. |
 | Odhlášení z marketingových e-mailů | ✅ Aplikace marketingové e-maily neposílá – jen nezbytné (potvrzení účtu, obnova hesla). **Pokud je začneš posílat**: jen se souhlasem a v každém odkaz na odhlášení (zákon 480/2004 Sb.). |
 | Tlačítko „Objednávka zavazující k platbě“ | ✅ Aplikace nemá žádné placené funkce ani předplatné. **Pokud je přidáš**: tlačítko musí znít „Objednávka zavazující k platbě“ (§ 1826a OZ); v App Store / Google Play to řeší jejich vlastní platební okno. |

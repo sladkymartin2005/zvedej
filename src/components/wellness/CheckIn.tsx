@@ -84,7 +84,7 @@ export function CheckIn({
         <T style={{ fontFamily: FONTS.bold }}>{t('well.hours')}</T>
         <Row gap={8}>
           <StepButton icon="remove" label={t('well.hours')} onPress={() => setHours((h) => Math.max(0, h - 0.5))} />
-          <T tabular style={{ fontFamily: FONTS.black, fontSize: 17, minWidth: 64, textAlign: 'center' }}>
+          <T tabular style={{ fontFamily: FONTS.bold, fontSize: 17, minWidth: 64, textAlign: 'center' }}>
             {formatNumber(hours, 1)} h
           </T>
           <StepButton icon="add" label={t('well.hours')} onPress={() => setHours((h) => Math.min(14, h + 0.5))} />
@@ -98,7 +98,7 @@ export function CheckIn({
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >
         <SwapIcon name={painOn ? 'checkbox' : 'square-outline'} size={22} color={painOn ? colors.dangerText : colors.textMuted} />
-        <T style={{ fontWeight: '600' }}>{t('well.painToggle')}</T>
+        <T style={{ fontFamily: FONTS.semi }}>{t('well.painToggle')}</T>
       </Pressable>
       {painOn && (
         <View style={{ gap: 8, paddingLeft: 4 }}>

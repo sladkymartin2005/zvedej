@@ -49,7 +49,7 @@ export function MonthView({
       <Row gap={0}>
         {[0, 1, 2, 3, 4, 5, 6].map((w) => (
           <View key={w} style={{ flex: 1, alignItems: 'center' }}>
-            <T v="caption" muted style={{ fontWeight: '700' }}>
+            <T v="caption" muted style={{ fontFamily: FONTS.bold }}>
               {t(`tr.weekday.${w}` as TKey)}
             </T>
           </View>
@@ -171,7 +171,7 @@ function MiniMonth({
                 <T
                   tabular
                   color={on ? FLAG.white : colors.textMuted}
-                  style={{ fontSize: size, lineHeight: 11, letterSpacing: 0, fontFamily: on ? FONTS.bold : undefined }}
+                  style={{ fontSize: size, lineHeight: 11, letterSpacing: 0, fontFamily: on ? FONTS.bold : FONTS.regular }}
                 >
                   {Number(iso.slice(8))}
                 </T>
@@ -215,7 +215,7 @@ export function DayCell({
         borderColor: colors.primary,
       }}
     >
-      <T style={{ fontWeight: fill || isToday ? '800' : '500' }} color={fill ? FLAG.white : undefined}>
+      <T style={{ fontFamily: fill || isToday ? FONTS.bold : FONTS.regular }} color={fill ? FLAG.white : undefined}>
         {Number(iso.slice(8))}
       </T>
     </Pressable>

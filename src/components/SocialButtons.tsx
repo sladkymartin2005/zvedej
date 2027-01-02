@@ -5,7 +5,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { IconButton, T } from './ui';
-import { FLAG } from '../lib/theme';
+import { FLAG, FONTS } from '../lib/theme';
 
 /** Odznáček s počtem v rohu ikony. */
 export function CountBadge({ n, top = -2, right = -4 }: { n: number; top?: number; right?: number }) {
@@ -29,7 +29,7 @@ export function CountBadge({ n, top = -2, right = -4 }: { n: number; top?: numbe
         paddingHorizontal: 4,
       }}
     >
-      <T v="caption" color={FLAG.white} style={{ fontWeight: '800', fontSize: 12, lineHeight: 14 }}>
+      <T v="caption" color={FLAG.white} style={{ fontFamily: FONTS.bold, fontSize: 12, lineHeight: 14 }}>
         {n > 9 ? '9+' : n}
       </T>
     </View>

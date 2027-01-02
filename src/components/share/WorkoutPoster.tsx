@@ -68,14 +68,14 @@ export function WorkoutPoster({
     color: FLAG.blue,
   });
   const muted = (fontSize: number): TextStyle => ({
-    fontFamily: FONTS.medium,
+    fontFamily: FONTS.regular,
     fontSize: fontSize * u,
     lineHeight: fontSize * 1.3 * u,
     color: lightPalette.textMuted,
   });
   const stat = (value: string, unitLabel: string, label: string) => (
     <View>
-      <Text style={{ fontFamily: FONTS.black, fontSize: 28 * u, lineHeight: 34 * u, letterSpacing: -0.8 * u, color: FLAG.blue }}>
+      <Text style={{ fontFamily: FONTS.bold, fontSize: 28 * u, lineHeight: 34 * u, letterSpacing: -0.8 * u, color: FLAG.blue }}>
         {value}
         <Text style={{ fontSize: 15 * u, letterSpacing: 0 }}>{`\u00A0${unitLabel}`}</Text>
       </Text>
