@@ -396,6 +396,7 @@ function TabIcon({
           color={profile?.avatarColor}
           name={`${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`}
           size={20}
+          onDark={look === NIGHT_LOOK}
         />
         <CountBadge n={inboxCount} top={-4} right={-8} />
       </View>

@@ -15,8 +15,8 @@ const FONT = readFileSync(
   join(root, 'node_modules/@expo-google-fonts/kanit/800ExtraBold_Italic/Kanit_800ExtraBold_Italic.ttf'),
 ).toString('base64');
 
-/** modrá z loga ČSV (FLAG.blue v src/lib/theme.ts) */
-const BLUE = '#003E71';
+/** tmavě modrá aplikace (FLAG.blue v src/lib/theme.ts) */
+const BLUE = '#0E2148';
 
 const files = [
   // iOS / obecná ikona – bez průhlednosti, iOS si rohy zaoblí sám; nápis zabere 80 % šířky
