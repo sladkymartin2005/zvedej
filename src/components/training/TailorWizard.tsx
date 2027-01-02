@@ -483,7 +483,7 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
     <>
       <View style={{ backgroundColor: colors.supportFill, ...rounded(radius.xl), padding: 20, gap: 16 }}>
         <View style={{ gap: 4 }}>
-          <T color={FLAG.white} style={{ fontFamily: FONTS.black, fontSize: 28, lineHeight: 34 }}>
+          <T color={FLAG.white} style={{ fontFamily: FONTS.logo, fontSize: 28, lineHeight: 34 }}>
             {plan.name}
           </T>
         </View>
@@ -595,7 +595,7 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
 function Figure({ value, label }: { value: string; label: string }) {
   return (
     <View style={{ flex: 1 }}>
-      <T color={FLAG.white} style={[{ fontFamily: FONTS.black, fontSize: 24, lineHeight: 30 }, TABULAR]}>
+      <T color={FLAG.white} style={[{ fontFamily: FONTS.logo, fontSize: 24, lineHeight: 30 }, TABULAR]}>
         {value}
       </T>
       <T v="small" color="rgba(255,255,255,0.8)">
@@ -640,7 +640,7 @@ function Question({ title, sub }: { title: string; sub?: string }) {
   const { colors } = useSettings();
   return (
     <View style={{ gap: 6, marginBottom: 8 }}>
-      <T color={colors.title} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black }}>
+      <T color={colors.title} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.logo }}>
         {title}
       </T>
       {sub ? <T muted>{sub}</T> : null}

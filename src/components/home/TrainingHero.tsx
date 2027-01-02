@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
-  title: { color: FLAG.white, fontFamily: FONTS.bold, fontSize: 16, lineHeight: 21 },
+  title: { color: FLAG.white, fontFamily: FONTS.logo, fontSize: 19, lineHeight: 25 },
   sub: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 18 },
   go: { width: 36, height: 36, borderRadius: 18, backgroundColor: FLAG.white, alignItems: 'center', justifyContent: 'center' },
 });

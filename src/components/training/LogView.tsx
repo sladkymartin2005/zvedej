@@ -521,7 +521,7 @@ function WeekOverview({
               <T v="caption" muted style={{ fontFamily: FONTS.semi }}>
                 {capital(formatDate(l.date, locale, { weekday: 'short' }).replace('.', ''))}
               </T>
-              <T color={colors.support} style={{ fontFamily: FONTS.black, fontSize: 20, lineHeight: 24 }}>
+              <T color={colors.support} style={{ fontFamily: FONTS.logo, fontSize: 20, lineHeight: 24 }}>
                 {parseISODate(l.date).getDate()}
               </T>
             </View>
@@ -588,7 +588,7 @@ function WeekNum({ value, label }: { value: string; label: string }) {
   const { colors } = useSettings();
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <T style={{ fontFamily: FONTS.black, fontSize: 17 }} tabular color={colors.support}>
+      <T style={{ fontFamily: FONTS.logo, fontSize: 20, lineHeight: 26 }} tabular color={colors.support}>
         {value}
       </T>
       <T v="caption" muted>

@@ -246,7 +246,6 @@ export function TodayView() {
                       icon="play"
                       title={active && !active.notStarted ? t('tr.continue') : t('tr.start')}
                       onPress={() => start(plan, day)}
-                      textStyle={{ fontFamily: FONTS.logo, fontSize: 19 }}
                       style={[
                         { minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent },
                         desktop && { alignSelf: 'flex-start', minWidth: 260 },

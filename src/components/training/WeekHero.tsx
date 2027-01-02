@@ -135,7 +135,7 @@ export function WeekHero({ data, plan }: { data: TrainingData; plan: TrainingPla
 const styles = StyleSheet.create({
   card: { ...rounded(radius.xl), padding: 20, gap: 20, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  big: { fontSize: 52, lineHeight: 56, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  big: { fontSize: 52, lineHeight: 56, fontFamily: FONTS.logo, fontVariant: ['tabular-nums'] },
   sub: { fontSize: 15, fontWeight: '500' },
   ring: { width: SIZE, height: SIZE },
   ringBox: { position: 'absolute', top: 0, width: SIZE, height: SIZE },
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   cap: { position: 'absolute', top: 0, left: (SIZE - STROKE) / 2, width: STROKE, height: STROKE, borderRadius: STROKE / 2 },
   ringWrap: { alignItems: 'center', gap: 4 },
   ringCenter: { position: 'absolute', top: 0, height: SIZE, width: SIZE, alignItems: 'center', justifyContent: 'center' },
-  ringText: { color: FLAG.white, fontSize: 28, fontFamily: FONTS.black, fontVariant: ['tabular-nums'] },
+  ringText: { color: FLAG.white, fontSize: 28, fontFamily: FONTS.logo, fontVariant: ['tabular-nums'] },
   ringOf: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontFamily: FONTS.semi },
   ringLabel: { fontSize: 12, fontFamily: FONTS.semi, letterSpacing: 0.4 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },

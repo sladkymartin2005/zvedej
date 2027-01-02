@@ -54,5 +54,5 @@ const styles = StyleSheet.create({
   go: { color: FLAG.white, fontFamily: FONTS.logo, textAlign: 'center' },
   next: { alignItems: 'center', gap: 4, paddingHorizontal: 24 },
   name: { color: FLAG.white, fontFamily: FONTS.bold, fontSize: 28, lineHeight: 34, textAlign: 'center' },
-  load: { color: FLAG.white, fontFamily: FONTS.black, fontSize: 34, lineHeight: 42, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  load: { color: FLAG.white, fontFamily: FONTS.logo, fontSize: 34, lineHeight: 42, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

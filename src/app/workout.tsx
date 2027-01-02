@@ -385,7 +385,7 @@ export default function WorkoutScreen() {
         left={<IconButton name="chevron-down" onPress={() => router.back()} label={t('common.back')} />}
         center={
           <View style={{ alignItems: 'center' }}>
-            <T v="h3" numberOfLines={1}>
+            <T v="h3" numberOfLines={1} style={{ fontFamily: FONTS.logo, fontSize: 19, lineHeight: 25, paddingHorizontal: 3 }}>
               {active.title}
             </T>
             <T v="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
@@ -467,7 +467,7 @@ export default function WorkoutScreen() {
                   <T v="caption" color="rgba(255,255,255,0.85)">
                     {t('tr.upNext')}
                   </T>
-                  <T color={FLAG.white} style={{ fontSize: 28, fontFamily: FONTS.black, lineHeight: 34 }} numberOfLines={2}>
+                  <T color={FLAG.white} style={{ fontSize: 28, fontFamily: FONTS.logo, lineHeight: 34 }} numberOfLines={2}>
                     {rest.next ? rest.next.name : t('tr.restOver')}
                   </T>
                   {rest.next && (
