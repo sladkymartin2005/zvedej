@@ -170,7 +170,7 @@ export const HELP_EN: HelpSection[] = [
     items: [
       {
         q: 'Turning on coach mode',
-        a: 'Settings → Coach → I am a coach. An Athletes button appears in Training. Your own plans stay under the Plans button. Coach mode is free.',
+        a: 'Settings → Coach → I am a coach. An Athletes button appears in Training. Your own plans stay in the Plans tab. Coach mode is free.',
       },
       {
         q: 'Inviting athletes',

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
 import { dayTitle, formatDate, parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
@@ -122,7 +122,7 @@ export function TodayView() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
-      {/* na počítači vlevo dnešní trénink, vpravo přehled plánu a týdne */}
+      {/* na počítači vlevo dnešní trénink i s plánem, vpravo přehled týdne */}
       <Columns
         main={
           <>
@@ -278,6 +278,8 @@ export function TodayView() {
                   </View>
                 )}
 
+                <PlanFooter plan={plan} upcoming={upcoming} week={week} />
+
                 <Sheet visible={picking} onClose={() => setPicking(false)} title={t('tr.otherDayDo')}>
                   <View style={{ paddingHorizontal: 16 }}>
                     <ListGroup>
@@ -357,36 +359,7 @@ export function TodayView() {
         }
         side={
           <>
-            {/* 4) aktivní plán – kompaktně */}
-            {plan && (
-              <Card onPress={() => router.push(`/plan/${plan.id}`)} style={{ gap: 8 }}>
-                <Row gap={12}>
-                  <Ionicons name="calendar" size={20} color={colors.support} />
-                  <View style={{ flex: 1 }}>
-                    <Row gap={8} style={{ justifyContent: 'space-between' }}>
-                      <T v="caption" color={colors.support} style={{ fontFamily: FONTS.bold, flexShrink: 1 }}>
-                        {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
-                      </T>
-                      <T v="caption" muted>
-                        {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
-                      </T>
-                    </Row>
-                    <T v="h3" color={colors.text} numberOfLines={2}>
-                      {plan.name || t('tr.newPlan')}
-                    </T>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                </Row>
-                {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
-                {upcoming && (
-                  <T v="caption" muted>
-                    {t('tr.thenPlan')}: {upcoming.name} – {t('tr.since', { date: formatDate(upcoming.startDate, locale) })}
-                  </T>
-                )}
-              </Card>
-            )}
-
-            {/* 5) přehled týdne a regenerace */}
+            {/* 4) přehled týdne a regenerace */}
             <SectionHead icon="stats-chart" color={colors.support} title={t('tr.thisWeek')} />
             <WeekHero data={data} plan={plan} />
             <WellnessCard />
@@ -394,6 +367,51 @@ export function TodayView() {
         }
       />
     </ScrollView>
+  );
+}
+
+/** Plán na konci karty dnešního tréninku: název, kolikátý je týden a jak daleko plán je. Klepnutím se otevře. */
+function PlanFooter({ plan, upcoming, week }: { plan: TrainingPlan; upcoming?: TrainingPlan | null; week: number }) {
+  const { t, colors, locale } = useSettings();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(`/plan/${plan.id}`)}
+      style={({ pressed }) => ({
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+        marginTop: 4,
+        // celý spodek karty je na klepnutí
+        marginBottom: -16,
+        paddingTop: 12,
+        paddingBottom: 16,
+        gap: 8,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Row gap={8}>
+        <View style={{ flex: 1 }}>
+          {plan.fromCoach && (
+            <T v="caption" muted>
+              {t('coach.planFrom', { name: plan.fromCoach.coachName })}
+            </T>
+          )}
+          <T color={colors.support} numberOfLines={2} style={{ fontFamily: FONTS.bold }}>
+            {plan.name || t('tr.newPlan')}
+          </T>
+        </View>
+        <T v="small" muted>
+          {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
+        </T>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Row>
+      {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
+      {upcoming && (
+        <T v="caption" muted>
+          {t('tr.thenPlan')}: {upcoming.name} – {t('tr.since', { date: formatDate(upcoming.startDate, locale) })}
+        </T>
+      )}
+    </Pressable>
   );
 }
 
