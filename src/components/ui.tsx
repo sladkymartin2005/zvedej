@@ -422,6 +422,7 @@ export function Button({
   small,
   style,
   textColor,
+  textStyle,
 }: {
   title: string;
   /** když vrátí Promise, tlačítko je do jejího dokončení zamčené (dvojí klepnutí nic neodešle dvakrát) */
@@ -429,6 +430,7 @@ export function Button({
   kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
   /** barva textu a ikony (např. na tmavém pozadí) */
   textColor?: string;
+  textStyle?: StyleProp<TextStyle>;
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
@@ -486,7 +488,7 @@ export function Button({
           {/* na úzkém displeji se text radši zalomí, než aby se usekl */}
           <RNText
             numberOfLines={2}
-            style={{ color: fg, fontFamily: FONTS.bold, fontSize: small ? 13 : 15, flexShrink: 1, textAlign: 'center' }}
+            style={[{ color: fg, fontFamily: FONTS.bold, fontSize: small ? 13 : 15, flexShrink: 1, textAlign: 'center' }, textStyle]}
           >
             {title}
           </RNText>

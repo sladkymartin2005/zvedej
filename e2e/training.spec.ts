@@ -915,3 +915,47 @@ test('bez plánu je první vlastní plán, pod ním plán na míru a trénink be
   await page.getByRole('button', { name: 'Trénovat bez plánu' }).click();
   await expect(page).toHaveURL(/\/workout$/);
 });
+
+test('dnešní trénink: kila jsou vpravo od cviku a procenta pod nimi', async ({ page, backend }) => {
+  const createdAt = `${day(7)}T10:00:00Z`;
+  const pct = (id: string, sets: number, reps: number, value: number, of: 'snatch' | 'back_squat') =>
+    ({ id, sets, reps, load: { type: 'percent', value, of } }) as const;
+  seed(backend, {
+    maxes,
+    plans: [
+      {
+        id: 'p1',
+        name: 'Trh i nadhoz',
+        startDate: day(7),
+        endDate: null,
+        status: 'active',
+        days: [
+          {
+            id: 'd1',
+            name: 'Trh a dřep',
+            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            exercises: [
+              { id: 'e1', exerciseId: 'snatch', schemes: [pct('s1', 5, 2, 80, 'snatch')] },
+              { id: 'e2', exerciseId: 'back_squat', schemes: [pct('s2', 2, 3, 75, 'back_squat'), pct('s3', 3, 2, 85, 'back_squat')] },
+              { id: 'e3', exerciseId: 'cx_test', schemes: [{ id: 's4', sets: 3, reps: 1, load: { type: 'rpe', value: 8 } }], note: 'Drž záda' },
+            ],
+          },
+        ],
+        createdAt,
+        updatedAt: createdAt,
+      },
+    ],
+  });
+  await login(page);
+  await page.goto('./training');
+  const box = async (text: string) => (await page.getByText(text, { exact: true }).boundingBox())!;
+  const [name, sets, kg, percent] = [await box('Trh technický'), await box('5 × 2'), await box('64 kg'), await box('80 %')];
+  expect(kg.x).toBeGreaterThan(name.x + 60);
+  expect(kg.y).toBeLessThan(sets.y);
+  expect(percent.y).toBeGreaterThanOrEqual(kg.y + kg.height - 1);
+  expect(Math.abs(percent.x + percent.width - kg.x - kg.width)).toBeLessThan(3);
+  // dva zápisy u jednoho cviku mají každý svoje kila
+  await expect(page.getByText('105 kg', { exact: true })).toBeVisible();
+  await expect(page.getByText('119 kg', { exact: true })).toBeVisible();
+  await expect(page.getByText('RPE 8', { exact: true })).toBeVisible();
+});

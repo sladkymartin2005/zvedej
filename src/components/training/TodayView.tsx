@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useToday } from '../../hooks/useToday';
 import { exerciseName } from '../../data/exercises';
 import { dayTitle, formatDate, parseISODate, toISODate, weekdayMon0 } from '../../lib/date';
@@ -117,6 +117,14 @@ export function TodayView() {
     { icon: 'flash-outline', title: t('tr.freeWorkout'), subtitle: t('tr.freeWhy'), onPress: () => start(null, null) },
   ];
 
+  const todayCard = {
+    ...rounded(radius.lg),
+    padding: 16,
+    gap: 12,
+    borderWidth: 2,
+    borderColor: colors.todayOutline,
+    backgroundColor: colors.todaySurface,
+  };
   const dateText = dayTitle(today, locale);
   const isToday = !!todayDay && day?.id === todayDay.id;
 
@@ -150,7 +158,7 @@ export function TodayView() {
 
             {/* 2) hlavní akce: bez plánu → vytvořit plán, s plánem → dnešní trénink */}
             {!plan && upcoming ? (
-              <Card style={{ ...rounded(radius.lg), padding: 16, gap: 12, borderWidth: 1.5, borderColor: colors.todayOutline }}>
+              <Card style={todayCard}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
                     <T v="h2">{startsOn(t, firstDate, today)}</T>
@@ -173,18 +181,10 @@ export function TodayView() {
                 <Button kind="ghost" small title={t('tr.withoutPlan')} onPress={() => start(null, null)} />
               </NoPlanCard>
             ) : (
-              <Card
-                style={{
-                  ...rounded(radius.lg),
-                  padding: 16,
-                  gap: 12,
-                  borderWidth: 1.5,
-                  borderColor: colors.todayOutline,
-                }}
-              >
+              <Card style={todayCard}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
-                    <T v="label" color={day ? colors.accentText : colors.primaryText}>
+                    <T v="label" color={colors.support} style={{ fontFamily: FONTS.logo, fontSize: 14, lineHeight: 19, letterSpacing: 0.2 }}>
                       {isToday || !day ? t('tr.todayTitle') : t('tr.otherDay')}
                     </T>
                     <T v="small" muted>
@@ -227,7 +227,7 @@ export function TodayView() {
                 {day ? (
                   <>
                     <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                      <T v="h1" style={{ flex: 1 }}>
+                      <T v="h1" color={colors.nameText} style={{ flex: 1, fontFamily: FONTS.logo, fontSize: 34, lineHeight: 40 }}>
                         {label(day)}
                       </T>
                       <T v="small" muted style={{ marginBottom: 4 }}>
@@ -246,6 +246,7 @@ export function TodayView() {
                       icon="play"
                       title={active && !active.notStarted ? t('tr.continue') : t('tr.start')}
                       onPress={() => start(plan, day)}
+                      textStyle={{ fontFamily: FONTS.logo, fontSize: 19 }}
                       style={[
                         { minHeight: 56, ...rounded(radius.md), backgroundColor: colors.accent },
                         desktop && { alignSelf: 'flex-start', minWidth: 260 },
@@ -471,61 +472,66 @@ function SectionHead({
   );
 }
 
-/** Cviky dne jako tabulka: nástupy, kila a procenta mají vlastní sloupce, aby čísla nebyla nalepená na sobě. */
+/** Cviky dne: vlevo název a nástupy, vpravo výrazná kila a pod nimi procenta. Víc zápisů u cviku má každý svůj řádek pod názvem. */
 function DayTable({ day, plan, week }: { day: PlanDay; plan: TrainingPlan; week: number }) {
   const { colors, settings } = useSettings();
   const { data } = useTraining();
-  // na telefonu by vedle čísel na název nezbylo místo, jdou pod něj
-  const narrow = useWindowDimensions().width < 600;
-  const rows = day.exercises.map((e) => ({
-    e,
-    parts: e.schemes.map((sc) => ({ id: sc.id, ...schemeParts(sc, data, plan, week, settings.unit, ROUND_KG) })),
-  }));
-  const all = rows.flatMap((r) => r.parts);
-  const hasLoad = all.some((p) => p.load);
-  const hasExtra = all.some((p) => p.extra);
   return (
     <>
-      {rows.map(({ e, parts }, i) => (
-        <View
-          key={e.id}
-          style={{
-            flexDirection: narrow ? 'column' : 'row',
-            gap: narrow ? 4 : 12,
-            paddingVertical: 10,
-            borderTopWidth: i ? 1 : 0,
-            borderTopColor: colors.border,
-          }}
-        >
-          <T style={[{ fontWeight: '700' }, !narrow && { flex: 1 }]}>
+      {day.exercises.map((e, i) => {
+        const parts = e.schemes.map((sc) => ({ id: sc.id, ...schemeParts(sc, data, plan, week, settings.unit, ROUND_KG) }));
+        const name = (
+          <T style={{ fontFamily: FONTS.bold, fontSize: 16 }}>
             {exerciseName(e.exerciseId, settings.lang, data.customExercises, e.customName)}
           </T>
-          <View style={{ gap: 4, maxWidth: narrow ? undefined : '62%' }}>
+        );
+        return (
+          <View key={e.id} style={{ gap: 4, paddingVertical: 10, borderTopWidth: i ? 1.5 : 0, borderTopColor: colors.todayLine }}>
+            {parts.length !== 1 && name}
             {parts.map((p) => (
-              <Row key={p.id} gap={16} style={{ alignItems: 'baseline', justifyContent: narrow ? 'flex-start' : 'flex-end' }}>
-                <T tabular muted style={{ minWidth: 40 }}>
-                  {p.base}
-                </T>
-                {hasLoad && (
-                  <T tabular color={colors.support} style={{ fontFamily: FONTS.bold, minWidth: 54, textAlign: 'right' }}>
-                    {p.load ?? ''}
+              <Row key={p.id} gap={12}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  {parts.length === 1 && name}
+                  <T tabular muted>
+                    {p.base}
                   </T>
-                )}
-                {hasExtra && (
-                  <T v="caption" tabular muted style={{ minWidth: 42, textAlign: 'right' }}>
-                    {p.extra ?? ''}
-                  </T>
-                )}
+                </View>
+                {p.load ? (
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Load text={p.load} />
+                    {p.extra ? (
+                      <T v="small" tabular muted>
+                        {p.extra.replace(/[()]/g, '')}
+                      </T>
+                    ) : null}
+                  </View>
+                ) : null}
               </Row>
             ))}
             {e.note ? (
-              <T v="small" muted style={{ textAlign: narrow ? 'left' : 'right' }}>
+              <T v="small" muted>
                 {e.note}
               </T>
             ) : null}
           </View>
-        </View>
-      ))}
+        );
+      })}
     </>
+  );
+}
+
+/** Zátěž písmem loga; jednotka za číslem je menší („96 kg“), ostatní zápisy („RPE 8“, „80 %“) jsou celé stejně velké. */
+function Load({ text }: { text: string }) {
+  const { colors } = useSettings();
+  const [, num, unit] = /^(.+?)(\s(?:kg|lb))$/.exec(text) ?? [null, text, ''];
+  return (
+    <T tabular color={colors.support} style={{ fontFamily: FONTS.logo, fontSize: 25, lineHeight: 30 }}>
+      {num}
+      {unit ? (
+        <T color={colors.support} style={{ fontFamily: FONTS.logo, fontSize: 15, lineHeight: 30 }}>
+          {unit}
+        </T>
+      ) : null}
+    </T>
   );
 }
