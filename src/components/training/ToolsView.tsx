@@ -109,7 +109,7 @@ function DecimalWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0, 
         inputStyle={{
           textAlign: 'center',
           fontSize: 28,
-          fontFamily: FONTS.black,
+          fontFamily: FONTS.bold,
           ...TABULAR,
           height: 58,
           borderColor: invalid ? colors.danger : colors.border,
@@ -118,7 +118,7 @@ function DecimalWeightBody({ kg, onClose, onSave, onClear, clearLabel, min = 0, 
       />
       <Row style={{ justifyContent: 'center', alignItems: 'center' }} gap={4}>
         <Wheel label={unit} values={wholes} value={whole} onChange={(w) => fromWheels(w, tenth)} width={110} />
-        <T style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, marginTop: 24 }}>{formatNumber(0.5)[1]}</T>
+        <T style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.bold, marginTop: 24 }}>{formatNumber(0.5)[1]}</T>
         <Wheel label={t('pr.tenths')} values={TENTHS} value={tenth} onChange={(d) => fromWheels(whole, d)} width={80} />
       </Row>
       <Row style={{ alignSelf: 'stretch' }}>
@@ -348,7 +348,7 @@ function Plate({ p, unit }: { p: number; unit: 'kg' | 'lb' }) {
             width: s.h - 10,
             textAlign: 'center',
             fontSize: 10,
-            fontWeight: '800',
+            fontFamily: FONTS.bold,
             color: darkText ? '#222' : '#FFF',
             transform: [{ rotate: '-90deg' }],
           }}
@@ -429,7 +429,7 @@ function PlateCalculator() {
         <ListItem title={t('tr.collars')} toggle={collars} onToggle={setCollars} />
       </View>
       <BarbellSide plates={r.plates} collars={collars} unit={unit} />
-      <T style={{ fontWeight: '700' }}>
+      <T style={{ fontFamily: FONTS.bold }}>
         {t('tr.perSide')}: {r.plates.length ? r.plates.map((p) => formatNumber(p)).join(' + ') : '—'}
       </T>
       {Math.abs(r.remainder) > 0.01 && (
@@ -505,7 +505,7 @@ function SinclairCalc() {
 }
 
 const styles = StyleSheet.create({
-  result: { fontSize: 22, fontFamily: FONTS.black, ...TABULAR },
+  result: { fontSize: 22, fontFamily: FONTS.bold, ...TABULAR },
   barWrap: { height: 124, justifyContent: 'center', overflow: 'hidden' },
   shaft: { position: 'absolute', left: 0, height: 12, borderRadius: 3, top: 56, backgroundColor: '#B8BEC8' },
   sleeve: {

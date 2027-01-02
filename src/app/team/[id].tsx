@@ -105,7 +105,7 @@ export default function AthleteScreen() {
               <T v="caption" color={colors.primaryText}>
                 {maxName(l, settings.lang)}
               </T>
-              <T tabular style={{ fontFamily: FONTS.black }} color={colors.primaryText}>
+              <T tabular style={{ fontFamily: FONTS.bold }} color={colors.primaryText}>
                 {formatWeight(data.maxes[l], settings.unit)}
               </T>
             </View>
@@ -237,7 +237,7 @@ function PlansTab({ athleteId, data }: { athleteId: string; data: TrainingData }
           {assigned.map((p) => (
             <Card key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Ionicons name="paper-plane" size={18} color={colors.primaryText} />
-              <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
+              <T style={{ flex: 1, fontFamily: FONTS.bold }} numberOfLines={1}>
                 {p.name}
               </T>
               <Button

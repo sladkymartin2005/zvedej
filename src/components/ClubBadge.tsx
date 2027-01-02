@@ -27,7 +27,7 @@ function InitialsBadge({ text, size, color, ink, outline }: { text: string; size
         allowFontScaling={false}
         style={{
           color: outline ? color : ink,
-          fontFamily: FONTS.black,
+          fontFamily: FONTS.bold,
           fontSize: size * (text.length > 2 ? 0.34 : 0.4),
           letterSpacing: text.length > 2 ? -0.2 : 0,
         }}

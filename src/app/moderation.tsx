@@ -175,7 +175,7 @@ export default function ModerationScreen() {
                         {r.kind === 'external' ? (
                           <>
                             {r.category ? (
-                              <T v="small" color={colors.danger} style={{ fontWeight: '700' }}>
+                              <T v="small" color={colors.danger} style={{ fontFamily: FONTS.bold }}>
                                 {t(`dsa.cat.${r.category}` as TKey)}
                               </T>
                             ) : null}
@@ -206,7 +206,7 @@ export default function ModerationScreen() {
                             <T
                               v="small"
                               color={colors.primaryText}
-                              style={{ fontWeight: '700' }}
+                              style={{ fontFamily: FONTS.bold }}
                               onPress={r.targetUserId ? () => router.push(`/user/${r.targetUserId}`) : undefined}
                             >
                               {r.targetName || '—'}
@@ -253,7 +253,7 @@ export default function ModerationScreen() {
                           />
                         ) : null}
                         {r.sameTargetReports > 1 && r.status === 'open' ? (
-                          <T v="caption" color={colors.danger} style={{ fontWeight: '700' }}>
+                          <T v="caption" color={colors.danger} style={{ fontFamily: FONTS.bold }}>
                             {t('mod.reportsOnUser', { n: r.sameTargetReports })}
                           </T>
                         ) : null}

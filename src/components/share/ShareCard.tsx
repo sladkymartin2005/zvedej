@@ -101,7 +101,7 @@ export const ShareCard = forwardRef<CardRef, ShareCardProps>(function ShareCard(
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 * u }}>
           <View style={{ flex: 1 }}>
             {name ? <Text style={txt(15, FONTS.bold)}>{name}</Text> : null}
-            <Text style={txt(11, FONTS.medium, 'rgba(255,255,255,0.65)')}>{labels.signature}</Text>
+            <Text style={txt(11, FONTS.regular, 'rgba(255,255,255,0.65)')}>{labels.signature}</Text>
           </View>
           <View style={{ width: 36 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: BRAND }} />
         </View>
@@ -143,7 +143,7 @@ function Pill({
       }}
     >
       <Ionicons name={icon} size={14 * u} color={color} />
-      <Text style={txt(12, FONTS.black, color, { letterSpacing: 0.8 * u })}>{text.toUpperCase()}</Text>
+      <Text style={txt(12, FONTS.bold, color, { letterSpacing: 0.8 * u })}>{text.toUpperCase()}</Text>
     </View>
   );
 }
@@ -162,17 +162,17 @@ function RecordBody({
     <View style={{ gap: 16 * u, alignItems: 'center' }}>
       <Logo height={58 * u} />
       <Pill center u={u} txt={txt} icon="star" text={labels.record} bg={GOLD} color={BLUE[800]} />
-      <Text style={[txt(26, FONTS.black), { textAlign: 'center' }]} numberOfLines={2}>
+      <Text style={[txt(26, FONTS.bold), { textAlign: 'center' }]} numberOfLines={2}>
         {maxName(record.exerciseId, lang, customExercises, record.customName)}
       </Text>
-      <Text style={txt(84, FONTS.black, GOLD, { lineHeight: 92 * u })}>
+      <Text style={txt(84, FONTS.bold, GOLD, { lineHeight: 92 * u })}>
         {formatNumber(record.kg, Number.isInteger(record.kg) ? 0 : 1)}
-        <Text style={txt(30, FONTS.black, GOLD)}> kg</Text>
+        <Text style={txt(30, FONTS.bold, GOLD)}> kg</Text>
       </Text>
       <View style={{ backgroundColor: '#2E9E4F', borderRadius: 999, paddingHorizontal: 14 * u, paddingVertical: 5 * u }}>
-        <Text style={txt(16, FONTS.black)}>+{kgText(diff)}</Text>
+        <Text style={txt(16, FONTS.bold)}>+{kgText(diff)}</Text>
       </View>
-      <Text style={txt(14, FONTS.medium, 'rgba(255,255,255,0.75)')}>{date}</Text>
+      <Text style={txt(14, FONTS.regular, 'rgba(255,255,255,0.75)')}>{date}</Text>
     </View>
   );
 }

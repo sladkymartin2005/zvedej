@@ -6,7 +6,7 @@ import { useDrag } from '../hooks/useDrag';
 import { Glide } from '../lib/glide';
 import { useTopInset } from '../lib/insets';
 import { project, rubberband } from '../lib/motion';
-import { radius, rounded } from '../lib/theme';
+import { FONTS, radius, rounded } from '../lib/theme';
 import { useInbox } from '../providers/InboxProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { FADE, GlideView, MOVE_Y } from './GlideView';
@@ -86,7 +86,7 @@ export function InboxToast() {
               <T v="caption" muted numberOfLines={1}>
                 {shown.kind === 'message' ? t('soc.newMessage') : t('soc.newRequest')}
               </T>
-              <T style={{ fontWeight: '700' }} numberOfLines={1}>
+              <T style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
                 {shown.kind === 'message' ? who : t('soc.wantsFriend', { who })}
               </T>
               {shown.kind === 'message' && !!shown.body && (

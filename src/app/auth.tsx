@@ -16,7 +16,7 @@ import { Banner, Button, Field, Row, Segmented, T } from '../components/ui';
 import { api } from '../lib/api';
 import { CLOSED, PASSWORD_MIN } from '../lib/config';
 import { LANG_LABELS, type Lang } from '../lib/i18n';
-import { radius, rounded } from '../lib/theme';
+import { FONTS, radius, rounded } from '../lib/theme';
 import { GlideView, type Track } from '../components/GlideView';
 import { Glide } from '../lib/glide';
 import { useBottomInset, useTopInset } from '../lib/insets';
@@ -201,7 +201,7 @@ export default function AuthScreen() {
             v="caption"
             color={settings.lang === l ? colors.primaryText : undefined}
             muted={settings.lang !== l}
-            style={[styles.footLink, { paddingHorizontal: 8 }, settings.lang === l && { fontWeight: '700' }]}
+            style={[styles.footLink, { paddingHorizontal: 8 }, settings.lang === l && { fontFamily: FONTS.bold }]}
             onPress={() => update({ lang: l })}
           >
             {l.toUpperCase()}
@@ -373,14 +373,14 @@ export default function AuthScreen() {
               />
               <T v="small" style={{ flex: 1, lineHeight: 20 }}>
                 {t('auth.consentPre')}
-                <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }} onPress={() => router.push('/legal/terms')}>
+                <T v="small" color={colors.primaryText} style={{ fontFamily: FONTS.bold }} onPress={() => router.push('/legal/terms')}>
                   {t('auth.consentTerms')}
                 </T>
                 {t('auth.consentMid')}
                 <T
                   v="small"
                   color={colors.primaryText}
-                  style={{ fontWeight: '700' }}
+                  style={{ fontFamily: FONTS.bold }}
                   onPress={() => router.push('/legal/privacy')}
                 >
                   {t('auth.consentPrivacy')}
@@ -444,6 +444,6 @@ const APPEAR: Track = { input: [0, 1], opacity: [0, 1], translateY: [16, 0] };
 const styles = StyleSheet.create({
   heroArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 },
   formHeader: { alignItems: 'center', paddingBottom: 12 },
-  footLink: { paddingVertical: 12, fontWeight: '600', fontSize: 12, flexShrink: 0 },
+  footLink: { paddingVertical: 12, fontFamily: FONTS.semi, fontSize: 12, flexShrink: 0 },
   back: { position: 'absolute', left: 12, bottom: 22, padding: 4 },
 });

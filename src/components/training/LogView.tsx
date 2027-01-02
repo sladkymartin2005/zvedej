@@ -252,7 +252,7 @@ function ClosedWeek({
       }}
     >
       {!first && <View style={{ position: 'absolute', top: 0, left: 16, right: 0, height: 1, backgroundColor: colors.border }} />}
-      <T style={{ flex: 1, fontWeight: '600' }}>{label ?? range}</T>
+      <T style={{ flex: 1, fontFamily: FONTS.semi }}>{label ?? range}</T>
       {unread > 0 ? <Unread count={unread} /> : null}
       <T v="small" muted>
         {plural(settings.lang, 'workout', week.logs.length)}
@@ -410,7 +410,7 @@ function WeekStrip({
               <T
                 v="caption"
                 color={picked ? colors.segmentOn : on ? colors.text : colors.textMuted}
-                style={{ fontFamily: picked ? FONTS.black : FONTS.semi }}
+                style={{ fontFamily: picked ? FONTS.bold : FONTS.semi }}
               >
                 {t(`tr.weekday.${i}` as TKey)}
               </T>
@@ -726,7 +726,7 @@ function Divider() {
 function LogStat({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }}>
-      <T style={{ fontFamily: FONTS.black, fontSize: 17 }}>{value}</T>
+      <T style={{ fontFamily: FONTS.bold, fontSize: 17 }}>{value}</T>
       <T v="caption" muted numberOfLines={2} style={{ textAlign: 'center' }}>
         {label}
       </T>

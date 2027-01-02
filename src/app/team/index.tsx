@@ -287,7 +287,7 @@ function AthleteRow({
           {text}
         </T>
         {warning ? (
-          <T v="small" color={colors.dangerText} style={{ fontWeight: '600' }} numberOfLines={2}>
+          <T v="small" color={colors.dangerText} style={{ fontFamily: FONTS.semi }} numberOfLines={2}>
             {warning}
           </T>
         ) : null}
@@ -378,7 +378,7 @@ function Ranking({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] })
                 backgroundColor: i < 3 && value > 0 ? medal[i] : colors.primarySoft,
               }}
             >
-              <T style={{ fontFamily: FONTS.black }} color={i < 3 && value > 0 ? FLAG.white : colors.primaryText}>
+              <T style={{ fontFamily: FONTS.bold }} color={i < 3 && value > 0 ? FLAG.white : colors.primaryText}>
                 {i + 1}
               </T>
             </View>
@@ -388,10 +388,10 @@ function Ranking({ team, groups }: { team: TeamMember[]; groups: CoachGroup[] })
               name={`${m.profile.firstName} ${m.profile.lastName}`}
               size={36}
             />
-            <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
+            <T style={{ flex: 1, fontFamily: FONTS.bold }} numberOfLines={1}>
               {m.profile.firstName} {m.profile.lastName}
             </T>
-            <T style={{ fontFamily: FONTS.black, fontSize: 17 }}>{fmt(value)}</T>
+            <T style={{ fontFamily: FONTS.bold, fontSize: 17 }}>{fmt(value)}</T>
           </Card>
         ))
       )}

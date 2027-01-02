@@ -7,6 +7,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
 import { QrCode } from '../coach/QrCode';
 import { Banner, Button, Field, Sheet, T } from '../ui';
+import { FONTS } from '../../lib/theme';
 
 /**
  * Dvoufázové ověření správce (kód z aplikace typu Google Authenticator).
@@ -49,7 +50,7 @@ export function AdminMfa() {
               <T v="small" muted>
                 {t('mfa.secret')}
               </T>
-              <T selectable style={{ fontWeight: '700' }}>
+              <T selectable style={{ fontFamily: FONTS.bold }}>
                 {setup.secret}
               </T>
               <CodeForm

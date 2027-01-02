@@ -194,7 +194,7 @@ export function WarmupDrillPicker({
                     color={on ? colors.primary : colors.textMuted}
                   />
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontFamily: on || item.mine ? FONTS.semi : undefined }}>{item.name}</T>
+                    <T style={{ fontFamily: on || item.mine ? FONTS.semi : FONTS.regular }}>{item.name}</T>
                     {item.mine ? (
                       <T v="caption" color={colors.primaryText} style={{ fontFamily: FONTS.bold }}>
                         {t('rt.mine')}

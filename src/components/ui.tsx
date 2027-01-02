@@ -51,9 +51,9 @@ const VARIANTS: Record<Variant, TextStyle> = {
   h1: { fontSize: 28, lineHeight: 35, fontFamily: FONTS.logo },
   h2: { fontSize: 22, lineHeight: 29, fontFamily: FONTS.logo },
   h3: { fontSize: 17, lineHeight: 22, fontFamily: FONTS.bold, letterSpacing: -0.1 },
-  body: { fontSize: 15, lineHeight: 21 },
-  small: { fontSize: 13, lineHeight: 18 },
-  caption: { fontSize: 12, lineHeight: 16 },
+  body: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 21 },
+  small: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 16 },
   label: { fontSize: 12, lineHeight: 16, fontFamily: FONTS.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
 };
 
@@ -648,7 +648,7 @@ export function SearchBar({
         autoFocus={autoFocus}
         autoCorrect={false}
         returnKeyType="search"
-        style={[{ flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: 0, minHeight: 22 }, webNoOutline]}
+        style={[{ flex: 1, minWidth: 0, color: colors.text, fontFamily: FONTS.regular, fontSize: 16, paddingVertical: 0, minHeight: 22 }, webNoOutline]}
       />
       {(onClose || value.length > 0) && (
         <IconButton
@@ -842,7 +842,7 @@ export function Chip({
     >
       <HitArea slop={6} />
       {icon && <Ionicons name={icon} size={14} color={on ? colors.onPrimary : colors.text} />}
-      <RNText style={{ color: on ? colors.onPrimary : colors.text, fontWeight: '600', fontSize: 13 }}>{label}</RNText>
+      <RNText style={{ color: on ? colors.onPrimary : colors.text, fontFamily: FONTS.semi, fontSize: 13 }}>{label}</RNText>
     </Pressable>
   );
 }
@@ -884,7 +884,7 @@ function AvatarImage({
         justifyContent: 'center',
       }}
     >
-      <RNText style={{ color: FLAG.white, fontFamily: FONTS.black, fontSize: size * 0.38 }}>{initials || '?'}</RNText>
+      <RNText style={{ color: FLAG.white, fontFamily: FONTS.bold, fontSize: size * 0.38 }}>{initials || '?'}</RNText>
     </View>
   );
   if (!ring) return inner;
@@ -1115,7 +1115,7 @@ export function ListItem({
             : { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }
         }
       >
-        <T color={color} numberOfLines={full ? undefined : 2} style={{ fontWeight: '600' }}>
+        <T color={color} numberOfLines={full ? undefined : 2} style={{ fontFamily: FONTS.semi }}>
           {title}
         </T>
         {(subtitle || under) && (
@@ -1630,6 +1630,7 @@ const styles = StyleSheet.create({
     ...rounded(radius.md),
     paddingHorizontal: 16,
     paddingVertical: 12,
+    fontFamily: FONTS.regular,
     fontSize: 16,
   },
   search: {

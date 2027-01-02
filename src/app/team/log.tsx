@@ -11,7 +11,7 @@ import { pluralWord, type TKey } from '../../lib/i18n';
 import { logSetCount, logTonnage } from '../../lib/training';
 import { formatBodyweight, formatNumber } from '../../lib/units';
 import { useSettings } from '../../providers/SettingsProvider';
-import { radius, rounded } from '../../lib/theme';
+import { FONTS, radius, rounded } from '../../lib/theme';
 import { useRemote } from '../../hooks/useRemote';
 
 /** Trenér: trénink svěřence (jen ke čtení) s komentáři a videi. */
@@ -88,7 +88,7 @@ export default function CoachLogScreen() {
                     <T
                       v="small"
                       muted={s.failed}
-                      style={{ fontWeight: '700', textDecorationLine: s.failed ? 'line-through' : 'none' }}
+                      style={{ fontFamily: FONTS.bold, textDecorationLine: s.failed ? 'line-through' : 'none' }}
                     >
                       {formatSet(s.reps, s.kg, settings.unit)}
                     </T>

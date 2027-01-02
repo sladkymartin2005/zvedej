@@ -231,7 +231,7 @@ export function TailorWizard({ onClose, onDone, closeLabel }: { onClose: () => v
                       {t('tm.meetIn')}
                     </T>
                     <StepButton icon="remove" label={t('tm.sooner')} onPress={() => setWeeksToMeet((n) => Math.max(MEET_WEEKS[0], n - 1))} />
-                    <T style={[{ fontFamily: FONTS.black, fontSize: 17, minWidth: 76, textAlign: 'center' }, TABULAR]} color={colors.title}>
+                    <T style={[{ fontFamily: FONTS.bold, fontSize: 17, minWidth: 76, textAlign: 'center' }, TABULAR]} color={colors.title}>
                       {plural(settings.lang, 'week', weeksToMeet)}
                     </T>
                     <StepButton icon="add" label={t('tm.later')} onPress={() => setWeeksToMeet((n) => Math.min(MEET_WEEKS[1], n + 1))} />
@@ -509,7 +509,7 @@ function Result({ answers, onUse }: { answers: TailorAnswers; onUse: (b: Tailore
               <T v="small" muted style={[{ minWidth: 52 }, TABULAR]}>
                 {formatDate(b.start, locale, { day: 'numeric', month: 'numeric' })}
               </T>
-              <T style={{ flex: 1, fontFamily: i ? FONTS.semi : FONTS.black }} color={colors.title}>
+              <T style={{ flex: 1, fontFamily: i ? FONTS.semi : FONTS.bold }} color={colors.title}>
                 {goalName(settings.lang, b.goal)}
               </T>
               <T v="small" muted>
@@ -742,7 +742,7 @@ function NumberTile({ on, value, label, onPress }: { on: boolean; value: number;
       }}
       style={[{ flex: 1, alignItems: 'center', ...rounded(radius.md), paddingVertical: 12 }, look]}
     >
-      <T color={colors.title} style={[{ fontFamily: FONTS.black, fontSize: 22, lineHeight: 28 }, TABULAR]}>
+      <T color={colors.title} style={[{ fontFamily: FONTS.bold, fontSize: 22, lineHeight: 28 }, TABULAR]}>
         {value}
       </T>
       <T v="caption" muted>
@@ -774,7 +774,7 @@ function BigField({
         label={label}
         accessibilityLabel={`${label} (${unit})`}
         style={{ alignSelf: 'stretch' }}
-        inputStyle={{ textAlign: 'center', fontSize: 26, height: 68, paddingHorizontal: 4, fontFamily: FONTS.black, color: colors.title }}
+        inputStyle={{ textAlign: 'center', fontSize: 26, height: 68, paddingHorizontal: 4, fontFamily: FONTS.bold, color: colors.title }}
         keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
         maxLength={max}
         value={value}

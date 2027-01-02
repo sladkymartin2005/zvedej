@@ -388,7 +388,7 @@ export default function WorkoutScreen() {
             <T v="h3" numberOfLines={1} style={{ fontFamily: FONTS.logo, fontSize: 19, lineHeight: 25, paddingHorizontal: 3 }}>
               {active.title}
             </T>
-            <T v="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+            <T v="caption" muted tabular style={{ fontFamily: FONTS.timer }}>
               {mmss(elapsed)}
             </T>
           </View>
@@ -471,7 +471,7 @@ export default function WorkoutScreen() {
                     {rest.next ? rest.next.name : t('tr.restOver')}
                   </T>
                   {rest.next && (
-                    <T color={FLAG.white} style={{ fontSize: 17, fontWeight: '700' }}>
+                    <T color={FLAG.white} style={{ fontSize: 17, fontFamily: FONTS.bold }}>
                       {loadOf(rest.next, settings.unit)}
                     </T>
                   )}
@@ -494,11 +494,11 @@ export default function WorkoutScreen() {
                   <T v="caption" color="rgba(255,255,255,0.9)">
                     {t('tr.rest')}
                   </T>
-                  <T color={FLAG.white} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.black, ...TABULAR }}>
+                  <T color={FLAG.white} style={{ fontSize: 28, lineHeight: 34, fontFamily: FONTS.timer, ...TABULAR }}>
                     {mmss(Math.ceil(left / 1000))}
                   </T>
                   {rest.next && (
-                    <T v="small" color={FLAG.white} numberOfLines={1} style={{ fontWeight: '700' }}>
+                    <T v="small" color={FLAG.white} numberOfLines={1} style={{ fontFamily: FONTS.bold }}>
                       {rest.next.name}, {loadOf(rest.next, settings.unit)}
                     </T>
                   )}
@@ -612,7 +612,7 @@ function ValueBox({ icon, label, value, onPress }: { icon: IconName; label: stri
       </T>
       <Row gap={8} style={[styles.valueBox, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <Ionicons name={icon} size={18} color={colors.primaryText} />
-        <T tabular style={{ fontSize: 17, fontFamily: FONTS.black }}>
+        <T tabular style={{ fontSize: 17, fontFamily: FONTS.bold }}>
           {value}
         </T>
       </Row>

@@ -339,7 +339,7 @@ function Count({ icon, n, label }: { icon: 'videocam-outline' | 'heart-outline' 
   return (
     <View accessible accessibilityLabel={`${label}: ${n}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <Ionicons name={icon} size={15} color={colors.textMuted} />
-      <T v="small" muted style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+      <T v="small" muted style={{ fontFamily: FONTS.bold, fontVariant: ['tabular-nums'] }}>
         {n}
       </T>
     </View>
@@ -404,8 +404,8 @@ const styles = StyleSheet.create({
   lifts: { flexDirection: 'row', justifyContent: 'space-between', maxWidth: 400, paddingRight: 8 },
   twoLifts: { justifyContent: 'flex-start', gap: 36 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
-  meta: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
-  liftValue: { fontFamily: FONTS.black, fontVariant: ['tabular-nums'], transform: ITALIC },
+  meta: { flexShrink: 1, fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20 },
+  liftValue: { fontFamily: FONTS.name, fontVariant: ['tabular-nums'], transform: ITALIC },
   gridHeader: {
     justifyContent: 'space-between',
     paddingHorizontal: SIDE_PAD,

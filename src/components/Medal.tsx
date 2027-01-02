@@ -60,7 +60,7 @@ export function Medal({ rank, size = 40 }: { rank: MedalRank; size?: number }) {
             </G>
           ))
         : null}
-      <Text x={30} y={detail ? 60.5 : 63} fontSize={detail ? 24 : 31} fontFamily={FONTS.black} fill={m.ink} textAnchor="middle">
+      <Text x={30} y={detail ? 60.5 : 63} fontSize={detail ? 24 : 31} fontFamily={FONTS.name} fill={m.ink} textAnchor="middle">
         {rank}
       </Text>
     </Svg>

@@ -13,7 +13,7 @@ import {
 import { webTick } from '../lib/tick';
 import { useSettings } from '../providers/SettingsProvider';
 import { T } from './ui';
-import { radius, rounded } from '../lib/theme';
+import { FONTS, radius, rounded } from '../lib/theme';
 
 export const ITEM_H = 44;
 const VISIBLE = 5;
@@ -133,7 +133,7 @@ export function Wheel<V extends string | number>({
                 <Text
                   style={{
                     fontSize: d === 0 ? 22 : 18,
-                    fontWeight: d === 0 ? '800' : '500',
+                    fontFamily: d === 0 ? FONTS.bold : FONTS.regular,
                     color: d === 0 ? colors.primaryText : colors.textMuted,
                     opacity: d === 0 ? 1 : d === 1 ? 0.75 : 0.4,
                     fontVariant: ['tabular-nums'],

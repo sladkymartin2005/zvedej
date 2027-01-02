@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   card: { ...rounded(radius.xl), padding: 20, gap: 20, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   big: { fontSize: 52, lineHeight: 56, fontFamily: FONTS.logo, fontVariant: ['tabular-nums'] },
-  sub: { fontSize: 15, fontWeight: '500' },
+  sub: { fontSize: 15, fontFamily: FONTS.regular },
   ring: { width: SIZE, height: SIZE },
   ringBox: { position: 'absolute', top: 0, width: SIZE, height: SIZE },
   ringArc: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: STROKE },

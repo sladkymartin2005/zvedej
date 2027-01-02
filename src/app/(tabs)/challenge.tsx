@@ -482,7 +482,7 @@ function RankRow({
       <View style={{ width: 24, alignItems: 'center' }}>{lead}</View>
       <Avatar uri={author.avatarUrl} color={author.avatarColor} name={name} size={42} />
       <View style={{ flex: 1 }}>
-        <T color={FLAG.white} style={{ fontWeight: '700' }} numberOfLines={1}>
+        <T color={FLAG.white} style={{ fontFamily: FONTS.bold }} numberOfLines={1}>
           {title ?? name}
         </T>
         <T v="caption" color="rgba(255,255,255,0.7)" numberOfLines={1}>

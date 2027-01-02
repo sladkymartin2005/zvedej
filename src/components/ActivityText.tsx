@@ -2,6 +2,7 @@ import React from 'react';
 import { activityLabel, isOnline } from '../lib/presence';
 import { useSettings } from '../providers/SettingsProvider';
 import { T } from './ui';
+import { FONTS } from '../lib/theme';
 
 /** Řádek „Aktivní před 5 min“; bez údaje (cizí člověk, vypnutá aktivita) se nekreslí nic. */
 export function ActivityText({ seen, tight }: { seen: string | undefined; tight?: boolean }) {
@@ -14,7 +15,7 @@ export function ActivityText({ seen, tight }: { seen: string | undefined; tight?
       numberOfLines={1}
       color={isOnline(seen) ? colors.successText : colors.textMuted}
       // v hlavičce těsně pod jménem
-      style={{ fontWeight: '700', marginTop: tight ? -1 : 0 }}
+      style={{ fontFamily: FONTS.bold, marginTop: tight ? -1 : 0 }}
     >
       {label}
     </T>

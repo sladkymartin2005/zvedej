@@ -23,7 +23,7 @@ import { notify, toast } from '../../lib/dialog';
 import type { Profile } from '../../lib/types';
 import { useAuth } from '../../providers/AuthProvider';
 import { useSettings } from '../../providers/SettingsProvider';
-import { FLAG, radius, rounded } from '../../lib/theme';
+import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 import { errorText } from '../../lib/errors';
 
 /** Pozvání svěřenců: odkaz, QR kód do posilovny a vyhledání podle jména. */
@@ -113,7 +113,7 @@ export default function InviteScreen() {
               return (
                 <Card key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Avatar uri={p.avatarUrl} color={p.avatarColor} name={name} size={38} />
-                  <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>
+                  <T style={{ flex: 1, fontFamily: FONTS.bold }} numberOfLines={1}>
                     {name}
                   </T>
                   <Button

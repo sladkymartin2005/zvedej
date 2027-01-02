@@ -175,7 +175,7 @@ Co chybí k veřejnému vydání, pořadí nasazení, provoz, moderace a osobní
 
 ### Motivace a vzhled
 
-- Písmo **Plus Jakarta Sans** pro nadpisy, čísla a tlačítka (běžný text je systémový); tlačítka a karty se při stisku pružně zmáčknou.
+- Písmo **Kanit** v celé aplikaci (velké nadpisy a kila skloněné jako logo), Plus Jakarta Sans jen u jména na profilu; tlačítka a karty se při stisku pružně zmáčknou.
 - Záložka **Dnes**: pozdrav s heslem „Vytrvalost a odhodlání přinášejí výsledky“, karta se sérií týdnů (plamen), kroužkem týdenního cíle a pásem 7 dní.
 - Po dokončení tréninku **oslava** s konfetami a shrnutím (série, tonáž, čas, série týdnů).
 

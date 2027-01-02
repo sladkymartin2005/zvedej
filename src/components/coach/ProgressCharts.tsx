@@ -152,7 +152,7 @@ function Big({ label, value, accent }: { label: string; value: string; accent?: 
     <View style={{ flex: 1, gap: 2 }}>
       <T
         tabular
-        style={{ fontFamily: FONTS.black, fontSize: 17 }}
+        style={{ fontFamily: FONTS.bold, fontSize: 17 }}
         color={accent ? colors.successText : undefined}
         numberOfLines={1}
       >
@@ -222,10 +222,10 @@ function TimeChart({ maxes, best, first }: { maxes: Pt[]; best: Pt[]; first: boo
   return (
     <View style={{ gap: 4 }}>
       <View style={{ height: H }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        <T v="caption" muted style={{ position: 'absolute', left: 0, top: -2, fontWeight: '600' }}>
+        <T v="caption" muted style={{ position: 'absolute', left: 0, top: -2, fontFamily: FONTS.semi }}>
           {hi} {unit}
         </T>
-        <T v="caption" muted style={{ position: 'absolute', left: 0, bottom: -2, fontWeight: '600' }}>
+        <T v="caption" muted style={{ position: 'absolute', left: 0, bottom: -2, fontFamily: FONTS.semi }}>
           {lo} {unit}
         </T>
         {w > 0 && (

@@ -40,6 +40,7 @@ import { useIsDesktop } from '../../lib/layout';
 import { useTabEnter } from '../../lib/tabReset';
 import { useRevealOpen } from '../../hooks/useRevealOpen';
 import { useAttempt } from '../../hooks/useRemote';
+import { FONTS } from '../../lib/theme';
 
 const REST = [0, ...range(30, 600, 15)];
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -295,7 +296,7 @@ export default function SettingsScreen() {
               ] as const
             ).map(([label, href]) => (
               <Pressable key={href} accessibilityRole="link" onPress={() => router.push(href)} style={{ paddingVertical: 10 }}>
-                <T v="small" color={colors.support} style={{ fontWeight: '600' }}>
+                <T v="small" color={colors.support} style={{ fontFamily: FONTS.semi }}>
                   {t(label)}
                 </T>
               </Pressable>

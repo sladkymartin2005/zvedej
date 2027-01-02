@@ -6,10 +6,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { PlusJakartaSans_200ExtraLight } from '@expo-google-fonts/plus-jakarta-sans/200ExtraLight';
-import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
-import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
-import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
+import { Kanit_400Regular } from '@expo-google-fonts/kanit/400Regular';
+import { Kanit_500Medium } from '@expo-google-fonts/kanit/500Medium';
+import { Kanit_600SemiBold } from '@expo-google-fonts/kanit/600SemiBold';
 import { Kanit_800ExtraBold_Italic } from '@expo-google-fonts/kanit/800ExtraBold_Italic';
 import { Saira_700Bold } from '@expo-google-fonts/saira/700Bold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -64,13 +64,13 @@ function App() {
   const desktop = useIsDesktop();
   const [splashDone, setSplashDone] = useState(false);
   const [splashLeaving, setSplashLeaving] = useState(false);
-  // písmo Plus Jakarta Sans, písmo loga (Kanit) a zlaté karty (Saira); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
+  // písmo aplikace i loga (Kanit), jména na profilu (Plus Jakarta Sans) a časovače a zlaté karty (Saira); když se nenačte (např. offline), aplikace pokračuje se systémovým písmem
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_200ExtraLight,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
+    Kanit_400Regular,
+    Kanit_500Medium,
+    Kanit_600SemiBold,
     Kanit_800ExtraBold_Italic,
     Saira_700Bold,
   });

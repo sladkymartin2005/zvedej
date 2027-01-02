@@ -14,6 +14,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useSettings } from '../providers/SettingsProvider';
 import { errorText } from '../lib/errors';
 import { forgetDevice } from '../lib/push';
+import { FONTS } from '../lib/theme';
 
 /**
  * Jediná obrazovka pro toho, kdo kdysi začal bez registrace: založí si účet a tréninky, plány i maxima mu zůstanou.
@@ -176,14 +177,14 @@ export default function AccountScreen() {
               />
               <T v="small" style={{ flex: 1, lineHeight: 20 }}>
                 {t('auth.consentPre')}
-                <T v="small" color={colors.primaryText} style={{ fontWeight: '700' }} onPress={() => router.push('/legal/terms')}>
+                <T v="small" color={colors.primaryText} style={{ fontFamily: FONTS.bold }} onPress={() => router.push('/legal/terms')}>
                   {t('auth.consentTerms')}
                 </T>
                 {t('auth.consentMid')}
                 <T
                   v="small"
                   color={colors.primaryText}
-                  style={{ fontWeight: '700' }}
+                  style={{ fontFamily: FONTS.bold }}
                   onPress={() => router.push('/legal/privacy')}
                 >
                   {t('auth.consentPrivacy')}

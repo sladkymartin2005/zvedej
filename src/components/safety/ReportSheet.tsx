@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { api } from '../../lib/api';
 import { notify } from '../../lib/dialog';
 import type { TKey } from '../../lib/i18n';
-import { radius, rounded } from '../../lib/theme';
+import { FONTS, radius, rounded } from '../../lib/theme';
 import { useSettings } from '../../providers/SettingsProvider';
 import { Button, Field, ListGroup, ListItem, Sheet, T } from '../ui';
 import { errorText } from '../../lib/errors';
@@ -107,7 +107,7 @@ export function ReportSheet({
                   size={20}
                   color={on ? colors.primaryText : colors.textMuted}
                 />
-                <T style={{ fontWeight: on ? '700' : '500', flex: 1 }}>{t(`safety.reason.${r}` as TKey)}</T>
+                <T style={{ fontFamily: on ? FONTS.bold : FONTS.regular, flex: 1 }}>{t(`safety.reason.${r}` as TKey)}</T>
               </Pressable>
             );
           })}

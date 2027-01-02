@@ -244,7 +244,7 @@ function PersonRow({
             {fullName(person)}
           </T>
           {text ? (
-            <T v="small" muted={!unread} numberOfLines={1} style={unread ? { fontWeight: '700' } : undefined}>
+            <T v="small" muted={!unread} numberOfLines={1} style={unread ? { fontFamily: FONTS.bold } : undefined}>
               {text}
             </T>
           ) : null}

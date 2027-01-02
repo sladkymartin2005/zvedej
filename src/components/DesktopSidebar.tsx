@@ -96,7 +96,7 @@ export function DesktopSidebar() {
           <View style={styles.icon}>{node}</View>
           <Text
             numberOfLines={1}
-            style={[styles.label, { color: on ? colors.support : colors.text, fontFamily: on ? FONTS.bold : FONTS.medium }]}
+            style={[styles.label, { color: on ? colors.support : colors.text, fontFamily: on ? FONTS.bold : FONTS.regular }]}
           >
             {label}
           </Text>

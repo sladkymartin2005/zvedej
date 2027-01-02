@@ -7,7 +7,7 @@ import { Banner, Button, Field, Header, IconButton, ListGroup, ListItem, Screen,
 import { OPERATOR } from '../data/legal';
 import { api } from '../lib/api';
 import type { TKey } from '../lib/i18n';
-import { radius, rounded } from '../lib/theme';
+import { FONTS, radius, rounded } from '../lib/theme';
 import type { IllegalCategory } from '../lib/types';
 import { useSettings } from '../providers/SettingsProvider';
 
@@ -133,7 +133,7 @@ export default function ReportContentScreen() {
                         size={20}
                         color={on ? colors.primaryText : colors.textMuted}
                       />
-                      <T style={{ flex: 1, fontWeight: on ? '700' : '500' }}>{t(`dsa.cat.${c}` as TKey)}</T>
+                      <T style={{ flex: 1, fontFamily: on ? FONTS.bold : FONTS.regular }}>{t(`dsa.cat.${c}` as TKey)}</T>
                     </Pressable>
                   );
                 })}
