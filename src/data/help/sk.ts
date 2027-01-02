@@ -170,7 +170,7 @@ export const HELP_SK: HelpSection[] = [
     items: [
       {
         q: 'Zapnutie trénerského režimu',
-        a: 'Nastavenia → Tréner → Som tréner. V Tréningoch sa objaví tlačidlo Zverenci. Pod tlačidlom Plány zostávajú tvoje vlastné plány. Trénerský režim je zadarmo.',
+        a: 'Nastavenia → Tréner → Som tréner. V Tréningoch sa objaví tlačidlo Zverenci. V záložke Plány zostávajú tvoje vlastné plány. Trénerský režim je zadarmo.',
       },
       {
         q: 'Pozvanie zverencov',

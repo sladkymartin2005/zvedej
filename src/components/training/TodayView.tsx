@@ -40,8 +40,6 @@ import { NoPlanCard } from './NoPlanCard';
 import { useIsDesktop } from '../../lib/layout';
 import { FLAG, FONTS, radius, rounded } from '../../lib/theme';
 
-const V: string = (globalThis as any).__V ?? '0';
-
 export function TodayView() {
   const { t, colors, settings, locale } = useSettings();
   const desktop = useIsDesktop();
@@ -119,14 +117,12 @@ export function TodayView() {
     { icon: 'flash-outline', title: t('tr.freeWorkout'), subtitle: t('tr.freeWhy'), onPress: () => start(null, null) },
   ];
 
-  const openPlan = () => plan && router.push(`/plan/${plan.id}`);
-  const weekText = plan?.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week });
   const dateText = dayTitle(today, locale);
   const isToday = !!todayDay && day?.id === todayDay.id;
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
-      {/* na počítači vlevo dnešní trénink, vpravo přehled plánu a týdne */}
+      {/* na počítači vlevo dnešní trénink i s plánem, vpravo přehled týdne */}
       <Columns
         main={
           <>
@@ -183,24 +179,9 @@ export function TodayView() {
                   padding: 16,
                   gap: 12,
                   borderWidth: 1.5,
-                  borderColor: V === 'B' ? colors.supportFill : colors.todayOutline,
-                  overflow: 'hidden',
+                  borderColor: colors.todayOutline,
                 }}
               >
-                {V === 'B' && (
-                  <Pressable onPress={openPlan} style={{ margin: -16, marginBottom: 4, paddingHorizontal: 16, paddingVertical: 12, gap: 8, backgroundColor: colors.supportFill }}>
-                    <Row gap={8}>
-                      <T color={FLAG.white} numberOfLines={1} style={{ flex: 1, fontFamily: FONTS.bold }}>{plan.name}</T>
-                      <T v="small" color="rgba(255,255,255,0.9)">{weekText}</T>
-                      <Ionicons name="chevron-forward" size={18} color={FLAG.white} />
-                    </Row>
-                    {plan.weeks ? (
-                      <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)' }}>
-                        <View style={{ height: 4, borderRadius: 2, backgroundColor: FLAG.white, width: `${(week / plan.weeks) * 100}%` }} />
-                      </View>
-                    ) : null}
-                  </Pressable>
-                )}
                 <Row style={{ justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
                     <T v="label" color={day ? colors.accentText : colors.primaryText}>
@@ -209,15 +190,6 @@ export function TodayView() {
                     <T v="small" muted>
                       {dateText}
                     </T>
-                    {V === 'C' && (
-                      <Pressable onPress={openPlan}>
-                        <Row gap={4} style={{ marginTop: 2 }}>
-                          <T v="small" color={colors.support} numberOfLines={1} style={{ fontFamily: FONTS.bold, flexShrink: 1 }}>{plan.name},</T>
-                          <T v="small" color={colors.support}>{weekText.toLowerCase()}</T>
-                          <Ionicons name="chevron-forward" size={14} color={colors.support} />
-                        </Row>
-                      </Pressable>
-                    )}
                   </View>
                   {editing && day ? (
                     <Chip
@@ -306,16 +278,7 @@ export function TodayView() {
                   </View>
                 )}
 
-                {V === 'A' && (
-                  <Pressable onPress={openPlan} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, marginTop: 4, gap: 8 }}>
-                    <Row gap={8}>
-                      <T color={colors.support} numberOfLines={1} style={{ flex: 1, fontFamily: FONTS.bold }}>{plan.name}</T>
-                      <T v="small" muted>{weekText}</T>
-                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                    </Row>
-                    {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
-                  </Pressable>
-                )}
+                <PlanFooter plan={plan} upcoming={upcoming} week={week} />
 
                 <Sheet visible={picking} onClose={() => setPicking(false)} title={t('tr.otherDayDo')}>
                   <View style={{ paddingHorizontal: 16 }}>
@@ -396,36 +359,7 @@ export function TodayView() {
         }
         side={
           <>
-            {/* 4) aktivní plán – kompaktně */}
-            {plan && V === '0' && (
-              <Card onPress={() => router.push(`/plan/${plan.id}`)} style={{ gap: 8 }}>
-                <Row gap={12}>
-                  <Ionicons name="calendar" size={20} color={colors.support} />
-                  <View style={{ flex: 1 }}>
-                    <Row gap={8} style={{ justifyContent: 'space-between' }}>
-                      <T v="caption" color={colors.support} style={{ fontFamily: FONTS.bold, flexShrink: 1 }}>
-                        {plan.fromCoach ? t('coach.planFrom', { name: plan.fromCoach.coachName }) : t('tr.activePlan')}
-                      </T>
-                      <T v="caption" muted>
-                        {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
-                      </T>
-                    </Row>
-                    <T v="h3" color={colors.text} numberOfLines={2}>
-                      {plan.name || t('tr.newPlan')}
-                    </T>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                </Row>
-                {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
-                {upcoming && (
-                  <T v="caption" muted>
-                    {t('tr.thenPlan')}: {upcoming.name} – {t('tr.since', { date: formatDate(upcoming.startDate, locale) })}
-                  </T>
-                )}
-              </Card>
-            )}
-
-            {/* 5) přehled týdne a regenerace */}
+            {/* 4) přehled týdne a regenerace */}
             <SectionHead icon="stats-chart" color={colors.support} title={t('tr.thisWeek')} />
             <WeekHero data={data} plan={plan} />
             <WellnessCard />
@@ -433,6 +367,51 @@ export function TodayView() {
         }
       />
     </ScrollView>
+  );
+}
+
+/** Plán na konci karty dnešního tréninku: název, kolikátý je týden a jak daleko plán je. Klepnutím se otevře. */
+function PlanFooter({ plan, upcoming, week }: { plan: TrainingPlan; upcoming?: TrainingPlan | null; week: number }) {
+  const { t, colors, locale } = useSettings();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(`/plan/${plan.id}`)}
+      style={({ pressed }) => ({
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+        marginTop: 4,
+        // celý spodek karty je na klepnutí
+        marginBottom: -16,
+        paddingTop: 12,
+        paddingBottom: 16,
+        gap: 8,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Row gap={8}>
+        <View style={{ flex: 1 }}>
+          {plan.fromCoach && (
+            <T v="caption" muted>
+              {t('coach.planFrom', { name: plan.fromCoach.coachName })}
+            </T>
+          )}
+          <T color={colors.support} numberOfLines={2} style={{ fontFamily: FONTS.bold }}>
+            {plan.name || t('tr.newPlan')}
+          </T>
+        </View>
+        <T v="small" muted>
+          {plan.weeks ? t('tr.weekOfTotal', { n: week, total: plan.weeks }) : t('tr.weekOf', { n: week })}
+        </T>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Row>
+      {plan.weeks ? <ProgressBar value={week / plan.weeks} color={colors.support} /> : null}
+      {upcoming && (
+        <T v="caption" muted>
+          {t('tr.thenPlan')}: {upcoming.name} – {t('tr.since', { date: formatDate(upcoming.startDate, locale) })}
+        </T>
+      )}
+    </Pressable>
   );
 }
 

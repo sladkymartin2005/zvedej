@@ -346,7 +346,9 @@ test('plán z archivu jde smazat, vrátit a od trenéra se už nevrátí', async
   await page.getByRole('button', { name: 'Smazat: Blok od trenérky' }).click();
   await expect(page.getByText('Blok od trenérky')).toBeHidden();
   await expect.poll(() => backend.assigned.length).toBe(0);
+  // po znovunačtení jsou Tréninky zase na Dnes
   await page.reload();
+  await page.getByRole('tab', { name: 'Plány' }).click();
   await expect(page.getByText('Letní blok')).toBeVisible();
   await expect(page.getByText('Blok od trenérky')).toBeHidden();
 });
@@ -418,6 +420,22 @@ const planFor = (weekdays: number[]) => ({
   ],
 });
 const weekday = () => (pragueNow().getDay() + 6) % 7;
+
+test('plán je součástí karty dnešního tréninku a Plány jsou záložka', async ({ page, backend }) => {
+  const { plans } = planFor([weekday()]);
+  seed(backend, { plans: [{ ...plans[0], weeks: 8 }] });
+  await login(page);
+  await page.goto('./training');
+  await expect(page.getByRole('button', { name: 'Začít trénink' })).toBeVisible();
+  const footer = page.getByRole('button', { name: /^Příprava\s*Týden 5 z 8|^Příprava\s*Týden 6 z 8/ });
+  await expect(footer).toHaveCount(1);
+  await expect(page.getByText('Aktivní plán')).toHaveCount(0);
+  await footer.click();
+  await expect(page).toHaveURL(/plan\/pl_1/);
+  await page.goBack();
+  await page.getByRole('tab', { name: 'Plány' }).click();
+  await expect(page.getByRole('button', { name: 'Nový plán' })).toBeVisible();
+});
 
 test('po dokončení tréninku už Svaz ani Tréninky nenabízejí dnešní trénink', async ({ page, backend }) => {
   seed(backend, planFor([weekday()]));
