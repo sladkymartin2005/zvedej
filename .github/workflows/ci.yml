@@ -76,7 +76,8 @@ jobs:
       - run: npm ci
       - name: Sestavení a limit velikosti
         run: npm run e2e:build
-      - run: npx playwright install --with-deps ${{ matrix.engines }}
+      - name: Instalace prohlížečů
+        run: bash scripts/install-browsers.sh ${{ matrix.engines }}
       - name: Proklikání
         run: npm run e2e -- $ARGS
         env:
