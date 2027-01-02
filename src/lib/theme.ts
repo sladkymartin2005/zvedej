@@ -35,8 +35,10 @@ export interface Palette {
   dangerSoft: string;
   /** modrá pro to, co je vybrané nebo zapnuté: čipy, přepínače, sloupce */
   picked: string;
-  /** obrys karty s dnešním tréninkem (v tmavém režimu splývá s kartou) */
+  /** karta s dnešním tréninkem: obrys (v tmavém režimu splývá s kartou), podklad a linky mezi cviky */
   todayOutline: string;
+  todaySurface: string;
+  todayLine: string;
   success: string;
   /** zelená pro drobný text (na světlém pozadí tmavší odstín kvůli čitelnosti) */
   successText: string;
@@ -120,7 +122,9 @@ export const lightPalette: Palette = {
   dangerText: BRAND,
   dangerSoft: '#F9DCDD',
   picked: FLAG.blue,
-  todayOutline: BRAND,
+  todayOutline: FLAG.blue,
+  todaySurface: '#FFFFFF',
+  todayLine: FLAG.blue,
   support: FLAG.blue,
   title: FLAG.blue,
   supportFill: FLAG.blue,
@@ -164,6 +168,8 @@ export const darkPalette: Palette = {
   dangerSoft: '#3A1A17',
   picked: '#2B74D6',
   todayOutline: '#171D26',
+  todaySurface: '#171D26',
+  todayLine: '#3A4555',
   support: '#FFFFFF',
   title: '#F4F7FB',
   supportFill: '#222A36',
@@ -191,7 +197,7 @@ export const FONTS = {
   medium: 'PlusJakartaSans_500Medium',
   /** velmi tenké, jen pro „By“ na načítací obrazovce */
   thin: 'PlusJakartaSans_200ExtraLight',
-  /** písmo loga Zvedej (Kanit 800 skloněný) */
+  /** písmo loga Zvedej (Kanit 800 skloněný), i názvy a kila na kartě dnešního tréninku */
   logo: 'Kanit_800ExtraBold_Italic',
   /** hranatější písmo zlaté karty týdne */
   gold: 'Saira_700Bold',
