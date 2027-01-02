@@ -480,7 +480,7 @@ function RankRow({
       style={({ pressed }) => [styles.rankRow, first && styles.rankFirst, last && styles.rankLast, pressed && { opacity: 0.6 }]}
     >
       <View style={{ width: 24, alignItems: 'center' }}>{lead}</View>
-      <Avatar uri={author.avatarUrl} color={author.avatarColor} name={name} size={42} onDark />
+      <Avatar uri={author.avatarUrl} color={author.avatarColor} name={name} size={42} />
       <View style={{ flex: 1 }}>
         <T color={FLAG.white} style={{ fontWeight: '700' }} numberOfLines={1}>
           {title ?? name}

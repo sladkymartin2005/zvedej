@@ -46,7 +46,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - **Všechny změny commitni a pushni rovnou do `main`** (majitel to výslovně povolil). Push do main spustí `.github/workflows/deploy-web.yml`, který web nasadí na https://zvedej.com/ (Cloudflare Pages, větev `web`) a na starou adresu https://sladkymartin2005.github.io/zvedej/ s odkazem na novou. Nasazení ověříš tak, že `git log -1 --format=%s origin/gh-pages` obsahuje `Deploy <krátký sha>`.
 - **Nenavrhuj Figmu.** Návrhy vzhledu dělej jako HTML makety vyrenderované přes Playwright do PNG (ukládají se do `docs/navrhy/`) a pošli je jako obrázek.
 - **Majitel používá webovou verzi (PWA) přidanou na plochu iPhonu.** Vše musí fungovat v Safari na iOS. Po nasazení se změna projeví po zavření a znovuotevření aplikace.
-- Při návrzích vzhledu raději nabídni víc variant a nech majitele vybrat, než abys hádal. Aplikace je světlá (bílá), hlavní barva je tmavší červená `#A50F15` (akce, dnešní trénink, jméno), doplňková modrá `#0F2D5B` (nadpisy, obrysy, záložky); obě jen přes `src/lib/theme.ts`. V tmavém režimu je místo červené modrá `#2B74D6`, a jen na tom, na co se klepe; červená tam zůstává jen u chyb, bolesti a nepovedených pokusů (`danger`, `dangerText`). Hlavní barvu proto ber z `colors.primary`, ne z `BRAND`.
+- Při návrzích vzhledu raději nabídni víc variant a nech majitele vybrat, než abys hádal. Aplikace je světlá (bílá), hlavní barva je tmavší červená `#A50F15` (akce, dnešní trénink, jméno), doplňková modrá `#003E71` (nadpisy, obrysy, záložky); obě jen přes `src/lib/theme.ts`. V tmavém režimu je místo červené modrá `#2B74D6`, a jen na tom, na co se klepe; červená tam zůstává jen u chyb, bolesti a nepovedených pokusů (`danger`, `dangerText`). Hlavní barvu proto ber z `colors.primary`, ne z `BRAND`.
 
 ## Backend
 
