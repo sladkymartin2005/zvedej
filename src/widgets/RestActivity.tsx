@@ -33,7 +33,7 @@ export type RestActivityProps = {
   nextLabel: string;
 };
 
-const BLUE = '#003E71';
+const BLUE = '#0C2F73';
 const RED = '#A50F15';
 
 const RestActivity = (props: RestActivityProps, env: LiveActivityEnvironment) => {

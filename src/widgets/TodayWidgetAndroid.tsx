@@ -8,7 +8,7 @@ const TodayWidgetAndroid = (props: TodayWidgetProps) => {
   'widget';
   const names = props.dayNames.split(',');
   return (
-    <Column modifiers={[fillMaxSize(), background('#003E71'), paddingAll(12)]}>
+    <Column modifiers={[fillMaxSize(), background('#0C2F73'), paddingAll(12)]}>
       <Row>
         <Text color="#FFFFFF" style={{ fontSize: 12, fontWeight: 'bold' }}>
           ZVEDEJ

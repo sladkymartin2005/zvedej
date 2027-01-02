@@ -851,14 +851,18 @@ function AvatarImage({
   name,
   size = 44,
   ring,
+  onDark,
 }: {
   uri?: string | null;
   color?: AvatarColor | null;
   name?: string;
   size?: number;
   ring?: boolean;
+  onDark?: boolean;
 }) {
-  const { colors } = useSettings();
+  const { colors, isDark } = useSettings();
+  // tmavě modré kolečko by na tmavém pozadí splynulo, tak má tenký světlý okraj
+  const edge = (isDark || onDark) && (!color || color === 'blue');
   const initials = (name ?? '?')
     .split(' ')
     .filter(Boolean)
@@ -876,6 +880,8 @@ function AvatarImage({
         height: size,
         borderRadius: size / 2,
         backgroundColor: color ? AVATAR_COLORS[color] : colors.supportFill,
+        borderWidth: edge ? 1 : 0,
+        borderColor: 'rgba(255,255,255,0.4)',
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -897,6 +903,8 @@ export function Avatar({
   name?: string;
   size?: number;
   ring?: boolean;
+  /** kolečko leží na tmavé ploše i ve světlém režimu (videa) */
+  onDark?: boolean;
   /** zelená tečka vpravo dole – přítel je teď v aplikaci */
   online?: boolean;
 }) {
